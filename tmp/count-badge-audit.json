@@ -1,0 +1,1003 @@
+[
+  {
+    "file": "frontend\\src\\modules\\auth\\pages\\CreateBusinessWizard.jsx",
+    "line": 275,
+    "expr": "opt.badge",
+    "attrs": "<span className=\"text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\auth\\pages\\GettingStartedPage.jsx",
+    "line": 175,
+    "expr": "completedCount",
+    "attrs": "<span className=\"block font-black text-base text-teal-700\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\auth\\pages\\GettingStartedPage.jsx",
+    "line": 179,
+    "expr": "tasks.filter((t) => t.status === 'in-progress').length",
+    "attrs": "<span className=\"block font-black text-base text-amber-600\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\auth\\pages\\GettingStartedPage.jsx",
+    "line": 185,
+    "expr": "tasks.filter((t) => t.status === 'pending').length",
+    "attrs": "<span className=\"block font-black text-base text-slate-500\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\customers\\pages\\CustomerProfilePage.jsx",
+    "line": 309,
+    "expr": "tx.channel || 'Counter'",
+    "attrs": "<span>",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\dashboard\\pages\\ExecutiveDashboard.jsx",
+    "line": 365,
+    "expr": "totalKots",
+    "attrs": "<span>",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\dashboard\\pages\\ExecutiveDashboard.jsx",
+    "line": 369,
+    "expr": "totalKots > 0 ? 'Cooking' : 'Idle'",
+    "attrs": "<span className=\"px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-bold text-[10px]\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\dashboard\\pages\\ExecutiveDashboard.jsx",
+    "line": 398,
+    "expr": "activeTables.length",
+    "attrs": "<span>",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\dashboard\\pages\\ExecutiveDashboard.jsx",
+    "line": 414,
+    "expr": "activeTables.length > 0 ? 'Active Service' : 'Ready'",
+    "attrs": "<span className=\"font-mono font-semibold text-slate-800\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\dashboard\\pages\\ExecutiveDashboard.jsx",
+    "line": 431,
+    "expr": "billCount",
+    "attrs": "<span>",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\dashboard\\pages\\ExecutiveDashboard.jsx",
+    "line": 435,
+    "expr": "billCount > 0 ? `${billCount} bills` : 'Live'",
+    "attrs": "<span className=\"px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-bold text-[10px]\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\dashboard\\pages\\ExecutiveDashboard.jsx",
+    "line": 603,
+    "expr": "billCount",
+    "attrs": "<span className=\"font-mono text-slate-700\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\hotel\\components\\RoomAllocationBoard.jsx",
+    "line": 89,
+    "expr": "rooms.length",
+    "attrs": "<span>",
+    "parent": "h2"
+  },
+  {
+    "file": "frontend\\src\\modules\\hotel\\components\\RoomAllocationBoard.jsx",
+    "line": 113,
+    "expr": "bookings.length",
+    "attrs": "<span>",
+    "parent": "h2"
+  },
+  {
+    "file": "frontend\\src\\modules\\hotel\\components\\RoomAllocationBoard.jsx",
+    "line": 120,
+    "expr": "names?.length ? `Room ${names.join(', ')}` : `${booking.rooms?.length || 1} room(s)`",
+    "attrs": "<span>",
+    "parent": "span"
+  },
+  {
+    "file": "frontend\\src\\modules\\hotel\\pages\\FrontDeskSuitePage.jsx",
+    "line": 2646,
+    "expr": "kpiScope === 'today' && fdDashboard.todayRevenue === 0 && fdDashboard.allTimeRevenue > 0 ? (\r\n                    <span className=\"text-[#8C4A19]\">Total: {formatINR(fdDashboard.allTimeRevenue)}</span>\r\n                  ) : (\r\n                    <>\r\n                      <span>{fdDashboard.revGrowthPct >= 0 ? '↑' : '↓'}</span>\r\n                      <span>\r\n                        {fdDashboard.revGrowthPct >= 0\r\n                          ? `+${fdDashboard.revGrowthPct}%`\r\n                          : `${fdDashboard.revGrowthPct}%`}{' '}\r\n                        vs yesterday\r\n                      </span>\r\n                    </>\r\n                  )",
+    "attrs": "<span className={`text-[10.5px] font-bold flex items-center gap-0.5 ${ fdDashboard.revGrowthPct >= 0 ? 'text-[#15803D]' : 'text-[#DC2626]' }`} >",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\hotel\\pages\\FrontDeskSuitePage.jsx",
+    "line": 3377,
+    "expr": "act.badgeLabel",
+    "attrs": "<span className=\"font-bold text-[#3B1A0B] shrink-0\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\hotel\\pages\\FrontDeskSuitePage.jsx",
+    "line": 3554,
+    "expr": "tab.count",
+    "attrs": "<span className={`text-[10px] font-mono px-1.5 py-0.2 rounded-md ${ isActive ? 'bg-slate-900 text-white' : 'bg-slate-200 text-slate-700' }`} >",
+    "parent": "button"
+  },
+  {
+    "file": "frontend\\src\\modules\\hotel\\pages\\FrontDeskSuitePage.jsx",
+    "line": 3843,
+    "expr": "tab.count",
+    "attrs": "<span className={`text-[10px] font-mono px-1.5 py-0.2 rounded-md ${ isActive ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700' }`} >",
+    "parent": "button"
+  },
+  {
+    "file": "frontend\\src\\modules\\hotel\\pages\\FrontDeskSuitePage.jsx",
+    "line": 4086,
+    "expr": "tab.count",
+    "attrs": "<span className={`text-[10px] font-mono px-1.5 py-0.2 rounded-md ${ isActive ? 'bg-amber-600 text-white' : 'bg-slate-200 text-slate-700' }`} >",
+    "parent": "button"
+  },
+  {
+    "file": "frontend\\src\\modules\\hotel\\pages\\FrontDeskSuitePage.jsx",
+    "line": 4758,
+    "expr": "policeRegisterRows.length",
+    "attrs": "<span className=\"font-mono text-slate-900\">",
+    "parent": "span"
+  },
+  {
+    "file": "frontend\\src\\modules\\hotel\\pages\\HotelDashboardPage.jsx",
+    "line": 1194,
+    "expr": "kpiScope === 'today' && analytics.todayRevenue === 0 && analytics.allTimeRevenue > 0 ? (\r\n                <span className=\"text-[#8C4A19]\">Total: {formatINR(analytics.allTimeRevenue)}</span>\r\n              ) : (\r\n                <>\r\n                  <span>{analytics.revGrowthPct >= 0 ? '↑' : '↓'}</span>\r\n                  <span>\r\n                    {analytics.revGrowthPct >= 0\r\n                      ? `+${analytics.revGrowthPct}%`\r\n                      : `${analytics.revGrowthPct}%`}{' '}\r\n                    vs previous day\r\n                  </span>\r\n                </>\r\n              )",
+    "attrs": "<span className={`text-[10px] font-bold flex items-center gap-0.5 ${ analytics.revGrowthPct >= 0 ? 'text-[#15803D]' : 'text-[#DC2626]' }`} >",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\hotel\\pages\\HotelDashboardPage.jsx",
+    "line": 1334,
+    "expr": "analytics.totalRooms === 0 ? 'Add Hotel Rooms' : 'All Ready for Check-in'",
+    "attrs": "<span>",
+    "parent": "span"
+  },
+  {
+    "file": "frontend\\src\\modules\\hotel\\pages\\HotelDashboardPage.jsx",
+    "line": 1969,
+    "expr": "al.badge",
+    "attrs": "<span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 border ${ al.isUrgent ? 'bg-[#FFE4E6] text-[#BE123C] border-[#FECDD3]' : 'bg",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\hotel\\pages\\HotelInboxPage.jsx",
+    "line": 259,
+    "expr": "threads.reduce((acc, t) => acc + (t.unreadCount || 0), 0)",
+    "attrs": "<span className=\"w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] flex items-center justify-center font-bold\">",
+    "parent": ""
+  },
+  {
+    "file": "frontend\\src\\modules\\hotel\\pages\\HotelInboxPage.jsx",
+    "line": 357,
+    "expr": "t.unreadCount",
+    "attrs": "<span className=\"ml-auto w-4 h-4 rounded-full bg-teal-600 text-white font-black text-[9px] flex items-center justify-center shrink-0\">",
+    "parent": ""
+  },
+  {
+    "file": "frontend\\src\\modules\\hotel\\pages\\PricingRevenueSuitePage.jsx",
+    "line": 3438,
+    "expr": "promoForm.discountType === 'PERCENT' && <div className=\"w-1.5 h-1.5 rounded-full bg-white\" />",
+    "attrs": "<span className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${promoForm.discountType === 'PERCENT' ? 'border-[#007F5F] bg-[#007F5F]' :",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\hotel\\pages\\PricingRevenueSuitePage.jsx",
+    "line": 3464,
+    "expr": "promoForm.discountType === 'FIXED' && <div className=\"w-1.5 h-1.5 rounded-full bg-white\" />",
+    "attrs": "<span className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${promoForm.discountType === 'FIXED' ? 'border-[#007F5F] bg-[#007F5F]' : '",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\hotel\\pages\\PricingRevenueSuitePage.jsx",
+    "line": 3536,
+    "expr": "promoForm.selectedRoomTypeIds?.includes('ALL') || promoForm.selectedRoomTypeIds?.length === 0\r\n                      ? '✓ Applies to All Categories'\r\n                      : `✓ ${promoForm.selectedRoomTypeIds?.length} Categories Selected`",
+    "attrs": "<span className=\"text-[11px] font-bold text-[#007F5F]\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\hotel\\pages\\RatesAvailabilityPage.jsx",
+    "line": 553,
+    "expr": "day.dayBadge.label",
+    "attrs": "<span title={day.dayBadge.title || day.dayBadge.label} className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded-md truncate max-w-[70px] ${ day.da",
+    "parent": ""
+  },
+  {
+    "file": "frontend\\src\\modules\\hotel\\pages\\RatesAvailabilityPage.jsx",
+    "line": 588,
+    "expr": "day.isAllStopSell ? 'Closed' : `${day.totalAvailable} left`",
+    "attrs": "<span className={ day.isAllStopSell ? 'text-rose-600' : day.totalAvailable < 5 ? 'text-amber-600' : 'text-emerald-700' } >",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\hotel\\pages\\RoomManagementPage.jsx",
+    "line": 1555,
+    "expr": "rooms.filter((r) => r.housekeepingStatus === 'DIRTY').length",
+    "attrs": "<span className=\"font-mono font-bold text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-md\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\hotel\\pages\\RoomManagementPage.jsx",
+    "line": 1599,
+    "expr": "housekeepingTasks.filter((t) => t.status === 'IN_PROGRESS').length",
+    "attrs": "<span className=\"font-mono font-bold text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-md\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\hotel\\pages\\RoomManagementPage.jsx",
+    "line": 1634,
+    "expr": "rooms.filter((r) => r.housekeepingStatus === 'CLEAN' || r.housekeepingStatus === 'INSPECTED').length",
+    "attrs": "<span className=\"font-mono font-bold text-xs bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-md\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\inventory\\pages\\AddItemPage.jsx",
+    "line": 711,
+    "expr": "isAllSelected ? `${categories.length} CATEGORIES` : activeCategory?.code || 'ACTIVE'",
+    "attrs": "<span className=\"px-2.5 py-0.5 rounded-lg text-[10px] font-mono font-bold bg-[#F6EDE2] text-[#A7541E] border border-[#E9D9C7]\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaAllProductsPage.jsx",
+    "line": 1080,
+    "expr": "filteredProducts.length === 0 ? 0 : (currentPage - 1) * pageSize + 1",
+    "attrs": "<span className=\"font-bold text-slate-800\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaAllProductsPage.jsx",
+    "line": 1084,
+    "expr": "Math.min(currentPage * pageSize, filteredProducts.length)",
+    "attrs": "<span className=\"font-bold text-slate-800\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaAllProductsPage.jsx",
+    "line": 1087,
+    "expr": "filteredProducts.length",
+    "attrs": "<span className=\"font-bold text-slate-800\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaAvailableStockPage.jsx",
+    "line": 631,
+    "expr": "tab.count",
+    "attrs": "<span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${selectedStockStatus === tab.id ? 'bg-white/20 text-white' : tab.color}`}>",
+    "parent": ""
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaAvailableStockPage.jsx",
+    "line": 652,
+    "expr": "activeFiltersCount",
+    "attrs": "<span className=\"w-5 h-5 rounded-full bg-teal-600 text-white font-black text-[10px] flex items-center justify-center\">",
+    "parent": ""
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaAvailableStockPage.jsx",
+    "line": 1019,
+    "expr": "sortedItems.length > 0 ? (currentPage - 1) * itemsPerPage + 1 : 0",
+    "attrs": "<span className=\"font-bold text-slate-900\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaAvailableStockPage.jsx",
+    "line": 1020,
+    "expr": "Math.min(currentPage * itemsPerPage, sortedItems.length)",
+    "attrs": "<span className=\"font-bold text-slate-900\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaAvailableStockPage.jsx",
+    "line": 1021,
+    "expr": "sortedItems.length",
+    "attrs": "<span className=\"font-bold text-slate-900\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaBillHistoryPage.jsx",
+    "line": 692,
+    "expr": "formatINR(bill.totalAmount)",
+    "attrs": "<span className=\"text-emerald-700 text-base\">",
+    "parent": "span"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaBillHistoryPage.jsx",
+    "line": 812,
+    "expr": "formatINR(Number(it.lineTotal || ((it.price || 0) * (it.quantity || it.qty || 1))))",
+    "attrs": "<span className=\"col-span-4 text-right font-bold\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaBillHistoryPage.jsx",
+    "line": 823,
+    "expr": "formatINR(selectedBill.subtotal || selectedBill.totalAmount)",
+    "attrs": "<span className=\"font-bold\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaBillHistoryPage.jsx",
+    "line": 841,
+    "expr": "formatINR(selectedBill.totalAmount)",
+    "attrs": "<span className=\"text-emerald-700\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaDashboardPage.jsx",
+    "line": 2063,
+    "expr": "catalogProducts.length === 0 ? 'Add First Product' : 'All In Stock'",
+    "attrs": "<span>",
+    "parent": "span"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaDashboardPage.jsx",
+    "line": 2272,
+    "expr": "formatINR(totalSuppliersOutstandingDue)",
+    "attrs": "<span className=\"font-black text-[13.5px] text-[#2B1409]\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaDashboardPage.jsx",
+    "line": 2407,
+    "expr": "kpis.lowNonZeroCount",
+    "attrs": "<span className=\"text-xs font-black text-[#78350F]\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaDashboardPage.jsx",
+    "line": 2418,
+    "expr": "kpis.outOfStockCount",
+    "attrs": "<span className=\"text-xs font-black text-[#9F1239]\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaDashboardPage.jsx",
+    "line": 2774,
+    "expr": "isMobile ? 'Mobile' : 'Counter'",
+    "attrs": "<span className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${modeStyle}`}>",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaDashboardPage.jsx",
+    "line": 2778,
+    "expr": "formatINR(ord.totalAmount)",
+    "attrs": "<span className=\"font-black text-[#2B1409] shrink-0\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaDashboardPage.jsx",
+    "line": 2944,
+    "expr": "formatINR(bill.totalAmount)",
+    "attrs": "<span className=\"font-black text-sm text-slate-900\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaDashboardPage.jsx",
+    "line": 3039,
+    "expr": "formatINR(day.salesTotal)",
+    "attrs": "<span className=\"font-black text-sm text-slate-900\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaDashboardPage.jsx",
+    "line": 3052,
+    "expr": "formatINR(b.totalAmount)",
+    "attrs": "<span className=\"font-black\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaDashboardPage.jsx",
+    "line": 3076,
+    "expr": "formatINR(b.totalAmount)",
+    "attrs": "<span className=\"font-black text-sm text-slate-900\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaDashboardPage.jsx",
+    "line": 3150,
+    "expr": "formatINR(cust.totalSpent)",
+    "attrs": "<span className=\"font-black text-sm text-slate-900\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaDashboardPage.jsx",
+    "line": 3169,
+    "expr": "formatINR(b.totalAmount)",
+    "attrs": "<span className=\"font-black\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaInstantBillPage.jsx",
+    "line": 1020,
+    "expr": "formatINR(subtotal)",
+    "attrs": "<span className=\"font-black text-slate-900 text-sm\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaInstantBillPage.jsx",
+    "line": 1129,
+    "expr": "formatINR(subtotal)",
+    "attrs": "<span className=\"text-sm font-black text-slate-900\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaInstantBillPage.jsx",
+    "line": 1188,
+    "expr": "formatINR(subtotal)",
+    "attrs": "<span className=\"font-bold text-slate-800\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaInstantBillPage.jsx",
+    "line": 1196,
+    "expr": "formatINR(grandTotal)",
+    "attrs": "<span className=\"font-black text-emerald-700 text-base\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaInstantBillPage.jsx",
+    "line": 1371,
+    "expr": "formatINR(Number(it.lineTotal || (it.price * it.quantity)))",
+    "attrs": "<span className=\"col-span-4 text-right font-bold\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaInstantBillPage.jsx",
+    "line": 1382,
+    "expr": "formatINR(confirmedBill.subtotal || subtotal)",
+    "attrs": "<span className=\"font-bold\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaInstantBillPage.jsx",
+    "line": 1394,
+    "expr": "formatINR(confirmedBill.totalAmount || grandTotal)",
+    "attrs": "<span className=\"text-emerald-700\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaLowStockAlertsPage.jsx",
+    "line": 545,
+    "expr": "reorderList.length",
+    "attrs": "<span className=\"w-5 h-5 rounded-full bg-white text-[#004D39] font-bold text-[11px] flex items-center justify-center\">",
+    "parent": ""
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaLowStockAlertsPage.jsx",
+    "line": 654,
+    "expr": "supplierGroups.length",
+    "attrs": "<span className=\"px-2 py-0.5 rounded-full text-[10px] bg-white/20 font-bold\">",
+    "parent": "button"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaLowStockAlertsPage.jsx",
+    "line": 669,
+    "expr": "alertHistory.length",
+    "attrs": "<span className=\"px-2 py-0.5 rounded-full text-[10px] bg-white/20 font-bold\">",
+    "parent": "button"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaLowStockAlertsPage.jsx",
+    "line": 746,
+    "expr": "tab.count",
+    "attrs": "<span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${statusFilter === tab.id ? 'bg-white/20 text-white' : tab.color}`}>",
+    "parent": ""
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaLowStockAlertsPage.jsx",
+    "line": 767,
+    "expr": "activeFiltersCount",
+    "attrs": "<span className=\"w-5 h-5 rounded-full bg-amber-600 text-white font-black text-[10px] flex items-center justify-center\">",
+    "parent": ""
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaLowStockAlertsPage.jsx",
+    "line": 1125,
+    "expr": "sortedAlerts.length > 0 ? (currentPage - 1) * itemsPerPage + 1 : 0",
+    "attrs": "<span className=\"font-bold text-slate-900\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaLowStockAlertsPage.jsx",
+    "line": 1126,
+    "expr": "Math.min(currentPage * itemsPerPage, sortedAlerts.length)",
+    "attrs": "<span className=\"font-bold text-slate-900\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaLowStockAlertsPage.jsx",
+    "line": 1127,
+    "expr": "sortedAlerts.length",
+    "attrs": "<span className=\"font-bold text-slate-900\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaMobileBillPage.jsx",
+    "line": 707,
+    "expr": "pendingCount",
+    "attrs": "<span className=\"px-1.5 py-0.2 rounded-full bg-amber-500 text-white text-[10px] font-black\">",
+    "parent": ""
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaMobileBillPage.jsx",
+    "line": 1054,
+    "expr": "formatINR(subtotal)",
+    "attrs": "<span className=\"text-sm font-black text-slate-900\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaMobileBillPage.jsx",
+    "line": 1113,
+    "expr": "formatINR(subtotal)",
+    "attrs": "<span className=\"font-bold text-slate-800\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaMobileBillPage.jsx",
+    "line": 1121,
+    "expr": "formatINR(grandTotal)",
+    "attrs": "<span className=\"font-black text-emerald-700 text-base\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaMobileBillPage.jsx",
+    "line": 1298,
+    "expr": "formatINR(Number(it.lineTotal || (it.price * it.quantity)))",
+    "attrs": "<span className=\"col-span-4 text-right font-bold\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaMobileBillPage.jsx",
+    "line": 1309,
+    "expr": "formatINR(confirmedBill.subtotal || subtotal)",
+    "attrs": "<span className=\"font-bold\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaMobileBillPage.jsx",
+    "line": 1321,
+    "expr": "formatINR(confirmedBill.totalAmount || grandTotal)",
+    "attrs": "<span className=\"text-emerald-700\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaStockOutPage.jsx",
+    "line": 843,
+    "expr": "filteredTransactions.length === 0 ? 0 : (currentPage - 1) * pageSize + 1",
+    "attrs": "<span className=\"font-bold text-slate-800\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaStockOutPage.jsx",
+    "line": 847,
+    "expr": "Math.min(currentPage * pageSize, filteredTransactions.length)",
+    "attrs": "<span className=\"font-bold text-slate-800\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaStockOutPage.jsx",
+    "line": 850,
+    "expr": "filteredTransactions.length",
+    "attrs": "<span className=\"font-bold text-slate-800\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaStockOutPage.jsx",
+    "line": 1341,
+    "expr": "viewTransaction.reason === 'SUPPLIER_RETURN' ? 'Return Credit Due' : 'Total Inventory Loss'",
+    "attrs": "<span className=\"text-[10px] block font-bold uppercase\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaSupplierDetailsPage.jsx",
+    "line": 1013,
+    "expr": "formatINR(categorySubtotal)",
+    "attrs": "<span className=\"text-xs font-extrabold text-slate-900 font-mono\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaSupplierDetailsPage.jsx",
+    "line": 1118,
+    "expr": "formatINR(itemTotal)",
+    "attrs": "<span className=\"font-mono font-extrabold text-slate-900 text-xs\">",
+    "parent": "td"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaSupplierDetailsPage.jsx",
+    "line": 1671,
+    "expr": "formatINR(Math.max(0, generatedBill.totalAmount - generatedBill.paidAmount))",
+    "attrs": "<span className={`font-mono ${ (generatedBill.totalAmount - generatedBill.paidAmount) > 0 ? 'text-rose-600' : 'text-emerald-600' }`} >",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\kirana\\pages\\KiranaSupplierDetailsPage.jsx",
+    "line": 1758,
+    "expr": "formatINR(Math.max(0, selectedBillToSettle.totalAmount - selectedBillToSettle.paidAmount))",
+    "attrs": "<span className=\"font-mono text-rose-700\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\loyalty\\components\\QrPosterPresenter.jsx",
+    "line": 94,
+    "expr": "SLIDES[activeSlide].badge",
+    "attrs": "<span className=\"rounded-full bg-teal-500/20 border border-teal-500/30 px-3.5 py-1 text-xs font-black uppercase tracking-wider text-teal-300 inline-block\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\loyalty\\pages\\LoyaltySettingsPage.jsx",
+    "line": 395,
+    "expr": "headerMeta.badge",
+    "attrs": "<span className=\"text-slate-500 text-xs font-semibold\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\loyalty\\pages\\LoyaltySettingsPage.jsx",
+    "line": 574,
+    "expr": "isCafeMode\r\n                        ? 'Changes apply immediately to Café POS counter & QR table bills.'\r\n                        : 'Saved rules are used by customer loyalty and billing.'",
+    "attrs": "<span className=\"text-[11px] text-slate-500 font-medium\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\loyalty\\pages\\LoyaltySettingsPage.jsx",
+    "line": 698,
+    "expr": "isCafeMode ? 'Guest Café Bill Total' : 'Example Bill Total'",
+    "attrs": "<span>",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\loyalty\\pages\\LoyaltySettingsPage.jsx",
+    "line": 866,
+    "expr": "coupon.discountType === 'PERCENT' ? `${coupon.discountValue}% OFF` : `₹${coupon.discountValue} FLAT OFF`",
+    "attrs": "<span className=\"rounded-lg bg-teal-50 text-teal-700 border border-teal-200 px-2.5 py-0.5 text-[10px] font-black uppercase\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\marketing\\pages\\LaneChatPage.jsx",
+    "line": 385,
+    "expr": "tab.badge",
+    "attrs": "<span className=\"absolute -top-1.5 -right-2.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#C93B2B] text-white text-[9px] font-bold flex items-center justif",
+    "parent": ""
+  },
+  {
+    "file": "frontend\\src\\modules\\marketing\\pages\\LaneChatPage.jsx",
+    "line": 563,
+    "expr": "unread",
+    "attrs": "<span className=\"min-w-[18px] h-[18px] px-1 rounded-full bg-[#C93B2B] text-white text-[10px] font-bold flex items-center justify-center shrink-0\">",
+    "parent": ""
+  },
+  {
+    "file": "frontend\\src\\modules\\marketing\\pages\\LaneVibePage.jsx",
+    "line": 564,
+    "expr": "vCfg.badgeLabel",
+    "attrs": "<span>",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\marketing\\pages\\LaneVibePage.jsx",
+    "line": 642,
+    "expr": "vibeData.totalReviews > 0\r\n                ? `${vibeData.totalReviews} verified ${\r\n                    vibeData.totalReviews === 1 ? 'review' : 'reviews'\r\n                  }`\r\n                : 'No reviews yet'",
+    "attrs": "<span className=\"text-[11px] font-bold text-[#6F5444] ml-1.5 truncate\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\marketing\\pages\\LaneVibePage.jsx",
+    "line": 834,
+    "expr": "v.count",
+    "attrs": "<span className={`text-[10px] px-1.5 py-0.5 rounded-full font-extrabold ${ isActive ? 'bg-white/20 text-white' : 'bg-[#F5ECE2] text-[#6F5444]' }`} >",
+    "parent": "button"
+  },
+  {
+    "file": "frontend\\src\\modules\\pharmacy\\pages\\PharmacyDashboardPage.jsx",
+    "line": 543,
+    "expr": "sec.badge",
+    "attrs": "<span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border shrink-0 ${colorClasses.badge}`}>",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\pos\\components\\CounterInvoiceReceiptModal.jsx",
+    "line": 58,
+    "expr": "business?.terminal ? `Counter: ${business.terminal}` : ''",
+    "attrs": "<span>",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\pos\\pages\\CounterBillingPage.jsx",
+    "line": 679,
+    "expr": "pendingAppOrders.length",
+    "attrs": "<span className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${ pendingAppOrders.length > 0 ? 'bg-white text-amber-900' : 'bg-emerald-200 text-emera",
+    "parent": "button"
+  },
+  {
+    "file": "frontend\\src\\modules\\pos\\pages\\CounterBillingPage.jsx",
+    "line": 765,
+    "expr": "cat.count",
+    "attrs": "<span className={`text-[10px] px-1.5 py-0.5 rounded-md ${isSelected ? 'bg-black/20 text-white' : 'bg-slate-100 text-slate-500'}`}>",
+    "parent": "button"
+  },
+  {
+    "file": "frontend\\src\\modules\\pos\\pages\\FastBillingTerminal.jsx",
+    "line": 344,
+    "expr": "mode.badge",
+    "attrs": "<span className=\"px-1.5 py-0.2 rounded bg-emerald-950 text-[10px] font-mono text-white\">",
+    "parent": ""
+  },
+  {
+    "file": "frontend\\src\\modules\\pos\\pages\\ItemBillingPage.jsx",
+    "line": 285,
+    "expr": "activeBranch?.name || 'Direct Counter POS'",
+    "attrs": "<span>",
+    "parent": "span"
+  },
+  {
+    "file": "frontend\\src\\modules\\pos\\pages\\PosBillHistoryPage.jsx",
+    "line": 395,
+    "expr": "bills.length",
+    "attrs": "<span>",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\pos\\pages\\PosBillHistoryPage.jsx",
+    "line": 403,
+    "expr": "formatINR(totalRevenue)",
+    "attrs": "<span>",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\pos\\pages\\PosBillHistoryPage.jsx",
+    "line": 544,
+    "expr": "bill.tableName || 'Counter'",
+    "attrs": "<span className=\"font-bold text-slate-900 block\">",
+    "parent": "td"
+  },
+  {
+    "file": "frontend\\src\\modules\\pos\\pages\\PosBillHistoryPage.jsx",
+    "line": 552,
+    "expr": "bill.customerPhone && bill.customerPhone !== 'Walk-in Guest'\r\n                            ? bill.customerPhone\r\n                            : 'Counter Guest'",
+    "attrs": "<span className=\"text-[10px] text-slate-400 font-mono\">",
+    "parent": "td"
+  },
+  {
+    "file": "frontend\\src\\modules\\pos\\pages\\TableBillingPage.jsx",
+    "line": 496,
+    "expr": "occupiedList.length > 0 ? 'Pending Bill' : 'All Clear'",
+    "attrs": "<span className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${ occupiedList.length > 0 ? 'bg-[#FFF1D6] text-[#B45309]' : 'bg-[#E5F7EC] text-[#1",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\pos\\pages\\TableBillingPage.jsx",
+    "line": 749,
+    "expr": "hasOrder ? `₹${billTotal}` : 'No bill'",
+    "attrs": "<span className={hasOrder ? 'text-[#2B1409] font-mono font-black text-xs' : 'text-[#9C8171]'}>",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\restaurant\\pages\\RestaurantDashboardPage.jsx",
+    "line": 1499,
+    "expr": "formatINR(activeGlance.discountGiven)",
+    "attrs": "<span className=\"font-black text-[13.5px] text-[#2B1409]\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\restaurant\\pages\\RestaurantDashboardPage.jsx",
+    "line": 1509,
+    "expr": "formatINR(activeGlance.totalExpenses)",
+    "attrs": "<span className=\"font-black text-[13.5px] text-[#2B1409]\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\restaurant\\pages\\TableOrderTaking.jsx",
+    "line": 171,
+    "expr": "name === 'All Items' ? menu.length : menu.filter((m) => m.category === name).length",
+    "attrs": "<span className={`text-[10px] px-1 rounded ${isSelected ? 'bg-black/20 text-white' : 'bg-slate-800 text-slate-500'}`}>",
+    "parent": "button"
+  },
+  {
+    "file": "frontend\\src\\modules\\restaurant\\pages\\TablesPage.jsx",
+    "line": 1356,
+    "expr": "stats.total",
+    "attrs": "<span className={`text-xs font-black ${ selectedArea === 'ALL' ? 'text-white' : 'text-[#5A2912]' }`} >",
+    "parent": "button"
+  },
+  {
+    "file": "frontend\\src\\modules\\restaurant\\pages\\TablesPage.jsx",
+    "line": 1392,
+    "expr": "area.count",
+    "attrs": "<span className={`text-xs font-black shrink-0 ${ isSelected ? 'text-white' : 'text-[#3B1A0B]' }`} >",
+    "parent": "button"
+  },
+  {
+    "file": "frontend\\src\\modules\\restaurant\\pages\\TablesPage.jsx",
+    "line": 1431,
+    "expr": "st.count",
+    "attrs": "<span className=\"font-black text-[#2B1409]\">",
+    "parent": "button"
+  },
+  {
+    "file": "frontend\\src\\modules\\restaurant\\pages\\TablesPage.jsx",
+    "line": 1468,
+    "expr": "stats.areasCount",
+    "attrs": "<span className={`px-1.5 py-0.2 rounded-md text-[10px] font-black ${ showAreasSidebar ? 'bg-white/20 text-white' : 'bg-[#FAF1E6] text-[#8B3E12]' }`} >",
+    "parent": "button"
+  },
+  {
+    "file": "frontend\\src\\modules\\restaurant\\pages\\TablesPage.jsx",
+    "line": 1596,
+    "expr": "stats.total",
+    "attrs": "<span className={`px-1.5 py-0.2 rounded-md text-[10px] font-black ${ selectedArea === 'ALL' ? 'bg-white/20 text-white' : 'bg-white text-[#6E391B]' }`} >",
+    "parent": "button"
+  },
+  {
+    "file": "frontend\\src\\modules\\restaurant\\pages\\TablesPage.jsx",
+    "line": 1623,
+    "expr": "area.count",
+    "attrs": "<span className={`px-1.5 py-0.2 rounded-md text-[10px] font-black ${ active ? 'bg-white/20 text-white' : 'bg-white text-[#6E391B]' }`} >",
+    "parent": "button"
+  },
+  {
+    "file": "frontend\\src\\modules\\restaurant\\pages\\TablesPage.jsx",
+    "line": 2225,
+    "expr": "selectedStatus === 'OCCUPIED'\r\n                      ? selectedTable.activeOrder?.guestCount ||\r\n                        selectedTable.activeSession?.guestCount ||\r\n                        selectedTable.capacity ||\r\n                        4\r\n                      : 0",
+    "attrs": "<span className=\"font-extrabold text-[#2B1409]\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\salon\\pages\\SalonAllServicesPage.jsx",
+    "line": 120,
+    "expr": "service.popularityBadge",
+    "attrs": "<span className=\"mt-2 inline-block rounded-full bg-amber-50 px-2 py-1 text-[11px] font-semibold text-amber-700\">",
+    "parent": ""
+  },
+  {
+    "file": "frontend\\src\\modules\\salon\\pages\\SalonDashboardPage.jsx",
+    "line": 1249,
+    "expr": "kpis.totalServices === 0\r\n                ? 'Add First Service'\r\n                : kpis.availableServices === kpis.totalServices\r\n                ? 'All Available'\r\n                : `${kpis.availableServices} / ${kpis.totalServices} Live`",
+    "attrs": "<span>",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\salon\\pages\\SalonDashboardPage.jsx",
+    "line": 1605,
+    "expr": "kpis.inProgressCount",
+    "attrs": "<span className=\"text-xs font-black text-[#14532D]\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\salon\\pages\\SalonDashboardPage.jsx",
+    "line": 1616,
+    "expr": "kpis.confirmedCount",
+    "attrs": "<span className=\"text-xs font-black text-[#1E3A8A]\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\salon\\pages\\SalonDashboardPage.jsx",
+    "line": 1627,
+    "expr": "kpis.pendingCount",
+    "attrs": "<span className=\"text-xs font-black text-[#78350F]\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\settings\\components\\NavbarPositionCard.jsx",
+    "line": 67,
+    "expr": "badge",
+    "attrs": "<span className=\"text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200/70 text-slate-600\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\settings\\components\\StorefrontAppPreview.jsx",
+    "line": 71,
+    "expr": "vibeData?.totalReviews ? `${Number(vibeData.overallScore || 0).toFixed(1)} · ${vibeData.totalReviews} Vibes` : '0 Vibes'",
+    "attrs": "<span className=\"rounded-full bg-[#E3F0EA] px-2 py-1 text-xs font-semibold text-[#007F5F]\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\settings\\pages\\BusinessProfilePage.jsx",
+    "line": 163,
+    "expr": "panel?.badge || category",
+    "attrs": "<span className=\"px-2.5 py-1 rounded-full bg-white/10 border border-white/15\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\settings\\pages\\BusinessProfilePage.jsx",
+    "line": 300,
+    "expr": "group.items.length",
+    "attrs": "<span className=\"text-[10px] font-bold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-500\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\modules\\settings\\pages\\NotificationsPanelPage.jsx",
+    "line": 133,
+    "expr": "notifications.length",
+    "attrs": "<span className=\"text-[10px] bg-white/20 px-1.5 py-0.2 rounded-full\">",
+    "parent": "button"
+  },
+  {
+    "file": "frontend\\src\\modules\\settings\\pages\\NotificationsPanelPage.jsx",
+    "line": 237,
+    "expr": "item.unread ? 'mark_chat_read' : 'mark_chat_unread'",
+    "attrs": "<span className=\"material-symbols-outlined text-[18px]\">",
+    "parent": "button"
+  },
+  {
+    "file": "frontend\\src\\shared\\components\\BusinessBottomNav.jsx",
+    "line": 33,
+    "expr": "pendingCount",
+    "attrs": "<span className=\"absolute top-0 right-1 bg-[#F97316] text-white text-[8px] font-black h-3.5 min-w-[14px] flex items-center justify-center px-1 rounded-full",
+    "parent": ""
+  },
+  {
+    "file": "frontend\\src\\shared\\components\\BusinessBottomNav.jsx",
+    "line": 101,
+    "expr": "item.badge",
+    "attrs": "<span className={cn( \"absolute top-1 right-2 text-white text-[8px] font-black h-3.5 min-w-[14px] flex items-center justify-center px-1 rounded-full shadow-",
+    "parent": ""
+  },
+  {
+    "file": "frontend\\src\\shared\\components\\layout\\AppSidebar.jsx",
+    "line": 543,
+    "expr": "badgeValue",
+    "attrs": "<span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold transition-transform duration-200 group-hover:scale-105 ${ isActive ? 'bg-white/20 text-",
+    "parent": ""
+  },
+  {
+    "file": "frontend\\src\\shared\\components\\layout\\AppSidebar.jsx",
+    "line": 604,
+    "expr": "activeStaffPanel ? 'Profile' : 'My Account'",
+    "attrs": "<span>",
+    "parent": "button"
+  },
+  {
+    "file": "frontend\\src\\shared\\components\\layout\\AppTopBar.jsx",
+    "line": 259,
+    "expr": "liveUnreadCount > 99 ? '99+' : liveUnreadCount",
+    "attrs": "<span className=\"business-notification-badge\" aria-label={`${liveUnreadCount} unread notifications`}>",
+    "parent": ""
+  },
+  {
+    "file": "frontend\\src\\shared\\components\\layout\\AppTopNav.jsx",
+    "line": 310,
+    "expr": "badges.unreadNotifications > 99 ? '99+' : badges.unreadNotifications",
+    "attrs": "<span className=\"business-notification-badge\" aria-label={`${badges.unreadNotifications} unread notifications`}>",
+    "parent": ""
+  },
+  {
+    "file": "frontend\\src\\shared\\components\\layout\\AppTopNav.jsx",
+    "line": 326,
+    "expr": "currentRole.badge",
+    "attrs": "<span className=\"text-[10px] text-emerald-300/80\">",
+    "parent": "div"
+  },
+  {
+    "file": "frontend\\src\\shared\\components\\layout\\AppTopNav.jsx",
+    "line": 350,
+    "expr": "activeStaffPanel ? 'Profile' : 'My Account'",
+    "attrs": "<span>",
+    "parent": "button"
+  },
+  {
+    "file": "frontend\\src\\shared\\components\\layout\\AppTopNav.jsx",
+    "line": 522,
+    "expr": "badgeVal",
+    "attrs": "<span className=\"px-1.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800\">",
+    "parent": ""
+  },
+  {
+    "file": "frontend\\src\\shared\\components\\layout\\CafeOwnerTopBar.jsx",
+    "line": 1711,
+    "expr": "badges.unreadNotifications > 99 ? '99+' : badges.unreadNotifications",
+    "attrs": "<span className=\"business-notification-badge\" aria-label={`${badges.unreadNotifications} unread notifications`}>",
+    "parent": ""
+  },
+  {
+    "file": "frontend\\src\\shared\\components\\layout\\CommandPalette.jsx",
+    "line": 733,
+    "expr": "loading ? 'Updating results…' : `${results.length} results`",
+    "attrs": "<span role=\"status\" className=\"command-status\">",
+    "parent": "div"
+  }
+]

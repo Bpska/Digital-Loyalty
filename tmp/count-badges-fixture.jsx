@@ -1,0 +1,43 @@
+
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import {MemoryRouter,Routes,Route} from 'react-router-dom';
+import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
+import '/src/index.css';
+import AppShell from '/src/shared/components/layout/AppShell.jsx';
+import SalonDashboard from '/src/modules/salon/pages/SalonAllBookingsPage.jsx';
+import CafeDashboard from '/src/modules/restaurant/pages/KitchenTicketsView.jsx';
+import HotelDashboard from '/src/modules/hotel/pages/FrontDeskSuitePage.jsx';
+const category=new URLSearchParams(window.location.search).get('category')||'HOTEL';
+const Dashboard=category==='HOTEL'?HotelDashboard:category==='CAFE'?CafeDashboard:SalonDashboard;
+const route=category==='HOTEL'?'/hotel/front-desk/bookings':category==='CAFE'?'/restaurant/kitchen':'/salon/bookings';
+import {useAuthStore} from '/src/shared/store/authStore.js';
+import {useMockSessionStore} from '/src/shared/store/mockSessionStore.js';
+import {httpClient} from '/src/core/api/httpClient.js';
+const business={id:'10000000-0000-4000-8000-000000000001',name:'Refresh QA Salon',category};
+const user={id:'10000000-0000-4000-8000-000000000002',name:'QA Owner',email:'qa@example.invalid',business,businessId:business.id,businessCategory:category,membershipRole:'OWNER',memberships:[{business,role:'OWNER',businessId:business.id}]};
+const branch={id:'10000000-0000-4000-8000-000000000003',businessId:business.id,business,name:business.name,isPrimary:true,city:'Test City'};
+window.calls={};window.authStore=useAuthStore;
+const property={id:business.id,name:'QA Hotel',rooms:[],roomTypes:[]};
+let booking={id:'10000000-0000-4000-8000-000000000004',bookingNumber:'HTL-QA-001',propertyId:property.id,guestName:'QA Guest',guestPhone:'9876543210',checkIn:'2027-01-01',checkOut:'2027-01-03',nightsCount:2,status:'CONFIRMED',channel:'APP',grandTotal:2000,paidAmount:0,balanceAmount:2000,createdAt:'2026-12-04',rooms:[{adults:2,assignment:{room:{number:'101',roomType:{name:'Deluxe Double'}}}}]};
+window.bookingsCalls=[];
+httpClient.defaults.adapter=async config=>{
+ const url=config.url.split('?')[0];window.calls[url]=(window.calls[url]||0)+1;
+ window.bookingsCalls.push({url,method:config.method,data:config.data});
+ let data=[];
+ if(url==='/auth/me')data=user;
+ else if(url==='/branches')data=[branch];
+ else if(url==='/tenancy/current')data=business;
+ else if(url==='/business/hotel/properties')data=[property];
+ else if(url==='/business/hotel/properties/'+property.id)data=property;
+ else if(url.endsWith('/extension-quote')) data={quoteId:'10000000-0000-4000-8000-000000000005',signature:'a'.repeat(64),expectedCheckOut:'2027-01-03',additionalNights:1,subtotal:'1000',discountTotal:'0',taxTotal:'0',feeTotal:'0',grandTotal:'1000',newGrandTotal:'3000'};
+ else if(url.endsWith('/extend')){const payload=JSON.parse(config.data);booking={...booking,checkOut:payload.checkOut,nightsCount:3,grandTotal:3000,balanceAmount:2500};data=booking;}
+ else if(url==='/business/hotel/bookings')data=[booking];
+ else if(url.includes('/restaurant/kitchen')) data=[{id:'ticket-1',ticketNumber:'KOT-1',orderNumber:'ORDER-1',tableNumber:'1',status:'NEW',createdAt:new Date().toISOString(),total:100,lines:[{id:'line-1',itemName:'Coffee',quantity:1}]}];
+ else if(url==='/business/salon/bookings')data=[{id:'salon-1',businessId:business.id,bookingNumber:'SALON-1',customerName:'QA Guest',customerPhone:'9876543210',serviceName:'Haircut',serviceCategory:'Hair Care & Styling',durationMinutes:45,amount:100,bookingDate:'2027-01-01',bookingTime:'10:00 AM',status:'PENDING',paymentStatus:'PENDING',paymentMethod:'CASH_ON_SHOP',source:'MOBILE_APP'}];
+ else if(url==='/business/notifications')data={notifications:[],unreadCount:0};
+ return {data,status:200,statusText:'OK',headers:{},config};
+};
+localStorage.clear();useAuthStore.getState().setAuth(user,'qa-only',null);useMockSessionStore.getState().setBusinessCategory(category);
+const client=new QueryClient({defaultOptions:{queries:{retry:false}}});
+createRoot(document.getElementById('root')).render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[route]}><Routes><Route element={<AppShell/>}><Route path={route} element={<Dashboard defaultTab="bookings"/>}/></Route></Routes></MemoryRouter></QueryClientProvider>);

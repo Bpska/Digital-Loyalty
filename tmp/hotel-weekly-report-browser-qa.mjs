@@ -1,0 +1,75 @@
+import { createServer } from '../frontend/node_modules/vite/dist/node/index.js';
+import { mkdir, writeFile, readFile, readdir } from 'node:fs/promises';
+import { spawn } from 'node:child_process';
+import path from 'node:path';
+const root = path.resolve('frontend');
+process.chdir(root);
+await mkdir(path.join(root, '.local'), { recursive: true });
+await writeFile(path.join(root, '.local/profile-qa.html'), '<html><head><meta name="viewport" content="width=device-width, initial-scale=1.0"></head><body><div id="root"></div><script type="module" src="/./.local/profile-qa.jsx"></script></body></html>');
+await writeFile(path.join(root, '.local/profile-qa.jsx'), await readFile('../tmp/hotel-weekly-report-fixture.jsx','utf8'));
+const server = await createServer({ root, optimizeDeps: { include: ['jspdf', 'html2canvas'] }, server: { port: 5185, host: '127.0.0.1', strictPort: true }, logLevel: 'error' });
+await server.listen();
+const chrome = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', '--disable-gpu','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows', '--no-first-run', '--remote-debugging-port=9229', `--user-data-dir=${path.resolve('../tmp/weekly-chrome-qa')}`, 'about:blank'], {windowsHide:true,stdio:'ignore'});
+const delay = ms => new Promise(resolve=>setTimeout(resolve,ms));
+let ws;
+try {
+ let tabs;
+ for(let i=0;i<40;i++){try{tabs=await (await fetch('http://127.0.0.1:9229/json')).json();break;}catch{await delay(250);}}
+ if(!tabs) throw Error('Browser did not start');
+ ws = new WebSocket(tabs.find(tab=>tab.type==='page').webSocketDebuggerUrl);
+ await new Promise(resolve=>ws.addEventListener('open',resolve,{once:true}));
+ let seq=0; const pending=new Map();const errors=[];
+ ws.addEventListener('message',event=>{const msg=JSON.parse(event.data); if(msg.id){const item=pending.get(msg.id);pending.delete(msg.id);msg.error?item.reject(Error(JSON.stringify(msg.error))):item.resolve(msg.result);}if(msg.method==='Runtime.exceptionThrown')errors.push(msg.params.exceptionDetails.text);});
+ const send=(method,params={})=>new Promise((resolve,reject)=>{const id=++seq;setTimeout(()=>{if(pending.has(id)){pending.delete(id);reject(Error('CDP timeout: '+method));}},120000).unref();pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});
+ const evaluate=async(expression)=>{const result=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(result.exceptionDetails)throw Error(result.exceptionDetails.exception?.description||result.exceptionDetails.text);return result.result.value;};
+ const assert=(condition,message)=>{if(!condition)throw Error(message);console.log('PASS '+message);};
+ const click=async(text)=>evaluate(`(()=>{const button=[...document.querySelectorAll('button')].find(el=>el.textContent.trim()===${JSON.stringify(text)});if(!button)throw Error('Missing button: '+${JSON.stringify(text)});button.click();})()`);
+ await send('Runtime.enable');await send('Page.enable');
+ await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1100,deviceScaleFactor:1,mobile:false});
+ const waitFor=async(expression,label)=>{for(let i=0;i<160;i++){if(await evaluate(expression))return;await delay(100);}throw Error('Timed out: '+label);};
+ const fill=async(selector,valueExpression)=>evaluate(`(()=>{const el=document.querySelector(${JSON.stringify(selector)});if(!el)throw Error('Missing field');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,${valueExpression});el.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+ const fillLabel=async(label,valueExpression)=>evaluate(`(()=>{const el=[...document.querySelectorAll('dialog label')].find(el=>el.textContent.startsWith(${JSON.stringify(label)}))?.querySelector('input');if(!el)throw Error('Missing label');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,${valueExpression});el.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+
+
+
+ await send('Page.navigate',{url:'http://127.0.0.1:5185/.local/profile-qa.html'});
+ await waitFor(`document.body.textContent.includes('Daily collections and recorded expenses')`,'weekly report loaded');
+ assert(await evaluate(`document.querySelector('.weekly-stat-grid').textContent.includes('800.25') && document.querySelector('.weekly-stat-grid').textContent.includes('300.35')`),'Weekly revenue and expenses show the database-verified totals');
+ assert(await evaluate(`document.querySelectorAll('.weekly-stat').length===4 && document.querySelectorAll('.weekly-panel table')[0].querySelectorAll('tbody tr').length===7`),'Four compact summary cards and all seven daily rows are visible');
+ await evaluate(`document.querySelector('details').open=true`);
+ assert(await evaluate(`document.querySelector('details').textContent.includes('QA Guest')`),'Reservation details include the saved guest and room count');
+ await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false}).then(result=>writeFile('../tmp/hotel-weekly-report-desktop.png',Buffer.from(result.data,'base64')));
+ await evaluate(`document.querySelector('[aria-label="Previous week"]').click()`);await waitFor(`document.body.textContent.includes('No revenue, expenses, refunds or new reservations')`,'empty previous week');
+ assert(await evaluate(`document.querySelector('.weekly-week-switch').textContent.includes('23 Nov 2026')`),'Previous week updates the full date range and report data');
+ await click('This week');await waitFor(`document.querySelector('.weekly-stat-grid')?.textContent.includes('800.25')`,'current week');
+ await evaluate(`(()=>{const el=document.querySelector('[aria-label="Report hotel property"]');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(el,'second');el.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+ await waitFor(`document.querySelector('.weekly-report-meta')?.textContent.includes('Second QA Hotel')`,'property change');
+ assert(await evaluate(`window.reportRequests.at(-1).propertyId==='second'`),'Changing property sends its selected ID to the report API');
+ await evaluate(`(()=>{const el=document.querySelector('[aria-label="Report hotel property"]');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(el,window.qaReport.property.id);el.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+ await waitFor(`document.querySelector('.weekly-report-meta')?.textContent.includes('Weekly Report QA Hotel')`,'property restored');
+ await evaluate(`window.qaFailure=true`);await click('Refresh');
+ await waitFor(`!!document.querySelector('[role="alert"]')`,'report failure');
+ assert(await evaluate(`Array.from(document.querySelectorAll('button')).find(b=>b.textContent.includes('Download report')).disabled`),'PDF download is disabled when report data fails to load');
+ await evaluate(`window.qaFailure=false`);await click('Try again');await waitFor(`!!document.querySelector('.weekly-stat-grid')`,'report retry');
+ await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});await delay(300);
+ assert(await evaluate(`document.documentElement.scrollWidth<=390`),'Weekly report fits a mobile viewport without page overflow');
+ await send('Page.captureScreenshot',{format:'png'}).then(result=>writeFile('../tmp/hotel-weekly-report-mobile.png',Buffer.from(result.data,'base64')));
+ await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1100,deviceScaleFactor:1,mobile:false});
+ await evaluate(`document.querySelector('[aria-label="Profile Menu"]').click()`);
+ await waitFor(`Array.from(document.querySelectorAll('button')).some(el=>el.textContent.trim()==='Weekly Report')`,'profile report menu');
+ await click('Weekly Report');
+ assert(await evaluate(`document.body.textContent.includes('Weekly Report')`),'Weekly Report is available from the hotel Profile menu');
+ await mkdir('../tmp/weekly-report-downloads',{recursive:true});
+ await send('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:path.resolve('../tmp/weekly-report-downloads'),eventsEnabled:true});
+ let downloaded=false;ws.addEventListener('message',event=>{const message=JSON.parse(event.data);if(message.method==='Browser.downloadProgress'&&message.params.state==='completed')downloaded=true;});
+ await click('Download report');for(let i=0;i<400&&!downloaded;i++)await delay(100);
+ assert(downloaded,'Download report button saves the PDF successfully');
+ const downloadedFiles=await readdir('../tmp/weekly-report-downloads');assert(downloadedFiles.some(name=>name.endsWith('.pdf')),'Downloaded report has a PDF file extension');
+ const pdfResult=await evaluate(`(async()=>{const {downloadWeeklyReport}=await import('/src/modules/hotel/utils/weeklyReportPdf.js');const result=await downloadWeeklyReport(window.qaReport,{save:false});const bytes=new Uint8Array(await result.blob.arrayBuffer());let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));return {name:result.fileName,pages:result.pages,base64:btoa(binary)};})()`);
+ await writeFile('../tmp/hotel-weekly-report.pdf',Buffer.from(pdfResult.base64,'base64'));
+ assert(pdfResult.pages>=2 && pdfResult.name.includes('2026-11-30-to-2026-12-06'),'PDF exports complete branded weekly report with date range and pagination');
+ const stressResult=await evaluate(`(async()=>{const {downloadWeeklyReport}=await import('/src/modules/hotel/utils/weeklyReportPdf.js');const data=structuredClone(window.qaReport);data.property.name='Satyas Hotel \u2013 \u0b13\u0b21\u0b3c\u0b3f\u0b36\u0b3e';data.expenses=Array.from({length:65},(_,i)=>({...data.expenses[i%2],id:'stress-'+i,title:'Expense '+i+' ? Cleaning and supplies / '+('Long vendor detail '.repeat(3))}));const result=await downloadWeeklyReport(data,{save:false});return {pages:result.pages,size:result.blob.size};})()`);
+ assert(stressResult.pages>=5 && stressResult.size>100000,'Long expense ledger and multilingual hotel name export across multiple complete PDF pages');
+ assert(errors.length===0,'No browser runtime errors');
+ await send('Browser.close');
+}finally{ws?.close();chrome.kill();await server.close();}

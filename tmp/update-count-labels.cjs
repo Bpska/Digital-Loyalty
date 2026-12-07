@@ -1,0 +1,23 @@
+const fs=require('fs'),path=require('path'),parser=require('@babel/parser'),traverse=require('@babel/traverse').default;
+const files=[];function walk(dir){for(const e of fs.readdirSync(dir,{withFileTypes:true})){const p=path.join(dir,e.name);if(e.isDirectory())walk(p);else if(/\.jsx$/.test(p))files.push(p);}}walk('frontend/src/modules');walk('frontend/src/shared/components');
+function count(n){if(!n)return false;if(n.type==='Identifier')return /count$|^badgeVal|^unread$/i.test(n.name);if(['MemberExpression','OptionalMemberExpression'].includes(n.type))return /^(length|count|[a-zA-Z]+Count)$/.test(n.property.name||'')||n.object?.name==='counts'||n.object?.property?.name==='_count';if(n.type==='LogicalExpression')return count(n.left)&&n.right.type==='NumericLiteral'&&n.right.value===0;if(n.type==='BinaryExpression'&&['+','-'].includes(n.operator))return (count(n.left)&& (count(n.right)||n.right.type==='NumericLiteral'))||(count(n.right)&&n.left.type==='NumericLiteral');return false;}
+function context(p){for(let depth=0;p&&depth<5;p=p.parentPath){if(p.node.type!=='JSXElement')continue;depth++;if(['button','option','summary','h1','h2','h3','h4','h5','h6'].includes(p.node.openingElement.name.name))return true;}return false;}
+const report=[];
+for(const file of files){if(/modules[\\/](auth|custom)[\\/]/.test(file))continue;const source=fs.readFileSync(file,'utf8');let ast;try{ast=parser.parse(source,{sourceType:'module',plugins:['jsx']});}catch{continue;}
+const edits=[];let badge=false,suffix=false,visible=false;
+traverse(ast,{JSXElement(p){const n=p.node;if(n.openingElement.name.name==='CountBadge')return;const attrs=source.slice(n.openingElement.name.end,n.openingElement.end-1);
+if(n.openingElement.name.name==='span'&&/rounded/.test(attrs)&&!/text-(2xl|3xl|xl|lg)|text-\[[2-9]\d/.test(attrs)){
+ const exp=n.children.find(child=>child.type==='JSXExpressionContainer'&&count(child.expression));
+ if(exp){edits.push({start:n.openingElement.name.start,end:n.openingElement.name.end,value:`CountBadge count={${source.slice(exp.expression.start,exp.expression.end)}}`});edits.push({start:n.closingElement.name.start,end:n.closingElement.name.end,value:'CountBadge'});badge=true;report.push(file+':'+n.loc.start.line+' text badge '+source.slice(exp.expression.start,exp.expression.end));return;}
+}
+if(!context(p))return;
+for(let i=1;i<n.children.length-1;i++){const e=n.children[i],before=n.children[i-1],after=n.children[i+1];if(e.type!=='JSXExpressionContainer'||!count(e.expression)||before.type!=='JSXText'||!before.value.endsWith('(')||after.type!=='JSXText')continue;const match=after.value.match(/^(?:\s+([A-Za-z][A-Za-z ]*))?\)/);if(!match)continue;edits.push({start:before.end-1,end:after.start+match[0].length,value:`{countSuffix(${source.slice(e.expression.start,e.expression.end)}${match[1]?', '+JSON.stringify(match[1].trim()):''})}`});suffix=true;report.push(file+':'+e.loc.start.line+' inline suffix');}
+},TemplateLiteral(p){const parent=p.parentPath.node;const jsx=p.findParent(p=>p.node.type==='JSXElement');if(!(parent.type==='ObjectProperty'&&parent.key.name==='label')&&(!jsx||!context(jsx)))return;
+for(const e of p.node.expressions){if(!count(e)||source.slice(e.start-3,e.start)!=='(${')continue;const match=source.slice(e.end).match(/^\}(?:\s+([A-Za-z][A-Za-z ]*))?\)/);if(!match)continue;edits.push({start:e.start-3,end:e.end+match[0].length,value:'${countSuffix('+source.slice(e.start,e.end)+(match[1]?', '+JSON.stringify(match[1].trim()):'')+')}'});suffix=true;report.push(file+':'+e.loc.start.line+' template suffix');}},LogicalExpression(p){const n=p.node;if(n.operator==='&&'&&count(n.left)&&['JSXElement','JSXFragment'].includes(n.right.type)){edits.push({start:n.left.start,end:n.left.end,value:`hasVisibleCount(${source.slice(n.left.start,n.left.end)})`});visible=true;report.push(file+':'+n.loc.start.line+' guard');}}});
+if(!edits.length)continue;const sorted=edits.sort((a,b)=>b.start-a.start);for(let i=0;i<sorted.length-1;i++)if(sorted[i+1].end>sorted[i].start)throw Error('Overlap '+file);
+let result=source;for(const e of sorted)result=result.slice(0,e.start)+e.value+result.slice(e.end);
+if(badge&&!source.includes('import CountBadge '))result="import CountBadge from '@/shared/components/ui/CountBadge';\n"+result;
+const names=[];if(suffix&&!source.includes('import { countSuffix }'))names.push('countSuffix');if(visible&&!source.includes('import { hasVisibleCount }'))names.push('hasVisibleCount');if(names.length)result=`import { ${names.join(', ')} } from '@/shared/utils/countDisplay';\n`+result;
+fs.writeFileSync(file,result);
+}
+fs.appendFileSync('tmp/count-badge-changes.txt','\n'+report.join('\n'));console.log(report.join('\n'));console.log('Additional count indicators:',report.length);

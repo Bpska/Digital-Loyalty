@@ -1,0 +1,43 @@
+
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import {MemoryRouter,Routes,Route} from 'react-router-dom';
+import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
+import '/src/index.css';
+import AppShell from '/src/shared/components/layout/AppShell.jsx';
+import SalonDashboard from '/src/modules/salon/pages/SalonDashboardPage.jsx';
+import CafeDashboard from '/src/modules/restaurant/pages/RestaurantDashboardPage.jsx';
+import HotelDashboard from '/src/modules/hotel/pages/FrontDeskSuitePage.jsx';
+const category='HOTEL';
+const Dashboard=category==='HOTEL'?HotelDashboard:category==='CAFE'?CafeDashboard:SalonDashboard;
+const route=category==='HOTEL'?'/hotel/front-desk/room-allocation':category==='CAFE'?'/restaurant/dashboard':'/salon/dashboard';
+import {useAuthStore} from '/src/shared/store/authStore.js';
+import {useMockSessionStore} from '/src/shared/store/mockSessionStore.js';
+import {httpClient} from '/src/core/api/httpClient.js';
+const business={id:'10000000-0000-4000-8000-000000000001',name:'QA Hotel',category};
+const user={id:'10000000-0000-4000-8000-000000000002',name:'QA Owner',email:'qa@example.invalid',business,businessId:business.id,businessCategory:category,membershipRole:'OWNER',memberships:[{business,role:'OWNER',businessId:business.id}]};
+const branch={id:'10000000-0000-4000-8000-000000000003',businessId:business.id,business,name:business.name,isPrimary:true,city:'Test City'};
+window.calls={};window.authStore=useAuthStore;
+const type={id:'double',name:'Deluxe Double',maxAdults:2,maxChildren:1,maxOccupancy:3};
+const roomList=Array.from({length:10},(_,index)=>({id:'room-'+(101+index),propertyId:business.id,number:String(101+index),floor:'1',roomTypeId:type.id,roomType:type,status:index===3?'OUT_OF_ORDER':'ACTIVE',housekeepingStatus:index===1?'DIRTY':'CLEAN',assignments:[]}));
+const property={id:business.id,name:'QA Hotel',rooms:roomList,roomTypes:[type]};
+const base={propertyId:business.id,guestPhone:'9876543210',checkIn:'2027-01-01',checkOut:'2027-01-03',nightsCount:2,channel:'APP',grandTotal:2000,paidAmount:500,balanceAmount:1500};
+const guestRoom=(id,physical)=>({id,roomTypeId:type.id,roomType:type,adults:2,childAges:[],assignment:physical?{status:'ACTIVE',roomId:physical,room:roomList.find(room=>room.id===physical)}:null});
+let bookingList=[{...base,id:'pending',bookingNumber:'HTL-QA-001',guestName:'Ananya Rao',status:'CONFIRMED',createdAt:'2026-12-05T12:00:00Z',rooms:[guestRoom('booked-1')]},{...base,id:'occupied',bookingNumber:'HTL-QA-002',guestName:'Arjun Mehta',status:'CHECKED_IN',createdAt:'2026-12-04T12:00:00Z',rooms:[guestRoom('booked-2','room-101')]},{...base,id:'reserved',bookingNumber:'HTL-QA-003',guestName:'Priya Das',status:'CONFIRMED',createdAt:'2026-12-03T12:00:00Z',rooms:[guestRoom('booked-3','room-103')]},{...base,id:'multi',bookingNumber:'HTL-QA-004',guestName:'Rahul Shah',status:'CONFIRMED',createdAt:'2026-12-02T12:00:00Z',rooms:[guestRoom('booked-4'),guestRoom('booked-5')]}];
+window.bookingsCalls=[];
+httpClient.defaults.adapter=async config=>{
+ const url=config.url.split('?')[0];window.calls[url]=(window.calls[url]||0)+1;
+ window.bookingsCalls.push({url,method:config.method,data:config.data});
+ let data=[];
+ if(url==='/auth/me')data=user;
+ else if(url==='/branches')data=[branch];
+ else if(url==='/tenancy/current')data=business;
+ else if(url==='/business/hotel/properties')data=[property];
+ else if(url==='/business/hotel/properties/'+property.id)data=property;
+ else if(url.endsWith('/assign-rooms')){const id=url.split('/').at(-2),payload=JSON.parse(config.data);bookingList=bookingList.map(booking=>booking.id!==id?booking:{...booking,rooms:booking.rooms.map(item=>{const assignment=payload.assignments.find(a=>a.bookingRoomId===item.id);return {...item,assignment:{status:'ACTIVE',roomId:assignment.roomId,room:roomList.find(room=>room.id===assignment.roomId)}};})});data=bookingList.find(booking=>booking.id===id);}
+ else if(url==='/business/hotel/bookings')data=bookingList;
+ return {data,status:200,statusText:'OK',headers:{},config};
+};
+localStorage.clear();useAuthStore.getState().setAuth(user,'qa-only',null);useMockSessionStore.getState().setBusinessCategory(category);
+const client=new QueryClient({defaultOptions:{queries:{retry:false}}});
+createRoot(document.getElementById('root')).render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[route]}><Routes><Route element={<AppShell/>}><Route path={route} element={<Dashboard defaultTab="allocation"/>}/></Route></Routes></MemoryRouter></QueryClientProvider>);

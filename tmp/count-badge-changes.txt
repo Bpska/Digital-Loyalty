@@ -1,0 +1,144 @@
+frontend\src\modules\customers\pages\CustomerProfilePage.jsx:271 suffix invoices.length
+frontend\src\modules\hotel\components\RoomAllocationBoard.jsx:89 badge rooms.length
+frontend\src\modules\hotel\components\RoomAllocationBoard.jsx:113 badge bookings.length
+frontend\src\modules\hotel\pages\DisputesClaimsPage.jsx:126 label noShowList.length
+frontend\src\modules\hotel\pages\DisputesClaimsPage.jsx:128 label claimList.length
+frontend\src\modules\hotel\pages\DisputesClaimsPage.jsx:341 suffix claimList.length
+frontend\src\modules\hotel\pages\FrontDeskSuitePage.jsx:3489 suffix bookings.length
+frontend\src\modules\hotel\pages\FrontDeskSuitePage.jsx:3554 badge tab.count
+frontend\src\modules\hotel\pages\FrontDeskSuitePage.jsx:3843 badge tab.count
+frontend\src\modules\hotel\pages\FrontDeskSuitePage.jsx:4086 badge tab.count
+frontend\src\modules\hotel\pages\FrontDeskSuitePage.jsx:4483 suffix unallocatedBookings.length
+frontend\src\modules\hotel\pages\FrontDeskToday.jsx:239 suffix inHouseList.length
+frontend\src\modules\hotel\pages\HotelDashboardPage.jsx:1969 badge al.badge
+frontend\src\modules\hotel\pages\HotelExpensesPage.jsx:172 suffix expenses.length
+frontend\src\modules\hotel\pages\HotelExpensesPage.jsx:186 suffix count
+frontend\src\modules\hotel\pages\HotelInboxPage.jsx:357 badge t.unreadCount
+frontend\src\modules\hotel\pages\HotelMaintenancePage.jsx:215 suffix tickets.length
+frontend\src\modules\hotel\pages\HotelMaintenancePage.jsx:225 suffix lostFoundItems.length
+frontend\src\modules\hotel\pages\KycPoliceRegisterPage.jsx:141 label kycQueue.filter(k => k.status === 'PENDING').length
+frontend\src\modules\hotel\pages\PaymentsPage.jsx:64 suffix rawPayments.length
+frontend\src\modules\hotel\pages\PricingRevenueSuitePage.jsx:1081 suffix roomTypes.length
+frontend\src\modules\hotel\pages\PricingRevenueSuitePage.jsx:1558 suffix promotions.length
+frontend\src\modules\hotel\pages\PricingRevenueSuitePage.jsx:1567 suffix promotions.filter((p) => p.type === 'PERCENT').length
+frontend\src\modules\hotel\pages\PricingRevenueSuitePage.jsx:1576 suffix promotions.filter((p) => p.type === 'FLAT').length
+frontend\src\modules\hotel\pages\PricingRevenueSuitePage.jsx:1585 suffix promotions.filter((p) => p.status === 'ACTIVE').length
+frontend\src\modules\hotel\pages\PricingRevenueSuitePage.jsx:1950 suffix roomTypes.length
+frontend\src\modules\hotel\pages\PricingRevenueSuitePage.jsx:2408 suffix dashboardFilteredTransactions.length
+frontend\src\modules\hotel\pages\RatesAvailabilityPage.jsx:433 suffix roomTypes.length
+frontend\src\modules\hotel\pages\RoomManagementPage.jsx:1395 suffix (rt.mediaAssets || []).length
+frontend\src\modules\hotel\pages\RoomManagementPage.jsx:1555 badge rooms.filter((r) => r.housekeepingStatus === 'DIRTY').length
+frontend\src\modules\hotel\pages\RoomManagementPage.jsx:1599 badge housekeepingTasks.filter((t) => t.status === 'IN_PROGRESS').length
+frontend\src\modules\hotel\pages\RoomManagementPage.jsx:1634 badge rooms.filter((r) => r.housekeepingStatus === 'CLEAN' || r.housekeepingStatus === 'INSPECTED').length
+frontend\src\modules\hotel\pages\RoomManagementPage.jsx:2044 suffix photos.length
+frontend\src\modules\hotel\pages\RoomManagementPage.jsx:2070 suffix videos.length
+frontend\src\modules\inventory\pages\AddCategoryPage.jsx:424 suffix totalCount
+frontend\src\modules\inventory\pages\AddCategoryPage.jsx:433 suffix activeCount
+frontend\src\modules\inventory\pages\AddCategoryPage.jsx:442 suffix inactiveCount
+frontend\src\modules\inventory\pages\InventoryItemsPage.jsx:189 suffix rawItems.length
+frontend\src\modules\kirana\pages\KiranaAddItemPage.jsx:399 suffix items.length
+frontend\src\modules\kirana\pages\KiranaAllProductsPage.jsx:716 suffix categories.length
+frontend\src\modules\kirana\pages\KiranaAllProductsPage.jsx:791 suffix availableBrands.length
+frontend\src\modules\kirana\pages\KiranaAllProductsPage.jsx:1296 suffix viewProductMovements.length
+frontend\src\modules\kirana\pages\KiranaAllSuppliersPage.jsx:718 suffix suppliers.length
+frontend\src\modules\kirana\pages\KiranaAllSuppliersPage.jsx:757 suffix summary.suppliersWithBalanceCount
+frontend\src\modules\kirana\pages\KiranaAvailableStockPage.jsx:631 badge tab.count
+frontend\src\modules\kirana\pages\KiranaAvailableStockPage.jsx:652 badge activeFiltersCount
+frontend\src\modules\kirana\pages\KiranaDashboardPage.jsx:2994 suffix monthlyDayWiseBreakdown.length
+frontend\src\modules\kirana\pages\KiranaDashboardPage.jsx:3003 suffix monthsBills.length
+frontend\src\modules\kirana\pages\KiranaDashboardPage.jsx:3091 suffix totalCustomersCount
+frontend\src\modules\kirana\pages\KiranaDashboardPage.jsx:3189 suffix suppliersList.length
+frontend\src\modules\kirana\pages\KiranaLowStockAlertsPage.jsx:545 badge reorderList.length
+frontend\src\modules\kirana\pages\KiranaLowStockAlertsPage.jsx:654 badge supplierGroups.length
+frontend\src\modules\kirana\pages\KiranaLowStockAlertsPage.jsx:669 badge alertHistory.length
+frontend\src\modules\kirana\pages\KiranaLowStockAlertsPage.jsx:746 badge tab.count
+frontend\src\modules\kirana\pages\KiranaLowStockAlertsPage.jsx:767 badge activeFiltersCount
+frontend\src\modules\kirana\pages\KiranaLowStockAlertsPage.jsx:1193 suffix reorderList.length
+frontend\src\modules\kirana\pages\KiranaMobileBillPage.jsx:707 badge pendingCount
+frontend\src\modules\kirana\pages\KiranaMobileBillPage.jsx:734 suffix orders.length
+frontend\src\modules\kirana\pages\KiranaStockOutPage.jsx:654 suffix categories.length
+frontend\src\modules\kirana\pages\KiranaSupplierDuePage.jsx:513 suffix supplierOutstandingRows.length
+frontend\src\modules\kirana\pages\KiranaSupplierDuePage.jsx:526 suffix pendingInvoicesRows.length
+frontend\src\modules\kirana\pages\KiranaSupplierDuePage.jsx:539 suffix overdueInvoicesRows.length
+frontend\src\modules\kirana\pages\KiranaSupplierDuePage.jsx:552 suffix paymentLedgerRows.length
+frontend\src\modules\loyalty\components\QrPosterPresenter.jsx:94 badge SLIDES[activeSlide].badge
+frontend\src\modules\loyalty\components\SavedLoyaltyProgramCard.jsx:57 suffix tiers.length
+frontend\src\modules\loyalty\components\SavedLoyaltyProgramCard.jsx:61 suffix rewards.length
+frontend\src\modules\loyalty\components\SavedLoyaltyProgramCard.jsx:62 suffix coupons.length
+frontend\src\modules\marketing\pages\LaneChatPage.jsx:385 badge tab.badge
+frontend\src\modules\marketing\pages\LaneChatPage.jsx:563 badge unread
+frontend\src\modules\marketing\pages\LaneChatPage.jsx:818 suffix (data.statuses || []).length
+frontend\src\modules\marketing\pages\LaneChatPage.jsx:972 suffix (data.campaigns || []).length
+frontend\src\modules\marketing\pages\LaneVibePage.jsx:834 badge v.count
+frontend\src\modules\marketing\pages\LaneVibePage.jsx:939 label vibeData.reviews.length
+frontend\src\modules\marketing\pages\LaneVibePage.jsx:940 label positiveReviews.length
+frontend\src\modules\marketing\pages\LaneVibePage.jsx:941 label negativeReviews.length
+frontend\src\modules\pharmacy\pages\PharmacyDashboardPage.jsx:543 badge sec.badge
+frontend\src\modules\pos\pages\CounterBillingPage.jsx:679 badge pendingAppOrders.length
+frontend\src\modules\pos\pages\CounterBillingPage.jsx:765 badge cat.count
+frontend\src\modules\pos\pages\FastBillingTerminal.jsx:344 badge mode.badge
+frontend\src\modules\pos\pages\TableBillingPage.jsx:564 suffix tables.length
+frontend\src\modules\pos\pages\TableBillingPage.jsx:577 suffix occupiedList.length
+frontend\src\modules\pos\pages\TableBillingPage.jsx:935 suffix recentInvoices.length
+frontend\src\modules\restaurant\pages\CreateTablePage.jsx:669 suffix tables.length
+frontend\src\modules\restaurant\pages\KitchenTicketsView.jsx:517 label activeTickets.length
+frontend\src\modules\restaurant\pages\KitchenTicketsView.jsx:518 label newTickets.length
+frontend\src\modules\restaurant\pages\KitchenTicketsView.jsx:519 label prepTickets.length
+frontend\src\modules\restaurant\pages\KitchenTicketsView.jsx:520 label readyTickets.length
+frontend\src\modules\restaurant\pages\RestaurantErpSyncPage.jsx:190 suffix outboxEvents.length
+frontend\src\modules\restaurant\pages\TableOrderTaking.jsx:171 badge name === 'All Items' ? menu.length : menu.filter((m) => m.category === name).length
+frontend\src\modules\restaurant\pages\TablesPage.jsx:1356 badge stats.total
+frontend\src\modules\restaurant\pages\TablesPage.jsx:1392 badge area.count
+frontend\src\modules\restaurant\pages\TablesPage.jsx:1431 badge st.count
+frontend\src\modules\restaurant\pages\TablesPage.jsx:1468 badge stats.areasCount
+frontend\src\modules\restaurant\pages\TablesPage.jsx:1596 badge stats.total
+frontend\src\modules\restaurant\pages\TablesPage.jsx:1623 badge area.count
+frontend\src\modules\salon\pages\SalonAllBookingsPage.jsx:389 suffix count
+frontend\src\modules\salon\pages\SalonDashboardPage.jsx:1605 badge kpis.inProgressCount
+frontend\src\modules\salon\pages\SalonDashboardPage.jsx:1616 badge kpis.confirmedCount
+frontend\src\modules\salon\pages\SalonDashboardPage.jsx:1627 badge kpis.pendingCount
+frontend\src\modules\settings\pages\BusinessProfilePage.jsx:300 badge group.items.length
+frontend\src\modules\settings\pages\NotificationsPanelPage.jsx:133 badge notifications.length
+frontend\src\modules\settings\pages\StaffRolesPage.jsx:619 suffix staffList.length
+frontend\src\shared\components\BusinessBottomNav.jsx:33 badge pendingCount
+frontend\src\shared\components\BusinessBottomNav.jsx:101 badge item.badge
+frontend\src\shared\components\layout\AppSidebar.jsx:543 badge badgeValue
+frontend\src\shared\components\layout\AppTopNav.jsx:522 badge badgeVal
+frontend\src\modules\dashboard\components\LoyalCustomerFrequencyChart.jsx:343 text badge c.visitsCount
+frontend\src\modules\hotel\pages\FrontDeskSuitePage.jsx:3424 text badge fdDashboard.openMaintenanceCount
+frontend\src\modules\hotel\pages\FrontDeskToday.jsx:426 text badge inHouseList.length
+frontend\src\modules\hotel\pages\PricingRevenueSuitePage.jsx:2700 text badge filteredReportRoomTypes.length
+frontend\src\modules\hotel\pages\PricingRevenueSuitePage.jsx:2778 text badge filteredDailyTrend.length
+frontend\src\modules\hotel\pages\PricingRevenueSuitePage.jsx:2859 text badge filteredReportSources.length
+frontend\src\modules\hotel\pages\PricingRevenueSuitePage.jsx:2942 text badge filteredReportLedger.length
+frontend\src\modules\hotel\pages\RoomManagementPage.jsx:1159 text badge photos.length
+frontend\src\modules\hotel\pages\RoomManagementPage.jsx:1164 text badge videos.length
+frontend\src\modules\hotel\pages\RoomManagementPage.jsx:1313 text badge assignedCount
+frontend\src\modules\hotel\pages\RoomManagementPage.jsx:1339 text badge photos.length
+frontend\src\modules\hotel\pages\StorefrontPage.jsx:198 inline suffix
+frontend\src\modules\inventory\components\MenuNutritionEditor.jsx:31 template suffix
+frontend\src\modules\inventory\pages\AddCategoryPage.jsx:533 text badge cat._count?.items ?? 0
+frontend\src\modules\inventory\pages\AddItemPage.jsx:905 text badge it.customizations.length - 3
+frontend\src\modules\kirana\pages\KiranaAddItemPage.jsx:897 text badge filteredItems.length
+frontend\src\modules\kirana\pages\KiranaAllSuppliersPage.jsx:770 inline suffix
+frontend\src\modules\kirana\pages\KiranaAllSuppliersPage.jsx:1430 inline suffix
+frontend\src\modules\kirana\pages\KiranaAllSuppliersPage.jsx:1492 inline suffix
+frontend\src\modules\kirana\pages\KiranaBillHistoryPage.jsx:674 text badge itemsList.length - 4
+frontend\src\modules\kirana\pages\KiranaCategoriesPage.jsx:271 template suffix
+frontend\src\modules\kirana\pages\KiranaCategoriesPage.jsx:273 template suffix
+frontend\src\modules\kirana\pages\KiranaCategoriesPage.jsx:274 template suffix
+frontend\src\modules\kirana\pages\KiranaInstantBillPage.jsx:779 text badge filteredProducts.length
+frontend\src\modules\kirana\pages\KiranaMobileBillPage.jsx:976 text badge billItems.length
+frontend\src\modules\kirana\pages\KiranaSupplierDetailsPage.jsx:1169 text badge categories.length
+frontend\src\modules\kirana\pages\KiranaSupplierDuePage.jsx:690 text badge s.pendingInvoicesCount
+frontend\src\modules\kirana\pages\KiranaSupplierDuePage.jsx:1133 inline suffix
+frontend\src\modules\marketing\pages\LaneChatPage.jsx:1009 text badge camp.audienceCount ?? 0
+frontend\src\modules\marketing\pages\LaneVibePage.jsx:926 text badge negativeReviews.filter((r) => !r.reply).length
+frontend\src\modules\pos\pages\PharmacyBillingPage.jsx:547 text badge med.batches.length
+frontend\src\modules\pos\pages\TableBillingPage.jsx:591 inline suffix
+frontend\src\modules\restaurant\pages\CustomerDisplayPage.jsx:56 text badge orderData.cart.length
+frontend\src\modules\restaurant\pages\TablesPage.jsx:2681 text badge area.count
+frontend\src\modules\salon\pages\SalonCounterCheckoutPage.jsx:86 text badge dueCount
+frontend\src\modules\settings\pages\BusinessModulesPage.jsx:216 text badge activeModulesCount
+frontend\src\modules\settings\pages\NotificationsPanelPage.jsx:93 text badge unreadCount
+frontend\src\shared\components\layout\NotificationsPanel.jsx:208 text badge unreadCount

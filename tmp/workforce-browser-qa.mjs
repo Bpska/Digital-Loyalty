@@ -1,0 +1,57 @@
+import { createServer } from '../frontend/node_modules/vite/dist/node/index.js';
+import { mkdir, writeFile, readFile } from 'node:fs/promises';
+import { spawn } from 'node:child_process';
+import path from 'node:path';
+const root = path.resolve('frontend');
+process.chdir(root);
+await mkdir(path.join(root, '.local'), { recursive: true });
+await writeFile(path.join(root, '.local/profile-qa.html'), '<html><head><meta name="viewport" content="width=device-width, initial-scale=1.0"></head><body><div id="root"></div><script type="module" src="/./.local/profile-qa.jsx"></script></body></html>');
+await writeFile(path.join(root, '.local/profile-qa.jsx'), await readFile('../tmp/workforce-fixture.jsx','utf8'));
+const server = await createServer({ root, server: { port: 5183, host: '127.0.0.1', strictPort: true }, logLevel: 'error' });
+await server.listen();
+const chrome = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', '--disable-gpu', '--no-first-run', '--remote-debugging-port=9227', `--user-data-dir=${path.resolve('../tmp/profile-chrome-qa')}`, 'about:blank'], {windowsHide:true,stdio:'ignore'});
+const delay = ms => new Promise(resolve=>setTimeout(resolve,ms));
+let ws;
+try {
+ let tabs;
+ for(let i=0;i<40;i++){try{tabs=await (await fetch('http://127.0.0.1:9227/json')).json();break;}catch{await delay(250);}}
+ if(!tabs) throw Error('Browser did not start');
+ ws = new WebSocket(tabs.find(tab=>tab.type==='page').webSocketDebuggerUrl);
+ await new Promise(resolve=>ws.addEventListener('open',resolve,{once:true}));
+ let seq=0; const pending=new Map();const errors=[];
+ ws.addEventListener('message',event=>{const msg=JSON.parse(event.data); if(msg.id){const item=pending.get(msg.id);pending.delete(msg.id);msg.error?item.reject(Error(JSON.stringify(msg.error))):item.resolve(msg.result);}if(msg.method==='Runtime.exceptionThrown')errors.push(msg.params.exceptionDetails.text);});
+ const send=(method,params={})=>new Promise((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});
+ const evaluate=async(expression)=>{const result=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(result.exceptionDetails)throw Error(result.exceptionDetails.exception?.description||result.exceptionDetails.text);return result.result.value;};
+ const assert=(condition,message)=>{if(!condition)throw Error(message);console.log('PASS '+message);};
+ const click=async(text)=>evaluate(`(()=>{const button=[...document.querySelectorAll('button')].find(el=>el.textContent.trim()===${JSON.stringify(text)});if(!button)throw Error('Missing button: '+${JSON.stringify(text)});button.click();})()`);
+ await send('Runtime.enable');await send('Page.enable');
+ await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1100,deviceScaleFactor:1,mobile:false});
+ const waitFor=async(expression,label)=>{for(let i=0;i<160;i++){if(await evaluate(expression))return;await delay(100);}throw Error('Timed out: '+label);};
+ const fill=async(selector,valueExpression)=>evaluate(`(()=>{const el=document.querySelector(${JSON.stringify(selector)});if(!el)throw Error('Missing field');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,${valueExpression});el.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+ const fillLabel=async(label,valueExpression)=>evaluate(`(()=>{const el=[...document.querySelectorAll('dialog label')].find(el=>el.textContent.startsWith(${JSON.stringify(label)}))?.querySelector('input');if(!el)throw Error('Missing label');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,${valueExpression});el.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+
+ await send('Page.navigate',{url:'http://127.0.0.1:5183/.local/profile-qa.html?intro=none'});
+ await waitFor(`document.body.innerText.includes('No staff panels yet')`,'panel load');
+ const category=await evaluate('window.category'),root=category==='HOTEL'?'/hotel/staff':'/restaurant/staff';
+ await click('Create staff panel');await waitFor(`!!document.querySelector('dialog[open]')`,'dialog');
+ assert(await evaluate(`window.catalog.every(group=>group.items.every(item=>[...document.querySelectorAll('dialog label')].some(label=>label.textContent.includes(item.label))))`),category+' all actual menu features are selectable');
+ assert(await evaluate(`!document.querySelector('dialog').innerText.includes('Stylist') && !document.querySelector('dialog').innerText.includes('Therapist')`),category+' only relevant staff suggestions');
+ await click('Cancel');
+ const staff=await evaluate(`(async()=>await window.ownerCall('/business/workforce/staff','POST',{name:'QA Employee',gender:'Female',age:25,phone:'9000000000',role:window.category==='HOTEL'?'Housekeeper':'Barista',baseSalary:25000,joiningDate:'2026-12-01',status:'ACTIVE'}))()`);
+ await evaluate(`window.navigateTest(${JSON.stringify(root)})`);await waitFor(`document.body.innerText.includes('QA Employee')`,'directory');
+ assert(await evaluate(`document.querySelector('header nav').textContent.includes('Staff & Payroll') && !document.body.innerText.includes('All Salon Staff')`),category+' shared directory and correct navigation');
+ await evaluate(`window.navigateTest(${JSON.stringify(root+'/new')})`);await waitFor(`!!document.querySelector('form')`,'add form');
+ assert(await evaluate(`Array.from(document.querySelectorAll('select option')).some(option=>option.textContent===${JSON.stringify(category==='HOTEL'?'Housekeeper':'Barista')}) && !document.body.innerText.includes('Salon Role')`),category+' relevant employee designation options');
+ await evaluate(`window.navigateTest(${JSON.stringify(root+'/attendance')})`);await waitFor(`document.body.innerText.includes('QA Employee') && !!document.querySelector('[aria-label="Weekly off day"]')`,'attendance');
+ assert(await evaluate(`document.querySelector('[aria-label="Weekly off day"]').value===''`),category+' configurable weekly off without salon-specific closure');
+ await evaluate(`window.navigateTest(${JSON.stringify(root+'/salary/'+staff.id)})`);await waitFor(`document.body.innerText.includes('QA Employee') && document.body.innerText.includes('Mark Salary as Paid')`,'salary details');
+ await evaluate(`Array.from(document.querySelectorAll('button')).find(button=>button.textContent.includes('Mark Salary as Paid')).click()`);await waitFor(`document.body.innerText.includes('Revert to Pending')`,'saved payment');
+ assert(await evaluate(`(async()=>{const rows=await window.ownerCall('/business/workforce/salaries');return rows.length===1&&rows[0].paidAmount===25000;})()`),category+' UI salary payment saved to database with correct amount');
+ await evaluate(`window.navigateTest(${JSON.stringify(root+'/salary')})`);await waitFor(`document.body.innerText.includes('QA Employee') && document.body.innerText.includes('Paid')`,'salary summary');
+ await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await delay(200);
+ assert(await evaluate(`document.documentElement.scrollWidth<=innerWidth`),category+' payroll layout fits mobile');
+ await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1100,deviceScaleFactor:1,mobile:false});
+ assert(errors.length===0,category+' no browser runtime exceptions');
+ await send('Browser.close');
+} finally {ws?.close();chrome.kill();await server.close();}

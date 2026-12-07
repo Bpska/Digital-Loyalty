@@ -1,0 +1,61 @@
+import { createServer } from '../frontend/node_modules/vite/dist/node/index.js';
+import { mkdir, writeFile, readFile } from 'node:fs/promises';
+import { spawn } from 'node:child_process';
+import path from 'node:path';
+const root = path.resolve('frontend');
+process.chdir(root);
+await mkdir(path.join(root, '.local'), { recursive: true });
+await writeFile(path.join(root, '.local/profile-qa.html'), '<html><head><meta name="viewport" content="width=device-width, initial-scale=1.0"></head><body><div id="root"></div><script type="module" src="/./.local/profile-qa.jsx"></script></body></html>');
+await writeFile(path.join(root, '.local/profile-qa.jsx'), await readFile('../tmp/hotel-revenue-fixture.jsx','utf8'));
+const server = await createServer({ root, server: { port: 5183, host: '127.0.0.1', strictPort: true }, logLevel: 'error' });
+await server.listen();
+const chrome = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', '--disable-gpu','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows', '--no-first-run', '--remote-debugging-port=9227', `--user-data-dir=${path.resolve('../tmp/profile-chrome-qa')}`, 'about:blank'], {windowsHide:true,stdio:'ignore'});
+const delay = ms => new Promise(resolve=>setTimeout(resolve,ms));
+let ws;
+try {
+ let tabs;
+ for(let i=0;i<40;i++){try{tabs=await (await fetch('http://127.0.0.1:9227/json')).json();break;}catch{await delay(250);}}
+ if(!tabs) throw Error('Browser did not start');
+ ws = new WebSocket(tabs.find(tab=>tab.type==='page').webSocketDebuggerUrl);
+ await new Promise(resolve=>ws.addEventListener('open',resolve,{once:true}));
+ let seq=0; const pending=new Map();const errors=[];
+ ws.addEventListener('message',event=>{const msg=JSON.parse(event.data); if(msg.id){const item=pending.get(msg.id);pending.delete(msg.id);msg.error?item.reject(Error(JSON.stringify(msg.error))):item.resolve(msg.result);}if(msg.method==='Runtime.exceptionThrown')errors.push(msg.params.exceptionDetails.text);});
+ const send=(method,params={})=>new Promise((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});
+ const evaluate=async(expression)=>{const result=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(result.exceptionDetails)throw Error(result.exceptionDetails.exception?.description||result.exceptionDetails.text);return result.result.value;};
+ const assert=(condition,message)=>{if(!condition)throw Error(message);console.log('PASS '+message);};
+ const click=async(text)=>evaluate(`(()=>{const button=[...document.querySelectorAll('button')].find(el=>el.textContent.trim()===${JSON.stringify(text)});if(!button)throw Error('Missing button: '+${JSON.stringify(text)});button.click();})()`);
+ await send('Runtime.enable');await send('Page.enable');
+ await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1100,deviceScaleFactor:1,mobile:false});
+ const waitFor=async(expression,label)=>{for(let i=0;i<160;i++){if(await evaluate(expression))return;await delay(100);}throw Error('Timed out: '+label);};
+ const fill=async(selector,valueExpression)=>evaluate(`(()=>{const el=document.querySelector(${JSON.stringify(selector)});if(!el)throw Error('Missing field');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,${valueExpression});el.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+ const fillLabel=async(label,valueExpression)=>evaluate(`(()=>{const el=[...document.querySelectorAll('dialog label')].find(el=>el.textContent.startsWith(${JSON.stringify(label)}))?.querySelector('input');if(!el)throw Error('Missing label');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,${valueExpression});el.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+
+
+ await send('Page.navigate',{url:'http://127.0.0.1:5183/.local/profile-qa.html'});
+ await waitFor(`document.querySelectorAll('.hotel-revenue-kpi').length===4 && document.querySelector('.hotel-revenue-kpi strong')?.textContent.includes('600')`,'revenue loaded');await delay(800);
+ assert(await evaluate(`document.querySelector('button[aria-pressed="true"]').textContent.trim()==='Today' && window.revenueCalls.at(-1).startDate===window.revenueCalls.at(-1).endDate`),'Revenue opens on Today with one date range used by the API');
+ assert(await evaluate(`!document.body.textContent.includes('New Booking / Walk-in') && !document.body.textContent.includes('Refresh Live DB') && !document.body.textContent.includes('View Underlying Transactions') && !document.body.textContent.includes('Fiscal')`),'Marked buttons and fiscal-year wording are removed');
+ assert(await evaluate(`document.querySelector('.hotel-revenue-kpi').getBoundingClientRect().height<=140 && new Set(Array.from(document.querySelectorAll('.hotel-revenue-kpi')).map(el=>getComputedStyle(el).backgroundImage)).size===4`),'Four compact KPI cards use distinct dashboard colours');
+ assert(await evaluate(`!!document.querySelector('.recharts-area path[stroke="#DF6318"]') || !!document.querySelector('path.recharts-area-curve[stroke="#DF6318"]')`),'Daily revenue uses the dashboard orange area graph');
+ assert(await evaluate(`!!document.getElementById('hotel-revenue-reports') && document.body.textContent.includes('Category Yield Statement')`),'Revenue statements are available on the same dashboard page');
+ await send('Page.captureScreenshot',{format:'png'}).then(result=>writeFile('../tmp/hotel-revenue-desktop.png',Buffer.from(result.data,'base64')));
+ await click('Front Desk');await waitFor(`Array.from(document.querySelectorAll('header button')).some(b=>b.textContent.includes('ADR, RevPAR'))`,'front desk menu');
+ assert(await evaluate(`!document.querySelector('header').textContent.includes('Revenue Reports')`),'Front Desk navigation has one combined revenue entry');await click('Front Desk');
+ await click('This Year');await waitFor(`window.revenueCalls.at(-1).startDate.endsWith('-01-01') && document.querySelector('.hotel-revenue-dashboard').getAttribute('aria-busy')==='false'`,'calendar year');
+ assert(await evaluate(`window.revenueCalls.at(-1).startDate.slice(0,4)===window.revenueCalls.at(-1).endDate.slice(0,4)`),'This Year uses the current calendar year');
+ await click('Custom Range');await fill('[aria-label="Revenue start date"]',JSON.stringify('2026-11-03'));await fill('[aria-label="Revenue end date"]',JSON.stringify('2026-11-01'));await click('Apply Range');
+ assert(await evaluate(`document.body.textContent.includes('Choose a valid start and end date.')`),'Invalid custom date ranges are rejected');
+ await fill('[aria-label="Revenue start date"]',JSON.stringify('2026-11-01'));await fill('[aria-label="Revenue end date"]',JSON.stringify('2026-11-03'));await click('Apply Range');
+ await waitFor(`window.revenueCalls.at(-1).startDate==='2026-11-01' && window.revenueCalls.at(-1).endDate==='2026-11-03' && document.querySelector('.hotel-revenue-kpi strong').textContent.includes('1,800')`,'custom period');
+ await evaluate(`(()=>{const el=document.querySelector('[aria-label="Revenue room category"]');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(el,'deluxe');el.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+ await waitFor(`window.revenueCalls.at(-1).roomTypeId==='deluxe' && document.querySelector('.hotel-revenue-kpi strong').textContent.includes('300')`,'room category filter');
+ assert(await evaluate(`document.getElementById('hotel-revenue-reports').textContent.includes('2026-11-01') && document.getElementById('hotel-revenue-reports').textContent.includes('2026-11-03')`),'Reports follow the selected dashboard date range and category');
+ await click('Folio Ledger');await click('Export CSV');await waitFor(`window.lastCsv.includes('QA ""Guest""')`,'CSV export');
+ assert(await evaluate(`window.lastCsv.includes('2026-11-03') && window.lastCsv.includes('300') && window.downloadName.includes('hotel_revenue_report')`),'CSV export contains the selected period, values and correctly escaped guest names');
+ await click('Print Statement');assert(await evaluate(`window.printed`),'Print Statement remains available');
+ await click('Today');await waitFor(`document.querySelector('.hotel-revenue-dashboard').getAttribute('aria-busy')==='false' && window.revenueCalls.at(-1).startDate===window.revenueCalls.at(-1).endDate`,'today again');
+ await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});await evaluate(`window.scrollTo(0,0)`);await delay(600);
+ assert(await evaluate(`document.querySelector('.hotel-revenue-kpis').getBoundingClientRect().width<=390 && document.querySelector('.hotel-revenue-kpi').getBoundingClientRect().height<=140`),'Summary cards adapt to mobile');
+ await send('Page.captureScreenshot',{format:'png'}).then(result=>writeFile('../tmp/hotel-revenue-mobile.png',Buffer.from(result.data,'base64')));
+ assert(errors.length===0,'No browser runtime exceptions');await send('Browser.close');
+}finally{ws?.close();chrome.kill();await server.close();}

@@ -1,0 +1,12 @@
+{
+  "environment": "staging",
+  "createdAt": "2026-12-07T09:42:11.990Z",
+  "method": "logical-checkpoint",
+  "latestMigration": "20261206093000_hotel_room_amenity_overrides",
+  "migrationsCount": 20,
+  "counts": {
+    "users": 29,
+    "businesses": 17,
+    "auditLogs": 59
+  }
+}

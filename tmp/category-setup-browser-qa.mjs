@@ -1,0 +1,62 @@
+import { createServer } from '../frontend/node_modules/vite/dist/node/index.js';
+import { mkdir, writeFile, readFile } from 'node:fs/promises';
+import { spawn } from 'node:child_process';
+import path from 'node:path';
+const root = path.resolve('frontend');
+process.chdir(root);
+await mkdir(path.join(root, '.local'), { recursive: true });
+await writeFile(path.join(root, '.local/profile-qa.html'), '<html><head><meta name="viewport" content="width=device-width, initial-scale=1.0"></head><body><div id="root"></div><script type="module" src="/./.local/profile-qa.jsx"></script></body></html>');
+await writeFile(path.join(root, '.local/profile-qa.jsx'), await readFile('../tmp/category-setup-fixture.jsx','utf8'));
+const server = await createServer({ root, server: { port: 5183, host: '127.0.0.1', strictPort: true }, logLevel: 'error' });
+await server.listen();
+const chrome = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', '--disable-gpu','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows', '--no-first-run', '--remote-debugging-port=9227', `--user-data-dir=${path.resolve('../tmp/profile-chrome-qa')}`, 'about:blank'], {windowsHide:true,stdio:'ignore'});
+const delay = ms => new Promise(resolve=>setTimeout(resolve,ms));
+let ws;
+try {
+ let tabs;
+ for(let i=0;i<40;i++){try{tabs=await (await fetch('http://127.0.0.1:9227/json')).json();break;}catch{await delay(250);}}
+ if(!tabs) throw Error('Browser did not start');
+ ws = new WebSocket(tabs.find(tab=>tab.type==='page').webSocketDebuggerUrl);
+ await new Promise(resolve=>ws.addEventListener('open',resolve,{once:true}));
+ let seq=0; const pending=new Map();const errors=[];
+ ws.addEventListener('message',event=>{const msg=JSON.parse(event.data); if(msg.id){const item=pending.get(msg.id);pending.delete(msg.id);msg.error?item.reject(Error(JSON.stringify(msg.error))):item.resolve(msg.result);}if(msg.method==='Runtime.exceptionThrown')errors.push(msg.params.exceptionDetails.text);});
+ const send=(method,params={})=>new Promise((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});
+ const evaluate=async(expression)=>{const result=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(result.exceptionDetails)throw Error(result.exceptionDetails.exception?.description||result.exceptionDetails.text);return result.result.value;};
+ const assert=(condition,message)=>{if(!condition)throw Error(message);console.log('PASS '+message);};
+ const click=async(text)=>evaluate(`(()=>{const button=[...document.querySelectorAll('button')].find(el=>el.textContent.trim()===${JSON.stringify(text)});if(!button)throw Error('Missing button: '+${JSON.stringify(text)});button.click();})()`);
+ await send('Runtime.enable');await send('Page.enable');
+ await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1100,deviceScaleFactor:1,mobile:false});
+ const waitFor=async(expression,label)=>{for(let i=0;i<160;i++){if(await evaluate(expression))return;await delay(100);}throw Error('Timed out: '+label);};
+ const fill=async(selector,valueExpression)=>evaluate(`(()=>{const el=document.querySelector(${JSON.stringify(selector)});if(!el)throw Error('Missing field');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,${valueExpression});el.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+ const fillLabel=async(label,valueExpression)=>evaluate(`(()=>{const el=[...document.querySelectorAll('dialog label')].find(el=>el.textContent.startsWith(${JSON.stringify(label)}))?.querySelector('input');if(!el)throw Error('Missing label');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,${valueExpression});el.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+
+
+ await send('Page.navigate',{url:'http://127.0.0.1:5183/.local/profile-qa.html'});
+ await waitFor(`document.body.textContent.includes('Private balcony') && document.body.textContent.includes('Edit Category')`,'category summary');
+ assert(await evaluate(`document.body.textContent.includes('Rooms: #101')`),'Category cards show linked room numbers and room-specific amenities');
+ await evaluate(`Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim().startsWith('Photos')).click()`);await waitFor(`!!document.querySelector('.category-media-gallery[open]')`,'combined gallery');
+ assert(await evaluate(`document.querySelectorAll('.category-gallery-grid figure').length===3 && document.querySelector('.category-media-gallery').textContent.includes('Room upload') && document.querySelector('.category-media-gallery').textContent.includes('#101')`),'Category gallery shows category media plus room photo/video with room labels');
+ await evaluate(`document.querySelector('[aria-label="Close category gallery"]').click()`);await waitFor(`!document.querySelector('dialog')`,'close gallery');
+ await click('Add Category');await waitFor(`!!document.querySelector('[aria-label="Category name"]') && document.querySelectorAll('.room-photo-category').length===3`,'category form');
+ assert(await evaluate(`document.querySelector('[aria-label="Category name"]').value==='' && document.querySelectorAll('.room-photo-previews img').length===0`),'New category form starts empty with grouped photo uploads');
+ await fill('[aria-label="Category name"]',JSON.stringify('Garden Suite'));await fill('[aria-label="Maximum children"]',JSON.stringify('1'));await fill('[aria-label="Maximum guests"]',JSON.stringify('3'));await fill('[aria-label="Room area"]',JSON.stringify('320'));await fill('[aria-label="Room view"]',JSON.stringify('Garden'));
+ await evaluate(`(()=>{const el=document.querySelector('[aria-label="Category description"]');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(el,'A bright suite with garden views');el.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('.room-amenity-toggle').click();document.querySelector('.room-amenity-options input').click();})()`);
+ for(const [selector,name,type] of [['.room-photo-upload input','category-bed.png','image/png'],['input[aria-label="Upload room video"]','category-tour.mp4','video/mp4']])await evaluate(`(()=>{const el=document.querySelector(${JSON.stringify(selector)});const dt=new DataTransfer();dt.items.add(new File(['media'],${JSON.stringify(name)},{type:${JSON.stringify(type)}}));el.files=dt.files;el.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+ await delay(600);await send('Page.captureScreenshot',{format:'png'}).then(result=>writeFile('../tmp/category-setup-desktop.png',Buffer.from(result.data,'base64')));
+ await click('Create category');await waitFor(`!document.querySelector('dialog') && document.body.textContent.includes('Garden Suite')`,'category saved');
+ assert(await evaluate(`window.categoryCalls[0].details.maxChildren===1 && window.categoryCalls[0].details.maxOccupancy===3 && window.categoryCalls[0].details.sizeSqft===320 && window.categoryCalls[0].media.length===2 && window.categoryCalls[0].amenityCodes[0]==='WIFI'`),'Category details, capacity, photos/video and amenities save together');
+ await evaluate(`Array.from(document.querySelectorAll('button')).filter(b=>b.textContent.trim()==='Edit Category').at(-1).click()`);await waitFor(`document.querySelector('[aria-label="Category name"]')?.value==='Garden Suite'`,'edit category');
+ assert(await evaluate(`document.querySelector('[aria-label="Maximum guests"]').value==='3' && document.querySelector('[aria-label="Room area"]').value==='320' && document.querySelectorAll('.room-photo-previews img').length===1 && document.querySelectorAll('.room-setup-video-list video').length===1 && document.querySelector('.room-amenity-options input').checked`),'Editing restores complete category details, saved photo/video and amenities');
+ await fill('[aria-label="Category name"]',JSON.stringify('Garden Suite Updated'));await click('Save changes');await waitFor(`!document.querySelector('dialog') && document.body.textContent.includes('Garden Suite Updated')`,'edited category saved');
+ await click('Add Category');await waitFor(`!!document.querySelector('[aria-label="Category name"]')`,'new blank category');
+ assert(await evaluate(`document.querySelector('[aria-label="Category name"]').value==='' && document.querySelectorAll('.room-photo-previews img').length===0 && document.querySelectorAll('.room-setup-video-list video').length===0`),'Next category starts with empty details and media');
+ await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});await delay(600);
+ assert(await evaluate(`document.querySelector('dialog').getBoundingClientRect().width<=390 && document.querySelector('dialog').getBoundingClientRect().height<=844`),'Category form fits mobile with scrolling');
+ await send('Page.captureScreenshot',{format:'png'}).then(result=>writeFile('../tmp/category-setup-mobile.png',Buffer.from(result.data,'base64')));
+ await evaluate(`document.querySelector('[aria-label="Close room setup"]').click()`);await waitFor(`!document.querySelector('dialog')`,'closed');
+ await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1100,deviceScaleFactor:1,mobile:false});await send('Page.navigate',{url:'http://127.0.0.1:5183/.local/profile-qa.html?manage=1'});
+ await waitFor(`!!document.querySelector('[aria-label="Copy room 101"]')`,'rooms page');await click('Add Room');await waitFor(`!!document.querySelector('[aria-label="Room category"]')`,'new room');await click('+ Add category');await waitFor(`!!document.querySelector('[aria-label="Category name"]')`,'nested category');
+ await fill('[aria-label="Category name"]',JSON.stringify('Category From Room'));await click('Create category');await waitFor(`document.querySelector('dialog h2')?.textContent==='Add hotel rooms & media'`,'resume add room');
+ assert(await evaluate(`document.querySelector('[aria-label="Room category"]').value==='new-category-1' && document.querySelectorAll('.room-photo-previews img').length===0`),'Creating a category from Add Room resumes the room form with the new category and empty room uploads');
+ assert(errors.length===0,'No browser runtime errors');await send('Browser.close');
+}finally{ws?.close();chrome.kill();await server.close();}

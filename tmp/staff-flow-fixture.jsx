@@ -1,0 +1,34 @@
+import axios from 'axios';
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import {MemoryRouter,Routes,Route,useLocation,useNavigate} from 'react-router-dom';
+import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
+import '/src/index.css';
+import AppShell from '/src/shared/components/layout/AppShell.jsx';
+import AuthGuard from '/src/app/routes/guards/AuthGuard.jsx';
+import Panels from '/src/modules/settings/pages/CreateStaffPanelPage.jsx';
+import Login from '/src/modules/auth/pages/LoginPage.jsx';
+import Payments from '/src/modules/salon/pages/SalonAllPaymentsPage.jsx';
+import Bookings from '/src/modules/salon/pages/SalonAllBookingsPage.jsx';
+import {SALON_NAV_MENUS} from '/src/shared/components/layout/CafeOwnerTopBar.jsx';
+import {useAuthStore} from '/src/shared/store/authStore.js';
+import {useMockSessionStore} from '/src/shared/store/mockSessionStore.js';
+import {httpClient} from '/src/core/api/httpClient.js';
+const base='http://127.0.0.1:5199';
+const owner=await(await fetch(base+'/qa/owner-session')).json();
+window.ownerCall=async(path,method='GET',body)=>{const res=await fetch(base+path,{method,headers:{authorization:'Bearer '+owner.tokens.accessToken,'content-type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});const data=await res.json();if(!res.ok)throw Error(data.message||'Request failed');return data;};
+httpClient.defaults.adapter=async config=>{
+ const path=config.url.startsWith('http')?new URL(config.url).pathname.replace(/^\/api\/v1/,''):config.url;
+ const response=await fetch(base+path,{method:config.method.toUpperCase(),headers:config.headers?.toJSON?.()||config.headers,...(config.data?{body:config.data}:{})});
+ const data=await response.json();const result={data,status:response.status,statusText:response.statusText,headers:{},config};
+ if(!response.ok){const error=new Error(data.message||'Request failed');error.response=result;error.config=config;throw error;}return result;
+};
+axios.defaults.adapter=httpClient.defaults.adapter;
+if(!useAuthStore.getState().user || !useAuthStore.getState().accessToken)useAuthStore.getState().setAuth(owner.user,owner.tokens.accessToken,owner.tokens.refreshToken);
+useMockSessionStore.getState().setBusinessCategory('SALON');
+window.authStore=useAuthStore;window.catalog=SALON_NAV_MENUS;
+window.staffEmail='qa-staff-'+crypto.randomUUID()+'@example.invalid';window.staffPassword=crypto.randomUUID()+'aB!7';
+function Observer(){const location=useLocation(),navigate=useNavigate();window.navigateTest=navigate;window.path=location.pathname;window.toLogin=()=>{useAuthStore.getState().setAuth(null,null);navigate('/login');};return null;}
+const initial=useAuthStore.getState().user?.staffPanel?.allowedPaths?.[0]||'/settings/staff-panels';
+const client=new QueryClient({defaultOptions:{queries:{retry:false}}});
+createRoot(document.getElementById('root')).render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[initial]}><Observer/><Routes><Route path="/login" element={<Login/>}/><Route element={<AuthGuard requireBusiness><AppShell/></AuthGuard>}><Route path="/settings/staff-panels" element={<Panels/>}/><Route path="/salon/payments" element={<Payments/>}/><Route path="/salon/bookings" element={<Bookings/>}/><Route path="*" element={<div>Workspace</div>}/></Route></Routes></MemoryRouter></QueryClientProvider>);

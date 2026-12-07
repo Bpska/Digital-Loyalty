@@ -1,0 +1,21 @@
+const fs=require('fs'),path=require('path'),parser=require('@babel/parser'),traverse=require('@babel/traverse').default;
+const files=[];function walk(dir){for(const e of fs.readdirSync(dir,{withFileTypes:true})){const p=path.join(dir,e.name);if(e.isDirectory())walk(p);else if(/\.jsx$/.test(p))files.push(p);}}walk('frontend/src/modules');walk('frontend/src/shared/components');
+function isCount(n){if(!n)return false;if(n.type==='Identifier')return /(?:Count|count|badgeVal|badgeValue|unread)$/.test(n.name);if(['MemberExpression','OptionalMemberExpression'].includes(n.type)){const name=n.computed?'':n.property.name;return /^(?:length|count|badge|unreadCount|[a-zA-Z]+Count)$/.test(name)||n.object?.name==='counts';}if(n.type==='CallExpression')return n.callee.type==='Identifier'&&/Count$/.test(n.callee.name);if(n.type==='ConditionalExpression')return isCount(n.consequent)&&isCount(n.alternate);return false;}
+function context(p){for(let depth=0;p&&depth<5;p=p.parentPath){if(p.node.type!=='JSXElement')continue;depth++;const tag=p.node.openingElement.name.name;if(['button','option','summary','h1','h2','h3','h4','h5','h6'].includes(tag))return true;}return false;}
+const report=[];
+for(const file of files){if(/modules[\\/](auth|custom)[\\/]/.test(file)||file.endsWith('CountBadge.jsx'))continue;const source=fs.readFileSync(file,'utf8');let ast;try{ast=parser.parse(source,{sourceType:'module',plugins:['jsx']});}catch{continue;}const edits=[];let badge=false,suffix=false;
+traverse(ast,{JSXElement(p){const n=p.node;const tag=n.openingElement.name.name;const children=n.children.filter(c=>c.type!=='JSXText'||c.value.trim());if(tag==='span'&&children.length===1&&children[0].type==='JSXExpressionContainer'){
+const exp=children[0].expression,expr=source.slice(exp.start,exp.end),attrs=source.slice(n.openingElement.name.end,n.openingElement.end-1);const isHeader=['h2','h3'].includes(p.parentPath.node.openingElement?.name.name);const statusPill=/kpis\.(inProgressCount|confirmedCount|pendingCount)/.test(expr);const tableTotal=/TablesPage\.jsx$/.test(file)&&expr==='stats.total';
+if((isCount(exp)||tableTotal)&&(/rounded|badge/.test(attrs)||context(p)||isHeader||statusPill)&&!/text-(?:2xl|3xl|xl|lg)|text-\[(?:[2-9]\d)px\]/.test(attrs)&&!['currentRole.badge','vCfg.badgeLabel'].includes(expr)){
+edits.push({start:n.start,end:n.end,value:`<CountBadge count={${expr}}${attrs} />`});badge=true;report.push(file+':'+n.loc.start.line+' badge '+expr);return;
+}}
+if(!context(p))return;
+for(let i=1;i<n.children.length-1;i++){const e=n.children[i],before=n.children[i-1],after=n.children[i+1];if(e.type==='JSXExpressionContainer'&&isCount(e.expression)&&before.type==='JSXText'&&before.value.endsWith('(')&&after.type==='JSXText'&&after.value.startsWith(')')){edits.push({start:before.end-1,end:after.start+1,value:`{countSuffix(${source.slice(e.expression.start,e.expression.end)})}`});suffix=true;report.push(file+':'+e.loc.start.line+' suffix '+source.slice(e.expression.start,e.expression.end));}}
+},TemplateLiteral(p){const parent=p.parentPath.node;if(parent.type!=='ObjectProperty'||parent.key.name!=='label')return;for(const e of p.node.expressions){if(!isCount(e)||source.slice(e.start-3,e.start)!=='(${')continue;const after=source.slice(e.end);const match=after.match(/^\}(?:\s+([A-Za-z][A-Za-z ]*))?\)/);if(!match)continue;const unit=match[1]?`, ${JSON.stringify(match[1].trim())}`:'';edits.push({start:e.start-3,end:e.end+match[0].length,value:'${countSuffix('+source.slice(e.start,e.end)+unit+')}'});suffix=true;report.push(file+':'+e.loc.start.line+' label '+source.slice(e.start,e.end));}}});
+if(!edits.length)continue;
+const sorted=edits.sort((a,b)=>b.start-a.start);for(let i=0;i<sorted.length-1;i++)if(sorted[i+1].end>sorted[i].start)throw Error('Overlapping edits '+file);
+let result=source;for(const e of sorted)result=result.slice(0,e.start)+e.value+result.slice(e.end);
+if(badge)result="import CountBadge from '@/shared/components/ui/CountBadge';\n"+result;if(suffix)result="import { countSuffix } from '@/shared/utils/countDisplay';\n"+result;
+fs.writeFileSync(file,result);
+}
+fs.writeFileSync('tmp/count-badge-changes.txt',report.join('\n'));console.log(report.join('\n'));console.log('Updated count indicators:',report.length);

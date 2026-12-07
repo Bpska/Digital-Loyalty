@@ -1,0 +1,3 @@
+const fs=require('node:fs');const source=fs.readFileSync('apps/api/src/modules/salon/operating-schema.ts','utf8');const statements=[...source.matchAll(/`([^`]+)`/gs)].map(match=>match[1]).filter(sql=>!sql.includes('${'));
+for(const table of ['salon_staff','salon_staff_attendance','salon_staff_salary_payments','salon_bookings','salon_payments','salon_loyalty_members','salon_loyalty_coupons'])statements.push(`CREATE INDEX IF NOT EXISTS idx_${table}_business ON ${table}(business_id)`);
+fs.writeFileSync('apps/api/scripts/sql/20261203-salon-operating-tables.sql','-- Add missing salon tables and indexes without inserting or replacing business data.\n'+statements.join(';\n\n')+';\n');
