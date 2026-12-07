@@ -15,6 +15,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
+import 'package:scanloyal_customer/core/storage/saved_places_store.dart';
 import 'package:scanloyal_customer/features/chat/chat_providers.dart';
 import 'package:scanloyal_customer/screens/chat_thread_screen.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
@@ -285,14 +286,24 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
   }
 
   Future<void> _toggleFavorite() async {
-    final next = !_isSaved;
-    setState(() => _isSaved = next);
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final key = 'fav_place_${widget.businessId ?? widget.branchId ?? widget.placeName}';
-      await prefs.setBool(key, next);
-    } catch (_) {}
+    final bizId = widget.businessId ?? '';
+    final brId = widget.branchId ?? '';
+    final id = brId.isNotEmpty ? brId : (bizId.isNotEmpty ? bizId : widget.placeName);
+    final next = await SavedPlacesStore.toggleFavorite(
+      SavedPlaceRecord(
+        id: id,
+        businessId: bizId,
+        branchId: brId,
+        name: widget.placeName,
+        category: widget.category ?? widget.businessType ?? 'Place',
+        address: _effectiveAddress,
+        imageUrl: _resolvedPhotos.isNotEmpty ? _resolvedPhotos.first : widget.heroImageUrl,
+        phone: widget.phone,
+        updatedAt: DateTime.now(),
+      ),
+    );
     if (mounted) {
+      setState(() => _isSaved = next);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(next ? context.tr("Added {0} to favorites", {'0': widget.placeName}) : context.tr('Removed from favorites')),

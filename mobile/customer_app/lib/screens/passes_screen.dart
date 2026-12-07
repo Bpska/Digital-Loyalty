@@ -1,5 +1,6 @@
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
+import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -18,6 +19,7 @@ import 'package:scanloyal_customer/widgets/loyalty_card_carousel.dart';
 import 'package:scanloyal_customer/widgets/mini_wheel.dart';
 import 'package:scanloyal_customer/screens/pass_at_counter_screen.dart';
 import 'package:scanloyal_customer/screens/passes/loyalty_programs_screen.dart';
+import 'package:scanloyal_customer/screens/passes/coupons_and_rewards_screens.dart';
 import 'package:scanloyal_customer/shell/app_shell_controller.dart';
 import 'package:scanloyal_customer/widgets/heylane_floating_tab_bar.dart';
 
@@ -193,15 +195,97 @@ class _PassesScreenState extends State<PassesScreen> {
     }
     return Scaffold(
       backgroundColor: context.heyLane.background,
-      appBar: AppBar(
-        title: Text(context.tr('Passes'), style: HeyLaneType.displayL(color: context.heyLane.text)),
-        actions: [
-          HeyLaneButton.text(
-            label: context.tr('Find places'),
-            onPressed: () => AppShellController.pushNamed(context, '/search'),
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(72),
+        child: SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              HeyLaneSpacing.screenMargin,
+              8,
+              HeyLaneSpacing.screenMargin,
+              6,
+            ),
+            child: Builder(
+              builder: (context) {
+                final isDark = context.heyLane.isDark;
+                final glassColor = isDark
+                    ? const Color(0xCC1C2228)
+                    : Colors.white.withValues(alpha: 0.80);
+                final glassBorder = isDark
+                    ? Colors.white.withValues(alpha: 0.14)
+                    : Colors.black.withValues(alpha: 0.08);
+                final glassShadow = BoxShadow(
+                  color: Colors.black.withValues(alpha: isDark ? 0.24 : 0.06),
+                  blurRadius: 18,
+                  offset: const Offset(0, 6),
+                );
+                return Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(999),
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+                        child: Container(
+                          height: 48,
+                          padding: const EdgeInsets.symmetric(horizontal: 18),
+                          decoration: BoxDecoration(
+                            color: glassColor,
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: glassBorder),
+                            boxShadow: [glassShadow],
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            context.tr('Passes'),
+                            style: HeyLaneType.title2(color: context.heyLane.text)
+                                .copyWith(fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(999),
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+                        child: GestureDetector(
+                          onTap: () => AppShellController.pushNamed(context, '/search'),
+                          child: Container(
+                            height: 48,
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            decoration: BoxDecoration(
+                              color: glassColor,
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(color: glassBorder),
+                              boxShadow: [glassShadow],
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.explore_outlined,
+                                  size: 18,
+                                  color: HeyLaneColors.emerald,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  context.tr('Find places'),
+                                  style: HeyLaneType.label(color: context.heyLane.text)
+                                      .copyWith(fontSize: 13.5),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
           ),
-          const SizedBox(width: 8),
-        ],
+        ),
       ),
       bottomNavigationBar:
           hasData && (widget.isOffline || widget.errorMessage != null)
@@ -231,17 +315,14 @@ class _PassesScreenState extends State<PassesScreen> {
               )
             : ListView(
                 controller: widget.scrollController,
-                physics: const AlwaysScrollableScrollPhysics(),
+                physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics(),
+                ),
                 padding: const EdgeInsets.symmetric(
                   horizontal: HeyLaneSpacing.screenMargin,
                   vertical: HeyLaneSpacing.s2,
                 ),
               children: [
-                Text(
-                  context.tr('Your neighborhood loyalty passes, stamp cards, and active coupon codes.'),
-                  style: HeyLaneType.body(color: context.heyLane.muted),
-                ),
-                const SizedBox(height: 20),
 
                 if (cards.isNotEmpty) ...[
                   LoyaltyCardCarousel(
@@ -389,20 +470,64 @@ class _PassesScreenState extends State<PassesScreen> {
                   ),
                 ],
 
-                // 2b. Live Coupon Codes from Businesses
+                // 2b. Live Coupon Codes (only 2 shown, View all opens AllCouponsScreen)
                 if (widget.coupons != null && widget.coupons!.isNotEmpty) ...[
                   const SizedBox(height: HeyLaneSpacing.sectionGap),
-                  Text(context.tr('COUPON CODES'), style: HeyLaneType.overline(color: context.heyLane.muted)),
-                  const SizedBox(height: HeyLaneSpacing.s3),
-                  ...widget.coupons!.map((c) => _buildCouponRow(context, c)),
+                  Row(
+                    children: [
+                      Text(context.tr('COUPON CODES'), style: HeyLaneType.overline(color: context.heyLane.muted)),
+                      const Spacer(),
+                      TextButton(
+                        onPressed: () => Navigator.of(context, rootNavigator: true).push(
+                          MaterialPageRoute(
+                            builder: (_) => AllCouponsScreen(coupons: widget.coupons!),
+                          ),
+                        ),
+                        child: Text(
+                          context.tr('View all ({0})', {'0': widget.coupons!.length}),
+                          style: HeyLaneType.caption(color: HeyLaneColors.emerald)
+                              .copyWith(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: HeyLaneSpacing.s2),
+                  ...widget.coupons!
+                      .take(2)
+                      .toList()
+                      .asMap()
+                      .entries
+                      .map((e) => CouponTicketCard(coupon: e.value, paletteIndex: e.key)),
                 ],
 
-                // 2c. Live Loyalty Rewards
+                // 2c. Live Loyalty Rewards (only 3 shown, View all opens AllRewardsScreen)
                 if (widget.rewards != null && widget.rewards!.isNotEmpty) ...[
                   const SizedBox(height: HeyLaneSpacing.sectionGap),
-                  Text(context.tr('LOYALTY REWARDS'), style: HeyLaneType.overline(color: context.heyLane.muted)),
-                  const SizedBox(height: HeyLaneSpacing.s3),
-                  ...widget.rewards!.map((r) => _buildRewardRow(context, r)),
+                  Row(
+                    children: [
+                      Text(context.tr('LOYALTY REWARDS'), style: HeyLaneType.overline(color: context.heyLane.muted)),
+                      const Spacer(),
+                      TextButton(
+                        onPressed: () => Navigator.of(context, rootNavigator: true).push(
+                          MaterialPageRoute(
+                            builder: (_) => AllRewardsScreen(rewards: widget.rewards!),
+                          ),
+                        ),
+                        child: Text(
+                          context.tr('View all ({0})', {'0': widget.rewards!.length}),
+                          style: HeyLaneType.caption(color: HeyLaneColors.emerald)
+                              .copyWith(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: HeyLaneSpacing.s2),
+                  ...widget.rewards!
+                      .take(3)
+                      .toList()
+                      .asMap()
+                      .entries
+                      .map((e) => LoyaltyRewardVoucherCard(reward: e.value, colorIndex: e.key)),
                 ],
 
                 const SizedBox(height: HeyLaneSpacing.sectionGap),

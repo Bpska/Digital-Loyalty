@@ -1,5 +1,6 @@
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 import 'package:scanloyal_customer/features/ordering/presentation/menu_card_expansion.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/five_item_menu_rail.dart';
 import 'package:flutter/material.dart';
@@ -34,16 +35,16 @@ class MenuMotionBrowser extends StatefulWidget {
 
 class _MenuMotionBrowserState extends State<MenuMotionBrowser>
     with SingleTickerProviderStateMixin {
-  final _deck = PageController(viewportFraction: .92);
+  final _deck = PageController(viewportFraction: 1.0);
   final _search = TextEditingController();
   final _stackKey = GlobalKey();
   late final AnimationController _viewerController = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 380),
-    reverseDuration: const Duration(milliseconds: 340),
+    duration: const Duration(milliseconds: 440),
+    reverseDuration: const Duration(milliseconds: 360),
   );
   bool _grid = true;
-  bool _vegOnly = false;
+  String _dietFilter = 'ALL'; // 'ALL' | 'VEG' | 'NON_VEG'
   String _query = '';
   String _category = 'All';
   int _active = 0;
@@ -161,8 +162,11 @@ class _MenuMotionBrowserState extends State<MenuMotionBrowser>
   String _id(Map<String, dynamic> item) => item['id']?.toString() ?? '';
   List<Map<String, dynamic>> get _filtered => widget.items.where((item) {
     final category = item['category']?.toString() ?? 'Menu';
+    final matchesDiet = _dietFilter == 'ALL'
+        ? true
+        : (_dietFilter == 'VEG' ? item['isVeg'] == true : item['isVeg'] == false);
     return (_category == 'All' || category == _category) &&
-        (!_vegOnly || item['isVeg'] == true) &&
+        matchesDiet &&
         '${item['name'] ?? ''} ${item['description'] ?? ''} $category'
             .toLowerCase()
             .contains(_query.toLowerCase());
@@ -174,21 +178,22 @@ class _MenuMotionBrowserState extends State<MenuMotionBrowser>
       final targetRect = (index >= 0 && index < items.length)
           ? _captureGridTileRect(items[index])
           : null;
+      _viewerController.value = 0;
       setState(() {
         _active = index;
         _activeTileRect = targetRect;
         _pullToGridProgress = 0;
         _grid = false;
       });
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _deck.positions.length == 1) _deck.jumpToPage(index);
-      });
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+      if (_deck.positions.length == 1) _deck.jumpToPage(index);
       await _viewerController.forward(from: 0);
     } else if (_deck.positions.length == 1) {
       await _deck.animateToPage(
         index,
-        duration: const Duration(milliseconds: 380),
-        curve: Curves.easeInOutCubic,
+        duration: const Duration(milliseconds: 460),
+        curve: const Cubic(0.22, 1.0, 0.36, 1.0),
       );
     }
   }
@@ -353,28 +358,80 @@ class _MenuMotionBrowserState extends State<MenuMotionBrowser>
                   child: Row(
                     children: [
                       Expanded(
-                        child: TextField(
-                          controller: _search,
-                          onChanged: (v) => _filter(() => _query = v),
-                          decoration: InputDecoration(
-                            hintText: 'Search dishes, coffee...',
-                            prefixIcon: const Icon(Icons.search, size: 20),
-                            isDense: true,
-                            filled: true,
-                            fillColor: const Color(0xFFF5F6F8),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide.none,
-                            ),
-                          ),
+                        child: Builder(
+                          builder: (context) {
+                            final isDark = context.heyLane.isDark;
+                            final glassColor = isDark
+                                ? const Color(0xCC1C2228)
+                                : Colors.white.withValues(alpha: 0.78);
+                            final glassBorder = isDark
+                                ? Colors.white.withValues(alpha: 0.14)
+                                : Colors.black.withValues(alpha: 0.08);
+                            return ClipRRect(
+                              borderRadius: BorderRadius.circular(999),
+                              child: BackdropFilter(
+                                filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                                child: Container(
+                                  height: 44,
+                                  decoration: BoxDecoration(
+                                    color: glassColor,
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: Border.all(color: glassBorder, width: 1),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withValues(alpha: isDark ? 0.24 : 0.06),
+                                        blurRadius: 16,
+                                        offset: const Offset(0, 6),
+                                      ),
+                                    ],
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: TextField(
+                                    controller: _search,
+                                    onChanged: (v) => _filter(() => _query = v),
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      color: isDark ? Colors.white : const Color(0xFF111827),
+                                    ),
+                                    decoration: InputDecoration(
+                                      hintText: 'Search dishes, coffee...',
+                                      hintStyle: TextStyle(
+                                        fontSize: 13.5,
+                                        color: isDark ? Colors.white54 : const Color(0xFF6B7280),
+                                      ),
+                                      prefixIcon: Icon(
+                                        Icons.search_rounded,
+                                        size: 19,
+                                        color: isDark ? Colors.white70 : const Color(0xFF4B5563),
+                                      ),
+                                      suffixIcon: _query.isNotEmpty
+                                          ? IconButton(
+                                              icon: Icon(
+                                                Icons.close_rounded,
+                                                size: 16,
+                                                color: isDark ? Colors.white70 : const Color(0xFF6B7280),
+                                              ),
+                                              onPressed: () {
+                                                _search.clear();
+                                                _filter(() => _query = '');
+                                              },
+                                            )
+                                          : null,
+                                      isDense: true,
+                                      contentPadding: const EdgeInsets.symmetric(vertical: 11),
+                                      border: InputBorder.none,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
                         ),
                       ),
                       const SizedBox(width: 8),
-                      FilterChip(
-                        label: const Text('Veg'),
-                        selected: _vegOnly,
-                        onSelected: (value) => _filter(() => _vegOnly = value),
-                      ),
+                      _dietFilterChip(isVeg: true),
+                      const SizedBox(width: 6),
+                      _dietFilterChip(isVeg: false),
                     ],
                   ),
                 ),
@@ -456,7 +513,7 @@ class _MenuMotionBrowserState extends State<MenuMotionBrowser>
                   }
                   final t = (_grid
                           ? Curves.easeInOutCubic.transform(raw)
-                          : Curves.easeOutCubic.transform(raw))
+                          : const Cubic(0.22, 1.0, 0.36, 1.0).transform(raw))
                       .clamp(0.0, 1.0);
                   final fade = (t * 1.35).clamp(0.0, 1.0);
 
@@ -486,11 +543,17 @@ class _MenuMotionBrowserState extends State<MenuMotionBrowser>
                           key: const ValueKey('viewer'),
                           fit: StackFit.expand,
                           children: [
-                            // Opaque stage during rest; fades smoothly on pull-to-menu shrink
-                            ColoredBox(
-                              color: const Color(
-                                0xFF53605C,
-                              ).withValues(alpha: fade),
+                            // Frosted Liquid Glass backdrop behind the 100% card
+                            BackdropFilter(
+                              filter: ImageFilter.blur(
+                                sigmaX: 16 * fade,
+                                sigmaY: 16 * fade,
+                              ),
+                              child: ColoredBox(
+                                color: const Color(
+                                  0xFF0E1714,
+                                ).withValues(alpha: 0.68 * fade),
+                              ),
                             ),
                             Transform.translate(
                               offset: offset,
@@ -541,6 +604,9 @@ class _MenuMotionBrowserState extends State<MenuMotionBrowser>
                                         Expanded(
                                           child: PageView.builder(
                                             controller: _deck,
+                                            physics: const BouncingScrollPhysics(
+                                              parent: PageScrollPhysics(),
+                                            ),
                                             itemCount: items.length,
                                             onPageChanged: _changed,
                                             itemBuilder: (_, index) =>
@@ -556,22 +622,38 @@ class _MenuMotionBrowserState extends State<MenuMotionBrowser>
                                                         ? _deck.page ??
                                                               _active.toDouble()
                                                         : _active.toDouble();
-                                                    final distance =
-                                                        (page - index)
-                                                            .abs()
-                                                            .clamp(0.0, 1.0);
-                                                    return Transform.scale(
-                                                      scale:
-                                                          1 - .035 * distance,
-                                                      child: Padding(
-                                                        padding:
-                                                            const EdgeInsets.fromLTRB(
-                                                              3,
-                                                              0,
-                                                              3,
-                                                              8,
-                                                            ),
-                                                        child: child,
+                                                    final delta = page - index;
+                                                    final distance = delta
+                                                        .abs()
+                                                        .clamp(0.0, 1.0);
+                                                    final curved = Curves
+                                                        .easeOutCubic
+                                                        .transform(distance);
+                                                    final scale = 1.0 -
+                                                        (0.055 * curved);
+                                                    final opacity = (1.0 -
+                                                            (0.24 * curved))
+                                                        .clamp(0.76, 1.0);
+                                                    return Opacity(
+                                                      opacity: opacity,
+                                                      child: Transform.translate(
+                                                        offset: Offset(
+                                                          0,
+                                                          10 * curved,
+                                                        ),
+                                                        child: Transform.scale(
+                                                          scale: scale,
+                                                          child: Padding(
+                                                            padding:
+                                                                const EdgeInsets.fromLTRB(
+                                                                  10,
+                                                                  4,
+                                                                  10,
+                                                                  8,
+                                                                ),
+                                                            child: child,
+                                                          ),
+                                                        ),
                                                       ),
                                                     );
                                                   },
@@ -645,6 +727,79 @@ class _MenuMotionBrowserState extends State<MenuMotionBrowser>
     },
     quantity: _quantity(item, compact: true),
   );
+
+  Widget _dietFilterChip({required bool isVeg}) {
+    final target = isVeg ? 'VEG' : 'NON_VEG';
+    final selected = _dietFilter == target;
+    final color = isVeg ? const Color(0xFF15803D) : const Color(0xFFB91C1C);
+    final isDark = context.heyLane.isDark;
+    final bg = selected
+        ? color.withValues(alpha: isDark ? 0.24 : 0.14)
+        : (isDark ? const Color(0xCC1C2228) : Colors.white.withValues(alpha: 0.78));
+    final border = selected
+        ? color.withValues(alpha: 0.75)
+        : (isDark ? Colors.white.withValues(alpha: 0.14) : Colors.black.withValues(alpha: 0.08));
+
+    return GestureDetector(
+      onTap: () => _filter(() => _dietFilter = selected ? 'ALL' : target),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(999),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 11),
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: border,
+                width: selected ? 1.4 : 1.0,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.06),
+                  blurRadius: 14,
+                  offset: const Offset(0, 5),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 14,
+                  height: 14,
+                  decoration: BoxDecoration(
+                    border: Border.all(color: color, width: 1.5),
+                    borderRadius: BorderRadius.circular(3.5),
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(
+                    isVeg ? Icons.circle : Icons.change_history_rounded,
+                    size: isVeg ? 7 : 9,
+                    color: color,
+                  ),
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  isVeg ? 'Veg' : 'Non-Veg',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: selected
+                        ? color
+                        : (isDark ? Colors.white : const Color(0xFF1F2937)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _MenuProductCard extends StatelessWidget {
@@ -889,83 +1044,197 @@ class _MenuItemFacts extends StatelessWidget {
         : item['isVeg'] == false
         ? 'Non-vegetarian'
         : 'Not provided';
-    Widget row(
-      String label,
-      String value, {
-      bool strike = false,
-      bool emphasize = false,
-    }) => Padding(
-      padding: const EdgeInsets.only(bottom: 7),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 11,
-              height: 1.3,
-              fontWeight: FontWeight.w500,
-              color: Color(0xFF687285),
+    final unitRate = _unitRate(item);
+    final isDark = context.heyLane.isDark;
+    final boxBg = isDark
+        ? Colors.white.withValues(alpha: 0.06)
+        : const Color(0xFFF3F6FA);
+    final boxBorder = isDark
+        ? Colors.white.withValues(alpha: 0.12)
+        : Colors.black.withValues(alpha: 0.06);
+    final labelColor = isDark ? Colors.white60 : const Color(0xFF64748B);
+    final valueColor = isDark ? Colors.white : const Color(0xFF0F172A);
+    final offPct = discounted
+        ? ((original - displayedPrice) / original * 100).round()
+        : 0;
+
+    Widget infoTile({
+      required IconData icon,
+      required Color iconColor,
+      required String label,
+      required String value,
+    }) =>
+        Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: boxBg,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: boxBorder),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(icon, size: 14, color: iconColor),
+                    const SizedBox(width: 5),
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: labelColor,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: valueColor,
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 1),
-          Text(
-            value,
-            softWrap: true,
-            style: TextStyle(
-              fontSize: emphasize ? 18 : 13,
-              height: 1.3,
-              fontWeight: emphasize ? FontWeight.w800 : FontWeight.w600,
-              color: emphasize ? _blue : const Color(0xFF293347),
-              decoration: strike ? TextDecoration.lineThrough : null,
-            ),
-          ),
-        ],
-      ),
-    );
+        );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        row(
-          'Original Price',
-          original == null ? 'Not provided' : _money(original),
-          strike: discounted,
-        ),
-        row(
-          discounted ? 'Discount Price' : 'Price',
-          displayedPrice == null ? 'Not provided' : _money(displayedPrice),
-          emphasize: true,
-        ),
-        if (discounted)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 7),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-              decoration: BoxDecoration(
-                color: const Color(0xFFE5F5EC),
-                borderRadius: BorderRadius.circular(5),
-              ),
-              child: Text(
-                '${((original - displayedPrice) / original * 100).round()}% OFF',
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF168475),
+        // Structured Price Card
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: boxBg,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: boxBorder),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      discounted ? 'Special Price' : 'Price',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: labelColor,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Text(
+                          displayedPrice == null
+                              ? 'Not provided'
+                              : _money(displayedPrice),
+                          style: const TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                            color: _blue,
+                          ),
+                        ),
+                        if (discounted) ...[
+                          const SizedBox(width: 8),
+                          Text(
+                            _money(original),
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: labelColor,
+                              decoration: TextDecoration.lineThrough,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    if (unitRate.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        unitRate,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: labelColor,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
-            ),
+              if (discounted && offPct > 0)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFDCFCE7),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    '$offPct% OFF',
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF15803D),
+                    ),
+                  ),
+                ),
+            ],
           ),
+        ),
         if (charged != null &&
             displayedPrice != null &&
-            (charged - displayedPrice).abs() > .005)
-          row('Payable Price', _money(charged)),
-        row('Serving Size', serving ?? 'Not provided'),
-        row('Food Preference', food),
-        if (_unitRate(item).isNotEmpty)
+            (charged - displayedPrice).abs() > .005) ...[
+          const SizedBox(height: 8),
           Text(
-            _unitRate(item),
-            style: const TextStyle(fontSize: 10, color: Color(0xFF858994)),
+            'Payable: ${_money(charged)}',
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: valueColor,
+            ),
           ),
+        ],
+        const SizedBox(height: 10),
+        // 2-column Serving Size & Food Preference grid
+        Row(
+          children: [
+            infoTile(
+              icon: Icons.scale_outlined,
+              iconColor: _blue,
+              label: 'Serving Size',
+              value: serving ?? 'Standard',
+            ),
+            const SizedBox(width: 10),
+            infoTile(
+              icon: item['isVeg'] == false
+                  ? Icons.change_history_rounded
+                  : Icons.circle,
+              iconColor: item['isVeg'] == false
+                  ? const Color(0xFFB91C1C)
+                  : const Color(0xFF15803D),
+              label: 'Dietary',
+              value: food,
+            ),
+          ],
+        ),
       ],
     );
   }
@@ -1124,11 +1393,38 @@ class _DishStoryState extends State<_DishStory> {
           (s) => s.trim().isNotEmpty,
         ),
     }.toList();
-    return Material(
-      color: const Color(0xFFF8F9FD),
-      borderRadius: BorderRadius.circular(22),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
+    final isDark = context.heyLane.isDark;
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.36 : 0.16),
+            blurRadius: 28,
+            offset: const Offset(0, 12),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(28),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+          child: Container(
+            decoration: BoxDecoration(
+              color: isDark
+                  ? const Color(0xD9182026)
+                  : Colors.white.withValues(alpha: 0.88),
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.18)
+                    : Colors.white.withValues(alpha: 0.85),
+                width: 1.2,
+              ),
+            ),
+            child: Material(
+              color: Colors.transparent,
+              child: Column(
         children: [
           Expanded(
             child: Listener(
@@ -1227,23 +1523,6 @@ class _DishStoryState extends State<_DishStory> {
                                     ),
                                   ),
                                   icon: const Icon(Icons.keyboard_arrow_down),
-                                ),
-                              ),
-                              Positioned(
-                                top: 8,
-                                right: 8,
-                                child: IconButton.filledTonal(
-                                  tooltip: 'Dish details',
-                                  onPressed: widget.onDetails,
-                                  style: IconButton.styleFrom(
-                                    backgroundColor: Colors.white.withValues(
-                                      alpha: .9,
-                                    ),
-                                  ),
-                                  icon: const Icon(
-                                    Icons.info_outline,
-                                    size: 20,
-                                  ),
                                 ),
                               ),
                               if (images.length > 1)
@@ -1361,19 +1640,43 @@ class _DishStoryState extends State<_DishStory> {
                                 ],
                                 _MenuItemFacts(item: item),
                                 if (description.isNotEmpty) ...[
-                                  const SizedBox(height: 18),
-                                  const Text(
-                                    'Description',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w700,
+                                  const SizedBox(height: 14),
+                                  Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.all(12),
+                                    decoration: BoxDecoration(
+                                      color: context.heyLane.isDark
+                                          ? Colors.white.withValues(alpha: 0.06)
+                                          : const Color(0xFFF3F6FA),
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(
+                                        color: context.heyLane.isDark
+                                            ? Colors.white.withValues(alpha: 0.12)
+                                            : Colors.black.withValues(alpha: 0.06),
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    description,
-                                    style: const TextStyle(
-                                      height: 1.55,
-                                      color: Color(0xFF596174),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'About this dish',
+                                          style: TextStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: context.heyLane.muted,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          description,
+                                          style: TextStyle(
+                                            fontSize: 13.5,
+                                            height: 1.5,
+                                            color: context.heyLane.text,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ],
@@ -1418,6 +1721,10 @@ class _DishStoryState extends State<_DishStory> {
             ),
           ),
         ],
+      ),
+            ),
+          ),
+        ),
       ),
     );
   }

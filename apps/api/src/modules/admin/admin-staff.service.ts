@@ -40,11 +40,33 @@ const staffInclude = {
   invitedBy: { select: { id: true, name: true, email: true } },
 } as const;
 
+type StaffItem = {
+  id: string;
+  userId: string;
+  role: string;
+  permissions: PlatformPermission[];
+  isActive: boolean;
+  notes: string | null;
+  invitedAt: Date | null;
+  deactivatedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+  user: Prisma.PlatformStaffGetPayload<{ include: typeof staffInclude }>['user'];
+  invitedBy: Prisma.PlatformStaffGetPayload<{ include: typeof staffInclude }>['invitedBy'];
+};
+
+type RoleDescriptor = {
+  id: PlatformStaffRole;
+  name: string;
+  description: string;
+  permissions: PlatformPermission[];
+};
+
 @Injectable()
 export class AdminStaffService {
   constructor(private readonly prisma: PrismaService) {}
 
-  roles() {
+  roles(): RoleDescriptor[] {
     return PLATFORM_STAFF_ROLES.map((id) => ({
       id,
       name: id
@@ -60,7 +82,7 @@ export class AdminStaffService {
     actor: AuthPrincipal,
     targetRole: PlatformStaffRole,
     targetPermissions: PlatformPermission[],
-  ) {
+  ): void {
     const isSuperAdmin =
       actor.platformRole === 'SUPER_ADMIN' || actor.platformStaffRole === 'SUPER_ADMIN';
     if (isSuperAdmin) return;
@@ -82,7 +104,7 @@ export class AdminStaffService {
     staff: { id: string; role: string; isActive: boolean },
     nextRole: string,
     nextActive: boolean,
-  ) {
+  ): Promise<void> {
     if (staff.role === 'SUPER_ADMIN' && staff.isActive && (nextRole !== 'SUPER_ADMIN' || !nextActive)) {
       const otherSuperAdmins = await tx.platformStaff.count({
         where: {
@@ -107,7 +129,7 @@ export class AdminStaffService {
 
   private formatStaffItem(
     row: Prisma.PlatformStaffGetPayload<{ include: typeof staffInclude }>,
-  ) {
+  ): StaffItem {
     return {
       id: row.id,
       userId: row.userId,
@@ -124,8 +146,16 @@ export class AdminStaffService {
     };
   }
 
-  async list(query: StaffQueryDto) {
-    const { page = 1, limit = 20 } = query;
+  async list(query: StaffQueryDto): Promise<{
+    items: StaffItem[];
+    total: number;
+    page: number;
+    limit: number;
+    summary: { total: number; active: number; inactive: number; superAdmins: number };
+    roles: RoleDescriptor[];
+    permissionsCatalog: PlatformPermission[];
+  }> {
+    const { page, limit } = query;
     const search = query.search?.trim();
 
     const where: Prisma.PlatformStaffWhereInput = {
@@ -175,7 +205,11 @@ export class AdminStaffService {
     };
   }
 
-  async options(query: StaffOptionsDto) {
+  async options(query: StaffOptionsDto): Promise<{
+    users: Array<{ id: string; name: string; email: string | null; phone: string | null; isActive: boolean }>;
+    roles: RoleDescriptor[];
+    permissionsCatalog: PlatformPermission[];
+  }> {
     const search = query.search?.trim();
     const users = await this.prisma.user.findMany({
       where: {
@@ -203,12 +237,22 @@ export class AdminStaffService {
     };
   }
 
-  async detail(id: string) {
+  async detail(id: string): Promise<
+    StaffItem & {
+      history: Array<
+        Prisma.AuditLogGetPayload<Record<string, never>> & {
+          actor: { id: string; name: string; email: string | null } | null;
+        }
+      >;
+      roles: RoleDescriptor[];
+      permissionsCatalog: PlatformPermission[];
+    }
+  > {
     const row = await this.prisma.platformStaff.findUnique({
       where: { id },
       include: staffInclude,
     });
-    if (!row || !row.user) {
+    if (!row) {
       throw new NotFoundException('Internal staff record not found');
     }
 
@@ -238,7 +282,7 @@ export class AdminStaffService {
     };
   }
 
-  async create(actor: AuthPrincipal, dto: CreateStaffDto) {
+  async create(actor: AuthPrincipal, dto: CreateStaffDto): Promise<StaffItem> {
     const permissions = normalizePlatformPermissions(dto.role, dto.permissions);
     this.assertCanAssign(actor, dto.role, permissions);
 
@@ -247,7 +291,12 @@ export class AdminStaffService {
       let emailForAudit: string | null = null;
 
       if (dto.mode === 'NEW') {
-        const email = dto.email!.trim().toLowerCase();
+        if (!dto.email || !dto.password || !dto.name) {
+          throw new BadRequestException('Name, email, and password are required for new staff');
+        }
+        const email = dto.email.trim().toLowerCase();
+        const trimmedName = dto.name.trim();
+        const rawPassword = dto.password;
         const existingUser = await tx.user.findUnique({
           where: { email },
           include: {
@@ -267,11 +316,11 @@ export class AdminStaffService {
           // Re-onboard previously removed internal staff user with the new name & temporary password
           userId = existingUser.id;
           emailForAudit = email;
-          const passwordHash = await argon2.hash(dto.password!, { type: argon2.argon2id });
+          const passwordHash = await argon2.hash(rawPassword, { type: argon2.argon2id });
           await tx.user.update({
             where: { id: userId },
             data: {
-              name: dto.name!.trim(),
+              name: trimmedName,
               passwordHash,
               isActive: true,
               deletedAt: null,
@@ -281,11 +330,11 @@ export class AdminStaffService {
         } else {
           userId = randomUUID();
           emailForAudit = email;
-          const passwordHash = await argon2.hash(dto.password!, { type: argon2.argon2id });
+          const passwordHash = await argon2.hash(rawPassword, { type: argon2.argon2id });
           await tx.user.create({
             data: {
               id: userId,
-              name: dto.name!.trim(),
+              name: trimmedName,
               email,
               passwordHash,
               isActive: true,
@@ -295,8 +344,11 @@ export class AdminStaffService {
           });
         }
       } else {
+        if (!dto.userId) {
+          throw new BadRequestException('Target user ID is required');
+        }
         const existingUser = await tx.user.findFirst({
-          where: { id: dto.userId!, deletedAt: null },
+          where: { id: dto.userId, deletedAt: null },
           include: { platformStaff: true },
         });
         if (!existingUser) {
@@ -365,7 +417,7 @@ export class AdminStaffService {
     });
   }
 
-  async update(actor: AuthPrincipal, id: string, dto: UpdateStaffDto) {
+  async update(actor: AuthPrincipal, id: string, dto: UpdateStaffDto): Promise<StaffItem> {
     const existing = await this.prisma.platformStaff.findUnique({
       where: { id },
       include: staffInclude,
@@ -390,7 +442,7 @@ export class AdminStaffService {
     return this.prisma.$transaction(async (tx) => {
       await this.assertNotLastSuperAdmin(tx, existing, nextRole, nextActive);
 
-      const updated = await tx.platformStaff.update({
+      await tx.platformStaff.update({
         where: { id },
         data: {
           role: nextRole,
@@ -464,7 +516,7 @@ export class AdminStaffService {
           actorId: actor.userId,
           actorRole: actor.platformStaffRole ?? actor.platformRole,
           sourcePanel: 'MASTER_PANEL',
-          action: actions[0]!,
+          action: actions[0] ?? 'STAFF_PROFILE_UPDATED',
           entityType: 'PLATFORM_STAFF',
           entityId: id,
           recordId: id,
@@ -498,7 +550,11 @@ export class AdminStaffService {
     });
   }
 
-  async remove(actor: AuthPrincipal, id: string, rawReason?: string) {
+  async remove(
+    actor: AuthPrincipal,
+    id: string,
+    rawReason?: string,
+  ): Promise<{ deleted: boolean; id: string }> {
     const existing = await this.prisma.platformStaff.findUnique({
       where: { id },
       include: staffInclude,

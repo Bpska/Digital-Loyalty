@@ -1,6 +1,7 @@
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui' show ImageFilter;
 import 'package:scanloyal_customer/core/analytics/customer_activity_tracker.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/menu_motion_browser.dart';
 import 'package:dio/dio.dart';
@@ -992,69 +993,155 @@ class _TableMenuOrderingScreenState
 
     return Scaffold(
       backgroundColor: context.heyLane.background,
-      appBar: AppBar(
-        backgroundColor: HeyLaneColors.night,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        titleSpacing: 0,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              _displayBusinessName,
-              style: HeyLaneType.title3(
-                color: Colors.white,
-              ).copyWith(fontWeight: FontWeight.w800),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(76),
+        child: SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+            child: Builder(
+              builder: (context) {
+                final isDark = context.heyLane.isDark;
+                final fg = isDark ? Colors.white : HeyLaneColors.ink;
+                final subFg = isDark ? Colors.white70 : HeyLaneColors.ink2;
+                final glassColor = isDark
+                    ? const Color(0xCC1C2228)
+                    : Colors.white.withValues(alpha: 0.78);
+                final glassBorder = isDark
+                    ? Colors.white.withValues(alpha: 0.14)
+                    : Colors.black.withValues(alpha: 0.08);
+                final glassShadow = BoxShadow(
+                  color: Colors.black.withValues(alpha: isDark ? 0.28 : 0.08),
+                  blurRadius: 20,
+                  offset: const Offset(0, 8),
+                );
+
+                return Row(
+                  children: [
+                    // Separate circular liquid-glass pill for Back arrow
+                    ClipOval(
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+                        child: Container(
+                          width: 50,
+                          height: 50,
+                          decoration: BoxDecoration(
+                            color: glassColor,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: glassBorder, width: 1),
+                            boxShadow: [glassShadow],
+                          ),
+                          child: IconButton(
+                            onPressed: () => Navigator.of(context).maybePop(),
+                            icon: Icon(Icons.arrow_back_rounded, color: fg, size: 22),
+                            padding: EdgeInsets.zero,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    // Main liquid-glass pill for Business Name, Table & Change table
+                    Expanded(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(999),
+                        child: BackdropFilter(
+                          filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+                          child: Container(
+                            height: 54,
+                            padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
+                            decoration: BoxDecoration(
+                              color: glassColor,
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(color: glassBorder, width: 1),
+                              boxShadow: [glassShadow],
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        _displayBusinessName,
+                                        style: HeyLaneType.title3(
+                                          color: fg,
+                                        ).copyWith(fontWeight: FontWeight.w800, fontSize: 15.5),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      const SizedBox(height: 1),
+                                      Row(
+                                        children: [
+                                          Container(
+                                            width: 7,
+                                            height: 7,
+                                            decoration: const BoxDecoration(
+                                              color: Color(0xFF10B981),
+                                              shape: BoxShape.circle,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Flexible(
+                                            child: Text(
+                                              _activeTableId == null ? 'Dine-In Menu' : _displayTable,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: HeyLaneType.caption(
+                                                color: subFg,
+                                              ).copyWith(fontWeight: FontWeight.w600, fontSize: 11.5),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                if (_activeTableId != null)
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(999),
+                                    child: BackdropFilter(
+                                      filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                                      child: TextButton.icon(
+                                        onPressed: _rescanTable,
+                                        style: TextButton.styleFrom(
+                                          backgroundColor: isDark
+                                              ? Colors.white.withValues(alpha: 0.12)
+                                              : Colors.black.withValues(alpha: 0.06),
+                                          foregroundColor: fg,
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                            vertical: 6,
+                                          ),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(999),
+                                            side: BorderSide(
+                                              color: isDark
+                                                  ? Colors.white.withValues(alpha: 0.18)
+                                                  : Colors.black.withValues(alpha: 0.08),
+                                            ),
+                                          ),
+                                        ),
+                                        icon: const Icon(Icons.table_restaurant_outlined, size: 15),
+                                        label: const Text(
+                                          'Change table',
+                                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
-            const SizedBox(height: 2),
-            Row(
-              children: [
-                Container(
-                  width: 7,
-                  height: 7,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFF34D399),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  _activeTableId == null ? 'Dine-In Menu' : _displayTable,
-                  style: HeyLaneType.caption(
-                    color: Colors.white70,
-                  ).copyWith(fontWeight: FontWeight.w600),
-                ),
-              ],
-            ),
-          ],
+          ),
         ),
-        actions: [
-          if (_activeTableId != null)
-            Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: TextButton.icon(
-                onPressed: _rescanTable,
-                style: TextButton.styleFrom(
-                  backgroundColor: Colors.white.withValues(alpha: 0.14),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                ),
-                icon: const Icon(Icons.table_restaurant_outlined, size: 16),
-                label: const Text(
-                  'Change table',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-                ),
-              ),
-            ),
-        ],
       ),
       body: _loading
           ? const Center(

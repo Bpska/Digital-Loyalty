@@ -26,6 +26,7 @@ class SearchScreen extends ConsumerStatefulWidget {
 
 class _SearchScreenState extends ConsumerState<SearchScreen> {
   final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocus = FocusNode();
   String _query = '';
   String _activeChip = 'Open now';
 
@@ -36,35 +37,53 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   void initState() {
     super.initState();
     _searchController.addListener(() {
-      setState(() => _query = _searchController.text.trim());
+      final next = _searchController.text.trim();
+      if (next != _query) {
+        setState(() => _query = next);
+      }
     });
-    WidgetsBinding.instance.addPostFrameCallback((_) => _loadPlaces());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _hydrateFromNearby();
+      Future<void>.delayed(const Duration(milliseconds: 230), () {
+        if (mounted) _searchFocus.requestFocus();
+      });
+    });
+  }
+
+  void _hydrateFromNearby() {
+    final existing = ref.read(nearbyControllerProvider).value;
+    if (existing != null && existing.branches.isNotEmpty) {
+      _applyBranches(existing.branches);
+      return;
+    }
+    _loadPlaces();
+  }
+
+  void _applyBranches(List<dynamic> branches) {
+    final mapped = branches.map((b) {
+      final dist = b.distanceKm != null
+          ? (b.distanceKm! < 1
+              ? context.tr("{0} m", {'0': (b.distanceKm! * 1000).round()})
+              : context.tr("{0} km", {'0': b.distanceKm!.toStringAsFixed(1)}))
+          : 'Nearby';
+      return _PickedItem(
+        name: b.businessName.isNotEmpty ? b.businessName : b.branchName,
+        category: b.category ?? context.tr('Place'),
+        distance: dist,
+        reason: b.tagline ?? b.address,
+        points: 0,
+      );
+    }).toList();
+    setState(() {
+      _places = mapped;
+    });
   }
 
   Future<void> _loadPlaces() async {
     try {
-      final snapshot = await ref.read(nearbyRepositoryProvider).load(
-            latitude: 20.3550,
-            longitude: 85.8180,
-          );
+      final snapshot = await ref.read(nearbyRepositoryProvider).load();
       if (!mounted) return;
-      final mapped = snapshot.branches.map((b) {
-        final dist = b.distanceKm != null
-            ? (b.distanceKm! < 1
-                ? context.tr("{0} m", {'0': (b.distanceKm! * 1000).round()})
-                : context.tr("{0} km", {'0': b.distanceKm!.toStringAsFixed(1)}))
-            : 'Patia';
-        return _PickedItem(
-          name: b.businessName.isNotEmpty ? b.businessName : b.branchName,
-          category: b.category ?? context.tr('Place'),
-          distance: dist,
-          reason: b.tagline ?? b.address,
-          points: 0,
-        );
-      }).toList();
-      setState(() {
-        _places = mapped;
-      });
+      _applyBranches(snapshot.branches);
     } catch (_) {
       // Ignored
     }
@@ -72,6 +91,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   @override
   void dispose() {
+    _searchFocus.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -94,13 +114,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 decoration: BoxDecoration(
                   color: context.heyLane.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: HeyLaneColors.emerald, width: 2.0),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: HeyLaneColors.emerald, width: 1.6),
                   boxShadow: [
                     BoxShadow(
-                      color: HeyLaneColors.emerald.withValues(alpha: 0.15),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
+                      color: HeyLaneColors.emerald.withValues(alpha: 0.14),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
                     ),
                   ],
                 ),
@@ -111,7 +131,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     Expanded(
                       child: TextField(
                         controller: _searchController,
-                        autofocus: true,
+                        focusNode: _searchFocus,
                         style: HeyLaneType.input(color: context.heyLane.text),
                         decoration: InputDecoration(
                           hintText: context.tr('Search places, vibes, items...'),

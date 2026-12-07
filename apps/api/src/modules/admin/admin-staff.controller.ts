@@ -33,28 +33,31 @@ export class AdminStaffController {
   @Get()
   @RequirePlatformPermission('staff:read')
   @ApiOperation({ summary: 'List internal company staff accounts (never business owners/employees)' })
-  list(@Query() query: StaffQueryDto) {
+  list(@Query() query: StaffQueryDto): ReturnType<AdminStaffService['list']> {
     return this.staff.list(query);
   }
 
   @Get('options')
   @RequirePlatformPermission('staff:manage')
   @ApiOperation({ summary: 'Search eligible non-staff accounts and role catalog for internal onboarding' })
-  options(@Query() query: StaffOptionsDto) {
+  options(@Query() query: StaffOptionsDto): ReturnType<AdminStaffService['options']> {
     return this.staff.options(query);
   }
 
   @Get(':id')
   @RequirePlatformPermission('staff:read')
   @ApiOperation({ summary: 'Get internal staff profile, permissions, and audit history' })
-  detail(@Param('id', ParseUUIDPipe) id: string) {
+  detail(@Param('id', ParseUUIDPipe) id: string): ReturnType<AdminStaffService['detail']> {
     return this.staff.detail(id);
   }
 
   @Post()
   @RequirePlatformPermission('staff:manage')
   @ApiOperation({ summary: 'Invite or onboard a new internal company staff member' })
-  create(@CurrentPrincipal() principal: AuthPrincipal, @Body() dto: CreateStaffDto) {
+  create(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Body() dto: CreateStaffDto,
+  ): ReturnType<AdminStaffService['create']> {
     return this.staff.create(principal, dto);
   }
 
@@ -65,7 +68,7 @@ export class AdminStaffController {
     @CurrentPrincipal() principal: AuthPrincipal,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateStaffDto,
-  ) {
+  ): ReturnType<AdminStaffService['update']> {
     return this.staff.update(principal, id, dto);
   }
 
@@ -77,7 +80,7 @@ export class AdminStaffController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body?: { reason?: string },
     @Query('reason') queryReason?: string,
-  ) {
+  ): ReturnType<AdminStaffService['remove']> {
     return this.staff.remove(principal, id, body?.reason ?? queryReason);
   }
 }

@@ -12,6 +12,7 @@ import 'package:scanloyal_customer/features/dashboard/presentation/dashboard_con
 import 'package:scanloyal_customer/features/profile/data/nest_profile_repository.dart';
 import 'package:scanloyal_customer/features/profile/presentation/profile_controller.dart';
 import 'package:scanloyal_customer/screens/onboarding/opening_animation_screen.dart';
+import 'package:scanloyal_customer/screens/profile/saved_places_screen.dart';
 import 'package:scanloyal_customer/screens/visiting_history_screen.dart';
 import 'package:scanloyal_customer/shell/app_shell_controller.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
@@ -816,8 +817,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           dividerColor: borderColor,
           iconBg: context.heyLane.background,
           onTap: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-               SnackBar(content: Text(context.tr('Your saved places appear on your Home screen.'))),
+            Navigator.of(context, rootNavigator: true).push(
+              MaterialPageRoute(builder: (_) => const SavedPlacesScreen()),
             );
           },
         ),

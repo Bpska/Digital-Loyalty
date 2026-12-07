@@ -85,7 +85,13 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen>
     final tabs = _tabs!;
     final chats = ref.watch(chatListStreamProvider);
     final threads = chats.value ?? <Map<String, dynamic>>[];
-    final unread = threads.where((t) => customerUnreadCount(t) > 0).length;
+    final rawStatuses = ref.watch(statusesStreamProvider).value ?? const <Map<String, dynamic>>[];
+    final statusGroupsMap = <String, List<Map<String, dynamic>>>{};
+    for (final s in rawStatuses) {
+      final key = (s['businessId'] ?? s['businessName'] ?? 'biz').toString();
+      statusGroupsMap.putIfAbsent(key, () => []).add(s);
+    }
+    final statusGroups = statusGroupsMap.values.toList();
     final alerts = ref.watch(
       notificationsControllerProvider.select(
         (snapshot) => snapshot.value?.items.where((n) => !n.isRead).length ?? 0,
@@ -135,26 +141,6 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen>
                         ],
                       ),
                     ),
-                    ChatGlassButton(
-                      icon: Icons.notifications_none_rounded,
-                      label: context.tr('Notifications'),
-                      badge: alerts,
-                      onPressed: () =>
-                          Navigator.of(context, rootNavigator: true).push(
-                            PageRouteBuilder<void>(
-                              transitionDuration: MediaQuery.disableAnimationsOf(context)
-                                  ? Duration.zero
-                                  : const Duration(milliseconds: 180),
-                              reverseTransitionDuration: MediaQuery.disableAnimationsOf(context)
-                                  ? Duration.zero
-                                  : const Duration(milliseconds: 150),
-                              pageBuilder: (_, __, ___) => const NotificationsScreen(),
-                              transitionsBuilder: (_, animation, __, child) =>
-                                  FadeTransition(opacity: animation, child: child),
-                            ),
-                          ),
-                    ),
-                    const SizedBox(width: 9),
                     ChatGlassButton(
                       icon: Icons.edit_square,
                       label: context.tr('New chat'),
@@ -215,10 +201,10 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen>
                   listenable: tabs,
                   builder: (context, _) => _LiquidGlassTabs(
                     filter: tabs.index,
-                    unread: unread,
+                    unread: statusGroups.length,
                     labels: [
                       context.tr('All'),
-                      context.tr('Unread'),
+                      context.tr('Status'),
                       context.tr('Bookings'),
                     ],
                     onSelect: _select,
@@ -234,9 +220,131 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen>
                     tabs.length,
                     (index) => Builder(
                       builder: (context) {
+                        if (index == 1) {
+                          final q = _search.text.trim().toLowerCase();
+                          final filteredStatuses = q.isEmpty
+                              ? statusGroups
+                              : statusGroups.where((grp) {
+                                  final first = grp.first;
+                                  final text = '${first['businessName'] ?? ''} ${first['title'] ?? ''} ${first['caption'] ?? ''}'.toLowerCase();
+                                  return text.contains(q);
+                                }).toList();
+                          return RefreshIndicator(
+                            color: context.chatAccent,
+                            onRefresh: _refresh,
+                            child: CustomScrollView(
+                              key: const PageStorageKey('chats-status'),
+                              physics: const AlwaysScrollableScrollPhysics(
+                                parent: BouncingScrollPhysics(),
+                              ),
+                              slivers: [
+                                if (filteredStatuses.isEmpty)
+                                  SliverFillRemaining(
+                                    hasScrollBody: false,
+                                    child: _empty(
+                                      context.tr('No business statuses yet'),
+                                      context.tr('When businesses post offers or updates, their status appears here.'),
+                                      Icons.amp_stories_outlined,
+                                    ),
+                                  )
+                                else
+                                  SliverPadding(
+                                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 110),
+                                    sliver: SliverList.separated(
+                                      itemCount: filteredStatuses.length,
+                                      separatorBuilder: (_, _) => const SizedBox(height: 10),
+                                      itemBuilder: (_, idx) {
+                                        final grp = filteredStatuses[idx];
+                                        final first = grp.first;
+                                        final bizName = (first['businessName'] ?? 'Business').toString();
+                                        final title = (first['title'] ?? 'Status update').toString();
+                                        final caption = (first['caption'] ?? '').toString();
+                                        return GestureDetector(
+                                          onTap: () {
+                                            Navigator.of(context, rootNavigator: true).push(
+                                              PageRouteBuilder<void>(
+                                                opaque: false,
+                                                pageBuilder: (_, _, _) => StatusViewer(statuses: grp),
+                                                transitionsBuilder: (_, anim, _, child) =>
+                                                    FadeTransition(opacity: anim, child: child),
+                                              ),
+                                            );
+                                          },
+                                          child: ChatGlass(
+                                            radius: 22,
+                                            padding: const EdgeInsets.all(14),
+                                            child: Row(
+                                              children: [
+                                                Container(
+                                                  padding: const EdgeInsets.all(2.5),
+                                                  decoration: BoxDecoration(
+                                                    shape: BoxShape.circle,
+                                                    border: Border.all(
+                                                      color: const Color(0xFF007F5F),
+                                                      width: 2.2,
+                                                    ),
+                                                  ),
+                                                  child: HeyLaneAvatar(name: bizName, size: 46),
+                                                ),
+                                                const SizedBox(width: 12),
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                                    children: [
+                                                      Text(
+                                                        bizName,
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow.ellipsis,
+                                                        style: TextStyle(
+                                                          fontFamily: 'Geist',
+                                                          fontSize: 15,
+                                                          fontWeight: FontWeight.w700,
+                                                          color: context.chatText,
+                                                        ),
+                                                      ),
+                                                      const SizedBox(height: 2),
+                                                      Text(
+                                                        caption.isNotEmpty ? '$title · $caption' : title,
+                                                        maxLines: 2,
+                                                        overflow: TextOverflow.ellipsis,
+                                                        style: TextStyle(
+                                                          fontSize: 12.5,
+                                                          color: context.heyLane.muted,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 8),
+                                                Container(
+                                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                                  decoration: BoxDecoration(
+                                                    color: const Color(0x1A007F5F),
+                                                    borderRadius: BorderRadius.circular(999),
+                                                  ),
+                                                  child: Text(
+                                                    '${grp.length}',
+                                                    style: const TextStyle(
+                                                      fontSize: 11,
+                                                      fontWeight: FontWeight.w700,
+                                                      color: Color(0xFF007F5F),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          );
+                        }
                         final filtered = filterChatThreads(
                           threads,
-                          filter: index,
+                          filter: index == 2 ? 2 : 0,
                           query: _search.text,
                         );
                         return RefreshIndicator(

@@ -24,6 +24,8 @@ import 'package:scanloyal_customer/widgets/heylane_progress_and_badges.dart';
 import 'package:scanloyal_customer/widgets/heylane_states.dart';
 import 'package:scanloyal_customer/widgets/heylane_floating_tab_bar.dart';
 import 'package:scanloyal_customer/screens/category/category_directory_screen.dart';
+import 'package:scanloyal_customer/features/notifications/presentation/notifications_controller.dart';
+import 'package:scanloyal_customer/screens/notifications_screen.dart';
 import 'package:scanloyal_customer/shell/app_shell_controller.dart';
 
 /// HeyLane Home Screen (07-home-with-booking.png & 07b-home-no-booking.png)
@@ -251,7 +253,56 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             ),
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 8),
+        _HomeNavbarPill(
+          width: 48,
+          child: Consumer(
+            builder: (context, ref, _) {
+              final unread = ref.watch(
+                notificationsControllerProvider.select(
+                  (snap) => snap.value?.items.where((n) => !n.isRead).length ?? 0,
+                ),
+              );
+              return Stack(
+                alignment: Alignment.center,
+                children: [
+                  IconButton(
+                    tooltip: context.tr('Notifications'),
+                    onPressed: () => Navigator.of(context, rootNavigator: true).push(
+                      MaterialPageRoute(builder: (_) => const NotificationsScreen()),
+                    ),
+                    icon: Icon(
+                      Icons.notifications_none_rounded,
+                      size: 22,
+                      color: ink,
+                    ),
+                  ),
+                  if (unread > 0)
+                    Positioned(
+                      right: 8,
+                      top: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE11D48),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          unread > 99 ? '99+' : '$unread',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+        ),
+        const SizedBox(width: 8),
         _HomeNavbarPill(
           width: 48,
           child: IconButton(

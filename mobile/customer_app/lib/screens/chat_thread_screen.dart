@@ -1,6 +1,8 @@
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:ui' show ImageFilter;
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/cupertino.dart' show CupertinoPageRoute;
 import 'package:image_picker/image_picker.dart';
 import 'package:scanloyal_customer/screens/place_page_screen.dart';
@@ -71,9 +73,9 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
     try {
       final image = await ImagePicker().pickImage(
         source: source,
-        maxWidth: 1600,
-        maxHeight: 1600,
-        imageQuality: 80,
+        maxWidth: 1080,
+        maxHeight: 1080,
+        imageQuality: 72,
       );
       if (image == null) return;
       final bytes = await image.readAsBytes();
@@ -165,10 +167,11 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
             : photo.length > 12 && String.fromCharCodes(photo.take(4)) == 'RIFF'
             ? 'webp'
             : 'jpeg';
+        final b64 = await compute(base64Encode, photo);
         final uploaded = await LaneChatApiClient.request(
           'POST',
           '/customer/chat/media',
-          data: {'image': 'data:image/$mime;base64,${base64Encode(photo)}'},
+          data: {'image': 'data:image/$mime;base64,$b64'},
         );
         metadata = {'imageUrl': uploaded.data['imageUrl']};
       }
@@ -307,7 +310,9 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
               children: [
                 const Positioned.fill(
                   child: IgnorePointer(
-                    child: CustomPaint(painter: _ChatWallpaper()),
+                    child: RepaintBoundary(
+                      child: CustomPaint(painter: _ChatWallpaper()),
+                    ),
                   ),
                 ),
                 Positioned.fill(
@@ -736,121 +741,231 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
   }
 
   Widget _buildHeader(BuildContext context) {
+    final isDark = context.heyLane.isDark;
+    final glassColor = isDark
+        ? const Color(0xCC1C2228)
+        : Colors.white.withValues(alpha: 0.78);
+    final glassBorder = isDark
+        ? Colors.white.withValues(alpha: 0.14)
+        : Colors.black.withValues(alpha: 0.08);
+    final glassShadow = BoxShadow(
+      color: Colors.black.withValues(alpha: isDark ? 0.26 : 0.08),
+      blurRadius: 18,
+      offset: const Offset(0, 6),
+    );
+
     return Padding(
       padding: EdgeInsets.fromLTRB(
         12,
         MediaQuery.of(context).padding.top + 8,
         12,
-        12,
+        10,
       ),
-      child: ChatGlass(
-        radius: 28,
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 7),
-        child: Row(
-          children: [
-            IconButton(
-              tooltip: context.tr('Back'),
-              onPressed: () => Navigator.of(context).maybePop(),
-              icon: Icon(
-                Icons.arrow_back_ios_new_rounded,
-                color: context.chatText,
-                size: 20,
-              ),
-            ),
-            HeyLaneAvatar(name: widget.placeName, size: 40),
-            const SizedBox(width: 10),
-            Expanded(
-              child: InkWell(
-                onTap: _openPlace,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      widget.placeName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: 'Geist',
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: context.chatText,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      context.tr('Business chat'),
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: context.heyLane.adaptive(const Color(0xFF789082), HeyLaneAppearance.darkMuted),
-                      ),
-                    ),
-                  ],
+      child: Row(
+        children: [
+          // Separate circular Liquid Glass Back pill
+          ClipOval(
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+              child: Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: glassColor,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: glassBorder, width: 1),
+                  boxShadow: [glassShadow],
+                ),
+                child: IconButton(
+                  tooltip: context.tr('Back'),
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  icon: Icon(
+                    Icons.arrow_back_ios_new_rounded,
+                    color: context.chatText,
+                    size: 19,
+                  ),
                 ),
               ),
             ),
-            IconButton(
-              tooltip: context.tr('Search messages'),
-              onPressed: () => setState(() {
-                _searching = !_searching;
-                if (!_searching) _query = '';
-              }),
-              icon: Icon(
-                _searching ? Icons.close_rounded : Icons.search_rounded,
-                color: context.chatText,
-                size: 22,
+          ),
+          const SizedBox(width: 8),
+          // Separate Liquid Glass Business Profile pill
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(999),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+                child: InkWell(
+                  onTap: _openPlace,
+                  borderRadius: BorderRadius.circular(999),
+                  child: Container(
+                    height: 48,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    decoration: BoxDecoration(
+                      color: glassColor,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: glassBorder, width: 1),
+                      boxShadow: [glassShadow],
+                    ),
+                    child: Row(
+                      children: [
+                        HeyLaneAvatar(name: widget.placeName, size: 34),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                widget.placeName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontFamily: 'Geist',
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: context.chatText,
+                                ),
+                              ),
+                              Text(
+                                context.tr('Business chat'),
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  color: context.heyLane.adaptive(
+                                    const Color(0xFF789082),
+                                    HeyLaneAppearance.darkMuted,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ),
-            IconButton(
-              tooltip: context.tr('View place'),
-              onPressed: _openPlace,
-              icon: Icon(
-                Icons.info_outline_rounded,
-                color: context.chatText,
-                size: 22,
+          ),
+          const SizedBox(width: 8),
+          // Separate circular Liquid Glass Search pill
+          ClipOval(
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+              child: Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: glassColor,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: glassBorder, width: 1),
+                  boxShadow: [glassShadow],
+                ),
+                child: IconButton(
+                  tooltip: context.tr('Search messages'),
+                  onPressed: () => setState(() {
+                    _searching = !_searching;
+                    if (!_searching) _query = '';
+                  }),
+                  icon: Icon(
+                    _searching ? Icons.close_rounded : Icons.search_rounded,
+                    color: context.chatText,
+                    size: 20,
+                  ),
+                ),
               ),
             ),
-          ],
-        ),
+          ),
+          const SizedBox(width: 6),
+          // Separate circular Liquid Glass Place Info pill
+          ClipOval(
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+              child: Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: glassColor,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: glassBorder, width: 1),
+                  boxShadow: [glassShadow],
+                ),
+                child: IconButton(
+                  tooltip: context.tr('View place'),
+                  onPressed: _openPlace,
+                  icon: Icon(
+                    Icons.info_outline_rounded,
+                    color: context.chatText,
+                    size: 20,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildComposer(bool keyboardOpen, double bottomPadding) {
     final kb = MediaQuery.of(context).viewInsets.bottom;
-    return AnimatedPadding(
-      duration: const Duration(milliseconds: 0), // let the OS animation drive it
-      padding: EdgeInsets.only(bottom: kb),
-      child: Container(
-      color: context.heyLane.adaptive(const Color(0xFFE8F0E9), HeyLaneAppearance.darkSurface),
-      padding: EdgeInsets.fromLTRB(8, 6, 8, bottomPadding + 8),
+    final isDark = context.heyLane.isDark;
+    final glassColor = isDark
+        ? const Color(0xCC1C2228)
+        : Colors.white.withValues(alpha: 0.82);
+    final glassBorder = isDark
+        ? Colors.white.withValues(alpha: 0.14)
+        : Colors.black.withValues(alpha: 0.08);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(10, 6, 10, bottomPadding + kb + 8),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(right: 7),
-            child: ChatGlassButton(
-              icon: _picking
-                  ? Icons.hourglass_empty_rounded
-                  : Icons.add_rounded,
-              label: context.tr('Attach a photo'),
-              onPressed: _picking || _sendingPhoto ? null : _attach,
+          // Separate Liquid Glass Attach Photo pill
+          ClipOval(
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+              child: Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: glassColor,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: glassBorder, width: 1),
+                ),
+                child: IconButton(
+                  tooltip: context.tr('Attach a photo'),
+                  onPressed: _picking || _sendingPhoto ? null : _attach,
+                  icon: Icon(
+                    _picking ? Icons.hourglass_empty_rounded : Icons.add_rounded,
+                    color: context.chatText,
+                    size: 22,
+                  ),
+                ),
+              ),
             ),
           ),
+          const SizedBox(width: 8),
           Expanded(
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 46, maxHeight: 120),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-              decoration: BoxDecoration(
-                color: context.heyLane.surface,
-                borderRadius: BorderRadius.circular(24),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 3,
-                    offset: const Offset(0, 1),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(24),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 46, maxHeight: 120),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: glassColor,
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(color: glassBorder, width: 1),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.06),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
                   ),
-                ],
-              ),
               child: TextField(
                 controller: _textController,
                 minLines: 1,
@@ -879,6 +994,8 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                 onSubmitted: (_) => _sendMessage(),
               ),
             ),
+          ),
+          ),
           ),
           const SizedBox(width: 8),
           GestureDetector(
@@ -914,7 +1031,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
           ),
         ],
       ),
-    )); // closes AnimatedPadding + Container
+    );
   }
 }
 

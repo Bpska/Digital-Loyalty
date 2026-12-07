@@ -21,7 +21,7 @@ import {
   type PlatformStaffRole,
 } from '../../common/auth/platform-permissions';
 
-const trim = ({ value }: { value: unknown }) =>
+const trim = ({ value }: { value: unknown }): unknown =>
   typeof value === 'string' ? value.trim() : value;
 
 export class StaffQueryDto {
@@ -45,23 +45,25 @@ export class CreateStaffDto {
   @IsIn(PLATFORM_PERMISSIONS, { each: true })
   permissions?: PlatformPermission[];
 
-  @ValidateIf((o) => o.mode === 'EXISTING')
+  @ValidateIf((o: CreateStaffDto) => o.mode === 'EXISTING')
   @IsUUID()
   userId?: string;
 
-  @ValidateIf((o) => o.mode === 'NEW')
+  @ValidateIf((o: CreateStaffDto) => o.mode === 'NEW')
   @Transform(trim)
   @IsString()
   @Length(2, 160)
   name?: string;
 
-  @ValidateIf((o) => o.mode === 'NEW')
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim().toLowerCase() : value))
+  @ValidateIf((o: CreateStaffDto) => o.mode === 'NEW')
+  @Transform(({ value }: { value: unknown }): unknown =>
+    typeof value === 'string' ? value.trim().toLowerCase() : value,
+  )
   @IsEmail()
   @Length(3, 320)
   email?: string;
 
-  @ValidateIf((o) => o.mode === 'NEW' || Boolean(o.password))
+  @ValidateIf((o: CreateStaffDto) => o.mode === 'NEW' || Boolean(o.password))
   @IsString()
   @Length(10, 128)
   @Matches(/^(?=.*[a-zA-Z])(?=.*\d).+$/s, {
