@@ -33,7 +33,7 @@ export default function PrintersTerminalsPage() {
     : [];
 
   return (
-    <div className="p-4 lg:p-6 max-w-7xl mx-auto space-y-6">
+    <div className="owner-page-container p-4 lg:p-6 max-w-7xl mx-auto space-y-6">
       {error && (
         <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
           Could not load terminals: {error}

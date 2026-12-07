@@ -1,3 +1,4 @@
+import CountBadge from '@/shared/components/ui/CountBadge';
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { UtensilsCrossed, Search, Plus, Minus, Trash2, ChefHat, Clock, CheckCircle2, ArrowLeft } from 'lucide-react';
@@ -168,9 +169,7 @@ export default function TableOrderTakingPage() {
                   }`}
                 >
                   <span className="truncate">{name}</span>
-                  <span className={`text-[10px] px-1 rounded ${isSelected ? 'bg-black/20 text-white' : 'bg-slate-800 text-slate-500'}`}>
-                    {name === 'All Items' ? menu.length : menu.filter((m) => m.category === name).length}
-                  </span>
+                  <CountBadge count={name === 'All Items' ? menu.length : menu.filter((m) => m.category === name).length} className={`text-[10px] px-1 rounded ${isSelected ? 'bg-black/20 text-white' : 'bg-slate-800 text-slate-500'}`} />
                 </button>
               );
             })}

@@ -1,5 +1,15 @@
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { publishBusinessNotification } from '../business-notifications/publish-business-notification';
+import { salonServiceTableSql, salonServiceMediaColumnSql, salonServiceBusinessIndexSql } from './service-schema';
+import { salonOperatingSchema } from './operating-schema';
+import { checkoutSalonBooking } from './salon-checkout';
+import type { CheckoutSalonBookingDto } from './salon.dto';
+import { randomUUID } from 'node:crypto';
+import { mkdir, writeFile, access } from 'node:fs/promises';
+import { join } from 'node:path';
+import { decodeServiceMedia, validateServiceMedia } from './service-media';
+import { BadRequestException, Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
+import { serviceTax, serviceWithTax } from './service-tax';
 import {
   CreateSalonBookingDto,
   CreateSalonLoyaltyCouponDto,
@@ -20,7 +30,21 @@ export class SalonService implements OnModuleInit {
 
   constructor(private readonly prisma: PrismaService) {}
 
+  private async taxConfig(businessId: string) {
+    const now = new Date();
+    const [profile, pack] = await Promise.all([
+      this.prisma.businessTaxProfile.findFirst({ where: { businessId, effectiveFrom: { lte: now }, OR: [{ effectiveTo: null }, { effectiveTo: { gte: now } }] }, orderBy: { effectiveFrom: 'desc' } }),
+      this.prisma.businessIndustryPack.findUnique({ where: { businessId_pack: { businessId, pack: 'RETAIL' } } }),
+    ]);
+    const settings = (pack?.settings || {}) as Record<string, any>;
+    return { registration: profile?.registration ?? 'UNREGISTERED', defaultGstRate: Number(settings.serviceTax?.defaultGstRate ?? 0), priceIncludesTax: settings.serviceTax?.priceIncludesTax ?? false };
+  }
+
   async onModuleInit() {
+    for (const statement of salonOperatingSchema) await this.prisma.$executeRawUnsafe(statement);
+    await this.prisma.$executeRawUnsafe(salonServiceTableSql);
+    await this.prisma.$executeRawUnsafe(salonServiceMediaColumnSql);
+    await this.prisma.$executeRawUnsafe(salonServiceBusinessIndexSql);
     try {
       await this.prisma.$executeRawUnsafe(`
         CREATE TABLE IF NOT EXISTS customer_notifications (
@@ -226,12 +250,12 @@ export class SalonService implements OnModuleInit {
         CAST(offer_price AS FLOAT) as "offerPrice", 
         description, 
         status, 
-        included_items as "includedItems", 
+        media, included_items as "includedItems",
         popularity_badge as "popularityBadge", 
         created_at as "createdAt", 
         updated_at as "updatedAt"
       FROM salon_services 
-      WHERE (business_id = $1 OR business_id = $2)
+      WHERE business_id = $1
     `;
 
     if (onlyAvailable) {
@@ -239,29 +263,32 @@ export class SalonService implements OnModuleInit {
     }
     query += ` ORDER BY created_at DESC`;
 
-    const rows = await this.prisma.$queryRawUnsafe<any[]>(query, bizId, this.defaultBusinessId);
-    return rows.map((r) => ({
+    const rows = await this.prisma.$queryRawUnsafe<any[]>(query, bizId);
+    const config = await this.taxConfig(bizId);
+    return rows.map((r) => serviceWithTax({
       ...r,
       includedItems: Array.isArray(r.includedItems) ? r.includedItems : (typeof r.includedItems === 'string' ? JSON.parse(r.includedItems) : []),
-    }));
+    }, config, onlyAvailable));
   }
 
   async createService(dto: CreateSalonServiceDto) {
-    const bizId = dto.businessId || this.defaultBusinessId;
-    const newId = `srv-${Date.now().toString().slice(-4)}${Math.floor(Math.random() * 90 + 10)}`;
+    const bizId = dto.businessId!;
+    if (!dto.name.trim()) throw new BadRequestException('Service name is required');
+    const newId = `srv-${randomUUID()}`;
+    const media = await this.checkedMedia(dto.media ?? [], bizId);
     const itemsJson = JSON.stringify(Array.isArray(dto.includedItems) ? dto.includedItems : ['Consultation', 'Service Delivery']);
 
     const rows = await this.prisma.$queryRawUnsafe<any[]>(
       `
       INSERT INTO salon_services (
-        id, business_id, name, category, gender, duration_minutes, price, offer_price, description, status, included_items, popularity_badge, created_at, updated_at
+        id, business_id, name, category, gender, duration_minutes, price, offer_price, description, status, included_items, popularity_badge, media, created_at, updated_at
       ) VALUES (
-        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12, NOW(), NOW()
+        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12, $13::jsonb, NOW(), NOW()
       )
       RETURNING 
         id, business_id as "businessId", name, category, gender, duration_minutes as "durationMinutes", 
         CAST(price AS FLOAT) as price, CAST(offer_price AS FLOAT) as "offerPrice", description, status, 
-        included_items as "includedItems", popularity_badge as "popularityBadge", created_at as "createdAt", updated_at as "updatedAt"
+        media, included_items as "includedItems", popularity_badge as "popularityBadge", created_at as "createdAt", updated_at as "updatedAt"
       `,
       newId,
       bizId,
@@ -270,34 +297,37 @@ export class SalonService implements OnModuleInit {
       dto.gender || 'Unisex',
       Number(dto.durationMinutes) || 45,
       Number(dto.price),
-      dto.offerPrice !== undefined && dto.offerPrice !== null ? Number(dto.offerPrice) : null,
+      null,
       dto.description ? dto.description.trim() : '',
       dto.status === 'UNAVAILABLE' ? 'UNAVAILABLE' : 'AVAILABLE',
       itemsJson,
       dto.popularityBadge || null,
+      JSON.stringify(media),
     );
 
     const r = rows[0];
-    return {
+    return serviceWithTax({
       ...r,
       includedItems: Array.isArray(r.includedItems) ? r.includedItems : [],
-    };
+    }, await this.taxConfig(bizId));
   }
 
-  async updateService(id: string, dto: UpdateSalonServiceDto) {
+  async updateService(id: string, dto: UpdateSalonServiceDto, businessId: string) {
     const existing = await this.prisma.$queryRawUnsafe<any[]>(
-      `SELECT * FROM salon_services WHERE id = $1`,
-      id,
+      `SELECT * FROM salon_services WHERE id = $1 AND business_id = $2`,
+      id, businessId,
     );
-    if (!existing || existing.length === 0) return null;
+    if (!existing?.length) throw new NotFoundException('Service not found');
     const cur = existing[0];
 
     const name = dto.name !== undefined ? dto.name.trim() : cur.name;
+    if (!name) throw new BadRequestException('Service name is required');
     const category = dto.category !== undefined ? dto.category : cur.category;
     const gender = dto.gender !== undefined ? dto.gender : cur.gender;
     const durationMinutes = dto.durationMinutes !== undefined ? Number(dto.durationMinutes) : cur.duration_minutes;
     const price = dto.price !== undefined ? Number(dto.price) : Number(cur.price);
-    const offerPrice = dto.offerPrice !== undefined ? (dto.offerPrice === null ? null : Number(dto.offerPrice)) : (cur.offer_price ? Number(cur.offer_price) : null);
+    const offerPrice = null;
+    const media = await this.checkedMedia(dto.media ?? cur.media ?? [], businessId);
     const description = dto.description !== undefined ? dto.description.trim() : cur.description;
     const status = dto.status !== undefined ? dto.status : cur.status;
     const itemsJson = dto.includedItems !== undefined ? JSON.stringify(dto.includedItems) : JSON.stringify(cur.included_items);
@@ -307,12 +337,12 @@ export class SalonService implements OnModuleInit {
       `
       UPDATE salon_services SET 
         name = $1, category = $2, gender = $3, duration_minutes = $4, price = $5, offer_price = $6, 
-        description = $7, status = $8, included_items = $9::jsonb, popularity_badge = $10, updated_at = NOW()
-      WHERE id = $11
+        description = $7, status = $8, included_items = $9::jsonb, popularity_badge = $10, media = $12::jsonb, updated_at = NOW()
+      WHERE id = $11 AND business_id = $13
       RETURNING 
         id, business_id as "businessId", name, category, gender, duration_minutes as "durationMinutes", 
         CAST(price AS FLOAT) as price, CAST(offer_price AS FLOAT) as "offerPrice", description, status, 
-        included_items as "includedItems", popularity_badge as "popularityBadge", created_at as "createdAt", updated_at as "updatedAt"
+        media, included_items as "includedItems", popularity_badge as "popularityBadge", created_at as "createdAt", updated_at as "updatedAt"
       `,
       name,
       category,
@@ -324,54 +354,64 @@ export class SalonService implements OnModuleInit {
       status,
       itemsJson,
       popularityBadge,
-      id,
+      id, JSON.stringify(media), businessId,
     );
 
-    return rows[0] || null;
+    return rows[0] ? serviceWithTax(rows[0], await this.taxConfig(cur.business_id)) : null;
   }
 
-  async toggleServiceStatus(id: string) {
+  async toggleServiceStatus(id: string, businessId: string) {
     const rows = await this.prisma.$queryRawUnsafe<any[]>(
-      `
-      UPDATE salon_services SET 
-        status = CASE WHEN status = 'AVAILABLE' THEN 'UNAVAILABLE' ELSE 'AVAILABLE' END,
-        updated_at = NOW()
-      WHERE id = $1
-      RETURNING 
-        id, business_id as "businessId", name, category, gender, duration_minutes as "durationMinutes", 
-        CAST(price AS FLOAT) as price, CAST(offer_price AS FLOAT) as "offerPrice", description, status, 
-        included_items as "includedItems", popularity_badge as "popularityBadge", created_at as "createdAt", updated_at as "updatedAt"
-      `,
-      id,
-    );
-    return rows[0] || null;
+      `SELECT status FROM salon_services WHERE id = $1 AND business_id = $2`, id, businessId);
+    if (!rows[0]) throw new NotFoundException('Service not found');
+    return this.updateService(id, { status: rows[0].status === 'AVAILABLE' ? 'UNAVAILABLE' : 'AVAILABLE' }, businessId);
   }
 
-  async deleteService(id: string) {
-    await this.prisma.$executeRawUnsafe(`DELETE FROM salon_services WHERE id = $1`, id);
+  async deleteService(id: string, businessId: string) {
+    const count = await this.prisma.$executeRawUnsafe(`DELETE FROM salon_services WHERE id = $1 AND business_id = $2`, id, businessId);
+    if (!count) throw new NotFoundException('Service not found');
     return { success: true };
+  }
+
+  async uploadServiceMedia(businessId: string, dataUrl: string, fileName?: string) {
+    validateServiceMedia([], businessId);
+    const decoded = decodeServiceMedia(dataUrl);
+    const directory = join(process.cwd(), 'uploads', 'salon-services', businessId);
+    await mkdir(directory, { recursive: true });
+    const filename = `${randomUUID()}.${decoded.extension}`;
+    await writeFile(join(directory, filename), decoded.buffer, { flag: 'wx' });
+    return { url: `/uploads/salon-services/${businessId}/${filename}`, kind: decoded.kind, name: fileName?.slice(0, 200) || filename };
+  }
+
+  private async checkedMedia(media: any[], businessId: string) {
+    const assets = validateServiceMedia(media, businessId);
+    for (const asset of assets) {
+      try { await access(join(process.cwd(), asset.url)); }
+      catch { throw new BadRequestException('An uploaded service file is missing. Please upload it again.'); }
+    }
+    return assets;
   }
 
   async clearAllServices(businessId?: string) {
     const bizId = businessId || this.defaultBusinessId;
     await this.prisma.$executeRawUnsafe(
-      `DELETE FROM salon_services WHERE business_id = $1 OR business_id = $2`,
+      `DELETE FROM salon_services WHERE business_id = $1 AND business_id = $2`,
       bizId,
-      this.defaultBusinessId,
+      bizId,
     );
     return { success: true };
   }
 
   async clearAllSalonData(businessId?: string) {
     const bizId = businessId || this.defaultBusinessId;
-    await this.prisma.$executeRawUnsafe(`DELETE FROM salon_services WHERE business_id = $1 OR business_id = $2`, bizId, this.defaultBusinessId);
-    await this.prisma.$executeRawUnsafe(`DELETE FROM salon_staff WHERE business_id = $1 OR business_id = $2`, bizId, this.defaultBusinessId);
-    await this.prisma.$executeRawUnsafe(`DELETE FROM salon_staff_attendance WHERE business_id = $1 OR business_id = $2`, bizId, this.defaultBusinessId);
-    await this.prisma.$executeRawUnsafe(`DELETE FROM salon_staff_salary_payments WHERE business_id = $1 OR business_id = $2`, bizId, this.defaultBusinessId);
-    await this.prisma.$executeRawUnsafe(`DELETE FROM salon_bookings WHERE business_id = $1 OR business_id = $2`, bizId, this.defaultBusinessId);
-    await this.prisma.$executeRawUnsafe(`DELETE FROM salon_payments WHERE business_id = $1 OR business_id = $2`, bizId, this.defaultBusinessId);
-    await this.prisma.$executeRawUnsafe(`DELETE FROM salon_loyalty_members WHERE business_id = $1 OR business_id = $2`, bizId, this.defaultBusinessId);
-    await this.prisma.$executeRawUnsafe(`DELETE FROM salon_loyalty_coupons WHERE business_id = $1 OR business_id = $2`, bizId, this.defaultBusinessId);
+    await this.prisma.$executeRawUnsafe(`DELETE FROM salon_services WHERE business_id = $1 AND business_id = $2`, bizId, bizId);
+    await this.prisma.$executeRawUnsafe(`DELETE FROM salon_staff WHERE business_id = $1 AND business_id = $2`, bizId, bizId);
+    await this.prisma.$executeRawUnsafe(`DELETE FROM salon_staff_attendance WHERE business_id = $1 AND business_id = $2`, bizId, bizId);
+    await this.prisma.$executeRawUnsafe(`DELETE FROM salon_staff_salary_payments WHERE business_id = $1 AND business_id = $2`, bizId, bizId);
+    await this.prisma.$executeRawUnsafe(`DELETE FROM salon_bookings WHERE business_id = $1 AND business_id = $2`, bizId, bizId);
+    await this.prisma.$executeRawUnsafe(`DELETE FROM salon_payments WHERE business_id = $1 AND business_id = $2`, bizId, bizId);
+    await this.prisma.$executeRawUnsafe(`DELETE FROM salon_loyalty_members WHERE business_id = $1 AND business_id = $2`, bizId, bizId);
+    await this.prisma.$executeRawUnsafe(`DELETE FROM salon_loyalty_coupons WHERE business_id = $1 AND business_id = $2`, bizId, bizId);
     return { success: true, message: 'All salon data cleared from database' };
   }
 
@@ -396,11 +436,11 @@ export class SalonService implements OnModuleInit {
         created_at as "createdAt", 
         updated_at as "updatedAt"
       FROM salon_staff 
-      WHERE (business_id = $1 OR business_id = $2)
+      WHERE (business_id = $1 AND business_id = $2)
       ORDER BY created_at DESC
       `,
       bizId,
-      this.defaultBusinessId,
+      bizId,
     );
     return rows.map((r) => ({
       ...r,
@@ -410,7 +450,7 @@ export class SalonService implements OnModuleInit {
 
   async createStaff(dto: CreateSalonStaffDto) {
     const bizId = dto.businessId || this.defaultBusinessId;
-    const newId = dto.id && dto.id.trim() ? dto.id.trim() : `staff-${Date.now().toString().slice(-4)}${Math.floor(Math.random() * 90 + 10)}`;
+    const newId = dto.id && dto.id.trim() ? dto.id.trim() : `staff-${randomUUID()}`;
     const specJson = JSON.stringify(Array.isArray(dto.specialties) ? dto.specialties : []);
 
     const rows = await this.prisma.$queryRawUnsafe<any[]>(
@@ -441,10 +481,10 @@ export class SalonService implements OnModuleInit {
     return rows[0];
   }
 
-  async updateStaff(id: string, dto: UpdateSalonStaffDto) {
+  async updateStaff(id: string, dto: UpdateSalonStaffDto, businessId: string) {
     const existing = await this.prisma.$queryRawUnsafe<any[]>(
-      `SELECT * FROM salon_staff WHERE id = $1`,
-      id,
+      `SELECT * FROM salon_staff WHERE id = $1 AND business_id = $2`,
+      id, businessId,
     );
     if (!existing || existing.length === 0) return null;
     const cur = existing[0];
@@ -485,8 +525,8 @@ export class SalonService implements OnModuleInit {
     return rows[0] || null;
   }
 
-  async deleteStaff(id: string) {
-    await this.prisma.$executeRawUnsafe(`DELETE FROM salon_staff WHERE id = $1`, id);
+  async deleteStaff(id: string, businessId: string) {
+    await this.prisma.$executeRawUnsafe(`DELETE FROM salon_staff WHERE id = $1 AND business_id = $2`, id, businessId);
     return { success: true };
   }
 
@@ -498,10 +538,10 @@ export class SalonService implements OnModuleInit {
       `
       SELECT staff_id as "staffId", month_key as "monthKey", days_data as "daysData"
       FROM salon_staff_attendance
-      WHERE (business_id = $1 OR business_id = $2) AND month_key = $3
+      WHERE (business_id = $1 AND business_id = $2) AND month_key = $3
       `,
       bizId,
-      this.defaultBusinessId,
+      bizId,
       monthKey,
     );
     const result: Record<string, Record<string, string>> = {};
@@ -512,18 +552,24 @@ export class SalonService implements OnModuleInit {
   }
 
   async saveStaffAttendance(dto: SaveSalonAttendanceDto) {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(dto.monthKey)) throw new BadRequestException('Choose a valid attendance month.');
+    const [year, month] = dto.monthKey.split('-').map(Number);
+    const days = new Date(year!, month!, 0).getDate();
+    if (!dto.daysData || typeof dto.daysData !== 'object' || Array.isArray(dto.daysData) || Object.entries(dto.daysData).some(([day, status]) => !/^\d+$/.test(day) || Number(day) < 1 || Number(day) > days || !['PRESENT', 'ABSENT', 'HALF_DAY', 'OFF', 'UNMARKED'].includes(status))) throw new BadRequestException('Choose valid attendance days and statuses.');
+
     const bizId = dto.businessId || this.defaultBusinessId;
-    const newId = `att-${dto.staffId}-${dto.monthKey}`;
+    const staff = await this.prisma.$queryRawUnsafe<any[]>('SELECT id FROM salon_staff WHERE id=$1 AND business_id=$2', dto.staffId, bizId);
+    if (!staff.length) throw new NotFoundException('Staff member not found in this business.');
     const daysJson = JSON.stringify(dto.daysData || {});
 
     await this.prisma.$executeRawUnsafe(
       `
-      INSERT INTO salon_staff_attendance (id, business_id, staff_id, month_key, days_data, updated_at)
-      VALUES ($1, $2, $3, $4, $5::jsonb, NOW())
-      ON CONFLICT (business_id, staff_id, month_key)
+      INSERT INTO salon_staff_attendance (business_id, staff_id, month_key, days_data, updated_at)
+      VALUES ($1, $2, $3, $4::jsonb, NOW())
+      ON CONFLICT (staff_id, month_key)
       DO UPDATE SET days_data = EXCLUDED.days_data, updated_at = NOW()
+      WHERE salon_staff_attendance.business_id = EXCLUDED.business_id
       `,
-      newId,
       bizId,
       dto.staffId,
       dto.monthKey,
@@ -533,10 +579,17 @@ export class SalonService implements OnModuleInit {
   }
 
   async recordSalaryPayment(dto: RecordSalonSalaryPaymentDto) {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(dto.monthKey) || !Number.isFinite(dto.paidAmount) || dto.paidAmount < 0) throw new BadRequestException('Choose a valid payroll month and amount.');
     const bizId = dto.businessId || this.defaultBusinessId;
-    const newId = `sal-${Date.now().toString().slice(-4)}${Math.floor(Math.random() * 90 + 10)}`;
+    const staff = await this.prisma.$queryRawUnsafe<any[]>('SELECT id FROM salon_staff WHERE id=$1 AND business_id=$2', dto.staffId, bizId);
+    if (!staff.length) throw new NotFoundException('Staff member not found in this business.');
+    return this.prisma.$transaction(async tx => {
+      await tx.$executeRawUnsafe('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', `${bizId}:${dto.staffId}:${dto.monthKey}`);
+      const existing = await tx.$queryRawUnsafe<any[]>(`SELECT id, business_id as "businessId", staff_id as "staffId", month_key as "monthKey", CAST(paid_amount AS FLOAT) as "paidAmount", payment_method as "paymentMethod", notes, payment_date as "paymentDate" FROM salon_staff_salary_payments WHERE business_id=$1 AND staff_id=$2 AND month_key=$3 ORDER BY payment_date DESC LIMIT 1`, bizId, dto.staffId, dto.monthKey);
+      if (existing.length) return existing[0];
+    const newId = `sal-${randomUUID()}`;
 
-    const rows = await this.prisma.$queryRawUnsafe<any[]>(
+    const rows = await tx.$queryRawUnsafe<any[]>(
       `
       INSERT INTO salon_staff_salary_payments (
         id, business_id, staff_id, month_key, paid_amount, payment_method, notes, payment_date, created_at
@@ -556,6 +609,13 @@ export class SalonService implements OnModuleInit {
       dto.notes || '',
     );
     return rows[0];
+    });
+  }
+
+  async revertSalaryPayment(businessId: string, staffId: string, monthKey: string) {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(monthKey)) throw new BadRequestException('Choose a valid payroll month.');
+    await this.prisma.$executeRawUnsafe('DELETE FROM salon_staff_salary_payments WHERE business_id=$1 AND staff_id=$2 AND month_key=$3', businessId, staffId, monthKey);
+    return { success: true };
   }
 
   async listSalaryPayments(businessId?: string, staffId?: string) {
@@ -573,29 +633,63 @@ export class SalonService implements OnModuleInit {
         p.payment_date as "paymentDate"
       FROM salon_staff_salary_payments p
       LEFT JOIN salon_staff s ON s.id = p.staff_id
-      WHERE (p.business_id = $1 OR p.business_id = $2)
+      WHERE (p.business_id = $1 AND p.business_id = $2)
     `;
-    if (staffId) {
-      query += ` AND p.staff_id = '${staffId}'`;
-    }
+    const params = [bizId, bizId];
+    if (staffId) { query += ` AND p.staff_id = $3`; params.push(staffId); }
     query += ` ORDER BY p.payment_date DESC`;
 
-    return this.prisma.$queryRawUnsafe<any[]>(query, bizId, this.defaultBusinessId);
+    return this.prisma.$queryRawUnsafe<any[]>(query, ...params);
   }
 
   // ── BOOKINGS ──
 
-  async createBooking(dto: CreateSalonBookingDto) {
-    const bizId = dto.businessId || this.defaultBusinessId;
+  async listCheckoutBookings(businessId: string) {
+    const [bookings, paid] = await Promise.all([
+      this.listBookings(businessId),
+      this.prisma.$queryRawUnsafe<any[]>(`SELECT DISTINCT booking_id FROM salon_payments WHERE business_id=$1 AND status='SUCCESS' AND booking_id IS NOT NULL`, businessId),
+    ]);
+    const receipts = new Set(paid.map(row => row.booking_id));
+    return bookings.filter(booking => booking.status !== 'CANCELLED').map(booking => ({
+      ...booking, hasReceipt: receipts.has(booking.id), paymentStatus: receipts.has(booking.id) ? 'PAID' : booking.paymentStatus,
+    }));
+  }
+
+  async checkoutBooking(businessId: string, id: string, dto: CheckoutSalonBookingDto) {
+    const result = await checkoutSalonBooking(this.prisma, businessId, id, dto);
+    if (result.created && result.booking.customerPhone) {
+      await this.createCustomerNotification({
+        customerPhone: result.booking.customerPhone, businessId, bookingId: id,
+        bookingNumber: result.booking.bookingNumber, title: 'Payment received',
+        message: `Payment of INR ${result.payment.amount} received for ${result.booking.serviceName}. Receipt: ${result.payment.receiptNumber}.`,
+        type: 'visit', status: 'COMPLETED',
+      }).catch(() => this.logger.warn('Checkout saved; customer notification could not be delivered.'));
+    }
+    return result;
+  }
+
+  async createBooking(dto: CreateSalonBookingDto, source: 'MOBILE_APP' | 'WALK_IN' = 'MOBILE_APP') {
+    const service = dto.serviceId && dto.serviceId !== 'srv-custom'
+      ? (await this.prisma.$queryRawUnsafe<any[]>('SELECT business_id, price, offer_price, status FROM salon_services WHERE id = $1', dto.serviceId))[0]
+      : null;
+    if (dto.serviceId && dto.serviceId !== 'srv-custom' && !service) throw new NotFoundException('Salon service not found');
+    if (service && dto.businessId && service.business_id !== dto.businessId) throw new BadRequestException('This service belongs to a different salon');
+    if (service && service.status !== 'AVAILABLE') throw new BadRequestException('This salon service is unavailable');
+    const bizId = dto.businessId || service?.business_id || this.defaultBusinessId;
+    const basePrice = service ? Number(service.price) : Number(dto.amount);
+    if (!Number.isFinite(basePrice) || basePrice < 0) throw new BadRequestException('Service price must be a non-negative amount');
+    // Calculate on the server from the catalogue price, never from a client tax total.
+    const tax = serviceTax(basePrice, await this.taxConfig(bizId));
     const countRows = await this.prisma.$queryRawUnsafe<any[]>(
-      `SELECT count(*)::int as cnt FROM salon_bookings WHERE business_id = $1 OR business_id = $2`,
+      `SELECT count(*)::int as cnt FROM salon_bookings WHERE business_id = $1 AND business_id = $2`,
       bizId,
-      this.defaultBusinessId,
+      bizId,
     );
     const nextNum = 1000 + (countRows[0]?.cnt || 0) + 1;
-    const bookingId = `BK-${Date.now().toString().slice(-4)}${Math.floor(Math.random() * 90 + 10)}`;
+    const bookingId = `BK-${randomUUID()}`;
 
-    const rows = await this.prisma.$queryRawUnsafe<any[]>(
+    const createdBooking = await this.prisma.$transaction(async tx => {
+    const rows = await tx.$queryRawUnsafe<any[]>(
       `
       INSERT INTO salon_bookings (
         id, booking_number, business_id, customer_name, customer_phone, service_id, service_name, 
@@ -621,7 +715,7 @@ export class SalonService implements OnModuleInit {
       dto.serviceName.trim(),
       dto.serviceCategory || 'Hair Care & Styling',
       Number(dto.durationMinutes) || 45,
-      Number(dto.amount) || 0,
+      tax.payableAmount,
       dto.bookingDate,
       dto.bookingTime,
       dto.staffId || null,
@@ -629,11 +723,14 @@ export class SalonService implements OnModuleInit {
       dto.paymentMethod === 'ONLINE_QR' ? 'CONFIRMED' : 'PENDING',
       dto.paymentMethod || 'CASH_ON_SHOP',
       dto.paymentMethod === 'ONLINE_QR' ? 'PAID' : 'PENDING',
-      dto.notes ? dto.notes.trim() : 'Booked via HeyLane Customer Mobile App',
-      'MOBILE_APP',
+      dto.notes ? dto.notes.trim() : source === 'WALK_IN' ? 'Walk-in appointment created by the business' : 'Booked via HeyLane Customer Mobile App',
+      source,
     );
 
-    const createdBooking = rows[0];
+    const created = rows[0];
+    if (created && source === 'MOBILE_APP') await publishBusinessNotification(tx,{businessId:bizId,sourceKey:`salon-booking:${created.id}`,kind:'SALON',title:'New app salon booking',message:`${created.customerName} booked ${created.serviceName} for ${created.bookingDate} at ${created.bookingTime}. Booking ${created.bookingNumber}.`,actionPath:'/salon/bookings'});
+    return created;
+    });
     if (createdBooking) {
       await this.createCustomerNotification({
         customerPhone: createdBooking.customerPhone,
@@ -646,7 +743,7 @@ export class SalonService implements OnModuleInit {
         status: createdBooking.status,
       });
     }
-    return createdBooking;
+    return createdBooking ? { ...createdBooking, ...tax } : createdBooking;
   }
 
   async listBookings(businessId?: string, phone?: string) {
@@ -704,7 +801,6 @@ export class SalonService implements OnModuleInit {
       ${whereClause}
       ORDER BY sb.created_at DESC
     `;
-
     return this.prisma.$queryRawUnsafe<any[]>(query, ...params);
   }
 
@@ -742,7 +838,7 @@ export class SalonService implements OnModuleInit {
     return rows[0] || null;
   }
 
-  async updateBookingStatus(id: string, status: string) {
+  async updateBookingStatus(id: string, status: string, businessId: string) {
     const normalizedStatus = status.toUpperCase();
     const rows = await this.prisma.$queryRawUnsafe<any[]>(
       `
@@ -750,7 +846,7 @@ export class SalonService implements OnModuleInit {
         status = $1,
         payment_status = CASE WHEN $1 = 'COMPLETED' THEN 'PAID' ELSE payment_status END,
         completed_at = CASE WHEN $1 = 'COMPLETED' THEN NOW() ELSE completed_at END
-      WHERE id = $2 OR booking_number = $2
+      WHERE (id = $2 OR booking_number = $2) AND business_id = $3
       RETURNING 
         id, booking_number as "bookingNumber", business_id as "businessId", customer_name as "customerName", 
         customer_phone as "customerPhone", service_id as "serviceId", service_name as "serviceName", 
@@ -760,7 +856,7 @@ export class SalonService implements OnModuleInit {
         created_at as "createdAt", completed_at as "completedAt"
       `,
       normalizedStatus,
-      id,
+      id, businessId,
     );
 
     const updated = rows[0] || null;
@@ -809,12 +905,12 @@ export class SalonService implements OnModuleInit {
   async recordPayment(dto: CreateSalonPaymentDto) {
     const bizId = dto.businessId || this.defaultBusinessId;
     const countRows = await this.prisma.$queryRawUnsafe<any[]>(
-      `SELECT count(*)::int as cnt FROM salon_payments WHERE business_id = $1 OR business_id = $2`,
+      `SELECT count(*)::int as cnt FROM salon_payments WHERE business_id = $1 AND business_id = $2`,
       bizId,
-      this.defaultBusinessId,
+      bizId,
     );
     const nextRecNum = 1000 + (countRows[0]?.cnt || 0) + 1;
-    const payId = `PAY-${Date.now().toString().slice(-4)}${Math.floor(Math.random() * 90 + 10)}`;
+    const payId = `PAY-${randomUUID()}`;
     const now = new Date();
     const paymentDate = now.toISOString().split('T')[0] ?? '2026-11-09';
     const paymentTime = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
@@ -893,11 +989,11 @@ export class SalonService implements OnModuleInit {
         notes, 
         created_at as "createdAt"
       FROM salon_payments
-      WHERE (business_id = $1 OR business_id = $2)
+      WHERE (business_id = $1 AND business_id = $2)
       ORDER BY created_at DESC
       `,
       bizId,
-      this.defaultBusinessId,
+      bizId,
     );
   }
 
@@ -923,17 +1019,17 @@ export class SalonService implements OnModuleInit {
         last_visit_date as "lastVisitDate", 
         created_at as "createdAt"
       FROM salon_loyalty_members
-      WHERE (business_id = $1 OR business_id = $2)
+      WHERE (business_id = $1 AND business_id = $2)
       ORDER BY created_at DESC
       `,
       bizId,
-      this.defaultBusinessId,
+      bizId,
     );
   }
 
   async createLoyaltyMember(dto: CreateSalonLoyaltyMemberDto) {
     const bizId = dto.businessId || this.defaultBusinessId;
-    const newId = `mem-${Date.now().toString().slice(-4)}${Math.floor(Math.random() * 90 + 10)}`;
+    const newId = `mem-${randomUUID()}`;
     const today = new Date().toISOString().split('T')[0] ?? '2026-11-09';
 
     const rows = await this.prisma.$queryRawUnsafe<any[]>(
@@ -980,17 +1076,17 @@ export class SalonService implements OnModuleInit {
         description, 
         created_at as "createdAt"
       FROM salon_loyalty_coupons
-      WHERE (business_id = $1 OR business_id = $2)
+      WHERE (business_id = $1 AND business_id = $2)
       ORDER BY created_at DESC
       `,
       bizId,
-      this.defaultBusinessId,
+      bizId,
     );
   }
 
   async createLoyaltyCoupon(dto: CreateSalonLoyaltyCouponDto) {
     const bizId = dto.businessId || this.defaultBusinessId;
-    const newId = `cpn-${Date.now().toString().slice(-4)}${Math.floor(Math.random() * 90 + 10)}`;
+    const newId = `cpn-${randomUUID()}`;
 
     const rows = await this.prisma.$queryRawUnsafe<any[]>(
       `

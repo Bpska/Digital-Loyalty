@@ -20,6 +20,16 @@ export class UpdateHotelBookingStatusDto {
   @ApiPropertyOptional() @IsOptional() @IsString() @Length(2, 500) reason?: string;
 }
 
+export class HotelExtensionQuoteDto {
+  @ApiProperty() @Matches(/^\d{4}-\d{2}-\d{2}$/) checkOut!: string;
+}
+
+export class ExtendHotelBookingDto extends HotelExtensionQuoteDto {
+  @ApiProperty() @Matches(/^\d{4}-\d{2}-\d{2}$/) expectedCheckOut!: string;
+  @ApiProperty() @IsUUID() quoteId!: string;
+  @ApiProperty() @IsString() @Length(64, 64) signature!: string;
+}
+
 export class CreateBusinessHotelBookingDto {
   @ApiProperty() @IsUUID() propertyId!: string;
   @ApiProperty() @IsUUID() roomTypeId!: string;

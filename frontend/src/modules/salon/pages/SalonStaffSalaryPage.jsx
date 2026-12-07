@@ -1,5 +1,7 @@
+import { useWorkforce } from '@/modules/workforce/useWorkforce';
+import { StaffLink as Link } from '@/shared/components/navigation/StaffLink';
 import React, { useState, useEffect, useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import {
   IndianRupee,
   ChevronLeft,
@@ -22,6 +24,7 @@ import {
 } from '../services/salonStaffService';
 
 export default function SalonStaffSalaryPage() {
+  const workforce = useWorkforce();
   const navigate = useNavigate();
   const [currentMonthKey, setCurrentMonthKey] = useState(() => formatMonthKey(new Date()));
   const [staffList, setStaffList] = useState([]);
@@ -34,14 +37,15 @@ export default function SalonStaffSalaryPage() {
   const loadData = async () => {
     setStaffList(salonStaffService.getAllStaff());
     const live = await salonStaffService.fetchLiveStaff();
+    await Promise.all([salonStaffService.fetchLiveAttendance(currentMonthKey), salonStaffService.fetchLiveSalaryPayments()]);
     if (live && Array.isArray(live)) {
       setStaffList(live);
     }
   };
 
   useEffect(() => {
-    loadData();
-  }, [refreshTrigger]);
+    workforce.run(loadData);
+  }, [refreshTrigger, currentMonthKey]);
 
   const handlePrevMonth = () => {
     const d = new Date(monthInfo.year, monthInfo.monthIndex - 1, 1);
@@ -89,27 +93,27 @@ export default function SalonStaffSalaryPage() {
     setEditSalaryValue(String(currentSalary));
   };
 
-  const saveEditedSalary = (staffId) => {
+  const saveEditedSalary = (staffId) => workforce.run(async () => {
     const parsed = parseFloat(editSalaryValue);
     if (!isNaN(parsed) && parsed >= 0) {
-      salonStaffService.updateBaseSalary(staffId, parsed);
+      await salonStaffService.updateBaseSalary(staffId, parsed);
       setEditingSalaryId(null);
       setRefreshTrigger((prev) => prev + 1);
     }
-  };
+ });
 
   // Quick mark paid
-  const toggleQuickPayment = (staffId, currentStatus) => {
+  const toggleQuickPayment = (staffId, currentStatus) => workforce.run(async () => {
     if (currentStatus === 'PAID') {
-      salonStaffService.markSalaryPending(staffId, currentMonthKey);
+      await salonStaffService.markSalaryPending(staffId, currentMonthKey);
     } else {
-      salonStaffService.recordPayment(staffId, currentMonthKey, {
+      await salonStaffService.recordPayment(staffId, currentMonthKey, {
         paymentMethod: 'CASH',
         notes: `Disbursed for ${monthInfo.label}`
       });
     }
     setRefreshTrigger((prev) => prev + 1);
-  };
+ });
 
   return (
     <div className="w-full space-y-5 pb-12 font-sans">
@@ -208,7 +212,7 @@ export default function SalonStaffSalaryPage() {
             </p>
           </div>
           <Link
-            to="/salon/staff/attendance"
+            to={workforce.basePath + "/attendance"}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all w-fit"
           >
             <CalendarCheck className="w-3.5 h-3.5 text-emerald-600" />
@@ -337,7 +341,7 @@ export default function SalonStaffSalaryPage() {
                     {/* Actions: View Details */}
                     <td className="py-3.5 px-4 text-right">
                       <Link
-                        to={`/salon/staff/salary/${record.staffId}?month=${currentMonthKey}`}
+                        to={`${workforce.basePath}/salary/${record.staffId}?month=${currentMonthKey}`}
                         className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 text-white font-extrabold text-xs shadow-xs transition-all hover:scale-[1.02] active:scale-[0.98]"
                       >
                         <span>View Details</span>

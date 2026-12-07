@@ -1,9 +1,14 @@
+import BusinessNotificationHost from '@/shared/notifications/BusinessNotificationHost';
+import { notificationOwnerKey } from '@/shared/notifications/businessNotificationStore';
+import { staffCanNavigate, staffLanding } from '@/shared/auth/staffAccess';
 import React, { useState, useEffect } from 'react';
 import { Outlet, useLocation, Navigate } from 'react-router-dom';
 import AppSidebar from './AppSidebar';
 import AppTopNav from './AppTopNav';
 import CafeOwnerTopBar from './CafeOwnerTopBar';
 import BusinessIdFooter from './BusinessIdFooter';
+import BusinessBreadcrumbs from './BusinessBreadcrumbs';
+import { getOwnerPanelKind } from './ownerBreadcrumbRoutes';
 import DevToolbar from './DevToolbar';
 import CommandPalette from './CommandPalette';
 import NotificationsPanel from './NotificationsPanel';
@@ -71,6 +76,8 @@ export default function AppShell() {
     (typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : null) ||
     'CAFE'
   ).toUpperCase();
+  const showBusinessBreadcrumbs = Boolean(getOwnerPanelKind(activeCategory));
+  const notificationScope = notificationOwnerKey(user, activeCategory);
 
   // Keep mock session store in sync
   useEffect(() => {
@@ -80,50 +87,20 @@ export default function AppShell() {
   }, [activeCategory, businessCategory, setBusinessCategory]);
 
   // Active staff panel simulation listener
-  const [activeStaffPanel, setActiveStaffPanel] = useState(() => {
-    try {
-      const saved = localStorage.getItem('heylane_active_staff_panel');
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  });
+  const activeStaffPanel = user?.staffPanel || null;
 
   useEffect(() => {
-    const handleSync = () => {
-      try {
-        const saved = localStorage.getItem('heylane_active_staff_panel');
-        setActiveStaffPanel(saved ? JSON.parse(saved) : null);
-      } catch { }
-    };
-    window.addEventListener('storage', handleSync);
-    window.addEventListener('heylane_staff_panel_changed', handleSync);
-    return () => {
-      window.removeEventListener('storage', handleSync);
-      window.removeEventListener('heylane_staff_panel_changed', handleSync);
-    };
-  }, []);
+    if (!activeStaffPanel) return;
+    const refresh = () => { if (document.visibilityState === 'visible') fetchCurrentUser?.(); };
+    const interval = setInterval(refresh, 15000);
+    window.addEventListener('focus', refresh);
+    return () => { clearInterval(interval); window.removeEventListener('focus', refresh); };
+  }, [Boolean(activeStaffPanel), fetchCurrentUser]);
 
   // Dedicated route redirection for business owners and staff
   useEffect(() => {
     // If staff panel is active, restrict navigation strictly to their assigned sections
-    if (activeStaffPanel) {
-      const isBlockedRoute =
-        pathname === '/dashboard' ||
-        pathname === '/dashboard/business' ||
-        pathname === '/hotel' ||
-        pathname === '/hotel/staff' ||
-        pathname === '/hotel/staff/manage' ||
-        pathname === '/settings/staff' ||
-        pathname.startsWith('/settings/') ||
-        (pathname === '/hotel/dashboard' && !activeStaffPanel.allowedSections?.includes('hotel-dashboard'));
-
-      if (isBlockedRoute) {
-        const target = getStaffPrimaryRoute(activeStaffPanel, '/pos/counter');
-        navigate(target, { replace: true });
-      }
-      return;
-    }
+    if (activeStaffPanel) return;
 
     if (activeCategory === 'HOTEL' || activeCategory.includes('HOTEL') || activeCategory.includes('RESORT') || activeCategory.includes('LODGE')) {
       const isGenericRoute =
@@ -218,17 +195,7 @@ export default function AppShell() {
     });
   };
 
-  const access = checkAccess(pathname);
-
-  // If path is forbidden for active role or disabled module, navigate to permission-denied
-  if (!access.allowed && pathname !== '/states/permission-denied') {
-    return (
-      <Navigate
-        to={`/states/permission-denied?restrictedPath=${encodeURIComponent(pathname)}`}
-        replace
-      />
-    );
-  }
+  const access = activeStaffPanel ? { allowed: true } : checkAccess(pathname);
 
   // Keyboard shortcut Ctrl+K / Cmd+K and custom trigger event for Command Palette
   useEffect(() => {
@@ -246,6 +213,20 @@ export default function AppShell() {
       window.removeEventListener('heylane_open_command_palette', onCustomOpen);
     };
   }, []);
+
+  if (activeStaffPanel && !staffCanNavigate(activeStaffPanel, pathname)) {
+    return <Navigate to={staffLanding(activeStaffPanel)} replace />;
+  }
+
+  // If path is forbidden for active role or disabled module, navigate to permission-denied
+  if (!access.allowed && pathname !== '/states/permission-denied') {
+    return (
+      <Navigate
+        to={`/states/permission-denied?restrictedPath=${encodeURIComponent(pathname)}`}
+        replace
+      />
+    );
+  }
 
   const isCafeTopNavLayout =
     activeCategory === 'CAFE' ||
@@ -290,6 +271,8 @@ export default function AppShell() {
         />
 
         <main
+          data-owner-panel-layout={showBusinessBreadcrumbs ? '' : undefined}
+          data-owner-content-gutters={showBusinessBreadcrumbs ? (pathname.startsWith('/pos/') || pathname.startsWith('/billing/') ? 'page' : 'shell') : undefined}
           className={`flex-1 flex flex-col min-w-0 min-h-0 ${isFixedPosViewport
               ? 'p-0 overflow-hidden'
               : pathname.startsWith('/pos/') || pathname.startsWith('/billing/')
@@ -303,11 +286,13 @@ export default function AppShell() {
                 ? 'w-full flex-1 min-h-0 flex flex-col overflow-hidden'
                 : pathname.startsWith('/pos/') || pathname.startsWith('/billing/')
                   ? 'w-full h-full'
-                  : 'max-w-[1600px] w-full mx-auto'
+                  : showBusinessBreadcrumbs ? 'w-full' : 'max-w-[1600px] w-full mx-auto'
             }
           >
+            {showBusinessBreadcrumbs && <BusinessBreadcrumbs category={activeCategory} className={pathname.startsWith('/pos/') || pathname.startsWith('/billing/') ? 'mx-3 mt-4 sm:mx-5 lg:mx-6' : ''} />}
             <Outlet
               context={{
+                hasOwnerBreadcrumbs: showBusinessBreadcrumbs,
                 onOpenCommand: () => setCommandOpen(true),
                 onOpenNotifications: () => setNotificationsOpen(true),
               }}
@@ -318,6 +303,7 @@ export default function AppShell() {
         <BusinessIdFooter compact={isFixedPosViewport} />
 
         <CommandPalette isOpen={commandOpen} onClose={() => setCommandOpen(false)} />
+        <BusinessNotificationHost scope={notificationScope} panelOpen={notificationsOpen} />
         <NotificationsPanel isOpen={notificationsOpen} onClose={() => setNotificationsOpen(false)} />
         {typeof window !== 'undefined' && !window.location.search.includes('themePreview=1') && <DevToolbar />}
       </div>
@@ -390,6 +376,8 @@ export default function AppShell() {
 
         {/* Dynamic Page Content */}
         <main
+          data-owner-panel-layout={showBusinessBreadcrumbs ? '' : undefined}
+          data-owner-content-gutters={showBusinessBreadcrumbs ? (pathname.startsWith('/pos/') || pathname.startsWith('/billing/') ? 'page' : 'shell') : undefined}
           className={`flex-1 flex flex-col min-w-0 ${pathname === '/pos/terminal' || pathname === '/pos/counter'
               ? 'p-0 overflow-hidden h-screen max-h-screen'
               : pathname.startsWith('/pos/') || pathname.startsWith('/billing/')
@@ -397,8 +385,10 @@ export default function AppShell() {
                 : 'p-4 md:p-6 overflow-y-auto overflow-x-hidden flex-1'
             }`}
         >
+          {showBusinessBreadcrumbs && <BusinessBreadcrumbs category={activeCategory} className={pathname.startsWith('/pos/') || pathname.startsWith('/billing/') ? 'mx-4 mt-4 md:mx-6' : ''} />}
           <Outlet
             context={{
+              hasOwnerBreadcrumbs: showBusinessBreadcrumbs,
               onOpenCommand: () => setCommandOpen(true),
               onOpenNotifications: () => setNotificationsOpen(true),
             }}
@@ -413,6 +403,7 @@ export default function AppShell() {
         onClose={() => setCommandOpen(false)}
       />
 
+      <BusinessNotificationHost scope={notificationScope} panelOpen={notificationsOpen} />
       <NotificationsPanel
         isOpen={notificationsOpen}
         onClose={() => setNotificationsOpen(false)}

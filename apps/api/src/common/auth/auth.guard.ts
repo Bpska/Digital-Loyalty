@@ -136,7 +136,7 @@ export class AuthGuard implements CanActivate {
       if (membership) {
         activeRole = membership.role;
       } else {
-        activeBusinessId = undefined;
+        throw new DomainException(ErrorCode.AUTH_SESSION_REVOKED, 'Business access has been removed', HttpStatus.UNAUTHORIZED);
       }
     }
 

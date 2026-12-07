@@ -3,5 +3,6 @@ import { RestaurantController } from './restaurant.controller';
 import { RestaurantService } from './restaurant.service';
 import { DiningController } from './dining.controller';
 import { DiningService } from './dining.service';
-@Module({ controllers:[RestaurantController, DiningController], providers:[RestaurantService, DiningService] })
+import { BusinessWeeklyReportService } from '../reports/business-weekly-report.service';
+@Module({ controllers:[RestaurantController, DiningController], providers:[RestaurantService, DiningService, BusinessWeeklyReportService] })
 export class RestaurantModule {}

@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronDown, List } from 'lucide-react';
+import { useAuthStore } from '@/shared/store/authStore';
+import { staffCanNavigate } from '@/shared/auth/staffAccess';
 
 /**
  * Compact, reusable Menu dropdown button for all POS & Billing System subsections.
@@ -8,6 +10,8 @@ import { ChevronDown, List } from 'lucide-react';
  */
 export default function PosHeaderMenu({ items = [], extraAction = null }) {
   const navigate = useNavigate();
+  const panel = useAuthStore(state => state.user?.staffPanel);
+  const visibleItems = items.filter(item => !item.to || staffCanNavigate(panel, item.to));
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -31,7 +35,7 @@ export default function PosHeaderMenu({ items = [], extraAction = null }) {
     >
       {extraAction}
 
-      <button
+      {visibleItems.length > 0 && <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         className={`h-8 px-2.5 rounded-xl border text-[11.5px] font-extrabold inline-flex items-center gap-1.5 transition-all cursor-pointer ${
@@ -48,11 +52,11 @@ export default function PosHeaderMenu({ items = [], extraAction = null }) {
             open ? 'rotate-180' : ''
           }`}
         />
-      </button>
+      </button>}
 
       {open && (
         <div className="absolute right-0 top-[calc(100%+6px)] z-40 w-52 rounded-2xl bg-[#FFFDFB] border border-[#E6D3C1] shadow-[0_14px_34px_rgba(45,20,7,0.16)] p-1.5 space-y-1">
-          {items.map((item, idx) => {
+          {visibleItems.map((item, idx) => {
             const Icon = item.icon;
             return (
               <button

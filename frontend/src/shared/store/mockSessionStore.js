@@ -181,7 +181,7 @@ const saveSession = (state) => {
     if (state.businessCategory) {
       localStorage.setItem('klyro_business_category', state.businessCategory);
     }
-  } catch (e) {}
+  } catch (e) { }
 };
 
 const getStoredUserCategory = () => {
@@ -193,7 +193,7 @@ const getStoredUserCategory = () => {
       const cat = u?.businessCategory || u?.business?.category || u?.memberships?.[0]?.business?.category || u?.category;
       if (cat) return String(cat).trim().toUpperCase();
     }
-  } catch (e) {}
+  } catch (e) { }
   return null;
 };
 

@@ -1,3 +1,4 @@
+import CountBadge from '@/shared/components/ui/CountBadge';
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import { LayoutGrid, ClipboardCheck, Percent, BarChart2, User, QrCode, Home, Ticket, Settings } from "lucide-react";
@@ -30,9 +31,7 @@ export default function BusinessBottomNav({ variant = "flat", pendingCount = 0 }
               )}>
                 <ClipboardCheck className={cn("h-5 w-5", currentPath === "/dashboard/business/approvals" ? "text-[#F97316]" : "text-[#94A3B8]")} />
                 {pendingCount > 0 && (
-                  <span className="absolute top-0 right-1 bg-[#F97316] text-white text-[8px] font-black h-3.5 min-w-[14px] flex items-center justify-center px-1 rounded-full shadow-sm">
-                    {pendingCount}
-                  </span>
+                  <CountBadge count={pendingCount} className="absolute top-0 right-1 bg-[#F97316] text-white text-[8px] font-black h-3.5 min-w-[14px] flex items-center justify-center px-1 rounded-full shadow-sm" />
                 )}
               </div>
               <span className={cn("text-[10px] font-semibold", currentPath === "/dashboard/business/approvals" ? "text-[#F97316]" : "text-[#94A3B8]")}>Approvals</span>
@@ -98,12 +97,10 @@ export default function BusinessBottomNav({ variant = "flat", pendingCount = 0 }
                 <span className="text-[10px] font-bold tracking-tight">{item.label}</span>
               )}
               {item.badge ? (
-                <span className={cn(
+                <CountBadge count={item.badge} className={cn(
                   "absolute top-1 right-2 text-white text-[8px] font-black h-3.5 min-w-[14px] flex items-center justify-center px-1 rounded-full shadow-sm",
                   isActive ? "bg-[#F97316]" : "bg-[#94A3B8]"
-                )}>
-                  {item.badge}
-                </span>
+                )} />
               ) : null}
             </Link>
           );

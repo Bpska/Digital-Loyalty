@@ -1,3 +1,4 @@
+import CountBadge from '@/shared/components/ui/CountBadge';
 import React, { useState, useEffect, useRef } from 'react';
 import { NavLink, Link } from 'react-router-dom';
 import {
@@ -544,9 +545,9 @@ export default function PharmacyBillingPage() {
                     <p className="text-[11px] text-slate-600 mt-2 line-clamp-1 font-medium">{med.composition}</p>
                     <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-500 font-medium">
                       <span>HSN {med.hsn}</span>
-                      <span className="font-mono text-teal-700 font-bold bg-teal-50 px-2 py-0.5 rounded-md border border-teal-200">
+                      <CountBadge count={med.batches.length} className="font-mono text-teal-700 font-bold bg-teal-50 px-2 py-0.5 rounded-md border border-teal-200">
                         {med.batches.length} batches in stock
-                      </span>
+                      </CountBadge>
                     </div>
                   </div>
                 );

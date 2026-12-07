@@ -1,3 +1,4 @@
+import PageBreadcrumbTrail from '@/shared/components/layout/PageBreadcrumbTrail';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -134,11 +135,11 @@ export default function CustomFontPage() {
   const activePreset = CAFE_FONT_OPTIONS.find((f) => f.id === draftFont.presetId);
 
   return (
-    <div className="w-full max-w-[1580px] mx-auto pb-12 space-y-5">
+    <div className="owner-page-container w-full max-w-[1580px] mx-auto pb-12 space-y-5">
       {/* ── PAGE HEADER ── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2 text-xs font-medium opacity-70 mb-1">
+          <PageBreadcrumbTrail className="flex items-center gap-2 text-xs font-medium opacity-70 mb-1">
             <button
               type="button"
               onClick={() => navigate(dashboardRoute)}
@@ -151,7 +152,7 @@ export default function CustomFontPage() {
             <span>Settings</span>
             <span>/</span>
             <span className="font-bold">Custom Font</span>
-          </div>
+          </PageBreadcrumbTrail>
           <div className="flex items-center gap-2.5 flex-wrap">
             <div
               className="w-9 h-9 rounded-xl flex items-center justify-center shadow-xs"

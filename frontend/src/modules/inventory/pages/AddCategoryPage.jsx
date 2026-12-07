@@ -1,4 +1,10 @@
+import CountBadge from '@/shared/components/ui/CountBadge';
+import { countSuffix } from '@/shared/utils/countDisplay';
+import PageBreadcrumbTrail from '@/shared/components/layout/PageBreadcrumbTrail';
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
+import '../components/categoryDialog.css';
+import { useInventoryDialog } from '../components/useInventoryDialog';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   Layers,
@@ -69,6 +75,7 @@ export default function AddCategoryPage() {
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const { panelRef: categoryDialogRef, close: closeDialog } = useInventoryDialog(isModalOpen, setIsModalOpen);
   const [isEditing, setIsEditing] = useState(false);
   const [editingId, setEditingId] = useState(null);
 
@@ -232,7 +239,7 @@ export default function AddCategoryPage() {
         showToast(`Café category "${cleanName}" saved to database!`);
       }
       await loadCategories();
-      setIsModalOpen(false);
+      closeDialog();
     } catch (err) {
       setErrorMessage(err?.message || 'Could not save category.');
     } finally {
@@ -307,7 +314,7 @@ export default function AddCategoryPage() {
       {/* Header & Café Breadcrumb */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[#EAD9C8]">
         <div>
-          <div className="flex items-center gap-2 text-xs text-[#B45309] font-bold mb-1 uppercase tracking-wider">
+          <PageBreadcrumbTrail className="flex items-center gap-2 text-xs text-[#B45309] font-bold mb-1 uppercase tracking-wider">
             <button
               type="button"
               onClick={() => navigate('/restaurant/dashboard')}
@@ -320,7 +327,7 @@ export default function AddCategoryPage() {
             <span>Inventory System</span>
             <span className="text-[#D2BEAA]">/</span>
             <span className="text-[#2B1409] font-extrabold">Menu Categories</span>
-          </div>
+          </PageBreadcrumbTrail>
 
           <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-[#2B1409] flex items-center gap-2.5">
             <Layers className="w-7 h-7 text-[#D95D18]" />
@@ -416,7 +423,7 @@ export default function AddCategoryPage() {
                 statusFilter === 'ALL' ? 'bg-[#331507] text-white shadow-2xs' : 'text-[#6F5444] hover:text-[#2B1409]'
               }`}
             >
-              All ({totalCount})
+              All {countSuffix(totalCount)}
             </button>
             <button
               type="button"
@@ -425,7 +432,7 @@ export default function AddCategoryPage() {
                 statusFilter === 'ACTIVE' ? 'bg-[#15803D] text-white shadow-2xs' : 'text-[#6F5444] hover:text-[#2B1409]'
               }`}
             >
-              Active ({activeCount})
+              Active {countSuffix(activeCount)}
             </button>
             <button
               type="button"
@@ -434,7 +441,7 @@ export default function AddCategoryPage() {
                 statusFilter === 'INACTIVE' ? 'bg-rose-600 text-white shadow-2xs' : 'text-[#6F5444] hover:text-[#2B1409]'
               }`}
             >
-              Inactive ({inactiveCount})
+              Inactive {countSuffix(inactiveCount)}
             </button>
           </div>
 
@@ -524,9 +531,9 @@ export default function AddCategoryPage() {
                     </td>
 
                     <td className="py-4 px-3 text-center align-middle whitespace-nowrap">
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#F5ECE2] text-[#5C3A24] font-bold text-[11px]">
+                      <CountBadge count={cat._count?.items ?? 0} className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#F5ECE2] text-[#5C3A24] font-bold text-[11px]">
                         {cat._count?.items ?? 0} Dishes
-                      </span>
+                      </CountBadge>
                     </td>
 
                     <td className="py-4 px-4 align-middle">
@@ -612,38 +619,40 @@ export default function AddCategoryPage() {
       </div>
 
       {/* Modal: Add / Edit Café Category */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-[#1E0D05]/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-150">
-          <div className="w-full max-w-2xl bg-[#FFFDFB] border border-[#E6D4C2] rounded-3xl shadow-2xl overflow-hidden my-8">
+      {isModalOpen && createPortal(
+        <div className="category-dialog-overlay" onClick={event => { if (event.target === event.currentTarget) closeDialog(); }}>
+          <div ref={categoryDialogRef} role="dialog" aria-modal="true" aria-labelledby="category-dialog-title" className="category-dialog-panel">
             {/* Modal Header */}
-            <div className="px-6 py-4 bg-gradient-to-r from-[#361709] via-[#4A210F] to-[#361709] text-white flex items-center justify-between">
+            <div className="category-dialog-header">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center text-[#F8C697]">
+                <div className="category-dialog-heading-icon">
                   <FolderPlus className="w-5 h-5" />
                 </div>
                 <div>
-                  <h2 className="text-base font-extrabold">
+                  <h2 id="category-dialog-title" className="text-base font-bold">
                     {isEditing ? 'Edit Café Category' : 'Add Café Menu Category'}
                   </h2>
-                  <p className="text-[11px] text-[#DFB595]">
-                    Saved directly to your café database &amp; synced with Table QR Menu
+                  <p className="text-[11px]">
+                    Organize your menu and choose where this category appears.
                   </p>
                 </div>
               </div>
 
               <button
                 type="button"
-                onClick={() => setIsModalOpen(false)}
-                className="p-1.5 rounded-xl text-white/80 hover:text-white hover:bg-white/10 transition-colors"
+                onClick={() => closeDialog()}
+                aria-label="Close category dialog" className="category-dialog-close"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
+            <form onSubmit={handleSubmit} className="category-dialog-form">
+              <div className="category-dialog-fields space-y-4">
             {/* Quick Café Category Presets */}
             {!isEditing && (
-              <div className="px-6 py-3 bg-[#FDF3E7] border-b border-[#F2D7BC]">
-                <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#8C4318] flex items-center gap-1 mb-2">
+              <div className="category-dialog-presets">
+                <div className="text-[10.5px] font-extrabold uppercase tracking-wider flex items-center gap-1 mb-2">
                   <Sparkles className="w-3 h-3" />
                   <span>Quick Café Category Presets:</span>
                 </div>
@@ -658,7 +667,7 @@ export default function AddCategoryPage() {
                         setCategoryIcon(sug.icon);
                         setCategoryDesc(sug.desc);
                       }}
-                      className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white hover:bg-[#FFEAD2] text-[#3B1A0B] border border-[#E8C9AA] transition-colors shadow-2xs"
+                      className="category-dialog-preset"
                     >
                       {sug.icon} {sug.name}
                     </button>
@@ -667,7 +676,7 @@ export default function AddCategoryPage() {
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="p-6 space-y-4 max-h-[72vh] overflow-y-auto">
+
               {errorMessage && (
                 <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0" />
@@ -678,7 +687,7 @@ export default function AddCategoryPage() {
               {/* Category Name & Code */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="sm:col-span-2 space-y-1">
-                  <label className="text-xs font-extrabold text-[#2B1409] block">
+                  <label className="text-xs font-extrabold block">
                     Category Name <span className="text-rose-500">*</span>
                   </label>
                   <div className="relative">
@@ -686,40 +695,41 @@ export default function AddCategoryPage() {
                     <input
                       type="text"
                       required
-                      value={categoryName}
+                      aria-label="Category name" value={categoryName}
                       onChange={(e) => setCategoryName(e.target.value)}
                       placeholder="e.g. Hot Coffees, Bakery & Croissants, Cold Brews..."
-                      className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-[#DCCAB8] text-xs font-bold text-[#2B1409] focus:outline-none focus:border-[#D95D18]"
+                      className="w-full pl-10 pr-4 py-2.5 rounded-xl border text-xs font-bold focus:outline-none"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-xs font-extrabold text-[#2B1409] block">Category Code</label>
+                  <label className="text-xs font-extrabold block">Category Code</label>
                   <input
                     type="text"
                     required
-                    value={categoryCode}
+                    aria-label="Category code" value={categoryCode}
                     onChange={(e) => setCategoryCode(e.target.value.toUpperCase())}
                     placeholder="CAT-COFF"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#DCCAB8] text-xs font-mono font-bold text-[#B45309] uppercase focus:outline-none focus:border-[#D95D18]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border text-xs font-mono font-bold uppercase focus:outline-none"
                   />
                 </div>
               </div>
 
               {/* Icon & Optional Cover Image */}
               <div className="space-y-2">
-                <label className="text-xs font-extrabold text-[#2B1409] block">Category Icon &amp; Image</label>
-                <div className="flex flex-wrap gap-1.5 p-2 rounded-xl bg-[#FAF4EC] border border-[#E6D5C3]">
+                <label className="text-xs font-extrabold block">Category Icon &amp; Image</label>
+                <div className="category-dialog-icon-picker flex flex-wrap gap-1.5 p-2 rounded-xl border">
                   {emojiList.map((em) => (
                     <button
                       key={em}
                       type="button"
                       onClick={() => setCategoryIcon(em)}
-                      className={`w-9 h-9 rounded-lg text-base flex items-center justify-center transition-all ${
+                      aria-label={`Category icon ${em}`} aria-pressed={categoryIcon === em}
+                      className={`category-dialog-icon w-9 h-9 rounded-lg text-base flex items-center justify-center transition-all ${
                         categoryIcon === em
-                          ? 'bg-white border-2 border-[#D95D18] scale-105 shadow-xs'
-                          : 'hover:bg-white/70'
+                          ? ' border-2  scale-105 shadow-xs'
+                          : ''
                       }`}
                     >
                       {em}
@@ -728,17 +738,17 @@ export default function AddCategoryPage() {
                 </div>
 
                 <div className="flex items-center gap-3 pt-1">
-                  <label className="cursor-pointer px-3.5 py-2 rounded-xl bg-white hover:bg-[#FAF4EC] border border-[#DCCAB8] text-xs text-[#3B1A0B] font-bold flex items-center gap-2 transition-colors">
-                    <Upload className="w-3.5 h-3.5 text-[#C25216]" />
+                  <label className="cursor-pointer px-3.5 py-2 rounded-xl border text-xs font-bold flex items-center gap-2 transition-colors">
+                    <Upload className="w-3.5 h-3.5" />
                     <span>Upload Category Photo</span>
-                    <input type="file" accept="image/*" onChange={handleImageFileChange} className="hidden" />
+                    <input type="file" aria-label="Upload category photo" accept="image/*" onChange={handleImageFileChange} className="sr-only" />
                   </label>
                   {categoryImage && (
                     <div className="flex items-center gap-2">
                       <img
                         src={categoryImage}
                         alt="Preview"
-                        className="w-9 h-9 rounded-lg object-cover border border-[#D95D18]"
+                        className="w-9 h-9 rounded-lg object-cover border"
                       />
                       <button
                         type="button"
@@ -754,52 +764,44 @@ export default function AddCategoryPage() {
 
               {/* Description */}
               <div className="space-y-1">
-                <label className="text-xs font-extrabold text-[#2B1409] block">Description</label>
+                <label className="text-xs font-extrabold block">Description</label>
                 <textarea
                   rows={2}
-                  value={categoryDesc}
+                  aria-label="Category description" value={categoryDesc}
                   onChange={(e) => setCategoryDesc(e.target.value)}
                   placeholder="e.g. Freshly roasted espresso beverages, cappuccinos, lattes and signature brews."
-                  className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#DCCAB8] text-xs text-[#2B1409] focus:outline-none focus:border-[#D95D18] resize-none"
+                  className="w-full px-3.5 py-2 rounded-xl border text-xs focus:outline-none resize-none"
                 />
               </div>
 
               {/* Display Order & Status */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-xs font-extrabold text-[#2B1409] block">Menu Display Order</label>
+                  <label className="text-xs font-extrabold block">Menu Display Order</label>
                   <input
                     type="number"
                     min="1"
-                    value={displayOrder}
+                    aria-label="Menu display order" value={displayOrder}
                     onChange={(e) => setDisplayOrder(e.target.value)}
-                    className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#DCCAB8] text-xs font-bold text-[#2B1409] focus:outline-none focus:border-[#D95D18]"
+                    className="w-full px-3.5 py-2 rounded-xl border text-xs font-bold focus:outline-none"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-xs font-extrabold text-[#2B1409] block">Status</label>
+                  <label className="text-xs font-extrabold block">Status</label>
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
-                      onClick={() => setIsActive(true)}
-                      className={`py-2 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1.5 ${
-                        isActive
-                          ? 'bg-[#15803D] text-white border-[#15803D]'
-                          : 'bg-white border-[#DCCAB8] text-[#6F5444]'
-                      }`}
+                      onClick={() => setIsActive(true)} aria-pressed={isActive} data-category-status
+                      className="py-2 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1.5"
                     >
                       <Check className="w-3.5 h-3.5" />
                       <span>Active</span>
                     </button>
                     <button
                       type="button"
-                      onClick={() => setIsActive(false)}
-                      className={`py-2 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1.5 ${
-                        !isActive
-                          ? 'bg-rose-600 text-white border-rose-600'
-                          : 'bg-white border-[#DCCAB8] text-[#6F5444]'
-                      }`}
+                      onClick={() => setIsActive(false)} aria-pressed={!isActive} data-category-status
+                      className="py-2 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1.5"
                     >
                       <X className="w-3.5 h-3.5" />
                       <span>Inactive</span>
@@ -810,20 +812,16 @@ export default function AddCategoryPage() {
 
               {/* Available Channels */}
               <div className="space-y-1.5">
-                <label className="text-xs font-extrabold text-[#2B1409] block">Available Ordering Channels</label>
-                <div className="grid grid-cols-3 gap-2">
+                <label className="text-xs font-extrabold block">Available Ordering Channels</label>
+                <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-2">
                   {channelOptions.map((ch) => {
                     const checked = availableChannels.includes(ch);
                     return (
                       <button
                         key={ch}
                         type="button"
-                        onClick={() => toggleChannel(ch)}
-                        className={`p-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
-                          checked
-                            ? 'bg-[#FFF3E6] text-[#B45309] border-[#E9641B]'
-                            : 'bg-white border-[#DCCAB8] text-[#6F5444]'
-                        }`}
+                        onClick={() => toggleChannel(ch)} aria-pressed={checked} data-category-channel
+                        className="p-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all"
                       >
                         <span>
                           {ch === 'Dine-in' ? '🍽️' : ch === 'Takeaway' ? '🥡' : '🌐'} {ch}
@@ -834,18 +832,19 @@ export default function AddCategoryPage() {
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-[#EFE2D3] flex items-center justify-end gap-2.5">
+              </div>
+              <div className="category-dialog-actions">
                 <button
                   type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2.5 rounded-xl border border-[#DCCAB8] text-xs font-bold text-[#6F5444] hover:bg-[#FAF4EC]"
+                  onClick={() => closeDialog()}
+                  className="px-4 py-2.5 rounded-xl border text-xs font-bold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#E9641B] to-[#C84B0B] text-white text-xs font-extrabold shadow-md flex items-center gap-1.5 disabled:opacity-60"
+                  className="category-dialog-save"
                 >
                   <Check className="w-4 h-4 stroke-[2.5]" />
                   <span>{isSubmitting ? 'Saving...' : isEditing ? 'Update Category' : 'Save Category'}</span>
@@ -853,7 +852,7 @@ export default function AddCategoryPage() {
               </div>
             </form>
           </div>
-        </div>
+        </div>, document.body
       )}
     </div>
   );

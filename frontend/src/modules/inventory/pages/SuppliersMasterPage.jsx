@@ -1,3 +1,4 @@
+import PageBreadcrumbTrail from '@/shared/components/layout/PageBreadcrumbTrail';
 import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -317,15 +318,15 @@ export default function SuppliersMasterPage() {
   };
 
   return (
-    <div className="w-full min-h-screen bg-slate-50 text-slate-800 p-6 md:p-8 space-y-6">
+    <div className="owner-page-container w-full min-h-screen bg-slate-50 text-slate-800 p-6 md:p-8 space-y-6">
       {/* Top Banner & Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-1.5 text-xs text-slate-500 font-semibold uppercase tracking-wider mb-1">
+          <PageBreadcrumbTrail className="flex items-center gap-1.5 text-xs text-slate-500 font-semibold uppercase tracking-wider mb-1">
             <span>Procurement & Supply Chain</span>
             <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
             <span className="text-teal-700">Suppliers Master</span>
-          </div>
+          </PageBreadcrumbTrail>
           <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-slate-900">
             Suppliers & Vendor Directory
           </h1>

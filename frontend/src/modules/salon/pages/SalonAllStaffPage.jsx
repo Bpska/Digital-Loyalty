@@ -1,5 +1,7 @@
+import { useWorkforce } from '@/modules/workforce/useWorkforce';
+import { StaffLink as Link } from '@/shared/components/navigation/StaffLink';
 import React, { useState, useEffect, useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import {
   Users,
   UserPlus,
@@ -19,6 +21,7 @@ import {
 import { salonStaffService, formatMonthKey } from '../services/salonStaffService';
 
 export default function SalonAllStaffPage() {
+  const workforce = useWorkforce();
   const navigate = useNavigate();
   const [staffList, setStaffList] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -37,25 +40,25 @@ export default function SalonAllStaffPage() {
   };
 
   useEffect(() => {
-    loadStaff();
+    workforce.run(loadStaff);
     const handleStorage = () => {
       const local = salonStaffService.getAllStaff();
       setStaffList(local);
     };
     window.addEventListener('salon_staff_changed', handleStorage);
-    const interval = setInterval(loadStaff, 10000);
+    const interval = setInterval(() => workforce.run(loadStaff), 60000);
     return () => {
       clearInterval(interval);
       window.removeEventListener('salon_staff_changed', handleStorage);
     };
   }, []);
 
-  const handleDelete = (id, name) => {
+  const handleDelete = (id, name) => workforce.run(async () => {
     if (window.confirm(`Are you sure you want to remove staff member "${name}"?`)) {
-      salonStaffService.deleteStaff(id);
-      loadStaff();
+      await salonStaffService.deleteStaff(id);
+      await loadStaff();
     }
-  };
+  });
 
   const filteredStaff = useMemo(() => {
     return staffList.filter((s) => {
@@ -80,33 +83,33 @@ export default function SalonAllStaffPage() {
         <div>
           <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FFF3E6] text-[#C25216] border border-[#F5D8BC] text-xs font-extrabold mb-1">
             <Users className="w-3.5 h-3.5" />
-            <span>Salon Staff Subsection</span>
+            <span>Staff Directory</span>
           </div>
           <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-            All Salon Staff
+            All {workforce.label} Staff
           </h1>
           <p className="text-xs text-slate-500">
-            Complete list of active stylists, therapists, and salon technicians with attendance and salary shortcuts.
+            Manage your team with attendance and salary shortcuts.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           <Link
-            to="/salon/staff/attendance"
+            to={workforce.basePath + "/attendance"}
             className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all"
           >
             <CalendarCheck className="w-4 h-4 text-emerald-600" />
             <span>Staff Attendance</span>
           </Link>
           <Link
-            to="/salon/staff/salary"
+            to={workforce.basePath + "/salary"}
             className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all"
           >
             <IndianRupee className="w-4 h-4 text-blue-600" />
             <span>Staff Salary</span>
           </Link>
           <Link
-            to="/salon/staff/new"
+            to={workforce.basePath + "/new"}
             className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 text-white text-xs font-extrabold shadow-md shadow-rose-500/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
           >
             <UserPlus className="w-4 h-4" />
@@ -194,11 +197,11 @@ export default function SalonAllStaffPage() {
             <p className="text-xs text-slate-500 max-w-sm mx-auto">
               {searchQuery
                 ? 'No staff member matches your search filter.'
-                : 'You have not added any staff members yet. Add your first salon staff member to begin.'}
+                : 'You have not added any staff members yet. Add your first staff member to begin.'}
             </p>
           </div>
           <Link
-            to="/salon/staff/new"
+            to={workforce.basePath + "/new"}
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold shadow-md shadow-rose-500/20 transition-all"
           >
             <UserPlus className="w-4 h-4" />
@@ -275,7 +278,7 @@ export default function SalonAllStaffPage() {
                     <td className="py-3.5 px-4 text-right">
                       <div className="flex items-center justify-end gap-1.5">
                         <Link
-                          to={`/salon/staff/attendance?staffId=${staff.id}`}
+                          to={`${workforce.basePath}/attendance?staffId=${staff.id}`}
                           className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold flex items-center gap-1 transition-colors"
                           title="View / Mark Attendance"
                         >
@@ -283,7 +286,7 @@ export default function SalonAllStaffPage() {
                           <span>Attendance</span>
                         </Link>
                         <Link
-                          to={`/salon/staff/salary/${staff.id}`}
+                          to={`${workforce.basePath}/salary/${staff.id}`}
                           className="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold flex items-center gap-1 transition-colors"
                           title="View Salary Details & Slip"
                         >

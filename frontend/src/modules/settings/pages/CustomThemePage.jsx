@@ -21,7 +21,6 @@ import { useCafeFontStore } from '@/shared/store/cafeFontStore';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 import { useAuthStore } from '@/shared/store/authStore';
 import LivePanelPreview from '../components/LivePanelPreview';
-import NavbarPositionCard from '../components/NavbarPositionCard';
 
 const COLOR_PICKER_FIELDS = [
   {
@@ -88,17 +87,17 @@ export default function CustomThemePage() {
   const dashboardRoute = isSalonPanel
     ? '/salon/dashboard'
     : isKiranaPanel
-    ? '/kirana/dashboard'
-    : isHotelPanel
-    ? '/hotel/dashboard'
-    : '/restaurant/dashboard';
+      ? '/kirana/dashboard'
+      : isHotelPanel
+        ? '/hotel/dashboard'
+        : '/restaurant/dashboard';
   const panelLabel = isSalonPanel
     ? 'Salon Business Panel'
     : isKiranaPanel
-    ? 'Kirana Business Panel'
-    : isHotelPanel
-    ? 'Hotel Business Panel'
-    : 'Café Business Panel';
+      ? 'Kirana Business Panel'
+      : isHotelPanel
+        ? 'Hotel Business Panel'
+        : 'Café Business Panel';
 
   // Draft theme edited live before clicking Save
   const [draftTheme, setDraftTheme] = useState(() => ({ ...savedTheme }));
@@ -249,8 +248,8 @@ export default function CustomThemePage() {
                     type="button"
                     onClick={() => handleSelectPreset(preset)}
                     className={`relative text-left p-2.5 rounded-xl border-2 transition-all cursor-pointer ${isSelected
-                        ? 'border-slate-900 ring-2 ring-slate-900/10 shadow-sm'
-                        : 'border-slate-200 hover:border-slate-300'
+                      ? 'border-slate-900 ring-2 ring-slate-900/10 shadow-sm'
+                      : 'border-slate-200 hover:border-slate-300'
                       }`}
                     style={{ backgroundColor: '#FFFFFF', color: '#0D0D0D' }}
                   >
@@ -369,9 +368,6 @@ export default function CustomThemePage() {
           />
         </div>
       </div>
-
-      {/* Navigation Bar Position (Top Navbar Default / Side Navbar) */}
-      <NavbarPositionCard />
     </div>
   );
 }

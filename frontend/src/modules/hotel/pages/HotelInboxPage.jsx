@@ -1,3 +1,4 @@
+import CountBadge from '@/shared/components/ui/CountBadge';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
@@ -276,7 +277,7 @@ export default function HotelInboxPage({ initialTab = 'messages' }) {
         }
       />
 
-      <main className="flex-1 p-4 md:p-6 max-w-7xl mx-auto w-full space-y-4">
+      <main className="owner-page-container flex-1 p-4 md:p-6 max-w-7xl mx-auto w-full space-y-4">
         {toast && (
           <div className="p-3.5 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-2xl text-xs font-bold flex items-center justify-between shadow-sm animate-in fade-in duration-200">
             <div className="flex items-center gap-2">
@@ -354,9 +355,7 @@ export default function HotelInboxPage({ initialTab = 'messages' }) {
                             </span>
                             <span className="text-[10px] text-slate-400 truncate">{t.roomType}</span>
                             {t.unreadCount > 0 && (
-                              <span className="ml-auto w-4 h-4 rounded-full bg-teal-600 text-white font-black text-[9px] flex items-center justify-center shrink-0">
-                                {t.unreadCount}
-                              </span>
+                              <CountBadge count={t.unreadCount} className="ml-auto w-4 h-4 rounded-full bg-teal-600 text-white font-black text-[9px] flex items-center justify-center shrink-0" />
                             )}
                           </div>
 

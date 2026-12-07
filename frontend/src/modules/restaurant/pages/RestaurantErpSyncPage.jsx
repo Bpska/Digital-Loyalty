@@ -1,3 +1,4 @@
+import { countSuffix } from '@/shared/utils/countDisplay';
 import React, { useState, useEffect } from 'react';
 import {
   Layers,
@@ -129,7 +130,7 @@ export default function RestaurantErpSyncPage() {
   const variance = (parseFloat(countedCash || '0') - parseFloat(expectedCash)).toFixed(2);
 
   return (
-    <div className="min-h-full bg-slate-900 text-slate-100 p-6 space-y-6 font-sans">
+    <div className="owner-page-container min-h-full bg-slate-900 text-slate-100 p-6 space-y-6 font-sans">
       {/* ── Page Header ── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-800">
         <div>
@@ -187,7 +188,7 @@ export default function RestaurantErpSyncPage() {
               : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
           }`}
         >
-          Transactional Outbox ({outboxEvents.length})
+          Transactional Outbox {countSuffix(outboxEvents.length)}
         </button>
         <button
           onClick={() => setActiveTab('config')}

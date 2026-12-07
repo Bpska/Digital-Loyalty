@@ -1,9 +1,6 @@
-import 'dart:io';
-
 import 'package:drift/drift.dart';
-import 'package:drift/native.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
+import 'package:scanloyal_customer/core/database/database_connection_unsupported.dart'
+    if (dart.library.io) 'package:scanloyal_customer/core/database/database_connection_native.dart';
 
 part 'app_database.g.dart';
 
@@ -40,23 +37,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   static Future<AppDatabase> open({required String encryptionKey}) async {
-    final directory = await getApplicationSupportDirectory();
-    final file = File(p.join(directory.path, 'scanloyal.sqlite'));
-    final escapedKey = encryptionKey.replaceAll("'", "''");
-    final executor = NativeDatabase.createInBackground(
-      file,
-      setup: (database) {
-        // Empirically verify if SQLCipher is present in the native SQLite binary
-        try {
-          final cipherRows = database.select('PRAGMA cipher_version;');
-          if (cipherRows.isNotEmpty) {
-            database.execute("PRAGMA key = '$escapedKey';");
-          }
-        } catch (_) {
-          // Vanilla SQLite: cipher pragma unsupported
-        }
-      },
-    );
+    final executor = await openAppDatabaseConnection(encryptionKey);
     return AppDatabase._(executor);
   }
 

@@ -1,3 +1,5 @@
+import CountBadge from '@/shared/components/ui/CountBadge';
+import { staffSidebarGroups } from '@/shared/auth/staffAccess';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useMockSessionStore, ROLES } from '@/store/mockSessionStore';
@@ -12,7 +14,6 @@ import {
   Lock,
   LogOut,
   Building2,
-  SlidersHorizontal,
   Search,
   Bell,
   WifiOff,
@@ -127,44 +128,9 @@ export default function AppTopNav({ onOpenMobile, onOpenCommand, onOpenNotificat
   const panelInfo = INDUSTRY_PANELS[activeCategory] || INDUSTRY_PANELS.CAFE;
   const rawSidebarGroups = getSidebarGroupsForCategory(activeCategory, modules);
 
-  const [activeStaffPanel, setActiveStaffPanel] = useState(() => {
-    try {
-      const saved = localStorage.getItem('heylane_active_staff_panel');
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  });
+  const activeStaffPanel = user?.staffPanel || null;
 
-  useEffect(() => {
-    const handlePanelChange = () => {
-      try {
-        const saved = localStorage.getItem('heylane_active_staff_panel');
-        setActiveStaffPanel(saved ? JSON.parse(saved) : null);
-      } catch {}
-    };
-    window.addEventListener('storage', handlePanelChange);
-    window.addEventListener('heylane_staff_panel_changed', handlePanelChange);
-    return () => {
-      window.removeEventListener('storage', handlePanelChange);
-      window.removeEventListener('heylane_staff_panel_changed', handlePanelChange);
-    };
-  }, []);
-
-  const sidebarGroups = React.useMemo(() => {
-    if (!activeStaffPanel || !Array.isArray(activeStaffPanel.allowedSections) || activeStaffPanel.allowedSections.length === 0) {
-      return rawSidebarGroups;
-    }
-    const allowed = activeStaffPanel.allowedSections;
-    return rawSidebarGroups
-      .map((group) => {
-        if (group.id === 'hotel-config' || group.id === 'settings') return null;
-        const isGroupAllowed = allowed.includes(group.id);
-        const filteredItems = (group.items || []).filter((item) => isGroupAllowed || allowed.includes(item.id));
-        return filteredItems.length > 0 ? { ...group, items: filteredItems } : null;
-      })
-      .filter(Boolean);
-  }, [rawSidebarGroups, activeStaffPanel, customVersion]);
+  const sidebarGroups = activeStaffPanel ? staffSidebarGroups(activeStaffPanel, Building2) : rawSidebarGroups;
 
   const navGroups = sidebarGroups
     .map((group) => ({
@@ -342,7 +308,7 @@ export default function AppTopNav({ onOpenMobile, onOpenCommand, onOpenNotificat
           >
             <Bell className="w-4 h-4" />
             {badges?.unreadNotifications > 0 && (
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400 ring-2 ring-[#012a1d]" />
+              <span className="business-notification-badge" aria-label={`${badges.unreadNotifications} unread notifications`}>{badges.unreadNotifications > 99 ? '99+' : badges.unreadNotifications}</span>
             )}
           </button>
 
@@ -387,9 +353,10 @@ export default function AppTopNav({ onOpenMobile, onOpenCommand, onOpenNotificat
                   className="w-full text-left px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2.5"
                 >
                   <User className="w-4 h-4 text-slate-400" />
-                  <span>My Account</span>
+                  <span>{activeStaffPanel ? 'Profile' : 'My Account'}</span>
                 </button>
 
+                {!activeStaffPanel && (<>
                 <button
                   type="button"
                   onClick={() => {
@@ -414,17 +381,6 @@ export default function AppTopNav({ onOpenMobile, onOpenCommand, onOpenNotificat
                   <span>Set Business Location</span>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setProfileDropdownOpen(false);
-                    navigate('/settings/modules');
-                  }}
-                  className="w-full text-left px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2.5"
-                >
-                  <SlidersHorizontal className="w-4 h-4 text-slate-400" />
-                  <span>Modules & Configuration</span>
-                </button>
 
                 <div className="my-1 border-t border-slate-100" />
 
@@ -439,6 +395,7 @@ export default function AppTopNav({ onOpenMobile, onOpenCommand, onOpenNotificat
                   <PanelLeft className="w-4 h-4 text-emerald-600" />
                   <span>Switch to Side Navbar</span>
                 </button>
+                </>)}
 
                 <button
                   type="button"
@@ -450,7 +407,7 @@ export default function AppTopNav({ onOpenMobile, onOpenCommand, onOpenNotificat
                   className="w-full text-left px-3.5 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-2.5"
                 >
                   <LogOut className="w-4 h-4" />
-                  <span>Sign Out</span>
+                  <span>{activeStaffPanel ? 'Logout' : 'Sign Out'}</span>
                 </button>
               </div>
             )}
@@ -568,7 +525,7 @@ export default function AppTopNav({ onOpenMobile, onOpenCommand, onOpenNotificat
                   <span className="flex items-center gap-1 shrink-0">
                     {isLocked && <Lock className="w-3 h-3 text-slate-400" />}
                     {!isLocked && badgeVal > 0 && (
-                      <span className="px-1.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">{badgeVal}</span>
+                      <CountBadge count={badgeVal} className="px-1.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800" />
                     )}
                   </span>
                 </NavLink>

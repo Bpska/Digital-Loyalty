@@ -1,5 +1,7 @@
 import React from 'react';
-import { Route } from 'react-router-dom';
+import { Route, Navigate } from 'react-router-dom';
+import { useAuthStore } from '@/shared/store/authStore';
+import { workforceConfig } from '@/modules/workforce/workforceConfig';
 
 const BusinessModulesPage = React.lazy(() => import('./pages/BusinessModulesPage.jsx'));
 const CreateStaffPanelPage = React.lazy(() => import('./pages/CreateStaffPanelPage.jsx'));
@@ -13,6 +15,15 @@ const HeyLanePageEditor = React.lazy(() => import('./pages/HeyLanePageEditor.jsx
 const CustomThemePage = React.lazy(() => import('./pages/CustomThemePage.jsx'));
 const CustomFontPage = React.lazy(() => import('./pages/CustomFontPage.jsx'));
 
+function StaffDirectoryRoute() {
+  const user = useAuthStore(state => state.user);
+  const category = user?.business?.category || user?.businessCategory || '';
+  if (/CAFE|COFFEE|BAKERY|RESTAURANT|HOTEL|RESORT|LODGE|STAY|SALON|SPA|BEAUTY|PARLOUR/i.test(category)) {
+    return <Navigate to={workforceConfig(category).basePath} replace />;
+  }
+  return <StaffRolesPage />;
+}
+
 export function getSettingsRoutes() {
   return (
     <>
@@ -21,7 +32,7 @@ export function getSettingsRoutes() {
       <Route path="/settings/staff-panels" element={<CreateStaffPanelPage />} />
       <Route path="/settings/create-staff-panel" element={<CreateStaffPanelPage />} />
       <Route path="/settings/modules" element={<BusinessModulesPage />} />
-      <Route path="/settings/staff" element={<StaffRolesPage />} />
+      <Route path="/settings/staff" element={<StaffDirectoryRoute />} />
       <Route path="/settings/printers" element={<PrintersTerminalsPage />} />
       <Route path="/settings/audit" element={<AuditLogPage />} />
       <Route path="/settings/profile" element={<HeyLanePageEditor />} />

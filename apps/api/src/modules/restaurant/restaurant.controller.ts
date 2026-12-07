@@ -6,6 +6,7 @@ import { RequirePack } from '../../common/auth/require-pack.decorator';
 import type { AuthPrincipal } from '../../common/http/request-context';
 import { CreateRestaurantOrderDto, CreateTableDto, OpenTableDto, ProvisionRestaurantDto, UpdateKitchenStatusDto, UpdateTableDto, UpdateTableStatusDto } from './dto/restaurant.dto';
 import { RestaurantService } from './restaurant.service';
+import { BusinessWeeklyReportService } from '../reports/business-weekly-report.service';
 import { AttachModifierGroupDto, CreateModifierGroupDto, MergeSessionDto, TransferTableDto, UpsertRecipeDto } from './dto/restaurant-admin.dto';
 import { CreateZReportDto } from './dto/restaurant-erp.dto';
 
@@ -14,7 +15,13 @@ import { CreateZReportDto } from './dto/restaurant-erp.dto';
 @RequirePack('RESTAURANT', 'CAFE')
 @Controller('business/restaurant')
 export class RestaurantController {
-  constructor(private readonly service: RestaurantService) {}
+  constructor(private readonly service: RestaurantService, private readonly weeklyReports: BusinessWeeklyReportService) {}
+
+  @Get('weekly-report')
+  @RequirePermission('settings:manage')
+  weeklyReport(@CurrentPrincipal() p: AuthPrincipal, @Query('date') date?: string) {
+    return this.weeklyReports.get(p.businessId!, 'CAFE', date);
+  }
 
   @Post('setup')
   @RequirePack()
@@ -30,14 +37,20 @@ export class RestaurantController {
   }
 
   @Get('dashboard')
-  dashboard(@CurrentPrincipal() p: AuthPrincipal, @Query('branchId') branchId?: string) {
-    return this.service.getDashboardAnalytics(p.businessId!, branchId);
+  dashboard(@CurrentPrincipal() p: AuthPrincipal, @Query('branchId') branchId?: string, @Query('date') date?: string, @Query('scope') scope?: string) {
+    return this.service.getDashboardAnalytics(p.businessId!, branchId, date, scope);
   }
 
   @Get('tables')
   @RequirePermission('orders:read')
   listTables(@CurrentPrincipal() p: AuthPrincipal, @Query('branchId') branchId?: string) {
     return this.service.listTables(p.businessId!, branchId);
+  }
+
+  @Get('finance')
+  @RequirePermission('orders:read')
+  finance(@CurrentPrincipal() p: AuthPrincipal, @Query('branchId') branchId?: string, @Query('start') start?: string, @Query('end') end?: string, @Query('compareStart') compareStart?: string, @Query('compareEnd') compareEnd?: string) {
+    return this.service.getFinanceAnalytics(p.businessId!, branchId, start, end, compareStart, compareEnd);
   }
 
   @Post('tables')

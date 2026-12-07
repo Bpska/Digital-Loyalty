@@ -1,3 +1,11 @@
+import RoomSetupDialog from '../components/RoomSetupDialog';
+import CategoryMediaGallery from '../components/CategoryMediaGallery';
+import { categorySummary } from '../utils/categorySummary';
+import { getImageUrl } from '@/shared/api/client';
+import CopyRoomDialog from '../components/CopyRoomDialog';
+import RoomStatusMenu from '../components/RoomStatusMenu';
+import { countSuffix } from '@/shared/utils/countDisplay';
+import CountBadge from '@/shared/components/ui/CountBadge';
 import HotelNavHeader from '../components/HotelNavHeader';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
@@ -40,7 +48,8 @@ import {
   Info,
   ImagePlus,
   Video,
-  Images
+  Images,
+  Copy
 } from 'lucide-react';
 import { hotelApi } from '@/modules/hotel/api/hotelApi';
 import { safeErrorMessage } from '@/core/api/apiError';
@@ -93,6 +102,7 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
   // Data Collections (Pure database records only)
   const [rooms, setRooms] = useState([]);
   const [roomTypes, setRoomTypes] = useState([]);
+  const [categoryGallery, setCategoryGallery] = useState(null);
   const [operationsData, setOperationsData] = useState(null);
   const [housekeepingTasks, setHousekeepingTasks] = useState([]);
   const [maintenanceTickets, setMaintenanceTickets] = useState([]);
@@ -148,9 +158,9 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
         // Extract Room Types directly from DB
         const rawTypes = resolvedProp?.roomTypes || [];
         const rTypes = rawTypes.map((rt) => {
-          const assets = Array.isArray(rt.mediaAssets) ? rt.mediaAssets : [];
+          const assets = Array.isArray(rt.mediaAssets) ? rt.mediaAssets.filter(m => !m.roomId) : [];
           const propAssets = Array.isArray(resolvedProp?.mediaAssets)
-            ? resolvedProp.mediaAssets.filter((m) => m.roomTypeId === rt.id)
+            ? resolvedProp.mediaAssets.filter((m) => m.roomTypeId === rt.id && !m.roomId)
             : [];
           const merged = assets.length > 0 ? assets : propAssets;
           return {
@@ -183,7 +193,9 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                   maxOccupancy: rt.maxOccupancy || 2,
                   maxAdults: rt.maxAdults || 2,
                   maxChildren: rt.maxChildren || 0,
-                  mediaAssets: rt.mediaAssets || [],
+                  amenityCodes: r.amenityCodes,
+                  usesOwnMedia: Boolean(r.usesOwnMedia),
+                  mediaAssets: r.usesOwnMedia ? r.mediaAssets || [] : rt.mediaAssets || [],
                   status: r.status || 'ACTIVE',
                   housekeepingStatus: r.housekeepingStatus || 'CLEAN',
                   updatedAt: r.updatedAt
@@ -235,7 +247,7 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
   // Handle URL action trigger like ?action=add-room
   useEffect(() => {
     if (searchParams.get('action') === 'add-room') {
-      setShowAddRoomModal(true);
+      openRoomSetup();
     }
   }, [searchParams]);
 
@@ -250,25 +262,22 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
 
   // Add Room Modal State (supports multiple rooms, multiple images, and video upload)
   const [showAddRoomModal, setShowAddRoomModal] = useState(false);
+  const [copyRoomSourceId, setCopyRoomSourceId] = useState(null);
+  const [mediaRoom, setMediaRoom] = useState(null);
+  const [roomStatusTarget, setRoomStatusTarget] = useState(null);
   const [addRoomForm, setAddRoomForm] = useState({
     number: '',
     floor: '1',
     roomTypeId: ''
   });
-  const [addRoomImages, setAddRoomImages] = useState([]); // [{ id, previewUrl, dataUrl?, url?, name }]
-  const [addRoomVideo, setAddRoomVideo] = useState(null); // { previewUrl, dataUrl?, url?, name }
-  const [savingAddRoom, setSavingAddRoom] = useState(false);
   const [galleryRoomType, setGalleryRoomType] = useState(null);
+  const [roomSetupEditId, setRoomSetupEditId] = useState(null);
+  const [resumeRoomSetup, setResumeRoomSetup] = useState(false);
+  const openRoomSetup = (categoryId = null) => { setRoomSetupEditId(categoryId); setShowAddRoomModal(true); };
+
 
   // Edit Room Modal State
   const [editingRoom, setEditingRoom] = useState(null);
-  const [editRoomForm, setEditRoomForm] = useState({
-    number: '',
-    floor: '1',
-    roomTypeId: '',
-    status: 'ACTIVE',
-    housekeepingStatus: 'CLEAN'
-  });
 
   // Bulk Room Creation Modal State
   const [showBulkRoomModal, setShowBulkRoomModal] = useState(false);
@@ -298,175 +307,6 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
     const set = new Set(rooms.map((r) => String(r.floor || '1')));
     return Array.from(set).sort((a, b) => Number(a) - Number(b));
   }, [rooms]);
-
-  const readFileAsDataUrl = (file) =>
-    new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result || ''));
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
-
-  const parseRoomNumbers = (raw) => {
-    const tokens = String(raw || '')
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-    const out = [];
-    for (const token of tokens) {
-      const rangeMatch = /^(\d+)\s*-\s*(\d+)$/.exec(token);
-      if (rangeMatch) {
-        const start = Number(rangeMatch[1]);
-        const end = Number(rangeMatch[2]);
-        if (Number.isInteger(start) && Number.isInteger(end) && end >= start && end - start <= 50) {
-          for (let n = start; n <= end; n++) out.push(String(n));
-          continue;
-        }
-      }
-      out.push(token);
-    }
-    return [...new Set(out)];
-  };
-
-  const handleSelectRoomImages = async (e) => {
-    const files = Array.from(e.target.files || []);
-    if (files.length === 0) return;
-    const loaded = await Promise.all(
-      files.map(async (f) => {
-        const dataUrl = await readFileAsDataUrl(f);
-        return {
-          id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
-          name: f.name,
-          previewUrl: dataUrl,
-          dataUrl,
-        };
-      })
-    );
-    setAddRoomImages((prev) => [...prev, ...loaded]);
-    e.target.value = '';
-  };
-
-  const handleSelectRoomVideo = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.size > 40 * 1024 * 1024) {
-      showNotice('Video file must be under 40 MB.', 'error');
-      return;
-    }
-    const dataUrl = await readFileAsDataUrl(file);
-    setAddRoomVideo({ name: file.name, previewUrl: dataUrl, dataUrl });
-    e.target.value = '';
-  };
-
-  // Action: Add Room (Single or Multiple Rooms + Multiple Images + Video)
-  const handleAddRoom = async (e) => {
-    e.preventDefault();
-    const roomNumbers = parseRoomNumbers(addRoomForm.number);
-    if (roomNumbers.length === 0) {
-      showNotice('Please enter one or more room numbers (e.g. 105 or 105, 106 or 105-110)', 'error');
-      return;
-    }
-    const targetRoomTypeId = addRoomForm.roomTypeId || roomTypes[0]?.id;
-    if (!targetRoomTypeId) {
-      showNotice('Please create at least one room category first', 'error');
-      return;
-    }
-    const propId = selectedPropertyId || (typeof window !== 'undefined' && localStorage.getItem('klyro_selected_hotel_property_id')) || properties[0]?.id || '';
-    setSavingAddRoom(true);
-    try {
-      let createdCount = 0;
-      for (const roomNum of roomNumbers) {
-        if (rooms.some((r) => String(r.number).trim() === roomNum)) continue;
-        await hotelApi.createRoom(propId, {
-          number: roomNum,
-          floor: String(addRoomForm.floor || '1'),
-          roomTypeId: targetRoomTypeId
-        });
-        createdCount++;
-      }
-
-      // Upload & attach multiple images to the selected Room Type
-      let uploadedMediaCount = 0;
-      for (let i = 0; i < addRoomImages.length; i++) {
-        const img = addRoomImages[i];
-        let finalUrl = img.url;
-        if (!finalUrl && img.dataUrl) {
-          const uploaded = await hotelApi.uploadMediaFile(img.dataUrl, img.name);
-          finalUrl = uploaded?.url || uploaded?.data?.url;
-        }
-        if (finalUrl) {
-          await hotelApi.addMediaAsset(
-            {
-              url: finalUrl,
-              roomTypeId: targetRoomTypeId,
-              tag: 'Room Photo',
-              caption: img.name || `Room Photo ${i + 1}`,
-              sortOrder: i,
-              isCover: i === 0,
-            },
-            propId
-          );
-          uploadedMediaCount++;
-        }
-      }
-
-      // Upload & attach video if provided
-      if (addRoomVideo) {
-        let finalVideoUrl = addRoomVideo.url;
-        if (!finalVideoUrl && addRoomVideo.dataUrl) {
-          const uploaded = await hotelApi.uploadMediaFile(addRoomVideo.dataUrl, addRoomVideo.name);
-          finalVideoUrl = uploaded?.url || uploaded?.data?.url;
-        }
-        if (finalVideoUrl) {
-          await hotelApi.addMediaAsset(
-            {
-              url: finalVideoUrl,
-              roomTypeId: targetRoomTypeId,
-              tag: 'VIDEO',
-              caption: addRoomVideo.name || 'Room Walkthrough Video',
-              sortOrder: addRoomImages.length,
-              isCover: false,
-            },
-            propId
-          );
-          uploadedMediaCount++;
-        }
-      }
-
-      showNotice(
-        `Added ${createdCount} room(s)${uploadedMediaCount > 0 ? ` and ${uploadedMediaCount} media item(s)` : ''} successfully!`
-      );
-      setShowAddRoomModal(false);
-      setAddRoomForm({ number: '', floor: '1', roomTypeId: '' });
-      setAddRoomImages([]);
-      setAddRoomVideo(null);
-      await loadRoomManagementData(propId);
-    } catch (err) {
-      showNotice(safeErrorMessage(err, 'Failed to create room(s)'), 'error');
-    } finally {
-      setSavingAddRoom(false);
-    }
-  };
-
-  // Action: Edit Room
-  const handleEditRoom = async (e) => {
-    e.preventDefault();
-    if (!editingRoom) return;
-    try {
-      await hotelApi.updateRoom(editingRoom.id, {
-        number: editRoomForm.number.trim(),
-        floor: String(editRoomForm.floor || '1'),
-        roomTypeId: editRoomForm.roomTypeId,
-        status: editRoomForm.status,
-        housekeepingStatus: editRoomForm.housekeepingStatus
-      });
-      showNotice(`Room #${editRoomForm.number} updated successfully!`);
-      setEditingRoom(null);
-      await loadRoomManagementData(selectedPropertyId);
-    } catch (err) {
-      showNotice(safeErrorMessage(err, 'Failed to update room'), 'error');
-    }
-  };
 
   // Action: Delete Room
   const handleDeleteRoom = async (room) => {
@@ -520,97 +360,6 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
   // ═════════════════════════════════════════════════════════════════════
   const [showAddTypeModal, setShowAddTypeModal] = useState(false);
   const [editingType, setEditingType] = useState(null);
-
-  const [typeForm, setTypeForm] = useState({
-    name: '',
-    category: 'Deluxe Room',
-    description: '',
-    bedType: 'KING',
-    maxAdults: 2,
-    maxChildren: 1,
-    maxOccupancy: 3,
-    baseOccupancy: 2,
-    sizeSqft: 280,
-    hasAc: true,
-    hasTv: true,
-    hasWifi: true,
-    hasBalcony: false,
-    hasAttachedBath: true,
-    hasTeaCoffee: true,
-    hasRoomService: true
-  });
-
-  const handleSaveRoomType = async (e) => {
-    e.preventDefault();
-    if (!typeForm.name.trim()) {
-      showNotice('Please provide a room category name', 'error');
-      return;
-    }
-    const cachedPropId = typeof window !== 'undefined' ? localStorage.getItem('klyro_selected_hotel_property_id') : '';
-    let targetPropId = selectedPropertyId || cachedPropId || properties[0]?.id;
-    if (!targetPropId) {
-      try {
-        const freshProps = await hotelApi.getProperties();
-        const list = Array.isArray(freshProps) ? freshProps : (freshProps?.data || []);
-        if (list.length > 0) {
-          setProperties(list);
-          targetPropId = list[0]?.id;
-          setSelectedPropertyId(targetPropId);
-        }
-      } catch (propErr) {
-        console.warn('Property resolution retry:', propErr);
-      }
-    }
-    if (!targetPropId) {
-      showNotice('Create a hotel property before adding room categories.', 'error');
-      return;
-    }
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('klyro_selected_hotel_property_id', targetPropId);
-    }
-    try {
-      const maxGuests = Math.max(1, Number(typeForm.maxOccupancy || 2));
-      const maxAdults = Math.max(1, Math.min(Number(typeForm.maxAdults || 2), maxGuests));
-      const maxChildren = Math.max(0, maxGuests - maxAdults);
-      const baseOccupancy = Math.min(Number(typeForm.baseOccupancy || 2), maxGuests);
-      const sizeSqft = Number(typeForm.sizeSqft || 250);
-
-      if (editingType) {
-        await hotelApi.updateRoomType(editingType.id, {
-          name: typeForm.name.trim(),
-          description: typeForm.description,
-          bedType: typeForm.bedType,
-          maxAdults,
-          maxChildren,
-          maxOccupancy: maxGuests,
-          baseOccupancy,
-          sizeSqft
-        });
-        showNotice(`Room category "${typeForm.name}" updated!`);
-      } else {
-        const created = await hotelApi.createRoomType(targetPropId, {
-          name: typeForm.name.trim(),
-          description: typeForm.description,
-          bedType: typeForm.bedType,
-          maxAdults,
-          maxChildren,
-          maxOccupancy: maxGuests,
-          baseOccupancy,
-          sizeSqft
-        });
-        const newId = created?.id || created?.data?.id;
-        if (newId) {
-          setAddRoomForm((prev) => ({ ...prev, roomTypeId: newId }));
-        }
-        showNotice(`Room category "${typeForm.name}" created!`);
-      }
-      setShowAddTypeModal(false);
-      setEditingType(null);
-      await loadRoomManagementData(targetPropId);
-    } catch (err) {
-      showNotice(safeErrorMessage(err, 'Failed to save room category'), 'error');
-    }
-  };
 
   const handleDeleteRoomType = async (rt) => {
     if (!window.confirm(`Delete category "${rt.name}"? This can only be done if no physical rooms are currently assigned to it.`)) {
@@ -937,8 +686,7 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
       <HotelNavHeader
         title={({"manage-rooms":"Manage Rooms","room-types":"Room Types","availability":"Room Availability","housekeeping":"Housekeeping","maintenance":"Room Maintenance","inspection":"Room Inspection","room-pricing":"Room Pricing","seasonal":"Seasonal Pricing","discounts":"Discounts & Packages"})[activeTab] || 'Room Management'}
         subtitle="Manage your room inventory, availability, and operations."
-        actionSlot={<>
-          {properties.length > 1 ? (<select aria-label="Hotel property"
+        actionSlot={properties.length > 1 ? (<select aria-label="Hotel property"
                     value={selectedPropertyId}
                     onChange={(e) => {
                       const id = e.target.value;
@@ -952,9 +700,7 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                         {p.name} {p.city ? `· ${p.city}` : ''}
                       </option>
                     ))}
-                  </select>) : (<span className="inline-flex items-center rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600">{propertyDetails?.name || user?.business?.name || 'Hotel Property'}</span>)}
-
-        </>}
+                  </select>) : null}
       />
 
       {/* ═══════════════════════════════════════════════════════════════ */}
@@ -1066,7 +812,7 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                     ...prev,
                     roomTypeId: prev.roomTypeId || roomTypes[0]?.id || ''
                   }));
-                  setShowAddRoomModal(true);
+                  openRoomSetup();
                 }}
                 className="px-3.5 py-1.5 rounded-xl bg-[#007F5F] hover:bg-[#004D39] text-white text-xs font-bold transition-all flex items-center gap-1.5 shadow-xs active:scale-95"
               >
@@ -1095,7 +841,7 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                   >
                     <div>
                       {/* Top Bar of Room Card */}
-                      <div className="flex items-start justify-between gap-2 mb-2">
+                      <div className="flex items-start justify-between gap-2 mb-2" title="Right-click to edit room and housekeeping status" onContextMenu={event => { event.preventDefault(); setRoomStatusTarget({ room, x: event.clientX, y: event.clientY }); }}>
                         <div className="flex items-center gap-2">
                           <div
                             className={`w-10 h-10 rounded-xl flex items-center justify-center font-black text-sm font-mono shadow-xs ${
@@ -1118,8 +864,8 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                           </div>
                         </div>
 
-                        <span
-                          className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full border ${
+                        <button type="button" aria-label={`Change status for room ${room.number}`} aria-haspopup="dialog" onClick={event => { const rect = event.currentTarget.getBoundingClientRect(); setRoomStatusTarget({ room, x: rect.left, y: rect.bottom + 6 }); }}
+                          className={`room-card-status text-[9px] font-black uppercase px-2 py-0.5 rounded-full border ${
                             isOutOfOrder
                               ? 'bg-rose-100 text-rose-800 border-rose-200'
                               : room.housekeepingStatus === 'INSPECTED'
@@ -1130,7 +876,7 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                           }`}
                         >
                           {isOutOfOrder ? 'OUT OF ORDER' : room.housekeepingStatus}
-                        </span>
+                        </button>
                       </div>
 
                       {/* Room Type Cover Photo / Media Preview */}
@@ -1138,14 +884,15 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                         const photos = (room.mediaAssets || []).filter((m) => m.tag !== 'VIDEO');
                         const videos = (room.mediaAssets || []).filter((m) => m.tag === 'VIDEO');
                         if (photos.length === 0 && videos.length === 0) return null;
+
                         return (
                           <button
                             type="button"
-                            onClick={() => setGalleryRoomType(roomTypes.find((rt) => rt.id === room.roomTypeId) || { id: room.roomTypeId, name: room.roomTypeName, bedType: room.bedType, mediaAssets: room.mediaAssets })}
+                            onClick={() => room.usesOwnMedia ? (setMediaRoom(room), setRoomSetupEditId(room.roomTypeId), setShowAddRoomModal(true)) : setGalleryRoomType(roomTypes.find((rt) => rt.id === room.roomTypeId) || { id: room.roomTypeId, name: room.roomTypeName, bedType: room.bedType, mediaAssets: room.mediaAssets })}
                             className="w-full mb-2.5 rounded-xl overflow-hidden border border-slate-200 relative group text-left"
                           >
                             {photos[0] ? (
-                              <img src={photos[0].url} alt={room.roomTypeName} className="w-full h-24 object-cover group-hover:scale-105 transition-transform duration-300" />
+                              <img src={getImageUrl(photos[0].url)} alt={room.roomTypeName} className="w-full h-24 object-cover group-hover:scale-105 transition-transform duration-300" />
                             ) : (
                               <div className="w-full h-24 bg-slate-900 flex items-center justify-center text-white text-xs font-bold gap-1.5">
                                 <Video className="w-4 h-4 text-emerald-400" />
@@ -1154,19 +901,21 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                             )}
                             <div className="absolute bottom-1.5 right-1.5 flex items-center gap-1">
                               {photos.length > 0 && (
-                                <span className="px-1.5 py-0.5 rounded-md bg-black/70 text-white text-[10px] font-bold flex items-center gap-1">
+                                <CountBadge count={photos.length} className="px-1.5 py-0.5 rounded-md bg-black/70 text-white text-[10px] font-bold flex items-center gap-1">
                                   <Images className="w-3 h-3" /> {photos.length}
-                                </span>
+                                </CountBadge>
                               )}
                               {videos.length > 0 && (
-                                <span className="px-1.5 py-0.5 rounded-md bg-emerald-600/90 text-white text-[10px] font-bold flex items-center gap-1">
+                                <CountBadge count={videos.length} className="px-1.5 py-0.5 rounded-md bg-emerald-600/90 text-white text-[10px] font-bold flex items-center gap-1">
                                   <Video className="w-3 h-3" /> {videos.length}
-                                </span>
+                                </CountBadge>
                               )}
                             </div>
                           </button>
                         );
                       })()}
+
+                      {room.usesOwnMedia && (!(room.mediaAssets || []).some(item => item.tag !== 'VIDEO') || !(room.mediaAssets || []).some(item => item.tag === 'VIDEO')) && <button type="button" onClick={() => { setMediaRoom(room); setRoomSetupEditId(room.roomTypeId); setShowAddRoomModal(true); }} className="w-full mb-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-left text-xs text-amber-900"><span className="flex items-center gap-2 font-semibold"><AlertTriangle size={15} />Add photos and video</span><span className="mt-1 block text-[11px]">{!(room.mediaAssets || []).length ? 'No media added yet.' : 'Complete this room’s photo and video gallery.'} Upload for room #{room.number}</span></button>}
 
                       {/* Specs */}
                       <div className="space-y-1 py-2 text-[11px] text-slate-600 border-t border-slate-100 mt-2">
@@ -1182,10 +931,10 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                           <span className="text-slate-400">Availability</span>
                           <span
                             className={`font-extrabold ${
-                              isOutOfOrder ? 'text-rose-700' : 'text-emerald-700'
+                              isOutOfOrder ? 'text-rose-700' : isClean ? 'text-emerald-700' : 'text-amber-700'
                             }`}
                           >
-                            {isOutOfOrder ? 'Blocked' : 'Ready'}
+                            {isOutOfOrder ? 'Blocked' : isClean ? 'Ready' : room.housekeepingStatus === 'OUT_OF_SERVICE' ? 'Out of service' : 'Needs cleaning'}
                           </span>
                         </div>
                       </div>
@@ -1193,17 +942,11 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
 
                     {/* Action Buttons */}
                     <div className="flex items-center gap-1.5 pt-3 border-t border-slate-100 mt-2">
+                      <button type="button" aria-label={`Copy room ${room.number}`} title="Copy room details without photos or video" onClick={() => setCopyRoomSourceId(room.id)} className="p-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50"><Copy size={14} /></button>
                       <button
                         type="button"
                         onClick={() => {
-                          setEditingRoom(room);
-                          setEditRoomForm({
-                            number: room.number,
-                            floor: room.floor,
-                            roomTypeId: room.roomTypeId,
-                            status: room.status,
-                            housekeepingStatus: room.housekeepingStatus
-                          });
+                          setEditingRoom(room); setMediaRoom(null); setRoomSetupEditId(room.roomTypeId); setShowAddRoomModal(true);
                         }}
                         className="flex-1 py-1 px-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-[11px] font-bold transition-all text-center"
                       >
@@ -1243,7 +986,7 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
               </p>
               <button
                 type="button"
-                onClick={() => setShowAddRoomModal(true)}
+                onClick={() => openRoomSetup()}
                 className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#007F5F] hover:bg-[#004D39] text-white text-xs font-bold shadow-xs transition-all"
               >
                 <Plus className="w-3.5 h-3.5" />
@@ -1262,30 +1005,13 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
           <div className="flex items-center justify-between bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
             <div>
               <h3 className="text-sm font-extrabold text-slate-900">Room Categories & Facilities</h3>
-              <p className="text-xs text-slate-500">Configure bedding, guest capacities, and room amenities.</p>
+              <p className="text-xs text-slate-500">Configure bedding, guest capacities, photos and videos.</p>
             </div>
             <button
               type="button"
               onClick={() => {
                 setEditingType(null);
-                setTypeForm({
-                  name: '',
-                  category: 'Deluxe Room',
-                  description: '',
-                  bedType: 'KING',
-                  maxAdults: 2,
-                  maxChildren: 1,
-                  maxOccupancy: 3,
-                  baseOccupancy: 2,
-                  sizeSqft: 280,
-                  hasAc: true,
-                  hasTv: true,
-                  hasWifi: true,
-                  hasBalcony: false,
-                  hasAttachedBath: true,
-                  hasTeaCoffee: true,
-                  hasRoomService: true
-                });
+                
                 setShowAddTypeModal(true);
               }}
               className="px-3.5 py-1.5 rounded-xl bg-[#007F5F] hover:bg-[#004D39] text-white text-xs font-bold transition-all flex items-center gap-1.5 shadow-xs"
@@ -1297,7 +1023,8 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {roomTypes.map((rt) => {
-              const assignedCount = rooms.filter((r) => r.roomTypeId === rt.id).length;
+              const summary = categorySummary(rt, rooms);
+              const assignedCount = summary.rooms.length;
               return (
                 <div key={rt.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col justify-between">
                   <div>
@@ -1308,24 +1035,24 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                         </span>
                         <h4 className="text-base font-extrabold text-slate-900 mt-1">{rt.name}</h4>
                       </div>
-                      <span className="text-xs font-black text-slate-900 font-mono px-2 py-1 rounded-lg bg-slate-100">
+                      <CountBadge count={assignedCount} className="text-xs font-black text-slate-900 font-mono px-2 py-1 rounded-lg bg-slate-100">
                         {assignedCount} Room{assignedCount !== 1 ? 's' : ''}
-                      </span>
+                      </CountBadge>
                     </div>
 
                     {/* Room Type Photos & Video Preview */}
                     {(() => {
-                      const photos = (rt.mediaAssets || []).filter((m) => m.tag !== 'VIDEO');
-                      const videos = (rt.mediaAssets || []).filter((m) => m.tag === 'VIDEO');
+                      const photos = summary.mediaAssets.filter((m) => m.tag !== 'VIDEO');
+                      const videos = summary.mediaAssets.filter((m) => m.tag === 'VIDEO');
                       if (photos.length === 0 && videos.length === 0) return null;
                       return (
                         <button
                           type="button"
-                          onClick={() => setGalleryRoomType(rt)}
+                          onClick={() => setCategoryGallery({ type: rt, summary })}
                           className="w-full mb-3 rounded-xl overflow-hidden border border-slate-200 relative group text-left"
                         >
                           {photos[0] ? (
-                            <img src={photos[0].url} alt={rt.name} className="w-full h-36 object-cover group-hover:scale-105 transition-transform duration-300" />
+                            <img src={getImageUrl(photos[0].url)} alt={rt.name} className="w-full h-36 object-cover group-hover:scale-105 transition-transform duration-300" />
                           ) : (
                             <div className="w-full h-36 bg-slate-900 flex items-center justify-center text-white text-xs font-bold gap-2">
                               <Video className="w-5 h-5 text-emerald-400" />
@@ -1334,9 +1061,9 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                           )}
                           <div className="absolute bottom-2 right-2 flex items-center gap-1.5">
                             {photos.length > 0 && (
-                              <span className="px-2 py-0.5 rounded-md bg-black/75 text-white text-[10px] font-bold flex items-center gap-1">
+                              <CountBadge count={photos.length} className="px-2 py-0.5 rounded-md bg-black/75 text-white text-[10px] font-bold flex items-center gap-1">
                                 <Images className="w-3 h-3" /> {photos.length} Photo{photos.length > 1 ? 's' : ''}
-                              </span>
+                              </CountBadge>
                             )}
                             {videos.length > 0 && (
                               <span className="px-2 py-0.5 rounded-md bg-emerald-600/90 text-white text-[10px] font-bold flex items-center gap-1">
@@ -1349,7 +1076,7 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                     })()}
 
                     <p className="text-xs text-slate-500 line-clamp-2 mb-4">
-                      {rt.description || 'Spacious air-conditioned room with modern amenities and high-speed Wi-Fi.'}
+                      {rt.description || 'No category description added yet.'}
                     </p>
 
                     {/* Capacity Specs */}
@@ -1368,54 +1095,25 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                       </div>
                     </div>
 
-                    {/* Facilities Chips */}
-                    <div className="flex flex-wrap gap-1.5 mb-4">
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold">
-                        <Wifi className="w-3 h-3 text-emerald-600" /> Free Wi-Fi
-                      </span>
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold">
-                        <Tv className="w-3 h-3 text-blue-600" /> Smart TV
-                      </span>
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold">
-                        <Bath className="w-3 h-3 text-teal-600" /> Attached Bath
-                      </span>
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold">
-                        <Coffee className="w-3 h-3 text-amber-600" /> Tea/Coffee
-                      </span>
-                    </div>
+                    {summary.rooms.length > 0 && <p className="mb-3 text-[11px] text-slate-500">Rooms: {summary.rooms.slice(0, 5).map(room => `#${room.number}`).join(', ')}{summary.rooms.length > 5 ? ` +${summary.rooms.length - 5} more` : ''}. Room photos and videos may vary.</p>}
+
                   </div>
 
                   <div className="flex items-center gap-2 pt-3 border-t border-slate-100">
                     <button
                       type="button"
-                      onClick={() => setGalleryRoomType(rt)}
+                      onClick={() => setCategoryGallery({ type: rt, summary })}
                       className="py-1.5 px-3 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold transition-all flex items-center gap-1.5"
                     >
                       <Images className="w-3.5 h-3.5" />
-                      <span>Photos ({(rt.mediaAssets || []).length})</span>
+                      <span>Media {countSuffix(summary.mediaAssets.length)}</span>
                     </button>
+
                     <button
                       type="button"
                       onClick={() => {
                         setEditingType(rt);
-                        setTypeForm({
-                          name: rt.name,
-                          category: rt.name,
-                          description: rt.description || '',
-                          bedType: rt.bedType || 'KING',
-                          maxAdults: rt.maxAdults || 2,
-                          maxChildren: rt.maxChildren || 0,
-                          maxOccupancy: rt.maxOccupancy || 2,
-                          baseOccupancy: rt.baseOccupancy || 2,
-                          sizeSqft: rt.sizeSqft || 280,
-                          hasAc: true,
-                          hasTv: true,
-                          hasWifi: true,
-                          hasBalcony: true,
-                          hasAttachedBath: true,
-                          hasTeaCoffee: true,
-                          hasRoomService: true
-                        });
+                        
                         setShowAddTypeModal(true);
                       }}
                       className="flex-1 py-1.5 px-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all text-center"
@@ -1552,9 +1250,7 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                   <span className="w-2 h-2 rounded-full bg-amber-500" />
                   <span>Pending Cleaning</span>
                 </span>
-                <span className="font-mono font-bold text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-md">
-                  {rooms.filter((r) => r.housekeepingStatus === 'DIRTY').length}
-                </span>
+                <CountBadge count={rooms.filter((r) => r.housekeepingStatus === 'DIRTY').length} className="font-mono font-bold text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-md" />
               </div>
 
               <div className="space-y-2.5">
@@ -1596,9 +1292,7 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                   <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
                   <span>Cleaning In Progress</span>
                 </span>
-                <span className="font-mono font-bold text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-md">
-                  {housekeepingTasks.filter((t) => t.status === 'IN_PROGRESS').length}
-                </span>
+                <CountBadge count={housekeepingTasks.filter((t) => t.status === 'IN_PROGRESS').length} className="font-mono font-bold text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-md" />
               </div>
 
               <div className="space-y-2.5">
@@ -1631,9 +1325,7 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                   <span className="w-2 h-2 rounded-full bg-emerald-500" />
                   <span>Clean & Ready</span>
                 </span>
-                <span className="font-mono font-bold text-xs bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-md">
-                  {rooms.filter((r) => r.housekeepingStatus === 'CLEAN' || r.housekeepingStatus === 'INSPECTED').length}
-                </span>
+                <CountBadge count={rooms.filter((r) => r.housekeepingStatus === 'CLEAN' || r.housekeepingStatus === 'INSPECTED').length} className="font-mono font-bold text-xs bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-md" />
               </div>
 
               <div className="space-y-2.5 max-h-[400px] overflow-y-auto">
@@ -1842,169 +1534,20 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
       {/* ── MODALS (ADD ROOM, EDIT ROOM, BULK, HK, MAINT, INSPECTION) ── */}
       {/* ═══════════════════════════════════════════════════════════════ */}
 
+      {roomStatusTarget && <RoomStatusMenu key={roomStatusTarget.room.id} {...roomStatusTarget} onClose={() => setRoomStatusTarget(null)} onSaved={async () => { showNotice('Room and housekeeping status updated.'); await loadRoomManagementData(selectedPropertyId); }} />}
       {/* Modal: Add Room (Multiple Rooms + Multiple Images + Video Upload) */}
-      {showAddRoomModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto">
-          <div className="w-full max-w-xl bg-white rounded-3xl p-6 shadow-xl space-y-4 my-auto max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-extrabold text-slate-900">Add Hotel Room(s) & Media</h3>
-                <p className="text-[11px] text-slate-500">Add one or multiple rooms, upload multiple photos, and attach a room video.</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowAddRoomModal(false)}
-                className="text-slate-400 hover:text-slate-700"
-              >
-                ✕
-              </button>
-            </div>
-            <form onSubmit={handleAddRoom} className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">Room Number(s) *</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. 105 or 105, 106 or 105-110"
-                    value={addRoomForm.number}
-                    onChange={(e) => setAddRoomForm({ ...addRoomForm, number: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-1 focus:ring-[#007F5F]"
-                  />
-                  <p className="text-[10px] text-slate-400 mt-1">
-                    Tip: Enter comma-separated (101, 102) or range (101-105) to add multiple rooms.
-                  </p>
-                </div>
-                <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">Floor Level *</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. 1"
-                    value={addRoomForm.floor}
-                    onChange={(e) => setAddRoomForm({ ...addRoomForm, floor: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-1 focus:ring-[#007F5F]"
-                  />
-                </div>
-              </div>
+      {copyRoomSourceId && <CopyRoomDialog propertyId={selectedPropertyId} rooms={rooms} sourceRoomId={copyRoomSourceId} onClose={() => setCopyRoomSourceId(null)} onSaved={async result => { showNotice(`Created ${result.rooms.length} room copies. Add photos and video to each room.`); await loadRoomManagementData(selectedPropertyId); }} />}
+      {showAddRoomModal && <RoomSetupDialog
+        mediaRoom={mediaRoom} editRoom={editingRoom}
+        propertyId={selectedPropertyId} roomTypes={roomTypes} existingRooms={rooms}
+        initialRoomTypeId={roomSetupEditId || addRoomForm.roomTypeId || roomTypes[0]?.id}
+        editing={Boolean(roomSetupEditId)}
+        onClose={() => { setShowAddRoomModal(false); setRoomSetupEditId(null); setMediaRoom(null); setEditingRoom(null); }}
+        onSaved={async result => { showNotice(result.room ? 'Room details updated successfully.' : result.rooms?.length ? `Added ${result.rooms.length} room(s) with saved photos and amenities.` : 'Room category photos and amenities updated.'); await loadRoomManagementData(selectedPropertyId); }}
+        onAddCategory={() => { setResumeRoomSetup(true); setEditingType(null); setShowAddTypeModal(true); }}
+      />}
 
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs font-bold text-slate-700">Room Type / Category *</label>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingType(null);
-                      setShowAddTypeModal(true);
-                    }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-bold transition-colors"
-                  >
-                    <Plus className="w-3 h-3" />
-                    <span>Add Category</span>
-                  </button>
-                </div>
-                <select
-                  value={addRoomForm.roomTypeId}
-                  onChange={(e) => setAddRoomForm({ ...addRoomForm, roomTypeId: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-1 focus:ring-[#007F5F]"
-                >
-                  {roomTypes.map((rt) => (
-                    <option key={rt.id} value={rt.id}>
-                      {rt.name} ({rt.bedType} Bed)
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Multiple Images Upload Section */}
-              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                    <ImagePlus className="w-4 h-4 text-emerald-700" />
-                    Multiple Room Photos ({addRoomImages.length})
-                  </span>
-                  <label className="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer">
-                    + Upload Images
-                    <input
-                      type="file"
-                      accept="image/*"
-                      multiple
-                      onChange={handleSelectRoomImages}
-                      className="hidden"
-                    />
-                  </label>
-                </div>
-
-                {addRoomImages.length > 0 && (
-                  <div className="grid grid-cols-4 gap-2 pt-1">
-                    {addRoomImages.map((img) => (
-                      <div key={img.id} className="relative rounded-lg overflow-hidden border border-slate-200 bg-white h-16">
-                        <img src={img.previewUrl} alt={img.name} className="w-full h-full object-cover" />
-                        <button
-                          type="button"
-                          onClick={() => setAddRoomImages((prev) => prev.filter((x) => x.id !== img.id))}
-                          className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/70 text-white text-[10px] flex items-center justify-center"
-                        >
-                          ✕
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Video Upload Section */}
-              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                    <Video className="w-4 h-4 text-emerald-700" />
-                    Room Walkthrough Video
-                  </span>
-                  <label className="px-3 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold cursor-pointer">
-                    + Upload Video
-                    <input
-                      type="file"
-                      accept="video/*"
-                      onChange={handleSelectRoomVideo}
-                      className="hidden"
-                    />
-                  </label>
-                </div>
-
-                {addRoomVideo && (
-                  <div className="relative rounded-xl overflow-hidden border border-slate-200 bg-black">
-                    <video src={addRoomVideo.previewUrl} controls className="w-full max-h-36" />
-                    <button
-                      type="button"
-                      onClick={() => setAddRoomVideo(null)}
-                      className="absolute top-1.5 right-1.5 px-2 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-bold"
-                    >
-                      Remove Video
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              <div className="pt-2 flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowAddRoomModal(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={savingAddRoom}
-                  className="px-4 py-2 rounded-xl bg-[#007F5F] hover:bg-[#004D39] text-white text-xs font-bold shadow-xs disabled:opacity-60"
-                >
-                  {savingAddRoom ? 'Saving & Uploading…' : 'Create Room(s) & Save Media'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      {categoryGallery && <CategoryMediaGallery {...categoryGallery} onClose={() => setCategoryGallery(null)} onEditCategory={() => { setEditingType(categoryGallery.type); setShowAddTypeModal(true); }} onEditRoom={room => { setEditingRoom(room); setMediaRoom(null); setRoomSetupEditId(room.roomTypeId); setShowAddRoomModal(true); }} />}
 
       {/* Modal: Room Type Photos & Video Gallery */}
       {galleryRoomType && (
@@ -2041,12 +1584,13 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                   {photos.length > 0 && (
                     <div>
                       <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                        Room Photos ({photos.length})
+                        Room Photos {countSuffix(photos.length)}
                       </h4>
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                         {photos.map((m) => (
                           <div key={m.id} className="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-100 group">
-                            <img src={m.url} alt={m.caption || galleryRoomType.name} className="w-full h-32 object-cover" />
+                            <img src={getImageUrl(m.url)} alt={m.caption || galleryRoomType.name} className="w-full h-32 object-cover" />
+                            <span className="absolute bottom-1.5 left-1.5 rounded-md bg-black/70 px-2 py-1 text-[10px] text-white">{m.tag || 'Room Photo'}</span>
                             <button
                               type="button"
                               onClick={async () => {
@@ -2067,12 +1611,12 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                   {videos.length > 0 && (
                     <div>
                       <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                        Room Video ({videos.length})
+                        Room Video {countSuffix(videos.length)}
                       </h4>
                       <div className="space-y-2">
                         {videos.map((v) => (
                           <div key={v.id} className="relative rounded-xl overflow-hidden border border-slate-200 bg-black">
-                            <video src={v.url} controls className="w-full max-h-64" />
+                            <video src={getImageUrl(v.url)} controls className="w-full max-h-64" />
                             <button
                               type="button"
                               onClick={async () => {
@@ -2092,99 +1636,6 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                 </div>
               );
             })()}
-          </div>
-        </div>
-      )}
-
-      {/* Modal: Edit Room */}
-      {editingRoom && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md bg-white rounded-3xl p-6 shadow-xl space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-extrabold text-slate-900">Edit Room #{editingRoom.number}</h3>
-              <button
-                type="button"
-                onClick={() => setEditingRoom(null)}
-                className="text-slate-400 hover:text-slate-700"
-              >
-                ✕
-              </button>
-            </div>
-            <form onSubmit={handleEditRoom} className="space-y-3.5">
-              <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">Room Number *</label>
-                <input
-                  type="text"
-                  required
-                  value={editRoomForm.number}
-                  onChange={(e) => setEditRoomForm({ ...editRoomForm, number: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">Floor Level *</label>
-                <input
-                  type="text"
-                  required
-                  value={editRoomForm.floor}
-                  onChange={(e) => setEditRoomForm({ ...editRoomForm, floor: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">Room Category</label>
-                <select
-                  value={editRoomForm.roomTypeId}
-                  onChange={(e) => setEditRoomForm({ ...editRoomForm, roomTypeId: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
-                >
-                  {roomTypes.map((rt) => (
-                    <option key={rt.id} value={rt.id}>{rt.name}</option>
-                  ))}
-                </select>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">Status</label>
-                  <select
-                    value={editRoomForm.status}
-                    onChange={(e) => setEditRoomForm({ ...editRoomForm, status: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
-                  >
-                    <option value="ACTIVE">ACTIVE (Available)</option>
-                    <option value="OUT_OF_ORDER">OUT_OF_ORDER (Blocked)</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">Housekeeping</label>
-                  <select
-                    value={editRoomForm.housekeepingStatus}
-                    onChange={(e) => setEditRoomForm({ ...editRoomForm, housekeepingStatus: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
-                  >
-                    <option value="CLEAN">CLEAN</option>
-                    <option value="DIRTY">DIRTY</option>
-                    <option value="INSPECTED">INSPECTED</option>
-                    <option value="OUT_OF_SERVICE">OUT_OF_SERVICE</option>
-                  </select>
-                </div>
-              </div>
-              <div className="pt-2 flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setEditingRoom(null)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-xl bg-[#007F5F] hover:bg-[#004D39] text-white text-xs font-bold shadow-xs"
-                >
-                  Save Changes
-                </button>
-              </div>
-            </form>
           </div>
         </div>
       )}
@@ -2271,94 +1722,11 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
       )}
 
       {/* Modal: Room Category (Add / Edit) */}
-      {showAddTypeModal && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto">
-          <div className="w-full max-w-lg bg-white rounded-3xl p-6 shadow-xl space-y-4 my-8">
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-extrabold text-slate-900">
-                {editingType ? 'Edit Room Category' : 'Create Room Category'}
-              </h3>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowAddTypeModal(false);
-                  setEditingType(null);
-                }}
-                className="text-slate-400 hover:text-slate-700"
-              >
-                ✕
-              </button>
-            </div>
-            <form onSubmit={handleSaveRoomType} className="space-y-3.5">
-              <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">Category Name *</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Executive Sea View Suite"
-                  value={typeForm.name}
-                  onChange={(e) => setTypeForm({ ...typeForm, name: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">Bed Type</label>
-                  <select
-                    value={typeForm.bedType}
-                    onChange={(e) => setTypeForm({ ...typeForm, bedType: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
-                  >
-                    <option value="KING">King Master Bed</option>
-                    <option value="QUEEN">Queen Double Bed</option>
-                    <option value="TWIN">Twin Single Beds</option>
-                    <option value="SINGLE">Single Bed</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">Max Guests</label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="10"
-                    value={typeForm.maxOccupancy}
-                    onChange={(e) => setTypeForm({ ...typeForm, maxOccupancy: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">Description</label>
-                <textarea
-                  rows={2}
-                  placeholder="Describe room amenities, view and decor..."
-                  value={typeForm.description}
-                  onChange={(e) => setTypeForm({ ...typeForm, description: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
-                />
-              </div>
-              <div className="pt-2 flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowAddTypeModal(false);
-                    setEditingType(null);
-                  }}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-xl bg-[#007F5F] hover:bg-[#004D39] text-white text-xs font-bold shadow-xs"
-                >
-                  Save Category
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      {showAddTypeModal && <RoomSetupDialog key={editingType?.id || 'new-category'}
+        categoryEditor editing={Boolean(editingType)} propertyId={selectedPropertyId} roomTypes={roomTypes} existingRooms={rooms} initialRoomTypeId={editingType?.id}
+        onClose={result => { setShowAddTypeModal(false); setEditingType(null); if (!result && resumeRoomSetup) { setResumeRoomSetup(false); openRoomSetup(); } }}
+        onSaved={async result => { setAddRoomForm(previous => ({ ...previous, roomTypeId: result.category.id })); showNotice('Room category details and media saved.'); await loadRoomManagementData(selectedPropertyId); if (resumeRoomSetup) { setResumeRoomSetup(false); openRoomSetup(); } }}
+      />}
 
       {/* Modal: Cleaning Checklist Inspection */}
       {checklistRoom && (

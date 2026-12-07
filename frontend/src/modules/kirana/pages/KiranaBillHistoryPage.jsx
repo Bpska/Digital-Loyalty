@@ -1,3 +1,4 @@
+import CountBadge from '@/shared/components/ui/CountBadge';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -671,9 +672,9 @@ export default function KiranaBillHistoryPage() {
                       </span>
                     ))}
                     {itemsList.length > 4 && (
-                      <span className="px-2 py-1 rounded-lg bg-slate-100 text-[10px] font-bold text-slate-500">
+                      <CountBadge count={itemsList.length - 4} className="px-2 py-1 rounded-lg bg-slate-100 text-[10px] font-bold text-slate-500">
                         +{itemsList.length - 4} more
-                      </span>
+                      </CountBadge>
                     )}
                   </div>
 

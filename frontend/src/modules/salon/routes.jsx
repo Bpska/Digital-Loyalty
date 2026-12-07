@@ -2,6 +2,7 @@ import React from 'react';
 import { Route, Navigate } from 'react-router-dom';
 
 const SalonDashboardPage = React.lazy(() => import('./pages/SalonDashboardPage.jsx'));
+const BusinessWeeklyReportPage = React.lazy(() => import('../../shared/pages/BusinessWeeklyReportPage.jsx'));
 const SalonAllStaffPage = React.lazy(() => import('./pages/SalonAllStaffPage.jsx'));
 const SalonAddStaffPage = React.lazy(() => import('./pages/SalonAddStaffPage.jsx'));
 const SalonStaffAttendancePage = React.lazy(() => import('./pages/SalonStaffAttendancePage.jsx'));
@@ -25,6 +26,7 @@ const SalonLoyaltyPage = React.lazy(() => import('./pages/SalonLoyaltyPage.jsx')
 export function getSalonRoutes() {
   return (
     <>
+      <Route path="/salon/weekly-report" element={<BusinessWeeklyReportPage kind="SALON" />} />
       <Route path="/salon" element={<Navigate to="/salon/dashboard" replace />} />
       <Route path="/salon/dashboard" element={<SalonDashboardPage />} />
 

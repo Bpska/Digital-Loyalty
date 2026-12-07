@@ -1,10 +1,11 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
+import { mobilePreviewPlugin } from './scripts/mobile-preview-plugin.mjs';
 
 export default defineConfig({
   base: '/',
-  plugins: [react()],
+  plugins: [react(), mobilePreviewPlugin()],
   resolve: {
     alias: [
       { find: '@/components', replacement: path.resolve(__dirname, './src/shared/components') },
@@ -23,7 +24,7 @@ export default defineConfig({
       overlay: false,
     },
     watch: {
-      ignored: ['**/dist/**', '**/.git/**', '**/node_modules/**'],
+      ignored: ['**/dist/**', '**/.git/**', '**/node_modules/**', '**/.local/mobile-preview/**', '**/.local/mobile-preview.lock'],
     },
     proxy: {
       '/api': {

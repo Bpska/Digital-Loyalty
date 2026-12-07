@@ -1,4 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
+import { publicNutrition } from '../catalogue/menu-nutrition';
 import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { DomainException } from '../../common/errors/domain.exception';
@@ -47,6 +48,8 @@ export class ProductSwitchService {
 
     return {
       thumbUrl,
+      nutrition: publicNutrition(menu.nutrition),
+      servingSize: String(menu.servingSize || '').trim(),
       galleryImages,
       price: Number(rawPrice) || 0,
       mrp: Number(rawMrp) || Number(rawPrice) || 0,
@@ -160,6 +163,8 @@ export class ProductSwitchService {
         description: media.description,
         thumbUrl: media.thumbUrl,
         galleryImages: media.galleryImages,
+        nutrition: media.nutrition,
+        servingSize: media.servingSize,
         price: media.price,
         mrp: media.mrp,
         unit: media.unit,

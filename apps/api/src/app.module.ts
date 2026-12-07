@@ -1,3 +1,6 @@
+import { BusinessNotificationsModule } from './modules/business-notifications/business-notifications.module';
+import { StaffPanelsModule } from './modules/staff-panels/staff-panels.module';
+import { StaffPanelGuard } from './common/auth/staff-panel.guard';
 import { Module } from '@nestjs/common';
 import { LeadsModule } from './modules/leads/leads.controller';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
@@ -72,9 +75,11 @@ import { SystemHealthModule } from './modules/system-health/system-health.module
     }),
     DatabaseModule,
     AuditModule,
+    BusinessNotificationsModule,
     RedisModule,
     OutboxModule,
     IdentityModule,
+    StaffPanelsModule,
     TenancyModule,
     HealthModule,
     AppConfigModule,
@@ -100,6 +105,7 @@ import { SystemHealthModule } from './modules/system-health/system-health.module
   ],
   providers: [
     { provide: APP_GUARD, useClass: AuthGuard },
+    { provide: APP_GUARD, useClass: StaffPanelGuard },
     { provide: APP_GUARD, useClass: PermissionGuard },
     { provide: APP_GUARD, useClass: PackGuard },
     { provide: APP_INTERCEPTOR, useClass: BusinessAuditInterceptor },

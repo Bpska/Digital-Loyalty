@@ -1,3 +1,6 @@
+import DashboardDatePicker from '@/shared/components/ui/DashboardDatePicker';
+import { dashboardDayKey, dashboardCalendarDate, dashboardPeriodContains, formatDashboardDate } from '@/shared/utils/dashboardDate';
+import RecentActivityRow from '@/shared/components/ui/RecentActivityRow';
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useNavigate, Link, useOutletContext } from 'react-router-dom';
 import {
@@ -47,8 +50,10 @@ import {
   UtensilsCrossed,
   Bike,
   Smartphone,
+  Plus,
 } from 'lucide-react';
 import { useAuthStore } from '@/shared/store/authStore';
+import { staffCanNavigate } from '@/shared/auth/staffAccess';
 import { useMockSessionStore, ROLES } from '@/shared/store/mockSessionStore';
 import { restaurantApi } from '../api/restaurantApi';
 
@@ -180,52 +185,51 @@ export default function RestaurantDashboardPage() {
   const [error, setError] = useState('');
 
   // Interactive Period Selectors per Widget
+  const [dashboardDate, setDashboardDate] = useState(dashboardDayKey);
+  const dayLabel = dashboardDate === dashboardDayKey() ? 'Today' : formatDashboardDate(dashboardDate);
   const [kpiScope, setKpiScope] = useState('today'); // 'today' | 'thisWeek' | 'allTime'
   const [dailySalesPeriod, setDailySalesPeriod] = useState('today'); // 'today' | 'yesterday' | 'allTime'
   const [ordersTypePeriod, setOrdersTypePeriod] = useState('today'); // 'today' | 'thisWeek' | 'allTime'
   const [weeklyTrendPeriod, setWeeklyTrendPeriod] = useState('thisWeek'); // 'thisWeek' | 'lastWeek' | 'last30Days'
-  const [userChangedScope, setUserChangedScope] = useState(false);
+
+
+  function changeDashboardDate(date, scope) {
+    setDashboardDate(date); setKpiScope(scope);
+    setDailySalesPeriod(scope === 'allTime' ? 'allTime' : scope === 'thisWeek' ? 'thisWeek' : 'today');
+    setOrdersTypePeriod(scope); setWeeklyTrendPeriod('thisWeek');
+  }
 
   // Header UI states
   const [searchQuery, setSearchQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
-  const [dateMenuOpen, setDateMenuOpen] = useState(false);
   const [quickActionsOpen, setQuickActionsOpen] = useState(false);
   const profileRef = useRef(null);
-  const dateMenuRef = useRef(null);
   const quickActionsRef = useRef(null);
   const searchRef = useRef(null);
 
+  const dashboardRequest = useRef(0);
   const fetchDashboard = useCallback(
     async (silent = false) => {
+      const request = ++dashboardRequest.current;
       if (!silent) setLoading(true);
       else setRefreshing(true);
       try {
-        const res = await restaurantApi.getDashboardAnalytics(activeBranch?.id ? { branchId: activeBranch.id } : {});
+        const res = await restaurantApi.getDashboardAnalytics({ ...(activeBranch?.id ? { branchId: activeBranch.id } : {}), date: dashboardDate, scope: kpiScope });
         const data = res?.data ?? res;
+        if (request !== dashboardRequest.current) return;
         setAnalytics(data);
         setError('');
 
-        // Smart initial period selection: if today has 0 orders in DB but historical orders exist,
-        // automatically surface real DB orders in charts while keeping Today selectable at any time
-        if (!userChangedScope && data?.kpis) {
-          if (data.kpis.todayOrders === 0 && data.kpis.allTimeOrders > 0) {
-            setDailySalesPeriod('allTime');
-            setOrdersTypePeriod('allTime');
-          } else {
-            setDailySalesPeriod('today');
-            setOrdersTypePeriod('today');
-          }
-        }
+
       } catch (err) {
+        if (request !== dashboardRequest.current) return;
         setError(err?.message || 'Unable to load café dashboard data from server.');
       } finally {
-        setLoading(false);
-        setRefreshing(false);
+        if (request === dashboardRequest.current) { setLoading(false); setRefreshing(false); }
       }
     },
-    [activeBranch?.id, userChangedScope],
+    [activeBranch?.id, dashboardDate, kpiScope],
   );
 
   useEffect(() => {
@@ -238,7 +242,6 @@ export default function RestaurantDashboardPage() {
   useEffect(() => {
     const handleDocClick = (e) => {
       if (profileRef.current && !profileRef.current.contains(e.target)) setProfileOpen(false);
-      if (dateMenuRef.current && !dateMenuRef.current.contains(e.target)) setDateMenuOpen(false);
       if (quickActionsRef.current && !quickActionsRef.current.contains(e.target)) setQuickActionsOpen(false);
       if (searchRef.current && !searchRef.current.contains(e.target)) setSearchFocused(false);
     };
@@ -257,14 +260,6 @@ export default function RestaurantDashboardPage() {
     .join('')
     .toUpperCase();
 
-  const formattedToday = useMemo(() => {
-    return new Date().toLocaleDateString('en-GB', {
-      weekday: 'short',
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    });
-  }, []);
 
   const kpis = analytics?.kpis || {
     todaySales: 0,
@@ -308,10 +303,10 @@ export default function RestaurantDashboardPage() {
   const displayedAov =
     displayedOrders > 0
       ? Math.round(displayedSales / displayedOrders)
-      : kpis.todayAov || kpis.allTimeAov || 0;
+      : 0;
 
   const salesLabel =
-    kpiScope === 'allTime' ? 'Total Sales' : kpiScope === 'thisWeek' ? 'Week Sales' : "Today's Sales";
+    kpiScope === 'allTime' ? 'Total Sales' : kpiScope === 'thisWeek' ? 'Week Sales' : `${dayLabel} Sales`;
 
   // 1. Daily Sales Chart Data & Peak Point
   const dailyChartData = useMemo(() => {
@@ -340,70 +335,18 @@ export default function RestaurantDashboardPage() {
 
   // 2. Sales by Category Data (uses selected scope; falls back to allTime sales or menuShare if 0 sales today)
   const categoryBreakdown = useMemo(() => {
-    const todayCat = analytics?.categorySales?.today;
-    const weekCat = analytics?.categorySales?.thisWeek;
-    const allCat = analytics?.categorySales?.allTime;
-    const menuShare = analytics?.categorySales?.menuShare || [];
-
-    if (kpiScope === 'today' && todayCat?.items?.length > 0) {
-      return { total: todayCat.total, items: todayCat.items.slice(0, 5), mode: 'Today Sales' };
-    }
-    if (kpiScope === 'thisWeek' && weekCat?.items?.length > 0) {
-      return { total: weekCat.total, items: weekCat.items.slice(0, 5), mode: 'Week Sales' };
-    }
-    if (allCat?.items?.length > 0) {
-      return {
-        total: allCat.total,
-        items: allCat.items.slice(0, 5),
-        mode: todayCat?.items?.length > 0 ? 'Total Sales' : 'All-Time Sales',
-      };
-    }
-    if (menuShare.length > 0) {
-      return {
-        total: 0,
-        items: menuShare.slice(0, 5).map((m) => ({ name: m.name, amount: m.count, pct: m.pct })),
-        mode: 'Menu Share',
-      };
-    }
-    return { total: 0, items: [], mode: 'Total Sales' };
-  }, [analytics, kpiScope]);
+    const data = analytics?.categorySales?.[kpiScope] || { total: 0, items: [] };
+    return { ...data, items: data.items.slice(0, 5), mode: kpiScope === 'today' ? `${dayLabel} Sales` : kpiScope === 'thisWeek' ? 'Week Sales' : 'All-Time Sales' };
+  }, [analytics, kpiScope, dayLabel]);
 
   // 3. Glance Financials
-  const activeGlance = useMemo(() => {
-    const gToday = analytics?.glance?.today;
-    const gWeek = analytics?.glance?.thisWeek;
-    const gAll = analytics?.glance?.allTime;
-    if (kpiScope === 'allTime' && gAll) return { ...gAll, label: 'Overall at a Glance' };
-    if (kpiScope === 'thisWeek' && gWeek) return { ...gWeek, label: 'This Week at a Glance' };
-    if (gToday && (gToday.grossSales > 0 || gToday.totalExpenses > 0)) {
-      return { ...gToday, label: 'Today at a Glance' };
-    }
-    if (gAll && (gAll.grossSales > 0 || gAll.totalExpenses > 0)) {
-      return { ...gAll, label: 'Today at a Glance (Cumulative)' };
-    }
-    return {
-      grossSales: 0,
-      netRevenue: 0,
-      discountGiven: 0,
-      totalExpenses: 0,
-      grossProfit: 0,
-      profitMarginPct: 0,
-      label: 'Today at a Glance',
-    };
-  }, [analytics, kpiScope]);
+  const activeGlance = useMemo(() => ({
+    grossSales: 0, netRevenue: 0, discountGiven: 0, totalExpenses: 0, grossProfit: 0, profitMarginPct: 0,
+    ...analytics?.glance?.[kpiScope], label: kpiScope === 'allTime' ? 'Overall at a Glance' : kpiScope === 'thisWeek' ? 'This Week at a Glance' : `${dayLabel} at a Glance`,
+  }), [analytics, kpiScope, dayLabel]);
 
   // 4. Top Selling Items
-  const topSelling = useMemo(() => {
-    const tToday = analytics?.topSellingItems?.today || [];
-    const tWeek = analytics?.topSellingItems?.thisWeek || [];
-    const tAll = analytics?.topSellingItems?.allTime || [];
-    const tCat = analytics?.topSellingItems?.catalogueFallback || [];
-
-    if (kpiScope === 'today' && tToday.length > 0) return { list: tToday.slice(0, 5), tag: 'Today' };
-    if (kpiScope === 'thisWeek' && tWeek.length > 0) return { list: tWeek.slice(0, 5), tag: 'This Week' };
-    if (tAll.length > 0) return { list: tAll.slice(0, 5), tag: tToday.length > 0 ? 'Today' : 'All Time' };
-    return { list: tCat.slice(0, 5), tag: 'Menu Catalogue' };
-  }, [analytics, kpiScope]);
+  const topSelling = useMemo(() => ({ list: (analytics?.topSellingItems?.[kpiScope] || []).slice(0, 5), tag: kpiScope === 'today' ? dayLabel : kpiScope === 'thisWeek' ? 'This Week' : 'All Time' }), [analytics, kpiScope, dayLabel]);
 
   // 5. Table Donut Chart Data
   const tableDonutData = useMemo(() => {
@@ -438,7 +381,7 @@ export default function RestaurantDashboardPage() {
     const todaySlots = analytics?.peakHours?.today || [];
     const allSlots = analytics?.peakHours?.allTime || [];
     const hasToday = todaySlots.some((s) => s.orders > 0);
-    const chosen = kpiScope === 'today' && hasToday ? todaySlots : allSlots.length ? allSlots : todaySlots;
+    const chosen = kpiScope === 'allTime' ? allSlots : kpiScope === 'thisWeek' ? analytics?.peakHours?.thisWeek || [] : todaySlots;
 
     let maxOrders = -1;
     let peakIdx = -1;
@@ -460,13 +403,6 @@ export default function RestaurantDashboardPage() {
       analytics?.weeklySalesTrend?.[weeklyTrendPeriod] ||
       analytics?.weeklySalesTrend?.thisWeek ||
       [];
-    if (
-      weeklyTrendPeriod === 'thisWeek' &&
-      series.every((d) => d.sales === 0) &&
-      (analytics?.weeklySalesTrend?.last30Days || []).some((d) => d.sales > 0)
-    ) {
-      return analytics.weeklySalesTrend.last30Days;
-    }
     return series;
   }, [analytics, weeklyTrendPeriod]);
 
@@ -583,6 +519,20 @@ export default function RestaurantDashboardPage() {
 
   const quickActions = [
     {
+      label: 'Quick Item POS Bill',
+      icon: ShoppingBag,
+      bg: 'bg-[#FFF3E6] hover:bg-[#FFE8CF] border-[#F5D8BC]',
+      iconColor: 'text-[#C25216]',
+      path: '/pos/items',
+    },
+    {
+      label: 'Table Billing',
+      icon: UtensilsCrossed,
+      bg: 'bg-[#E9FBF0] hover:bg-[#D5F6E3] border-[#BBEAD0]',
+      iconColor: 'text-[#15803D]',
+      path: '/pos/tables',
+    },
+    {
       label: 'Add Menu',
       icon: Coffee,
       bg: 'bg-[#FFF3E6] hover:bg-[#FFE8CF] border-[#F5D8BC]',
@@ -622,9 +572,9 @@ export default function RestaurantDashboardPage() {
       icon: Printer,
       bg: 'bg-[#F9EEFF] hover:bg-[#F2DFFF] border-[#E8CEFF]',
       iconColor: 'text-[#9333EA]',
-      path: '/pos/bill',
+      path: '/pos/history',
     },
-  ];
+  ].filter(action => staffCanNavigate(user?.staffPanel, action.path));
 
   return (
     <div className="space-y-4 pb-10 text-[#2B1409]">
@@ -686,91 +636,24 @@ export default function RestaurantDashboardPage() {
           </button>
 
           {/* Date & Global Period Filter Pill */}
-          <div ref={dateMenuRef} className="relative">
-            <button
-              type="button"
-              onClick={() => setDateMenuOpen((v) => !v)}
-              className="h-10 px-3.5 rounded-xl bg-[#FFFDFB] border border-[#E8D7C6] hover:border-[#D4B499] flex items-center gap-2 text-xs font-bold text-[#3B1A0B] shadow-2xs transition-colors"
-            >
-              <Calendar className="w-3.5 h-3.5 text-[#9A4A17]" />
-              <span>
-                {kpiScope === 'today'
-                  ? formattedToday
-                  : kpiScope === 'thisWeek'
-                  ? `This Week · ${formattedToday}`
-                  : `All Time · ${formattedToday}`}
-              </span>
-              <ChevronDown className="w-3.5 h-3.5 text-[#8C6D5B]" />
-            </button>
-
-            {dateMenuOpen && (
-              <div className="absolute right-0 mt-1.5 w-52 rounded-2xl bg-white border border-[#EAD8C7] shadow-xl p-1.5 z-30 text-xs">
-                <div className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#9A7B69]">
-                  Dashboard Data Scope
-                </div>
-                {[
-                  { key: 'today', label: `Today (${formattedToday})` },
-                  { key: 'thisWeek', label: 'This Week (Mon – Sun)' },
-                  { key: 'allTime', label: 'All Time (Full DB History)' },
-                ].map((opt) => (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    onClick={() => {
-                      setUserChangedScope(true);
-                      setKpiScope(opt.key);
-                      if (opt.key === 'today') {
-                        setDailySalesPeriod('today');
-                        setOrdersTypePeriod('today');
-                      } else if (opt.key === 'thisWeek') {
-                        setOrdersTypePeriod('thisWeek');
-                      } else {
-                        setDailySalesPeriod('allTime');
-                        setOrdersTypePeriod('allTime');
-                      }
-                      setDateMenuOpen(false);
-                    }}
-                    className={`w-full flex items-center justify-between px-3 py-2 rounded-xl font-semibold transition-colors ${
-                      kpiScope === opt.key
-                        ? 'bg-[#FFF3E6] text-[#C25216]'
-                        : 'text-[#3B1A0B] hover:bg-[#FAF4EC]'
-                    }`}
-                  >
-                    <span>{opt.label}</span>
-                    {kpiScope === opt.key && <Check className="w-3.5 h-3.5 text-[#C25216]" />}
-                  </button>
-                ))}
-                <div className="border-t border-[#F2E6DA] my-1" />
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDateMenuOpen(false);
-                    fetchDashboard(true);
-                  }}
-                  className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-[#6E4E3A] hover:bg-[#FAF4EC] font-semibold"
-                >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                  <span>Refresh Live Data</span>
-                </button>
-              </div>
-            )}
-          </div>
+          <DashboardDatePicker date={dashboardDate} scope={kpiScope} onChange={changeDashboardDate} onRefresh={() => fetchDashboard(true)} />
 
           {/* Quick Actions Popover Button (Next to Notification Bell) */}
-          <div ref={quickActionsRef} className="relative">
+          <div ref={quickActionsRef} className="relative ml-auto sm:ml-0">
             <button
               type="button"
               onClick={() => setQuickActionsOpen((v) => !v)}
               className="h-10 px-3 rounded-xl bg-[#FFFDFB] border border-[#E8D7C6] hover:border-[#D4B499] flex items-center gap-1.5 text-xs font-bold text-[#3B1A0B] shadow-2xs transition-colors cursor-pointer"
               title="Quick Actions"
               aria-label="Quick Actions"
+              aria-expanded={quickActionsOpen}
             >
               <Zap className="w-4 h-4 text-[#C25216]" />
               <span className="hidden sm:inline">Quick Actions</span>
             </button>
 
             {quickActionsOpen && (
-              <div className="absolute right-0 mt-1.5 w-80 rounded-2xl bg-white border border-[#EAD8C7] shadow-xl p-3.5 z-40">
+              <div className="absolute right-0 mt-1.5 w-[min(20rem,calc(100vw-2rem))] rounded-2xl bg-white border border-[#EAD8C7] shadow-xl p-3.5 z-40">
                 <div className="flex items-center justify-between mb-2.5">
                   <div className="text-xs font-extrabold text-[#3B1A0B] flex items-center gap-1.5">
                     <Zap className="w-3.5 h-3.5 text-[#C25216]" />
@@ -778,7 +661,7 @@ export default function RestaurantDashboardPage() {
                   </div>
                   <span className="text-[10px] font-semibold text-[#7D6252]">Shortcuts</span>
                 </div>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   {quickActions.map((act) => {
                     const Icon = act.icon;
                     return (
@@ -789,9 +672,9 @@ export default function RestaurantDashboardPage() {
                           setQuickActionsOpen(false);
                           navigate(act.path);
                         }}
-                        className={`rounded-xl border p-2.5 flex flex-col items-center justify-center gap-1.5 text-center transition-all hover:scale-[1.03] active:scale-[0.98] cursor-pointer ${act.bg}`}
+                        className={`min-h-12 rounded-xl border px-3 py-2 flex items-center gap-2 text-left transition-all hover:scale-[1.03] active:scale-[0.98] cursor-pointer ${act.bg}`}
                       >
-                        <Icon className={`w-4 h-4 ${act.iconColor}`} strokeWidth={2.1} />
+                        <Icon className={`w-4 h-4 shrink-0 ${act.iconColor}`} strokeWidth={2.1} />
                         <span className="text-[10.5px] font-bold text-[#2B1409] leading-tight">
                           {act.label}
                         </span>
@@ -835,7 +718,7 @@ export default function RestaurantDashboardPage() {
                 <>
                   <span>{kpis.salesGrowthPct >= 0 ? '↑' : '↓'}</span>
                   <span>
-                    {kpis.salesGrowthPct >= 0 ? `+${kpis.salesGrowthPct}%` : `${kpis.salesGrowthPct}%`} vs yesterday
+                    {kpis.salesGrowthPct >= 0 ? `+${kpis.salesGrowthPct}%` : `${kpis.salesGrowthPct}%`} vs previous day
                   </span>
                 </>
               )}
@@ -963,8 +846,9 @@ export default function RestaurantDashboardPage() {
         </div>
       </div>
 
-      {/* ──────────────── ROW 3: DAILY SALES + SALES BY CATEGORY + TODAY AT A GLANCE ──────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      {/* Shared business dashboard arrangement: tall activity panel and lower-right financial summary. */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div className="lg:col-span-9 min-w-0 min-h-[420px] grid grid-cols-1 lg:grid-cols-9 gap-4 items-stretch">
         {/* Daily Sales Smooth Area Chart (5 cols) */}
         <div className="lg:col-span-5 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2 mb-3">
@@ -975,13 +859,13 @@ export default function RestaurantDashboardPage() {
             <select
               value={dailySalesPeriod}
               onChange={(e) => {
-                setUserChangedScope(true);
+
                 setDailySalesPeriod(e.target.value);
               }}
               className="px-3 py-1 rounded-xl bg-[#FAF4EC] border border-[#E6D5C3] text-xs font-bold text-[#3B1A0B] focus:outline-none cursor-pointer"
             >
-              <option value="today">Today</option>
-              <option value="yesterday">Yesterday</option>
+              <option value="today">{dayLabel}</option>
+              <option value="yesterday">Previous day</option><option value="thisWeek">Selected week</option>
               <option value="allTime">All Time</option>
             </select>
           </div>
@@ -1047,9 +931,10 @@ export default function RestaurantDashboardPage() {
               <p className="text-xs text-[#8C6D5B]">No categories or sales recorded yet.</p>
               <Link
                 to="/inventory/categories"
-                className="mt-2 px-3 py-1.5 rounded-xl bg-[#FFF3E6] text-[#C25216] text-xs font-bold"
+                className="mt-2 inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#FFF3E6] px-3.5 py-2 text-center text-xs font-bold leading-5 text-[#C25216]"
               >
-                + Add Category
+                <Plus aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                <span>Add Category</span>
               </Link>
             </div>
           ) : (
@@ -1117,71 +1002,61 @@ export default function RestaurantDashboardPage() {
             </div>
           )}
         </div>
-
-        {/* Today at a Glance Financial Card (3 cols) */}
-        <div className="lg:col-span-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
-          <h2 className="text-[16px] font-extrabold text-[#3B1A0B] flex items-center gap-2 mb-3">
-            <Target className="w-4 h-4 text-[#C25216]" />
-            <span className="truncate">{activeGlance.label}</span>
-          </h2>
-
-          <div className="space-y-3 flex-1 flex flex-col justify-center">
-            <div className="flex items-center justify-between text-xs pb-2 border-b border-[#F5ECE2]">
-              <span className="flex items-center gap-2 text-[#6F5444] font-semibold">
-                <Calendar className="w-3.5 h-3.5 text-[#D97706]" />
-                Net Revenue
-              </span>
-              <span className="font-black text-[13.5px] text-[#2B1409]">
-                {formatINR(activeGlance.netRevenue)}
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between text-xs pb-2 border-b border-[#F5ECE2]">
-              <span className="flex items-center gap-2 text-[#6F5444] font-semibold">
-                <Tag className="w-3.5 h-3.5 text-[#EA580C]" />
-                Discount Given
-              </span>
-              <span className="font-black text-[13.5px] text-[#2B1409]">
-                {formatINR(activeGlance.discountGiven)}
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between text-xs pb-2 border-b border-[#F5ECE2]">
-              <span className="flex items-center gap-2 text-[#6F5444] font-semibold">
-                <Layers className="w-3.5 h-3.5 text-[#B45309]" />
-                Total Expenses
-              </span>
-              <span className="font-black text-[13.5px] text-[#2B1409]">
-                {formatINR(activeGlance.totalExpenses)}
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between text-xs pb-1">
-              <span className="flex items-center gap-2 text-[#6F5444] font-semibold">
-                <TrendingUp className="w-3.5 h-3.5 text-[#16A34A]" />
-                Gross Profit
-              </span>
-              <span className="font-black text-[13.5px] text-[#2B1409]">
-                {formatINR(activeGlance.grossProfit)}
-              </span>
-            </div>
-          </div>
-
-          <div className="mt-3 rounded-xl bg-[#E8F8EE] border border-[#BBEAD0] px-3.5 py-2.5 flex items-center justify-between">
-            <span className="flex items-center gap-2 text-xs font-extrabold text-[#15803D]">
-              <span className="font-black text-sm">%</span>
-              <span>Profit Margin</span>
-            </span>
-            <span className="text-sm font-black text-[#15803D]">{activeGlance.profitMarginPct}%</span>
-          </div>
         </div>
-      </div>
+        <aside aria-label="Recent business activity" className="lg:col-span-3 lg:col-start-10 lg:row-start-1 xl:row-span-2 xl:self-stretch min-h-0 min-w-0">
+        {/* RIGHT FULL-HEIGHT COLUMN: Recent Orders (Spans both Row 4 & Row 5) */}
+        <div className="min-w-0 min-h-0 h-[420px] xl:h-full overflow-hidden rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col">
+          <div className="flex items-center justify-between gap-2 mb-3 shrink-0">
+            <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-1.5">
+              <ShoppingBag className="w-4 h-4 text-[#C25216]" />
+              <span>Recent Orders</span>
+            </h2>
+            <Link
+              to="/pos/history"
+              className="text-xs font-bold text-[#C25216] hover:text-[#9A3B0B] flex items-center gap-0.5"
+            >
+              <span>View All</span>
+              <ArrowRight className="w-3 h-3" />
+            </Link>
+          </div>
 
-      {/* ──────────────── ROW 4 & 5: 6 ANALYTICS CARDS (LEFT 9 COLS) + FULL-HEIGHT RECENT ORDERS (RIGHT 3 COLS) ──────────────── */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
-        <div className="xl:col-span-9 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-9 gap-4">
+          {(analytics?.recentOrders || []).length === 0 ? (
+            <div className="flex-1 flex flex-col items-center justify-center text-center py-6">
+              <p className="text-xs text-[#7D6252] font-medium">No café orders placed yet.</p>
+              <Link
+                to="/pos/items"
+                className="mt-2 inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#FFF3E6] px-3.5 py-2 text-center text-xs font-bold leading-5 text-[#C25216]"
+              >
+                <Plus aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                <span>Create First Order</span>
+              </Link>
+            </div>
+          ) : (
+            <div className="min-h-0 space-y-3 flex-1 overflow-y-auto overflow-x-hidden no-scrollbar">
+              {(analytics.recentOrders || []).slice(0, 10).map((ord) => {
+                const typeStyle =
+                  ord.type === 'Dine-in'
+                    ? 'bg-[#F3E8FF] text-[#7E22CE]'
+                    : ord.type === 'Delivery'
+                    ? 'bg-[#DBEAFE] text-[#1D4ED8]'
+                    : 'bg-[#FFEDD5] text-[#C2410C]';
+
+                const statusStyle =
+                  ord.status === 'Completed'
+                    ? 'bg-[#DCFCE7] text-[#15803D]'
+                    : ord.status === 'Ready'
+                    ? 'bg-[#DBEAFE] text-[#1D4ED8]'
+                    : 'bg-[#FEF3C7] text-[#B45309]';
+
+                return <RecentActivityRow key={ord.id} title={ord.customerName || ord.orderNo} subtitle={ord.itemSummary || ord.orderNo} detail={ord.type} amount={formatINR(ord.amount)} status={ord.status} statusClass={statusStyle} onOpen={() => navigate(ord.status === 'Completed' ? '/pos/history' : '/restaurant/live-orders')} />;
+              })}
+            </div>
+          )}
+        </div>
+        </aside>
+        <div className="lg:col-span-12 lg:col-start-1 lg:row-start-2 min-w-0 grid grid-cols-1 md:grid-cols-2 gap-4 xl:contents">
         {/* 1. Top Selling Items (3 cols) */}
-        <div className="xl:col-span-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
+        <div className="xl:self-stretch xl:col-span-3 xl:col-start-1 xl:row-start-2 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2 mb-3">
             <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-1.5 min-w-0">
               <Trophy className="w-4 h-4 text-[#D97706] shrink-0" />
@@ -1203,9 +1078,10 @@ export default function RestaurantDashboardPage() {
               <p className="text-xs text-[#8C6D5B]">No menu items added yet.</p>
               <Link
                 to="/inventory/items/new"
-                className="mt-2 px-3 py-1.5 rounded-xl bg-[#FFF3E6] text-[#C25216] text-xs font-bold"
+                className="mt-2 inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#FFF3E6] px-3.5 py-2 text-center text-xs font-bold leading-5 text-[#C25216]"
               >
-                + Add Menu Item
+                <Plus aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                <span>Add Menu Item</span>
               </Link>
             </div>
           ) : (
@@ -1233,7 +1109,7 @@ export default function RestaurantDashboardPage() {
         </div>
 
         {/* 2. Table Status (3 cols) */}
-        <div className="xl:col-span-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
+        <div className="xl:self-stretch xl:col-span-3 xl:col-start-4 xl:row-start-2 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2 mb-3">
             <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-2">
               <CafeTableIcon className="w-4 h-4" stroke="#C25216" />
@@ -1312,7 +1188,7 @@ export default function RestaurantDashboardPage() {
         </div>
 
         {/* 3. Orders by Type (3 cols) */}
-        <div className="xl:col-span-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
+        <div className="xl:self-stretch xl:col-span-3 xl:col-start-7 xl:row-start-2 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2 mb-3">
             <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-2">
               <ShoppingBag className="w-4 h-4 text-[#C25216]" />
@@ -1321,12 +1197,12 @@ export default function RestaurantDashboardPage() {
             <select
               value={ordersTypePeriod}
               onChange={(e) => {
-                setUserChangedScope(true);
+
                 setOrdersTypePeriod(e.target.value);
               }}
               className="px-2.5 py-1 rounded-xl bg-[#FAF4EC] border border-[#E6D5C3] text-xs font-bold text-[#3B1A0B] focus:outline-none cursor-pointer"
             >
-              <option value="today">Today</option>
+              <option value="today">{dayLabel}</option>
               <option value="thisWeek">This Week</option>
               <option value="allTime">All Time</option>
             </select>
@@ -1402,7 +1278,7 @@ export default function RestaurantDashboardPage() {
         </div>
 
         {/* 4. Peak Hours (Orders) Bar Chart (3 cols) */}
-        <div className="xl:col-span-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
+        <div className="xl:self-stretch xl:col-span-3 xl:col-start-1 xl:row-start-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
           <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-1.5 mb-2">
             <BarChart3 className="w-4 h-4 text-[#C25216]" />
             <span>
@@ -1468,7 +1344,7 @@ export default function RestaurantDashboardPage() {
         </div>
 
         {/* 2. Weekly Sales Trend Line/Area Chart (3 cols) */}
-        <div className="xl:col-span-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
+        <div className="xl:self-stretch xl:col-span-3 xl:col-start-4 xl:row-start-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2 mb-2">
             <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-1.5">
               <BarChart3 className="w-4 h-4 text-[#C25216]" />
@@ -1531,7 +1407,7 @@ export default function RestaurantDashboardPage() {
         </div>
 
         {/* 3. Inventory Alerts (3 cols) */}
-        <div className="xl:col-span-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
+        <div className="xl:self-stretch xl:col-span-3 xl:col-start-7 xl:row-start-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2 mb-3">
             <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-1.5">
               <Layers className="w-4 h-4 text-[#C25216]" />
@@ -1552,7 +1428,7 @@ export default function RestaurantDashboardPage() {
               <p className="text-xs text-[#7D6252] font-medium">No stock-tracked items configured yet.</p>
               <Link
                 to="/inventory/stock"
-                className="mt-2 px-3 py-1.5 rounded-xl bg-[#FFF3E6] text-[#C25216] text-xs font-bold"
+                className="mt-2 inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#FFF3E6] px-3.5 py-2 text-center text-xs font-bold leading-5 text-[#C25216]"
               >
                 Manage Inventory
               </Link>
@@ -1597,75 +1473,63 @@ export default function RestaurantDashboardPage() {
             </div>
           )}
         </div>
-        </div>
+        {/* Today at a Glance Financial Card (3 cols) */}
+        <div className="xl:col-span-3 xl:col-start-10 xl:row-start-3 self-start h-fit rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
+          <h2 className="text-[16px] font-extrabold text-[#3B1A0B] flex items-center gap-2 mb-3">
+            <Target className="w-4 h-4 text-[#C25216]" />
+            <span className="truncate">{activeGlance.label}</span>
+          </h2>
 
-        {/* RIGHT FULL-HEIGHT COLUMN: Recent Orders (Spans both Row 4 & Row 5) */}
-        <div className="xl:col-span-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col">
-          <div className="flex items-center justify-between gap-2 mb-3 shrink-0">
-            <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-1.5">
-              <ShoppingBag className="w-4 h-4 text-[#C25216]" />
-              <span>Recent Orders</span>
-            </h2>
-            <Link
-              to="/pos/history"
-              className="text-xs font-bold text-[#C25216] hover:text-[#9A3B0B] flex items-center gap-0.5"
-            >
-              <span>View All</span>
-              <ArrowRight className="w-3 h-3" />
-            </Link>
+          <div className="space-y-2 flex flex-col">
+            <div className="flex items-center justify-between text-xs pb-2 border-b border-[#F5ECE2]">
+              <span className="flex items-center gap-2 text-[#6F5444] font-semibold">
+                <Calendar className="w-3.5 h-3.5 text-[#D97706]" />
+                Net Revenue
+              </span>
+              <span className="font-black text-[13.5px] text-[#2B1409]">
+                {formatINR(activeGlance.netRevenue)}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between text-xs pb-2 border-b border-[#F5ECE2]">
+              <span className="flex items-center gap-2 text-[#6F5444] font-semibold">
+                <Tag className="w-3.5 h-3.5 text-[#EA580C]" />
+                Discount Given
+              </span>
+              <span className="font-black text-[13.5px] text-[#2B1409]">
+                {formatINR(activeGlance.discountGiven)}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between text-xs pb-2 border-b border-[#F5ECE2]">
+              <span className="flex items-center gap-2 text-[#6F5444] font-semibold">
+                <Layers className="w-3.5 h-3.5 text-[#B45309]" />
+                Total Expenses
+              </span>
+              <span className="font-black text-[13.5px] text-[#2B1409]">
+                {formatINR(activeGlance.totalExpenses)}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between text-xs pb-1">
+              <span className="flex items-center gap-2 text-[#6F5444] font-semibold">
+                <TrendingUp className="w-3.5 h-3.5 text-[#16A34A]" />
+                Gross Profit
+              </span>
+              <span className="font-black text-[13.5px] text-[#2B1409]">
+                {formatINR(activeGlance.grossProfit)}
+              </span>
+            </div>
           </div>
 
-          {(analytics?.recentOrders || []).length === 0 ? (
-            <div className="flex-1 flex flex-col items-center justify-center text-center py-6">
-              <p className="text-xs text-[#7D6252] font-medium">No café orders placed yet.</p>
-              <Link
-                to="/pos/items"
-                className="mt-2 px-3 py-1.5 rounded-xl bg-[#FFF3E6] text-[#C25216] text-xs font-bold"
-              >
-                + Create First Order
-              </Link>
-            </div>
-          ) : (
-            <div className="space-y-2.5 flex-1 overflow-y-auto overflow-x-hidden no-scrollbar">
-              {(analytics.recentOrders || []).slice(0, 10).map((ord) => {
-                const typeStyle =
-                  ord.type === 'Dine-in'
-                    ? 'bg-[#F3E8FF] text-[#7E22CE]'
-                    : ord.type === 'Delivery'
-                    ? 'bg-[#DBEAFE] text-[#1D4ED8]'
-                    : 'bg-[#FFEDD5] text-[#C2410C]';
-
-                const statusStyle =
-                  ord.status === 'Completed'
-                    ? 'bg-[#DCFCE7] text-[#15803D]'
-                    : ord.status === 'Ready'
-                    ? 'bg-[#DBEAFE] text-[#1D4ED8]'
-                    : 'bg-[#FEF3C7] text-[#B45309]';
-
-                return (
-                  <div
-                    key={ord.id}
-                    onClick={() =>
-                      navigate(ord.status === 'Completed' ? '/pos/history' : '/restaurant/live-orders')
-                    }
-                    title={ord.itemSummary}
-                    className="flex items-center justify-between gap-2 text-xs cursor-pointer hover:bg-[#FAF4EC] px-2 py-1.5 rounded-xl transition-colors"
-                  >
-                    <span className="font-extrabold text-[#2B1409] truncate max-w-[82px]">
-                      {ord.orderNo}
-                    </span>
-                    <span className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-bold shrink-0 ${typeStyle}`}>
-                      {ord.type}
-                    </span>
-                    <span className="font-black text-[#2B1409] shrink-0">{formatINR(ord.amount)}</span>
-                    <span className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-bold shrink-0 ${statusStyle}`}>
-                      {ord.status}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+          <div className="mt-3 rounded-xl bg-[#E8F8EE] border border-[#BBEAD0] px-3.5 py-2.5 flex items-center justify-between">
+            <span className="flex items-center gap-2 text-xs font-extrabold text-[#15803D]">
+              <span className="font-black text-sm">%</span>
+              <span>Profit Margin</span>
+            </span>
+            <span className="text-sm font-black text-[#15803D]">{activeGlance.profitMarginPct}%</span>
+          </div>
+        </div>
         </div>
       </div>
     </div>

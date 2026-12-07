@@ -1,5 +1,9 @@
+import CountBadge from '@/shared/components/ui/CountBadge';
+import DashboardDatePicker from '@/shared/components/ui/DashboardDatePicker';
+import { dashboardDayKey, dashboardCalendarDate, dashboardPeriodContains, formatDashboardDate } from '@/shared/utils/dashboardDate';
+import { StaffLink as Link } from '@/shared/components/navigation/StaffLink';
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { useNavigate, Link, useOutletContext } from 'react-router-dom';
+import { useNavigate, useOutletContext } from 'react-router-dom';
 import {
   ResponsiveContainer,
   AreaChart,
@@ -41,8 +45,10 @@ import {
   IndianRupee,
   Sparkles,
   Trash2,
+  Plus,
 } from 'lucide-react';
 import { useAuthStore } from '@/shared/store/authStore';
+import { getImageUrl } from '@/core/api/httpClient';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 import { salonStaffService } from '../services/salonStaffService';
 import { salonServiceService } from '../services/salonServiceService';
@@ -119,7 +125,13 @@ function MiniSparkline({ points = [] }) {
 }
 
 /** Smart salon service thumbnail */
-function ServiceThumbnail({ name = '', category = '' }) {
+function ServiceThumbnail({ name = '', category = '', media = [] }) {
+  const [failedUrl, setFailedUrl] = useState('');
+  const photo = Array.isArray(media) ? media.find(asset => asset.kind === 'IMAGE' && asset.url) : null;
+  const photoUrl = photo?.url ? getImageUrl(photo.url) : '';
+  if (photoUrl && photoUrl !== failedUrl) {
+    return <img src={photoUrl} alt={`${name || 'Salon service'} photo`} loading="lazy" onError={() => setFailedUrl(photoUrl)} className="h-9 w-9 shrink-0 rounded-lg border border-[#E8D2BD] object-cover shadow-2xs" />;
+  }
   const lower = `${name} ${category}`.toLowerCase();
   let emoji = '💇';
   let bg = 'from-[#FDE8D0] to-[#F6C89F]';
@@ -199,22 +211,30 @@ export default function SalonDashboardPage() {
   const [refreshing, setRefreshing] = useState(false);
 
   // Interactive Period Selectors per Widget (identical structure to Café Dashboard)
+  const [dashboardDate, setDashboardDate] = useState(dashboardDayKey);
+  const dayLabel = dashboardDate === dashboardDayKey() ? 'Today' : formatDashboardDate(dashboardDate);
   const [kpiScope, setKpiScope] = useState('today'); // 'today' | 'thisWeek' | 'allTime'
   const [dailyRevPeriod, setDailyRevPeriod] = useState('today'); // 'today' | 'yesterday' | 'allTime'
   const [bookingModePeriod, setBookingModePeriod] = useState('today'); // 'today' | 'thisWeek' | 'allTime'
   const [weeklyTrendPeriod, setWeeklyTrendPeriod] = useState('thisWeek'); // 'thisWeek' | 'lastWeek' | 'last30Days'
-  const [userChangedScope, setUserChangedScope] = useState(false);
+
+
+  function changeDashboardDate(date, scope) {
+    setDashboardDate(date); setKpiScope(scope);
+    setDailyRevPeriod(scope === 'allTime' ? 'allTime' : scope === 'thisWeek' ? 'thisWeek' : 'today');
+    setBookingModePeriod(scope); setWeeklyTrendPeriod('thisWeek');
+  }
 
   // Header UI states
-  const [dateMenuOpen, setDateMenuOpen] = useState(false);
   const [quickActionsOpen, setQuickActionsOpen] = useState(false);
-  const dateMenuRef = useRef(null);
   const quickActionsRef = useRef(null);
 
+  const refreshInFlight = useRef(false);
   const refreshAllData = useCallback(
     async (silent = false) => {
+      if (refreshInFlight.current) return;
+      refreshInFlight.current = true;
       if (!silent) setLoading(true);
-      else setRefreshing(true);
 
       try {
         // Hydrate immediately from local cache first
@@ -225,12 +245,14 @@ export default function SalonDashboardPage() {
         const localSal = salonStaffService.getSalarySummary();
         const localLoy = salonLoyaltyService.getLoyaltySummaryStats();
 
-        setBookings(localBookings);
-        setPayments(localPayments);
-        setServices(localServices);
-        setStaffList(localStaff);
-        setMonthlyPayroll(localSal?.totalNetPayable || 0);
-        setLoyaltySummary(localLoy);
+        if (!silent) {
+          setBookings(localBookings);
+          setPayments(localPayments);
+          setServices(localServices);
+          setStaffList(localStaff);
+          setMonthlyPayroll(localSal?.totalNetPayable || 0);
+          setLoyaltySummary(localLoy);
+        }
 
         // Fetch live updates from PostgreSQL API
         const [liveBookings, liveServices, liveStaff, livePayments, liveMembers] = await Promise.all([
@@ -258,27 +280,16 @@ export default function SalonDashboardPage() {
           setLoyaltySummary(salonLoyaltyService.getLoyaltySummaryStats());
         }
 
-        // Smart initial chart scope: if 0 activity today but historical salon records exist, surface them cleanly
-        if (!userChangedScope) {
-          const todayKey = toIsoDateStr(new Date());
-          const hasTodayBooking = resolvedBookings.some((b) => b.bookingDate === todayKey);
-          const hasTodayPayment = resolvedPayments.some((p) => p.paymentDate === todayKey);
-          if (!hasTodayBooking && !hasTodayPayment && (resolvedBookings.length > 0 || resolvedPayments.length > 0)) {
-            setDailyRevPeriod('allTime');
-            setBookingModePeriod('allTime');
-          } else {
-            setDailyRevPeriod('today');
-            setBookingModePeriod('today');
-          }
-        }
+
       } catch (_) {
         // Fallback already populated from local cache
       } finally {
+        refreshInFlight.current = false;
         setLoading(false);
         setRefreshing(false);
       }
     },
-    [userChangedScope],
+    [],
   );
 
   useEffect(() => {
@@ -303,7 +314,6 @@ export default function SalonDashboardPage() {
   // Close popovers on outside click
   useEffect(() => {
     const handleDocClick = (e) => {
-      if (dateMenuRef.current && !dateMenuRef.current.contains(e.target)) setDateMenuOpen(false);
       if (quickActionsRef.current && !quickActionsRef.current.contains(e.target)) setQuickActionsOpen(false);
     };
     document.addEventListener('mousedown', handleDocClick);
@@ -358,14 +368,6 @@ export default function SalonDashboardPage() {
   const fullUserName = user?.name || storedUser?.name || user?.business?.name || 'Salon Owner';
   const firstName = fullUserName.trim().split(/\s+/)[0] || 'Owner';
 
-  const formattedToday = useMemo(() => {
-    return new Date().toLocaleDateString('en-GB', {
-      weekday: 'short',
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    });
-  }, []);
 
   // Unified Revenue Entries: combine settled payments + any PAID/COMPLETED bookings not duplicated in payments
   const unifiedRevenueRecords = useMemo(() => {
@@ -408,7 +410,7 @@ export default function SalonDashboardPage() {
 
   // Compute Core Salon KPIs & Date Windows
   const analytics = useMemo(() => {
-    const now = new Date();
+    const now = dashboardCalendarDate(dashboardDate);
     const todayStr = toIsoDateStr(now);
     const yestDate = new Date(now);
     yestDate.setDate(now.getDate() - 1);
@@ -437,7 +439,7 @@ export default function SalonDashboardPage() {
       .filter((r) => r.dateStr === yesterdayStr)
       .reduce((s, r) => s + r.amount, 0);
     const weekRev = unifiedRevenueRecords
-      .filter((r) => r.dateStr >= weekStartStr)
+      .filter((r) => dashboardPeriodContains(r.dateStr, dashboardDate, 'thisWeek'))
       .reduce((s, r) => s + r.amount, 0);
     const allTimeRev = unifiedRevenueRecords.reduce((s, r) => s + r.amount, 0);
 
@@ -464,7 +466,7 @@ export default function SalonDashboardPage() {
     const nonCancelled = bookings.filter((b) => b.status !== 'CANCELLED');
     const todayBookings = nonCancelled.filter((b) => b.bookingDate === todayStr);
     const yesterdayBookings = nonCancelled.filter((b) => b.bookingDate === yesterdayStr);
-    const weekBookings = nonCancelled.filter((b) => (b.bookingDate || '') >= weekStartStr);
+    const weekBookings = nonCancelled.filter((b) => dashboardPeriodContains(b.bookingDate || b.createdAt, dashboardDate, 'thisWeek'));
 
     const bookingsGrowthPct =
       yesterdayBookings.length > 0
@@ -473,18 +475,19 @@ export default function SalonDashboardPage() {
         ? 100
         : 0;
 
-    const pendingCount = bookings.filter((b) => b.status === 'PENDING').length;
-    const confirmedCount = bookings.filter((b) => b.status === 'CONFIRMED').length;
-    const inProgressCount = bookings.filter((b) => b.status === 'IN_PROGRESS').length;
-    const completedCount = bookings.filter((b) => b.status === 'COMPLETED').length;
+    const periodBookings = bookings.filter(b => dashboardPeriodContains(b.bookingDate || b.createdAt, dashboardDate, kpiScope));
+    const pendingCount = periodBookings.filter((b) => b.status === 'PENDING').length;
+    const confirmedCount = periodBookings.filter((b) => b.status === 'CONFIRMED').length;
+    const inProgressCount = periodBookings.filter((b) => b.status === 'IN_PROGRESS').length;
+    const completedCount = periodBookings.filter((b) => b.status === 'COMPLETED').length;
 
     // Unique Salon Clients (from bookings + VIP loyalty directory)
     const uniquePhones = new Set();
-    bookings.forEach((b) => {
+    periodBookings.forEach((b) => {
       const key = (b.customerPhone || b.customerName || '').trim().toLowerCase();
       if (key) uniquePhones.add(key);
     });
-    const totalClients = Math.max(uniquePhones.size, loyaltySummary.totalMembers || 0);
+    const totalClients = kpiScope === 'allTime' ? Math.max(uniquePhones.size, loyaltySummary.totalMembers || 0) : uniquePhones.size;
 
     // Services catalog summary
     const totalServices = services.length;
@@ -492,7 +495,7 @@ export default function SalonDashboardPage() {
     const avgCatalogPrice =
       totalServices > 0
         ? Math.round(
-            services.reduce((s, srv) => s + (Number(srv.offerPrice || srv.price) || 0), 0) / totalServices,
+            services.reduce((s, srv) => s + (Number(srv.price) || 0), 0) / totalServices,
           )
         : 0;
 
@@ -536,6 +539,7 @@ export default function SalonDashboardPage() {
 
     const dailyRevenueSeries = {
       today: buildHourlySeries((r) => r.dateStr === todayStr),
+      thisWeek: buildHourlySeries(r => dashboardPeriodContains(r.dateStr, dashboardDate, 'thisWeek')),
       yesterday: buildHourlySeries((r) => r.dateStr === yesterdayStr),
       allTime: buildHourlySeries(() => true),
     };
@@ -603,11 +607,15 @@ export default function SalonDashboardPage() {
     const buildTopServices = (bookingSubset) => {
       const map = new Map();
       bookingSubset.forEach((b) => {
-        const key = b.serviceName || 'Salon Service';
+        const name = b.serviceName || 'Salon Service';
+        const key = b.serviceId || `name:${name}`;
+        const matches = b.serviceId ? services.filter(service => service.id === b.serviceId) : services.filter(service => service.name === name);
+        const service = matches.length === 1 ? matches[0] : null;
         const prev = map.get(key) || {
           id: b.serviceId || key,
-          name: key,
+          name,
           category: b.serviceCategory || 'Hair Care & Styling',
+          media: service?.media || [],
           qty: 0,
           revenue: 0,
         };
@@ -622,9 +630,10 @@ export default function SalonDashboardPage() {
       id: s.id,
       name: s.name,
       category: s.category || 'Salon Service',
+      media: s.media || [],
       qty: 0,
       durationMinutes: s.durationMinutes || 30,
-      revenue: Number(s.offerPrice || s.price) || 0,
+      revenue: Number(s.price) || 0,
     }));
 
     // Bookings by Mode (Online QR Paid vs Pay at Salon vs Completed Visits)
@@ -738,13 +747,13 @@ export default function SalonDashboardPage() {
       dailyRevenueSeries,
       categorySales: {
         today: buildCategoryBreakdown((r) => r.dateStr === todayStr),
-        thisWeek: buildCategoryBreakdown((r) => r.dateStr >= weekStartStr),
+        thisWeek: buildCategoryBreakdown((r) => dashboardPeriodContains(r.dateStr, dashboardDate, 'thisWeek')),
         allTime: buildCategoryBreakdown(() => true),
         catalogShare: serviceCatalogShare,
       },
       glance: {
         today: buildGlance((r) => r.dateStr === todayStr, 1),
-        thisWeek: buildGlance((r) => r.dateStr >= weekStartStr, 7),
+        thisWeek: buildGlance((r) => dashboardPeriodContains(r.dateStr, dashboardDate, 'thisWeek'), 7),
         allTime: buildGlance(() => true, 30),
       },
       topServices: {
@@ -760,6 +769,7 @@ export default function SalonDashboardPage() {
       },
       peakHours: {
         today: buildPeakSlots(todayBookings),
+        thisWeek: buildPeakSlots(weekBookings),
         allTime: buildPeakSlots(nonCancelled),
       },
       weeklyTrend: {
@@ -769,9 +779,11 @@ export default function SalonDashboardPage() {
       },
       lastWeekRange: { lastWeekStartStr, lastWeekEndStr },
     };
-  }, [unifiedRevenueRecords, bookings, services, staffList, loyaltySummary, monthlyPayroll]);
+  }, [unifiedRevenueRecords, bookings, services, staffList, loyaltySummary, monthlyPayroll, dashboardDate, kpiScope]);
 
   const { kpis } = analytics;
+
+  const visibleBookings = bookings.filter(booking => dashboardPeriodContains(booking.bookingDate || booking.createdAt, dashboardDate, kpiScope));
 
   // Scope-aware KPI display
   const displayedRev =
@@ -782,15 +794,10 @@ export default function SalonDashboardPage() {
       : kpiScope === 'thisWeek'
       ? kpis.weekBookings
       : kpis.todayBookings;
-  const displayedAvgTicket =
-    displayedBookings > 0
-      ? Math.round(displayedRev / displayedBookings)
-      : kpis.allTimeBookings > 0 && kpis.allTimeRev > 0
-      ? Math.round(kpis.allTimeRev / kpis.allTimeBookings)
-      : kpis.avgCatalogPrice;
+  const displayedAvgTicket = displayedBookings > 0 ? Math.round(displayedRev / displayedBookings) : 0;
 
   const revenueLabel =
-    kpiScope === 'allTime' ? 'Total Revenue' : kpiScope === 'thisWeek' ? 'Week Revenue' : "Today's Revenue";
+    kpiScope === 'allTime' ? 'Total Revenue' : kpiScope === 'thisWeek' ? 'Week Revenue' : `${dayLabel} Revenue`;
 
   // 1. Daily Revenue Chart Data & Peak Point
   const dailyChartData = useMemo(() => {
@@ -810,59 +817,13 @@ export default function SalonDashboardPage() {
   }, [analytics, dailyRevPeriod]);
 
   // 2. Revenue by Service Category Donut
-  const categoryBreakdown = useMemo(() => {
-    const todayCat = analytics.categorySales.today;
-    const weekCat = analytics.categorySales.thisWeek;
-    const allCat = analytics.categorySales.allTime;
-    const catalogShare = analytics.categorySales.catalogShare || [];
-
-    if (kpiScope === 'today' && todayCat.items.length > 0) {
-      return { total: todayCat.total, items: todayCat.items, mode: 'Today Revenue' };
-    }
-    if (kpiScope === 'thisWeek' && weekCat.items.length > 0) {
-      return { total: weekCat.total, items: weekCat.items, mode: 'Week Revenue' };
-    }
-    if (allCat.items.length > 0) {
-      return {
-        total: allCat.total,
-        items: allCat.items,
-        mode: todayCat.items.length > 0 ? 'Total Revenue' : 'All-Time Revenue',
-      };
-    }
-    if (catalogShare.length > 0) {
-      return {
-        total: 0,
-        items: catalogShare.map((c) => ({ name: c.name, amount: c.count, pct: c.pct })),
-        mode: 'Catalog Share',
-      };
-    }
-    return { total: 0, items: [], mode: 'Service Revenue' };
-  }, [analytics, kpiScope]);
+  const categoryBreakdown = useMemo(() => ({ ...analytics.categorySales[kpiScope], mode: kpiScope === 'today' ? `${dayLabel} Revenue` : kpiScope === 'thisWeek' ? 'Week Revenue' : 'All-Time Revenue' }), [analytics, kpiScope, dayLabel]);
 
   // 3. Salon Glance Financials
-  const activeGlance = useMemo(() => {
-    const gToday = analytics.glance.today;
-    const gWeek = analytics.glance.thisWeek;
-    const gAll = analytics.glance.allTime;
-    if (kpiScope === 'allTime') return { ...gAll, label: 'Overall at a Glance' };
-    if (kpiScope === 'thisWeek') return { ...gWeek, label: 'This Week at a Glance' };
-    if (gToday.grossRev > 0) return { ...gToday, label: 'Today at a Glance' };
-    if (gAll.grossRev > 0) return { ...gAll, label: 'Today at a Glance (Cumulative)' };
-    return { ...gToday, label: 'Today at a Glance' };
-  }, [analytics, kpiScope]);
+  const activeGlance = useMemo(() => ({ ...analytics.glance[kpiScope], label: kpiScope === 'allTime' ? 'Overall at a Glance' : kpiScope === 'thisWeek' ? 'This Week at a Glance' : `${dayLabel} at a Glance` }), [analytics, kpiScope, dayLabel]);
 
   // 4. Top Booked Services
-  const topBooked = useMemo(() => {
-    const tToday = analytics.topServices.today;
-    const tWeek = analytics.topServices.thisWeek;
-    const tAll = analytics.topServices.allTime;
-    const tCat = analytics.topServices.catalogueFallback;
-
-    if (kpiScope === 'today' && tToday.length > 0) return { list: tToday, tag: 'Today', isCatalog: false };
-    if (kpiScope === 'thisWeek' && tWeek.length > 0) return { list: tWeek, tag: 'This Week', isCatalog: false };
-    if (tAll.length > 0) return { list: tAll, tag: tToday.length > 0 ? 'Today' : 'All Time', isCatalog: false };
-    return { list: tCat, tag: 'Service Menu', isCatalog: true };
-  }, [analytics, kpiScope]);
+  const topBooked = useMemo(() => ({ list: analytics.topServices[kpiScope], tag: kpiScope === 'today' ? dayLabel : kpiScope === 'thisWeek' ? 'This Week' : 'All Time', isCatalog: false }), [analytics, kpiScope, dayLabel]);
 
   // 5. Appointment Status Donut Data
   const appointmentDonutData = useMemo(() => {
@@ -891,7 +852,7 @@ export default function SalonDashboardPage() {
     const todaySlots = analytics.peakHours.today;
     const allSlots = analytics.peakHours.allTime;
     const hasToday = todaySlots.some((s) => s.orders > 0);
-    const chosen = kpiScope === 'today' && hasToday ? todaySlots : allSlots;
+    const chosen = kpiScope === 'allTime' ? allSlots : kpiScope === 'thisWeek' ? analytics.peakHours.thisWeek : todaySlots;
 
     let maxOrders = -1;
     let peakIdx = -1;
@@ -910,13 +871,6 @@ export default function SalonDashboardPage() {
   // 8. Weekly Revenue Trend
   const weeklyTrendData = useMemo(() => {
     const series = analytics.weeklyTrend[weeklyTrendPeriod] || analytics.weeklyTrend.thisWeek;
-    if (
-      weeklyTrendPeriod === 'thisWeek' &&
-      series.every((d) => d.sales === 0) &&
-      analytics.weeklyTrend.last30Days.some((d) => d.sales > 0)
-    ) {
-      return analytics.weeklyTrend.last30Days;
-    }
     return series;
   }, [analytics, weeklyTrendPeriod]);
 
@@ -1077,75 +1031,7 @@ export default function SalonDashboardPage() {
           </button>
 
           {/* Date & Global Period Filter Pill */}
-          <div ref={dateMenuRef} className="relative">
-            <button
-              type="button"
-              onClick={() => setDateMenuOpen((v) => !v)}
-              className="h-10 px-3.5 rounded-xl bg-[#FFFDFB] border border-[#E8D7C6] hover:border-[#D4B499] flex items-center gap-2 text-xs font-bold text-[#3B1A0B] shadow-2xs transition-colors"
-            >
-              <Calendar className="w-3.5 h-3.5 text-[#9A4A17]" />
-              <span>
-                {kpiScope === 'today'
-                  ? formattedToday
-                  : kpiScope === 'thisWeek'
-                  ? `This Week · ${formattedToday}`
-                  : `All Time · ${formattedToday}`}
-              </span>
-              <ChevronDown className="w-3.5 h-3.5 text-[#8C6D5B]" />
-            </button>
-
-            {dateMenuOpen && (
-              <div className="absolute right-0 mt-1.5 w-52 rounded-2xl bg-white border border-[#EAD8C7] shadow-xl p-1.5 z-30 text-xs">
-                <div className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#9A7B69]">
-                  Salon Analytics Scope
-                </div>
-                {[
-                  { key: 'today', label: `Today (${formattedToday})` },
-                  { key: 'thisWeek', label: 'This Week (Mon – Sun)' },
-                  { key: 'allTime', label: 'All Time (Full History)' },
-                ].map((opt) => (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    onClick={() => {
-                      setUserChangedScope(true);
-                      setKpiScope(opt.key);
-                      if (opt.key === 'today') {
-                        setDailyRevPeriod('today');
-                        setBookingModePeriod('today');
-                      } else if (opt.key === 'thisWeek') {
-                        setBookingModePeriod('thisWeek');
-                      } else {
-                        setDailyRevPeriod('allTime');
-                        setBookingModePeriod('allTime');
-                      }
-                      setDateMenuOpen(false);
-                    }}
-                    className={`w-full flex items-center justify-between px-3 py-2 rounded-xl font-semibold transition-colors ${
-                      kpiScope === opt.key
-                        ? 'bg-[#FFF3E6] text-[#C25216]'
-                        : 'text-[#3B1A0B] hover:bg-[#FAF4EC]'
-                    }`}
-                  >
-                    <span>{opt.label}</span>
-                    {kpiScope === opt.key && <Check className="w-3.5 h-3.5 text-[#C25216]" />}
-                  </button>
-                ))}
-                <div className="border-t border-[#F2E6DA] my-1" />
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDateMenuOpen(false);
-                    refreshAllData(true);
-                  }}
-                  className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-[#6E4E3A] hover:bg-[#FAF4EC] font-semibold"
-                >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                  <span>Refresh Live Data</span>
-                </button>
-              </div>
-            )}
-          </div>
+          <DashboardDatePicker date={dashboardDate} scope={kpiScope} onChange={changeDashboardDate} onRefresh={() => refreshAllData(true)} />
 
           {/* Quick Actions Popover Button */}
           <div ref={quickActionsRef} className="relative">
@@ -1207,6 +1093,7 @@ export default function SalonDashboardPage() {
         </div>
       </div>
 
+
       {/* ──────────────── ROW 2: 6 COMPACT SALON KPI SUMMARY CARDS ──────────────── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2.5">
         {/* 1. Today's Revenue */}
@@ -1237,7 +1124,7 @@ export default function SalonDashboardPage() {
                 <>
                   <span>{kpis.revGrowthPct >= 0 ? '↑' : '↓'}</span>
                   <span>
-                    {kpis.revGrowthPct >= 0 ? `+${kpis.revGrowthPct}%` : `${kpis.revGrowthPct}%`} vs yesterday
+                    {kpis.revGrowthPct >= 0 ? `+${kpis.revGrowthPct}%` : `${kpis.revGrowthPct}%`} vs previous day
                   </span>
                 </>
               )}
@@ -1371,8 +1258,9 @@ export default function SalonDashboardPage() {
         </div>
       </div>
 
-      {/* ──────────────── ROW 3: DAILY REVENUE + REVENUE BY SERVICE CATEGORY + TODAY AT A GLANCE ──────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      {/* Revenue charts with a stacked appointments and financial overview column. */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div className="lg:col-span-9 min-w-0 min-h-[420px] grid grid-cols-1 lg:grid-cols-9 gap-4 items-stretch">
         {/* Daily Salon Revenue Smooth Area Chart (5 cols) */}
         <div className="lg:col-span-5 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2 mb-3">
@@ -1383,13 +1271,13 @@ export default function SalonDashboardPage() {
             <select
               value={dailyRevPeriod}
               onChange={(e) => {
-                setUserChangedScope(true);
+
                 setDailyRevPeriod(e.target.value);
               }}
               className="px-3 py-1 rounded-xl bg-[#FAF4EC] border border-[#E6D5C3] text-xs font-bold text-[#3B1A0B] focus:outline-none cursor-pointer"
             >
-              <option value="today">Today</option>
-              <option value="yesterday">Yesterday</option>
+              <option value="today">{dayLabel}</option>
+              <option value="yesterday">Previous day</option><option value="thisWeek">Selected week</option>
               <option value="allTime">All Time</option>
             </select>
           </div>
@@ -1455,9 +1343,10 @@ export default function SalonDashboardPage() {
               <p className="text-xs text-[#8C6D5B]">No salon services or revenue recorded yet.</p>
               <Link
                 to="/salon/services/new"
-                className="mt-2 px-3 py-1.5 rounded-xl bg-[#FFF3E6] text-[#C25216] text-xs font-bold"
+                className="mt-2 inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#FFF3E6] px-3.5 py-2 text-center text-xs font-bold leading-5 text-[#C25216]"
               >
-                + Add Service
+                <Plus aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                <span>Add Service</span>
               </Link>
             </div>
           ) : (
@@ -1525,71 +1414,89 @@ export default function SalonDashboardPage() {
             </div>
           )}
         </div>
-
-        {/* Today at a Glance Financial Card (3 cols) */}
-        <div className="lg:col-span-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
-          <h2 className="text-[16px] font-extrabold text-[#3B1A0B] flex items-center gap-2 mb-3">
-            <Target className="w-4 h-4 text-[#C25216]" />
-            <span className="truncate">{activeGlance.label}</span>
-          </h2>
-
-          <div className="space-y-3 flex-1 flex flex-col justify-center">
-            <div className="flex items-center justify-between text-xs pb-2 border-b border-[#F5ECE2]">
-              <span className="flex items-center gap-2 text-[#6F5444] font-semibold">
-                <Scissors className="w-3.5 h-3.5 text-[#D97706]" />
-                Service Revenue
-              </span>
-              <span className="font-black text-[13.5px] text-[#2B1409]">
-                {formatINR(activeGlance.grossRev)}
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between text-xs pb-2 border-b border-[#F5ECE2]">
-              <span className="flex items-center gap-2 text-[#6F5444] font-semibold">
-                <QrCode className="w-3.5 h-3.5 text-[#EA580C]" />
-                UPI / QR Collected
-              </span>
-              <span className="font-black text-[13.5px] text-[#2B1409]">
-                {formatINR(activeGlance.upiRev)}
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between text-xs pb-2 border-b border-[#F5ECE2]">
-              <span className="flex items-center gap-2 text-[#6F5444] font-semibold">
-                <IndianRupee className="w-3.5 h-3.5 text-[#B45309]" />
-                Cash on Counter
-              </span>
-              <span className="font-black text-[13.5px] text-[#2B1409]">
-                {formatINR(activeGlance.cashRev)}
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between text-xs pb-1">
-              <span className="flex items-center gap-2 text-[#6F5444] font-semibold">
-                <TrendingUp className="w-3.5 h-3.5 text-[#16A34A]" />
-                Net Salon Earnings
-              </span>
-              <span className="font-black text-[13.5px] text-[#2B1409]">
-                {formatINR(activeGlance.netProfit)}
-              </span>
-            </div>
-          </div>
-
-          <div className="mt-3 rounded-xl bg-[#E8F8EE] border border-[#BBEAD0] px-3.5 py-2.5 flex items-center justify-between">
-            <span className="flex items-center gap-2 text-xs font-extrabold text-[#15803D]">
-              <span className="font-black text-sm">%</span>
-              <span>Profit Margin</span>
-            </span>
-            <span className="text-sm font-black text-[#15803D]">{activeGlance.marginPct}%</span>
-          </div>
         </div>
-      </div>
 
-      {/* ──────────────── ROW 4 & 5: 6 SALON ANALYTICS CARDS (LEFT 9 COLS) + FULL-HEIGHT RECENT APPOINTMENTS (RIGHT 3 COLS) ──────────────── */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
-        <div className="xl:col-span-9 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-9 gap-4">
+        <aside aria-label="Recent appointments" className="lg:col-span-3 lg:col-start-10 lg:row-start-1 xl:row-span-2 xl:self-stretch min-h-0 min-w-0">
+        {/* Recent Appointments in the former Today at a Glance position */}
+        <div className="min-w-0 min-h-0 h-[420px] xl:h-full overflow-hidden rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col">
+          <div className="flex items-center justify-between gap-2 mb-3 shrink-0">
+            <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-1.5">
+              <CalendarDays className="w-4 h-4 text-[#C25216]" />
+              <span>Recent Appointments</span>
+            </h2>
+            <Link
+              to="/salon/bookings"
+              className="text-xs font-bold text-[#C25216] hover:text-[#9A3B0B] flex items-center gap-0.5"
+            >
+              <span>View All</span>
+              <ArrowRight className="w-3 h-3" />
+            </Link>
+          </div>
+
+          {visibleBookings.length === 0 ? (
+            <div className="flex-1 flex flex-col items-center justify-center text-center py-6">
+              <p className="text-xs text-[#7D6252] font-medium">No salon appointments booked yet.</p>
+              <Link
+                to="/salon/book"
+                className="mt-2 inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#FFF3E6] px-3.5 py-2 text-center text-xs font-bold leading-5 text-[#C25216]"
+              >
+                <Plus aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                <span>New Appointment</span>
+              </Link>
+            </div>
+          ) : (
+            <div role="region" aria-label="Recent appointment list" tabIndex={0} className="min-h-0 space-y-3 flex-1 overflow-y-auto overflow-x-hidden no-scrollbar rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600">
+              {visibleBookings.slice(0, 10).map((b) => {
+                const statusLabel =
+                  b.status === 'COMPLETED'
+                    ? 'Completed'
+                    : b.status === 'IN_PROGRESS'
+                    ? 'In-Service'
+                    : b.status === 'CONFIRMED'
+                    ? 'Confirmed'
+                    : b.status === 'CANCELLED'
+                    ? 'Cancelled'
+                    : 'Pending';
+
+                const statusStyle =
+                  b.status === 'COMPLETED'
+                    ? 'bg-[#DCFCE7] text-[#15803D]'
+                    : b.status === 'IN_PROGRESS'
+                    ? 'bg-[#F3E8FF] text-[#7E22CE]'
+                    : b.status === 'CONFIRMED'
+                    ? 'bg-[#DBEAFE] text-[#1D4ED8]'
+                    : b.status === 'CANCELLED'
+                    ? 'bg-[#FFE4E6] text-[#BE123C]'
+                    : 'bg-[#FEF3C7] text-[#B45309]';
+
+                return (
+                  <div key={b.id || b.bookingNumber} className="rounded-xl border border-slate-200/80 bg-white p-3 shadow-sm transition-colors hover:border-emerald-200 hover:bg-emerald-50/30">
+                    <button type="button" onClick={() => navigate('/salon/bookings')} aria-label={`View appointment for ${b.customerName || 'client'}`} className="flex w-full items-center gap-3 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-sm font-bold text-emerald-800">{(b.customerName || 'Client').trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-bold text-slate-900">{b.customerName || b.bookingNumber}</span>
+                        <span className="mt-1 flex items-center gap-1 text-xs text-slate-500"><Clock className="h-3 w-3 shrink-0" /><span className="truncate">{[b.bookingDate ? new Date(b.bookingDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '', b.bookingTime].filter(Boolean).join(' \u00b7 ') || b.bookingNumber}</span></span>
+                      </span>
+                      <span className="shrink-0 text-sm font-extrabold text-slate-900">{formatINR(b.amount)}</span>
+                    </button>
+                    <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-2">
+                      <span title={b.serviceName || 'Service'} className="min-w-0 truncate rounded-full bg-purple-50 px-2.5 py-1 text-xs font-semibold text-purple-800">{b.serviceName || 'Service'}</span>
+                      {b.status === 'PENDING' ? (
+                        <button type="button" onClick={(e) => handleQuickApprove(e, b.id)} className="min-h-8 shrink-0 rounded-lg bg-emerald-700 px-3 text-xs font-bold text-white transition-colors hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2">Approve</button>
+                      ) : <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${statusStyle}`}>{statusLabel}</span>}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        </aside>
+
+        <div className="lg:col-span-12 lg:col-start-1 lg:row-start-2 min-w-0 grid grid-cols-1 md:grid-cols-2 gap-4 xl:contents">
           {/* 1. Top Booked Services (3 cols) */}
-          <div className="xl:col-span-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
+          <div className="xl:self-stretch xl:col-span-3 xl:col-start-1 xl:row-start-2 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
             <div className="flex items-center justify-between gap-2 mb-3">
               <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-1.5 min-w-0">
                 <Trophy className="w-4 h-4 text-[#D97706] shrink-0" />
@@ -1611,9 +1518,10 @@ export default function SalonDashboardPage() {
                 <p className="text-xs text-[#8C6D5B]">No salon services added yet.</p>
                 <Link
                   to="/salon/services/new"
-                  className="mt-2 px-3 py-1.5 rounded-xl bg-[#FFF3E6] text-[#C25216] text-xs font-bold"
+                  className="mt-2 inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#FFF3E6] px-3.5 py-2 text-center text-xs font-bold leading-5 text-[#C25216]"
                 >
-                  + Add Service
+                  <Plus aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                <span>Add Service</span>
                 </Link>
               </div>
             ) : (
@@ -1625,7 +1533,7 @@ export default function SalonDashboardPage() {
                     className="flex items-center justify-between gap-2.5 p-1.5 -mx-1.5 rounded-xl hover:bg-[#FAF4EC] transition-colors cursor-pointer"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <ServiceThumbnail name={srv.name} category={srv.category} />
+                      <ServiceThumbnail name={srv.name} category={srv.category} media={srv.media} />
                       <span className="text-xs font-extrabold text-[#2B1409] truncate">{srv.name}</span>
                     </div>
                     <div className="flex items-center gap-3 shrink-0 text-xs">
@@ -1643,7 +1551,7 @@ export default function SalonDashboardPage() {
           </div>
 
           {/* 2. Appointment Status (3 cols) */}
-          <div className="xl:col-span-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
+          <div className="xl:self-stretch xl:col-span-3 xl:col-start-4 xl:row-start-2 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
             <div className="flex items-center justify-between gap-2 mb-3">
               <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-2">
                 <SalonChairIcon className="w-4 h-4" stroke="#C25216" />
@@ -1695,7 +1603,7 @@ export default function SalonDashboardPage() {
                     <span className="w-2.5 h-2.5 rounded-full bg-[#22C55E]" />
                     In-Service
                   </span>
-                  <span className="text-xs font-black text-[#14532D]">{kpis.inProgressCount}</span>
+                  <CountBadge count={kpis.inProgressCount} className="text-xs font-black text-[#14532D]" />
                 </div>
 
                 <div
@@ -1706,7 +1614,7 @@ export default function SalonDashboardPage() {
                     <CheckCircle2 className="w-3.5 h-3.5 fill-[#3B82F6] text-white" />
                     Confirmed
                   </span>
-                  <span className="text-xs font-black text-[#1E3A8A]">{kpis.confirmedCount}</span>
+                  <CountBadge count={kpis.confirmedCount} className="text-xs font-black text-[#1E3A8A]" />
                 </div>
 
                 <div
@@ -1717,14 +1625,14 @@ export default function SalonDashboardPage() {
                     <Clock className="w-3.5 h-3.5 fill-[#F59E0B] text-white" />
                     Pending
                   </span>
-                  <span className="text-xs font-black text-[#78350F]">{kpis.pendingCount}</span>
+                  <CountBadge count={kpis.pendingCount} className="text-xs font-black text-[#78350F]" />
                 </div>
               </div>
             </div>
           </div>
 
           {/* 3. Bookings by Mode (3 cols) */}
-          <div className="xl:col-span-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
+          <div className="xl:self-stretch xl:col-span-3 xl:col-start-7 xl:row-start-2 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
             <div className="flex items-center justify-between gap-2 mb-3">
               <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-[#C25216]" />
@@ -1733,12 +1641,12 @@ export default function SalonDashboardPage() {
               <select
                 value={bookingModePeriod}
                 onChange={(e) => {
-                  setUserChangedScope(true);
+
                   setBookingModePeriod(e.target.value);
                 }}
                 className="px-2.5 py-1 rounded-xl bg-[#FAF4EC] border border-[#E6D5C3] text-xs font-bold text-[#3B1A0B] focus:outline-none cursor-pointer"
               >
-                <option value="today">Today</option>
+                <option value="today">{dayLabel}</option>
                 <option value="thisWeek">This Week</option>
                 <option value="allTime">All Time</option>
               </select>
@@ -1814,7 +1722,7 @@ export default function SalonDashboardPage() {
           </div>
 
           {/* 4. Peak Hours (Bookings) Bar Chart (3 cols) */}
-          <div className="xl:col-span-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
+          <div className="xl:self-stretch xl:col-span-3 xl:col-start-1 xl:row-start-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
             <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-1.5 mb-2">
               <BarChart3 className="w-4 h-4 text-[#C25216]" />
               <span>
@@ -1880,7 +1788,7 @@ export default function SalonDashboardPage() {
           </div>
 
           {/* 5. Weekly Revenue Trend Area Chart (3 cols) */}
-          <div className="xl:col-span-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
+          <div className="xl:self-stretch xl:col-span-3 xl:col-start-4 xl:row-start-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
             <div className="flex items-center justify-between gap-2 mb-2">
               <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-1.5">
                 <BarChart3 className="w-4 h-4 text-[#C25216]" />
@@ -1943,7 +1851,7 @@ export default function SalonDashboardPage() {
           </div>
 
           {/* 6. Stylist & Staff Status (3 cols) */}
-          <div className="xl:col-span-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
+          <div className="xl:self-stretch xl:col-span-3 xl:col-start-7 xl:row-start-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
             <div className="flex items-center justify-between gap-2 mb-3">
               <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-1.5">
                 <Users className="w-4 h-4 text-[#C25216]" />
@@ -1964,9 +1872,10 @@ export default function SalonDashboardPage() {
                 <p className="text-xs text-[#7D6252] font-medium">No stylists or staff registered yet.</p>
                 <Link
                   to="/salon/staff/new"
-                  className="mt-2 px-3 py-1.5 rounded-xl bg-[#FFF3E6] text-[#C25216] text-xs font-bold"
+                  className="mt-2 inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#FFF3E6] px-3.5 py-2 text-center text-xs font-bold leading-5 text-[#C25216]"
                 >
-                  + Add Stylist
+                  <Plus aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                <span>Add Stylist</span>
                 </Link>
               </div>
             ) : (
@@ -2009,97 +1918,63 @@ export default function SalonDashboardPage() {
               </div>
             )}
           </div>
-        </div>
+        {/* Financial overview in the lower-right analytics position */}
+        <div className="xl:col-span-3 xl:col-start-10 xl:row-start-3 self-start h-fit rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
+          <h2 className="text-[16px] font-extrabold text-[#3B1A0B] flex items-center gap-2 mb-3">
+            <Target className="w-4 h-4 text-[#C25216]" />
+            <span className="truncate">{activeGlance.label}</span>
+          </h2>
 
-        {/* RIGHT FULL-HEIGHT COLUMN: Recent Appointments (Spans both Row 4 & Row 5) */}
-        <div className="xl:col-span-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col">
-          <div className="flex items-center justify-between gap-2 mb-3 shrink-0">
-            <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-1.5">
-              <CalendarDays className="w-4 h-4 text-[#C25216]" />
-              <span>Recent Appointments</span>
-            </h2>
-            <Link
-              to="/salon/bookings"
-              className="text-xs font-bold text-[#C25216] hover:text-[#9A3B0B] flex items-center gap-0.5"
-            >
-              <span>View All</span>
-              <ArrowRight className="w-3 h-3" />
-            </Link>
+          <div className="space-y-2 flex flex-col">
+            <div className="flex items-center justify-between text-xs pb-2 border-b border-[#F5ECE2]">
+              <span className="flex items-center gap-2 text-[#6F5444] font-semibold">
+                <Scissors className="w-3.5 h-3.5 text-[#D97706]" />
+                Service Revenue
+              </span>
+              <span className="font-black text-[13.5px] text-[#2B1409]">
+                {formatINR(activeGlance.grossRev)}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between text-xs pb-2 border-b border-[#F5ECE2]">
+              <span className="flex items-center gap-2 text-[#6F5444] font-semibold">
+                <QrCode className="w-3.5 h-3.5 text-[#EA580C]" />
+                UPI / QR Collected
+              </span>
+              <span className="font-black text-[13.5px] text-[#2B1409]">
+                {formatINR(activeGlance.upiRev)}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between text-xs pb-2 border-b border-[#F5ECE2]">
+              <span className="flex items-center gap-2 text-[#6F5444] font-semibold">
+                <IndianRupee className="w-3.5 h-3.5 text-[#B45309]" />
+                Cash on Counter
+              </span>
+              <span className="font-black text-[13.5px] text-[#2B1409]">
+                {formatINR(activeGlance.cashRev)}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between text-xs pb-1">
+              <span className="flex items-center gap-2 text-[#6F5444] font-semibold">
+                <TrendingUp className="w-3.5 h-3.5 text-[#16A34A]" />
+                Net Salon Earnings
+              </span>
+              <span className="font-black text-[13.5px] text-[#2B1409]">
+                {formatINR(activeGlance.netProfit)}
+              </span>
+            </div>
           </div>
 
-          {bookings.length === 0 ? (
-            <div className="flex-1 flex flex-col items-center justify-center text-center py-6">
-              <p className="text-xs text-[#7D6252] font-medium">No salon appointments booked yet.</p>
-              <Link
-                to="/salon/book"
-                className="mt-2 px-3 py-1.5 rounded-xl bg-[#FFF3E6] text-[#C25216] text-xs font-bold"
-              >
-                + New Appointment
-              </Link>
-            </div>
-          ) : (
-            <div className="space-y-2.5 flex-1 overflow-y-auto overflow-x-hidden no-scrollbar">
-              {bookings.slice(0, 10).map((b) => {
-                const statusLabel =
-                  b.status === 'COMPLETED'
-                    ? 'Completed'
-                    : b.status === 'IN_PROGRESS'
-                    ? 'In-Service'
-                    : b.status === 'CONFIRMED'
-                    ? 'Confirmed'
-                    : b.status === 'CANCELLED'
-                    ? 'Cancelled'
-                    : 'Pending';
-
-                const statusStyle =
-                  b.status === 'COMPLETED'
-                    ? 'bg-[#DCFCE7] text-[#15803D]'
-                    : b.status === 'IN_PROGRESS'
-                    ? 'bg-[#F3E8FF] text-[#7E22CE]'
-                    : b.status === 'CONFIRMED'
-                    ? 'bg-[#DBEAFE] text-[#1D4ED8]'
-                    : b.status === 'CANCELLED'
-                    ? 'bg-[#FFE4E6] text-[#BE123C]'
-                    : 'bg-[#FEF3C7] text-[#B45309]';
-
-                return (
-                  <div
-                    key={b.id || b.bookingNumber}
-                    onClick={() => navigate('/salon/bookings')}
-                    title={`${b.customerName || 'Client'} · ${b.serviceName || 'Service'} · ${b.bookingDate || ''} ${b.bookingTime || ''}`}
-                    className="flex items-center justify-between gap-2 text-xs cursor-pointer hover:bg-[#FAF4EC] px-2 py-1.5 rounded-xl transition-colors"
-                  >
-                    <div className="min-w-0 max-w-[92px]">
-                      <div className="font-extrabold text-[#2B1409] truncate">
-                        {b.customerName || b.bookingNumber}
-                      </div>
-                      <div className="text-[10px] text-[#7D6252] truncate">{b.bookingTime || b.bookingNumber}</div>
-                    </div>
-
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#F3E8FF] text-[#7E22CE] truncate max-w-[84px]">
-                      {b.serviceName || 'Service'}
-                    </span>
-
-                    <span className="font-black text-[#2B1409] shrink-0">{formatINR(b.amount)}</span>
-
-                    {b.status === 'PENDING' ? (
-                      <button
-                        type="button"
-                        onClick={(e) => handleQuickApprove(e, b.id)}
-                        className="px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold bg-[#16A34A] hover:bg-[#15803D] text-white shrink-0 cursor-pointer"
-                      >
-                        Approve
-                      </button>
-                    ) : (
-                      <span className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-bold shrink-0 ${statusStyle}`}>
-                        {statusLabel}
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
+          <div className="mt-3 rounded-xl bg-[#E8F8EE] border border-[#BBEAD0] px-3.5 py-2.5 flex items-center justify-between">
+            <span className="flex items-center gap-2 text-xs font-extrabold text-[#15803D]">
+              <span className="font-black text-sm">%</span>
+              <span>Profit Margin</span>
+            </span>
+            <span className="text-sm font-black text-[#15803D]">{activeGlance.marginPct}%</span>
+          </div>
+        </div>
         </div>
       </div>
     </div>

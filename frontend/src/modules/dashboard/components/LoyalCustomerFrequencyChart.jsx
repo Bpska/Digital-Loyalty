@@ -1,3 +1,4 @@
+import CountBadge from '@/shared/components/ui/CountBadge';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Users,
@@ -340,9 +341,9 @@ export default function LoyalCustomerFrequencyChart({ businessId }) {
                       </div>
                     </td>
                     <td className="p-3 text-center">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-2.5 py-1 text-xs font-black text-teal-700 border border-teal-200">
+                      <CountBadge count={c.visitsCount} className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-2.5 py-1 text-xs font-black text-teal-700 border border-teal-200">
                         🔥 {c.visitsCount} visits
-                      </span>
+                      </CountBadge>
                     </td>
                     <td className="p-3 text-center">
                       <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700 border border-amber-200">

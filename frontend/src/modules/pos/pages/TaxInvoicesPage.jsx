@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import {
   Building,
   CheckCircle2,
@@ -8,6 +8,7 @@ import {
   Server,
   Info
 } from 'lucide-react';
+import { useAuthStore } from '@/shared/store/authStore';
 import { posApi } from '@/modules/pos/api/posApi';
 
 const REGISTRATION_LABELS = {
@@ -20,12 +21,15 @@ const readOnlyField =
   'w-full h-9 px-3 flex items-center bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white font-medium';
 
 export default function TaxInvoicesMasterPage() {
+  const user = useAuthStore((state) => state.user);
+  const hasProfileTax = /SALON|SPA|BEAUTY|PARLOUR|CAF[EÉ]|COFFEE|RESTAURANT|HOTEL|STAY|RESORT|LODGE/i.test(user?.business?.category || user?.businessCategory || '');
   const [setup, setSetup] = useState(null);
   const [taxRates, setTaxRates] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
+    if (hasProfileTax) return;
     let cancelled = false;
     async function load() {
       try {
@@ -44,11 +48,13 @@ export default function TaxInvoicesMasterPage() {
     }
     load();
     return () => { cancelled = true; };
-  }, []);
+  }, [hasProfileTax]);
 
   const taxProfile = setup?.taxProfile;
   const gstin = taxProfile?.gstin || setup?.business?.gstin;
   const terminal = setup?.terminal;
+
+  if (hasProfileTax) return <Navigate to="/settings/business?section=tax" replace />;
 
   return (
     <div className="p-4 lg:p-6 max-w-7xl mx-auto space-y-6">

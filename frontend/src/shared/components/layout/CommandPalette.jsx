@@ -1,7 +1,10 @@
+import { useRightSlideExit } from '@/shared/hooks/useRightSlideExit';
+import { filterStaffMenus, staffCanNavigate } from '@/shared/auth/staffAccess';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Search,
+  X,
   LayoutDashboard,
   CreditCard,
   UtensilsCrossed,
@@ -147,12 +150,14 @@ const HOTEL_FILTER_TABS = [
 ];
 
 export default function CommandPalette({ isOpen, onClose }) {
+  const { panelRef, close: closePanel } = useRightSlideExit(onClose);
   const [query, setQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState('all');
   const [liveEntities, setLiveEntities] = useState([]);
   const [loading, setLoading] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef(null);
+  const resultsRef = useRef(null);
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { user } = useAuthStore();
@@ -189,51 +194,12 @@ export default function CommandPalette({ isOpen, onClose }) {
 
   // Respect staff panel restrictions if active
   const cafeScreens = useMemo(() => {
-    let staffAllowed = null;
-    try {
-      const raw = localStorage.getItem('heylane_active_staff_panel');
-      const parsed = raw ? JSON.parse(raw) : null;
-      if (parsed && Array.isArray(parsed.allowedSections) && parsed.allowedSections.length > 0) {
-        staffAllowed = parsed.allowedSections;
-      }
-    } catch {}
-
-    const navSource = isSalonMode
-      ? SALON_NAV_MENUS
-      : isKiranaMode
-      ? KIRANA_NAV_MENUS
-      : isHotelMode
-      ? HOTEL_NAV_MENUS
-      : CAFE_NAV_MENUS;
-    const screens = [];
-    for (const group of navSource) {
-      if (
-        staffAllowed &&
-        (group.id === 'staff-roles' ||
-          group.id === 'salon-staff' ||
-          group.id === 'kirana-staff' ||
-          group.id === 'hotel-config')
-      ) {
-        continue;
-      }
-      const groupOk = !staffAllowed || staffAllowed.includes(group.id);
-      for (const item of group.items) {
-        if (!groupOk && !staffAllowed.includes(item.id)) continue;
-        screens.push({
-          type: 'screen',
-          title: item.label,
-          subtitle: `${group.label} · ${item.description}`,
-          path: item.path,
-          section: group.label,
-          icon:
-            item.icon ||
-            group.icon ||
-            (isSalonMode ? Scissors : isKiranaMode ? ShoppingBag : isHotelMode ? Hotel : Coffee),
-        });
-      }
-    }
-    return screens;
-  }, [isOpen, isSalonMode, isKiranaMode, isHotelMode]);
+    const source = isSalonMode ? SALON_NAV_MENUS : isKiranaMode ? KIRANA_NAV_MENUS : isHotelMode ? HOTEL_NAV_MENUS : CAFE_NAV_MENUS;
+    return filterStaffMenus(source, user?.staffPanel).flatMap(group => group.items.map(item => ({
+      type: 'screen', title: item.label, subtitle: `${group.label} \u00b7 ${item.description}`,
+      path: item.path, section: group.label, icon: item.icon || group.icon || Coffee,
+    })));
+  }, [isSalonMode, isKiranaMode, isHotelMode, user?.staffPanel]);
 
   const baseScreens = useMemo(() => {
     if (isCafeMode || isSalonMode || isKiranaMode || isHotelMode) return cafeScreens;
@@ -246,7 +212,7 @@ export default function CommandPalette({ isOpen, onClose }) {
     setQuery('');
     setActiveFilter('all');
     setSelectedIndex(0);
-    setTimeout(() => inputRef.current?.focus(), 40);
+    setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 40);
 
     if (isHotelMode) {
       let alive = true;
@@ -323,7 +289,7 @@ export default function CommandPalette({ isOpen, onClose }) {
                 type: 'customer',
                 title: guest,
                 subtitle: `Hotel Guest${bk.guestPhone ? ` · ${bk.guestPhone}` : ''}${bk.roomNumber ? ` · Room ${bk.roomNumber}` : ''}`,
-                path: '/hotel/front-desk/guests',
+                path: '/hotel/front-desk/bookings',
                 section: 'Guests',
                 icon: Users,
               });
@@ -626,18 +592,19 @@ export default function CommandPalette({ isOpen, onClose }) {
     const handleEsc = (e) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        onClose();
+        closePanel();
       }
     };
     window.addEventListener('keydown', handleEsc);
     return () => window.removeEventListener('keydown', handleEsc);
-  }, [isOpen, onClose]);
+  }, [isOpen, closePanel]);
 
   const results = useMemo(() => {
     const combined = [...baseScreens, ...liveEntities];
     const clean = query.trim().toLowerCase();
 
     const filtered = combined.filter((item) => {
+      if (!staffCanNavigate(user?.staffPanel, item.path || '')) return false;
       if (activeFilter !== 'all' && item.type !== activeFilter) return false;
       if (!clean) return activeFilter === 'all' ? item.type === 'screen' : true;
       return (
@@ -648,16 +615,26 @@ export default function CommandPalette({ isOpen, onClose }) {
     });
 
     return filtered.slice(0, 30);
-  }, [baseScreens, liveEntities, query, activeFilter]);
+  }, [baseScreens, liveEntities, query, activeFilter, user?.staffPanel]);
 
   useEffect(() => {
     setSelectedIndex(0);
   }, [query, activeFilter]);
 
+  useEffect(() => {
+    const list = resultsRef.current;
+    const option = list?.querySelector(`[data-result-index="${selectedIndex}"]`);
+    if (!isOpen || !list || !option) return;
+    // Scroll only the results, so focusing a panel during its entrance cannot move it.
+    const bounds = list.getBoundingClientRect();
+    const selected = option.getBoundingClientRect();
+    if (selected.top < bounds.top) list.scrollTop += selected.top - bounds.top;
+    else if (selected.bottom > bounds.bottom) list.scrollTop += selected.bottom - bounds.bottom;
+  }, [isOpen, selectedIndex, results]);
+
   const handleSelect = (item) => {
     if (!item?.path) return;
-    onClose();
-    navigate(item.path);
+    closePanel(() => navigate(item.path));
   };
 
   const handleKeyDown = (e) => {
@@ -714,223 +691,46 @@ export default function CommandPalette({ isOpen, onClose }) {
     ? HOTEL_FILTER_TABS
     : CAFE_FILTER_TABS;
 
+
+  const allowedQuickActions = quickActions.filter(action => staffCanNavigate(user?.staffPanel, action.path));
+  function handleDialogKeyDown(event) {
+    const shortcut = allowedQuickActions.find(action => action.shortcut === event.key);
+    if (shortcut) { event.preventDefault(); handleSelect(shortcut); return; }
+    if (event.key !== 'Tab') return;
+    const controls = Array.from(event.currentTarget.querySelectorAll('input, button:not([tabindex="-1"])')).filter(element => !element.disabled);
+    const first = controls[0], last = controls.at(-1);
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+  }
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-20 px-4 bg-[#1E0C04]/60 backdrop-blur-xs animate-in fade-in duration-150 font-sans"
-      onClick={() => onClose()}
-    >
-      <div
-        className={`w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[78vh] border ${
-          isThemedOwnerMode
-            ? 'bg-[#FFFDFB] border-[#E8D5C3] text-[#2B1409]'
-            : 'bg-white border-slate-200 text-slate-800'
-        }`}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Search Input Bar */}
-        <div
-          className={`flex items-center px-4 py-3.5 border-b ${
-            isThemedOwnerMode ? 'border-[#EFE1D3] bg-[#FFF9F3]' : 'border-slate-100 bg-white'
-          }`}
-        >
-          {loading ? (
-            <Loader2
-              className={`w-5 h-5 animate-spin shrink-0 mr-3 ${
-                isThemedOwnerMode ? 'text-[#D95D1E]' : 'text-teal-600'
-              }`}
-            />
-          ) : (
-            <Search
-              className={`w-5 h-5 shrink-0 mr-3 ${
-                isThemedOwnerMode ? 'text-[#9A755D]' : 'text-slate-400'
-              }`}
-            />
-          )}
-          <input
-            ref={inputRef}
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder={placeholderText}
-            className={`flex-1 bg-transparent text-sm focus:outline-none font-medium ${
-              isThemedOwnerMode
-                ? 'text-[#2B1409] placeholder-[#9C7E69]'
-                : 'text-slate-800 placeholder-slate-400'
-            }`}
-          />
-          <KeyHint combo="ESC" />
+    <div className="business-command-palette" data-business={activeVertical} onClick={closePanel}>
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Search your business panel" className="command-panel" onClick={event => event.stopPropagation()} onKeyDown={handleDialogKeyDown}>
+        <div className="command-search">
+          {loading ? <Loader2 aria-hidden="true" className="command-search-icon animate-spin" /> : <Search aria-hidden="true" className="command-search-icon" />}
+          <input ref={inputRef} type="text" role="combobox" aria-label="Search screens and records" aria-autocomplete="list" aria-expanded="true" aria-controls="business-command-results" aria-activedescendant={results.length ? `business-command-result-${selectedIndex}` : undefined} value={query} onChange={event => setQuery(event.target.value)} onKeyDown={handleKeyDown} placeholder={placeholderText} />
+          <button type="button" onClick={closePanel} className="command-close" aria-label="Close search"><X aria-hidden="true" className="h-4 w-4" /><KeyHint shortcut="Esc" /></button>
         </div>
-
-        {/* Category Filter Tabs */}
-        {isThemedOwnerMode && (
-          <div className="px-4 py-2 bg-[#FDF5EC] border-b border-[#EFE1D3] flex items-center gap-1.5 overflow-x-auto scrollbar-none">
-            {activeTabs.map((tab) => {
-              const active = activeFilter === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveFilter(tab.id)}
-                  className={`px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap transition-all ${
-                    active
-                      ? 'bg-[#3B1909] text-[#FFF8F0] shadow-xs'
-                      : 'bg-white/90 text-[#6F4E37] border border-[#E7D4C0] hover:bg-[#FFF0E0]'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
-        )}
-
-        {/* Quick Action Shortcuts (shown when query is empty & All filter) */}
-        {!query && activeFilter === 'all' && quickActions.length > 0 && (
-          <div
-            className={`p-3 border-b flex items-center gap-2 overflow-x-auto text-xs scrollbar-none ${
-              isThemedOwnerMode ? 'bg-[#FAF1E6]/70 border-[#EFE1D3]' : 'bg-slate-50/70 border-slate-100'
-            }`}
-          >
-            <span
-              className={`text-[11px] font-bold uppercase tracking-wider pl-1 shrink-0 ${
-                isThemedOwnerMode ? 'text-[#8C6850]' : 'text-slate-400'
-              }`}
-            >
-              {isCafeMode
-                ? 'Café Shortcuts:'
-                : isSalonMode
-                ? 'Salon Shortcuts:'
-                : isKiranaMode
-                ? 'Kirana Shortcuts:'
-                : isHotelMode
-                ? 'Hotel Shortcuts:'
-                : 'Fast Shortcuts:'}
-            </span>
-            {quickActions.map((action) => (
-              <button
-                key={action.title}
-                type="button"
-                onClick={() => handleSelect(action)}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border shrink-0 font-semibold transition-colors ${
-                  isThemedOwnerMode
-                    ? 'bg-white border-[#E6D2BE] hover:border-[#D95D1E] hover:text-[#C25216] text-[#3B1A0B]'
-                    : 'bg-white border-slate-200 hover:border-teal-500 hover:text-teal-700 text-slate-600'
-                }`}
-              >
-                <action.icon
-                  className={`w-3.5 h-3.5 ${isThemedOwnerMode ? 'text-[#D95D1E]' : 'text-teal-600'}`}
-                />
-                <span>{action.title}</span>
-                {action.shortcut && <KeyHint combo={action.shortcut} />}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {/* Search Results list */}
-        <div className="overflow-y-auto flex-1 p-2 space-y-1">
-          {results.length === 0 ? (
-            <div className="py-12 text-center text-xs text-[#8C6D5B]">
-              No matching {isSalonMode ? 'salon' : isKiranaMode ? 'kirana' : isHotelMode ? 'hotel' : isCafeMode ? 'café' : 'business'} records or screens found{query ? <> for &ldquo;<span className="font-bold text-[#2B1409]">{query}</span>&rdquo;</> : ''}.
-            </div>
-          ) : (
-            results.map((item, index) => {
-              const isSelected = index === selectedIndex;
+        {isThemedOwnerMode && <div className="command-filters" role="group" aria-label="Filter search results">
+          {activeTabs.map(tab => <button key={tab.id} type="button" aria-pressed={activeFilter === tab.id} onClick={() => setActiveFilter(tab.id)} className="command-tab">{tab.label}</button>)}
+        </div>}
+        {!query && activeFilter === 'all' && allowedQuickActions.length > 0 && <section className="command-shortcuts" aria-label="Quick actions">
+          <p className="command-section-label">Quick actions</p>
+          <div className="command-shortcut-grid">{allowedQuickActions.map(action => <button key={action.title} type="button" onClick={() => handleSelect(action)} className="command-shortcut">
+            <action.icon aria-hidden="true" className="command-shortcut-icon" /><span>{action.title}</span>{action.shortcut && <KeyHint shortcut={action.shortcut} />}
+          </button>)}</div>
+        </section>}
+        <div id="business-command-results" ref={resultsRef} role="listbox" aria-label="Search results" className="command-results">
+          {!results.length ? <div className="command-empty"><Search aria-hidden="true" className="mx-auto mb-3 h-7 w-7" /><p>No matching {isSalonMode ? 'salon' : isKiranaMode ? 'kirana' : isHotelMode ? 'hotel' : isCafeMode ? 'café' : 'business'} records or screens found.</p>{query && <p className="mt-2">Try a different name or search term.</p>}</div>
+            : results.map((item, index) => {
               const Icon = getItemIcon(item);
-
-              return (
-                <div
-                  key={`${item.type}-${item.path}-${item.title}-${index}`}
-                  onClick={() => handleSelect(item)}
-                  onMouseEnter={() => setSelectedIndex(index)}
-                  className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl cursor-pointer text-xs transition-colors ${
-                    isThemedOwnerMode
-                      ? isSelected
-                        ? 'bg-[#FFF0E2] text-[#2B1409] font-semibold border border-[#F2CEAE]'
-                        : 'hover:bg-[#FAF2E8] text-[#3B1A0B] border border-transparent'
-                      : isSelected
-                      ? 'bg-teal-50 text-teal-900 font-medium'
-                      : 'hover:bg-slate-50 text-slate-700'
-                  }`}
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div
-                      className={`p-2 rounded-xl shrink-0 ${
-                        isThemedOwnerMode
-                          ? isSelected
-                            ? 'bg-gradient-to-br from-[#E9641B] to-[#C84B09] text-white shadow-xs'
-                            : 'bg-[#F6EAE0] text-[#7A4B2B]'
-                          : isSelected
-                          ? 'bg-teal-600 text-white shadow-xs'
-                          : 'bg-slate-100 text-slate-500'
-                      }`}
-                    >
-                      <Icon className="w-4 h-4" />
-                    </div>
-                    <div className="truncate">
-                      <div
-                        className={`font-bold truncate ${
-                          isThemedOwnerMode ? 'text-[#2B1409]' : 'text-slate-900'
-                        }`}
-                      >
-                        {item.title}
-                      </div>
-                      <div
-                        className={`text-[11px] truncate ${
-                          isThemedOwnerMode ? 'text-[#84624C]' : 'text-slate-400'
-                        }`}
-                      >
-                        {item.subtitle || `${item.section} · ${item.path}`}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0 ml-3">
-                    {item.shortcut && <KeyHint combo={item.shortcut} />}
-                    {isSelected && (
-                      <ArrowRight
-                        className={`w-3.5 h-3.5 ${
-                          isThemedOwnerMode ? 'text-[#D95D1E]' : 'text-teal-600'
-                        }`}
-                      />
-                    )}
-                  </div>
-                </div>
-              );
-            })
-          )}
+              return <button key={`${item.type}-${item.path}-${item.title}-${index}`} id={`business-command-result-${index}`} data-result-index={index} type="button" role="option" aria-selected={index === selectedIndex} tabIndex={-1} onClick={() => handleSelect(item)} onMouseEnter={() => setSelectedIndex(index)} className="command-result">
+                <span className="command-result-icon"><Icon aria-hidden="true" className="h-4 w-4" /></span>
+                <span className="command-result-copy"><span className="command-result-title">{item.title}</span><span className="command-result-subtitle">{item.subtitle || `${item.section} ? ${item.path}`}</span></span>
+                <span className="command-result-end">{item.shortcut && <KeyHint shortcut={item.shortcut} />}<ArrowRight aria-hidden="true" className="h-4 w-4" /></span>
+              </button>;
+            })}
         </div>
-
-        {/* Footer Navigation Hints */}
-        <div
-          className={`px-4 py-2.5 border-t flex items-center justify-between text-[11px] ${
-            isThemedOwnerMode
-              ? 'bg-[#FAF2E8] border-[#EFE1D3] text-[#7F5D46]'
-              : 'bg-slate-50 border-slate-100 text-slate-400'
-          }`}
-        >
-          <div className="flex items-center gap-3">
-            <span className="flex items-center gap-1">
-              <KeyHint combo="↑↓" /> to navigate
-            </span>
-            <span className="flex items-center gap-1">
-              <KeyHint combo="↵" /> to open
-            </span>
-          </div>
-          <span className="flex items-center gap-1.5 font-semibold">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-            {isCafeMode
-              ? 'Live Café Search · Database Connected'
-              : isSalonMode
-              ? 'Live Salon Search · Database Connected'
-              : isKiranaMode
-              ? 'Live Kirana Search · Database Connected'
-              : isHotelMode
-              ? 'Live Hotel PMS Search · Database Connected'
-              : `Live ${activeVertical} Search`}
-          </span>
-        </div>
+        <div className="command-footer"><div className="command-keyboard-hints"><span><KeyHint shortcut="↑ ↓" />Navigate</span><span><KeyHint shortcut="Enter" />Open</span></div><span role="status" className="command-status">{loading ? 'Updating results…' : `${results.length} results`}</span></div>
       </div>
     </div>
   );

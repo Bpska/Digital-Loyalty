@@ -1,3 +1,5 @@
+import { countSuffix } from '@/shared/utils/countDisplay';
+import CountBadge from '@/shared/components/ui/CountBadge';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -338,7 +340,7 @@ export default function LaneChatPage() {
   };
 
   return (
-    <div className="cafe-discovery-page max-w-[1480px] mx-auto pb-2">
+    <div className="owner-page-container cafe-discovery-page max-w-[1480px] mx-auto pb-2">
       <div
         className="flex flex-col md:flex-row rounded-2xl border overflow-hidden shadow-xs min-h-[calc(100vh-120px)]"
         style={{
@@ -382,9 +384,7 @@ export default function LaneChatPage() {
                   <span className="relative inline-flex items-center justify-center">
                     <Icon className="h-[18px] w-[18px]" strokeWidth={active ? 2.2 : 1.8} />
                     {tab.badge !== null && (
-                      <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#C93B2B] text-white text-[9px] font-bold flex items-center justify-center leading-none">
-                        {tab.badge}
-                      </span>
+                      <CountBadge count={tab.badge} className="absolute -top-1.5 -right-2.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#C93B2B] text-white text-[9px] font-bold flex items-center justify-center leading-none" />
                     )}
                   </span>
                   <span
@@ -560,9 +560,7 @@ export default function LaneChatPage() {
                             {thread.lastMessage || 'No messages yet'}
                           </span>
                           {unread > 0 && (
-                            <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#C93B2B] text-white text-[10px] font-bold flex items-center justify-center shrink-0">
-                              {unread}
-                            </span>
+                            <CountBadge count={unread} className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#C93B2B] text-white text-[10px] font-bold flex items-center justify-center shrink-0" />
                           )}
                         </div>
                       </div>
@@ -815,7 +813,7 @@ export default function LaneChatPage() {
           <div className="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                Active Status Updates ({(data.statuses || []).length})
+                Active Status Updates {countSuffix((data.statuses || []).length)}
               </h2>
               <span className="text-xs text-slate-500">Visible to your customers for 24 hours</span>
             </div>
@@ -969,7 +967,7 @@ export default function LaneChatPage() {
           <div className="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                Campaign History ({(data.campaigns || []).length})
+                Campaign History {countSuffix((data.campaigns || []).length)}
               </h2>
               <span className="text-xs text-slate-500 inline-flex items-center gap-1">
                 <Users className="h-3.5 w-3.5" /> {(data.contacts || []).length} registered customers
@@ -1008,9 +1006,9 @@ export default function LaneChatPage() {
                     </p>
 
                     <div className="mt-3 flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
-                      <span className="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-semibold">
+                      <CountBadge count={camp.audienceCount ?? 0} className="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-semibold">
                         Audience: {camp.audienceSegment} ({camp.audienceCount ?? 0})
-                      </span>
+                      </CountBadge>
                       <span className="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-semibold">
                         Channel: {camp.channel}
                       </span>

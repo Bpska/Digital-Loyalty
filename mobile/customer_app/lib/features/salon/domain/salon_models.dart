@@ -1,15 +1,27 @@
-final class SalonServiceModel {
-  final String id;
+final class SalonServiceMedia {
+  final String url;
+  final String kind;
   final String name;
-  final String category;
-  final String gender;
+  const SalonServiceMedia({
+    required this.url,
+    required this.kind,
+    this.name = '',
+  });
+  factory SalonServiceMedia.fromJson(Map<String, dynamic> json) =>
+      SalonServiceMedia(
+        url: (json['url'] ?? '').toString(),
+        kind: json['kind'] == 'VIDEO' ? 'VIDEO' : 'IMAGE',
+        name: (json['name'] ?? '').toString(),
+      );
+}
+
+final class SalonServiceModel {
+  final String id, name, category, gender, description;
   final int durationMinutes;
   final double price;
-  final double offerPrice;
-  final String description;
   final List<String> includedItems;
   final String? popularityBadge;
-
+  final List<SalonServiceMedia> media;
   const SalonServiceModel({
     required this.id,
     required this.name,
@@ -17,13 +29,32 @@ final class SalonServiceModel {
     required this.gender,
     required this.durationMinutes,
     required this.price,
-    required this.offerPrice,
     required this.description,
     required this.includedItems,
     this.popularityBadge,
+    this.media = const [],
   });
-
-  double get discountPercent => price > 0 ? ((price - offerPrice) / price * 100).roundToDouble() : 0;
+  factory SalonServiceModel.fromJson(
+    Map<String, dynamic> json,
+  ) => SalonServiceModel(
+    id: (json['id'] ?? '').toString(),
+    name: (json['name'] ?? '').toString(),
+    category: (json['category'] ?? '').toString(),
+    gender: (json['gender'] ?? 'Unisex').toString(),
+    durationMinutes: num.tryParse('${json['durationMinutes']}')?.toInt() ?? 0,
+    price: double.tryParse('${json['payableAmount'] ?? json['price']}') ?? 0,
+    description: (json['description'] ?? '').toString(),
+    includedItems:
+        (json['includedItems'] is List ? json['includedItems'] as List : [])
+            .map((e) => e.toString())
+            .toList(),
+    popularityBadge: json['popularityBadge']?.toString(),
+    media: (json['media'] is List ? json['media'] as List : [])
+        .whereType<Map>()
+        .map((e) => SalonServiceMedia.fromJson(Map<String, dynamic>.from(e)))
+        .where((e) => e.url.isNotEmpty)
+        .toList(),
+  );
 }
 
 final class SalonStylistModel {
@@ -89,4 +120,3 @@ final class SalonModel {
     required this.stylists,
   });
 }
-

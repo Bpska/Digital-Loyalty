@@ -1,3 +1,7 @@
+import CountBadge from '@/shared/components/ui/CountBadge';
+import { useBusinessGst } from '../utils/useBusinessGst';
+import { calculateBusinessGst } from '../utils/businessGst';
+import BusinessGstSummary from '../components/BusinessGstSummary';
 import { inventoryApi } from '@/modules/inventory/api/inventoryApi';
 import { kiranaOrderService } from '@/modules/kirana/services/kiranaOrderService';
 import { salonServiceService } from '@/modules/salon/services/salonServiceService';
@@ -39,6 +43,7 @@ import { KeyHint } from '@/shared/components/ui/KeyHint';
 import { posApi } from '@/modules/pos/api/posApi';
 import { CounterInvoiceReceiptModal } from '@/modules/pos/components/CounterInvoiceReceiptModal';
 import { TenderMethodSelector } from '@/modules/pos/components/TenderMethodSelector';
+import SalonCounterCheckoutPage from '@/modules/salon/pages/SalonCounterCheckoutPage';
 
 const ALL_ITEMS = 'All Items';
 
@@ -66,6 +71,13 @@ const mapCatalogItem = (item) => {
 };
 
 export default function CounterBillingPage() {
+  const user = useAuthStore(state => state.user);
+  const category = useMockSessionStore(state => state.businessCategory);
+  const businessCategory = user?.businessCategory || user?.business?.category || category || '';
+  return /SALON|SPA|PARLOUR|BEAUTY/i.test(businessCategory) ? <SalonCounterCheckoutPage /> : <RetailCounterBillingPage />;
+}
+
+function RetailCounterBillingPage() {
   const navigate = useNavigate();
   const { user } = useAuthStore();
   const { getActiveBranch, isOnline, modules, businessCategory } = useMockSessionStore();
@@ -238,22 +250,8 @@ export default function CounterBillingPage() {
       setIsLookingUpCustomer(false);
     }
   };
-  const [gstRate, setGstRate] = useState(() => {
-    try {
-      const saved = localStorage.getItem('heylane_pos_default_gst');
-      return saved !== null ? Number(saved) : 5;
-    } catch {
-      return 5;
-    }
-  });
-
-  const handleGstRateChange = (val) => {
-    const rate = Math.max(0, Number(val) || 0);
-    setGstRate(rate);
-    try {
-      localStorage.setItem('heylane_pos_default_gst', String(rate));
-    } catch {}
-  };
+  const businessGst = useBusinessGst();
+  const { gstRate } = businessGst;
 
   // Fetch incoming Kirana orders placed from customer mobile app
   const fetchAppOrders = async () => {
@@ -306,9 +304,6 @@ export default function CounterBillingPage() {
         ...prev,
         name: order.customerName,
       }));
-    }
-    if (order.gstRate !== undefined && Number(order.gstRate) >= 0) {
-      setGstRate(Number(order.gstRate));
     }
     setIsAppOrdersModalOpen(false);
   };
@@ -411,8 +406,7 @@ export default function CounterBillingPage() {
     const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
     const discount = pointsRedeemed * 1; // 1 point = ₹1
     const taxable = Math.max(0, subtotal - discount);
-    const tax = (taxable * (Number(gstRate) || 0)) / 100;
-    const grandTotal = Math.round(taxable + tax);
+    const { tax, total: grandTotal } = calculateBusinessGst(taxable, businessGst);
     return { subtotal, discount, tax, grandTotal };
   };
 
@@ -421,6 +415,7 @@ export default function CounterBillingPage() {
 
   // Authoritative settlement with durable operation ID and reconciliation
   const handleSettleBill = async (forcedOpId = null) => {
+    if (!businessGst.ready) return;
     if (submissionState === 'SUBMITTING' || submissionState === 'RECONCILING' || cart.length === 0) return;
 
     // Durable operation ID: reuse existing or generate once for this billing action
@@ -603,7 +598,7 @@ export default function CounterBillingPage() {
             Live Register #01
           </span>
           <span className="text-slate-300 hidden sm:inline">•</span>
-          <span className="text-slate-500 font-mono text-[11px] hidden sm:inline">GSTIN: {activeBranch?.gstin || '21AAACK1429B1Z8'}</span>
+          <span className="text-slate-500 font-mono text-[11px] hidden sm:inline">GSTIN: {businessGst.gstin || 'Not registered'}</span>
         </div>
 
         {/* Center: Mode Switcher Tabs matching Application Header */}
@@ -682,13 +677,11 @@ export default function CounterBillingPage() {
           >
             <ShoppingBag className="w-3.5 h-3.5" />
             <span>App Orders</span>
-            <span
+            <CountBadge count={pendingAppOrders.length}
               className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${
                 pendingAppOrders.length > 0 ? 'bg-white text-amber-900' : 'bg-emerald-200 text-emerald-950'
               }`}
-            >
-              {pendingAppOrders.length}
-            </span>
+             />
           </button>
 
           <div className="hidden xl:flex items-center gap-2 text-slate-500 text-[11px]">
@@ -768,9 +761,7 @@ export default function CounterBillingPage() {
                   }`}
                 >
                   <span>{cat.name}</span>
-                  <span className={`text-[10px] px-1.5 py-0.5 rounded-md ${isSelected ? 'bg-black/20 text-white' : 'bg-slate-100 text-slate-500'}`}>
-                    {cat.count}
-                  </span>
+                  <CountBadge count={cat.count} className={`text-[10px] px-1.5 py-0.5 rounded-md ${isSelected ? 'bg-black/20 text-white' : 'bg-slate-100 text-slate-500'}`} />
                 </button>
               );
             })}
@@ -1114,32 +1105,7 @@ export default function CounterBillingPage() {
                 </div>
               )}
 
-              <div className="pt-1.5 border-t border-slate-100 flex items-center justify-between text-xs">
-                <span className="font-bold text-slate-700">Manual GST %:</span>
-                <div className="flex items-center gap-1">
-                  {[0, 5, 12, 18].map((r) => (
-                    <button
-                      key={r}
-                      type="button"
-                      onClick={() => handleGstRateChange(r)}
-                      className={`px-1.5 py-0.5 rounded text-[10px] font-bold cursor-pointer ${
-                        Number(gstRate) === r ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'
-                      }`}
-                    >
-                      {r}%
-                    </button>
-                  ))}
-                  <input
-                    type="number"
-                    min="0"
-                    max="100"
-                    value={gstRate}
-                    onChange={(e) => handleGstRateChange(e.target.value)}
-                    className="w-12 px-1 py-0.5 bg-white border border-slate-200 rounded text-[11px] font-mono font-bold text-center"
-                  />
-                  <span className="text-slate-400 text-xs">%</span>
-                </div>
-              </div>
+              <BusinessGstSummary settings={businessGst} />
 
               <div className="flex justify-between text-slate-600 font-medium">
                 <span>GST ({gstRate}%)</span>
@@ -1230,7 +1196,7 @@ export default function CounterBillingPage() {
             <button
               type="button"
               onClick={() => handleSettleBill()}
-              disabled={cart.length === 0 || submissionState === 'SUBMITTING' || submissionState === 'RECONCILING'}
+              disabled={!businessGst.ready || cart.length === 0 || submissionState === 'SUBMITTING' || submissionState === 'RECONCILING'}
               className={`w-full h-11 shrink-0 text-white font-extrabold text-xs sm:text-sm rounded-xl flex items-center justify-center gap-2 shadow-sm transition-all select-none cursor-pointer disabled:cursor-not-allowed ${
                 submissionState === 'SUBMITTING' || submissionState === 'RECONCILING'
                   ? 'bg-slate-400 opacity-80'

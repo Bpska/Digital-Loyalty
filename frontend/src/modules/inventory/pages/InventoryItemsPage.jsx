@@ -1,3 +1,4 @@
+import { countSuffix } from '@/shared/utils/countDisplay';
 import React, { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -130,7 +131,7 @@ export default function BusinessInventoryPage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+    <div className="owner-page-container mx-auto max-w-7xl space-y-6 p-4 md:p-8">
       {/* Top Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -186,7 +187,7 @@ export default function BusinessInventoryPage() {
             onClick={() => setSelectedPack("ALL")}
             className={`rounded-lg px-3 py-2 transition ${selectedPack === "ALL" ? "bg-slate-900 text-white shadow-sm" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}
           >
-            All Items ({rawItems.length})
+            All Items {countSuffix(rawItems.length)}
           </button>
           <button
             onClick={() => setSelectedPack("RETAIL")}

@@ -1,3 +1,5 @@
+import CountBadge from '@/shared/components/ui/CountBadge';
+import { countSuffix } from '@/shared/utils/countDisplay';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -510,7 +512,7 @@ export default function KiranaSupplierDuePage() {
             }`}
           >
             <Truck className="w-4 h-4" />
-            <span>Supplier-Wise Due ({supplierOutstandingRows.length})</span>
+            <span>Supplier-Wise Due {countSuffix(supplierOutstandingRows.length)}</span>
           </button>
 
           <button
@@ -523,7 +525,7 @@ export default function KiranaSupplierDuePage() {
             }`}
           >
             <FileSpreadsheet className="w-4 h-4" />
-            <span>Pending Invoices ({pendingInvoicesRows.length})</span>
+            <span>Pending Invoices {countSuffix(pendingInvoicesRows.length)}</span>
           </button>
 
           <button
@@ -536,7 +538,7 @@ export default function KiranaSupplierDuePage() {
             }`}
           >
             <AlertTriangle className="w-4 h-4" />
-            <span>Overdue Payments ({overdueInvoicesRows.length})</span>
+            <span>Overdue Payments {countSuffix(overdueInvoicesRows.length)}</span>
           </button>
 
           <button
@@ -549,7 +551,7 @@ export default function KiranaSupplierDuePage() {
             }`}
           >
             <CreditCard className="w-4 h-4" />
-            <span>Partial Payments History ({paymentLedgerRows.length})</span>
+            <span>Partial Payments History {countSuffix(paymentLedgerRows.length)}</span>
           </button>
         </div>
 
@@ -686,9 +688,9 @@ export default function KiranaSupplierDuePage() {
 
                         {/* 6. Pending Invoices */}
                         <td className="py-3 px-3.5 text-center font-bold">
-                          <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 border border-slate-200">
+                          <CountBadge count={s.pendingInvoicesCount} className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 border border-slate-200">
                             {s.pendingInvoicesCount} bills
-                          </span>
+                          </CountBadge>
                         </td>
 
                         {/* 7. Oldest Due Date */}
@@ -1129,7 +1131,7 @@ export default function KiranaSupplierDuePage() {
               {/* Pending Invoices Table */}
               <div>
                 <h4 className="font-bold text-slate-800 text-xs uppercase tracking-wider mb-2">
-                  Pending Invoices ({selectedSupplier.pendingInvoices?.length || 0})
+                  Pending Invoices {countSuffix(selectedSupplier.pendingInvoices?.length || 0)}
                 </h4>
                 <div className="border border-slate-200 rounded-xl overflow-hidden">
                   <table className="w-full text-left text-xs">

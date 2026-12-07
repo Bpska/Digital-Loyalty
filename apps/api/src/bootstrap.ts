@@ -1,3 +1,4 @@
+import { parseByteRange } from './common/http/byte-range';
 import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
@@ -81,10 +82,19 @@ export async function createApplication(): Promise<NestFastifyApplication> {
             void reply
               .header('Content-Type', mime)
               .header('Content-Length', st.size)
+              .header('Accept-Ranges', 'bytes')
               .header('Cache-Control', 'public, max-age=86400')
               .header('Cross-Origin-Resource-Policy', 'cross-origin');
             if (req.method === 'HEAD') {
               return reply.code(200).send();
+            }
+            const range = parseByteRange(req.headers.range, st.size);
+            if (range === false) return reply.code(416).header('Content-Range', `bytes */${st.size}`).removeHeader('Content-Length').send();
+            if (range) {
+              return reply.code(206)
+                .header('Content-Range', `bytes ${range.start}-${range.end}/${st.size}`)
+                .header('Content-Length', range.end - range.start + 1)
+                .send(createReadStream(candidate, range));
             }
             return reply.send(createReadStream(candidate));
           }

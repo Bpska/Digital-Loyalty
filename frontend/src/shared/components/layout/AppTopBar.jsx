@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useMockSessionStore, ROLES } from '@/store/mockSessionStore';
 import { useAuthStore } from '@/store/authStore';
+import { getImageUrl } from '@/core/api/httpClient';
 import {
   MapPin,
   Sparkles,
@@ -18,12 +19,11 @@ import {
   LogOut,
   User,
   ExternalLink,
-  SlidersHorizontal
 } from 'lucide-react';
 import { KeyHint } from '@/components/ui/KeyHint';
 import { INDUSTRY_PANELS } from '@/config/sidebarConfig';
 
-export default function AppTopBar({ onOpenMobile, onOpenCommand, onOpenNotifications, unreadCount = 3 }) {
+export default function AppTopBar({ onOpenMobile, onOpenCommand, onOpenNotifications, unreadCount = 0 }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuthStore();
@@ -256,10 +256,7 @@ export default function AppTopBar({ onOpenMobile, onOpenCommand, onOpenNotificat
         >
           <Bell className="w-4 h-4" />
           {liveUnreadCount > 0 && (
-            <span className="absolute top-1.5 right-1.5 flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-danger opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-danger"></span>
-            </span>
+            <span className="business-notification-badge" aria-label={`${liveUnreadCount} unread notifications`}>{liveUnreadCount > 99 ? '99+' : liveUnreadCount}</span>
           )}
         </button>
 
@@ -269,8 +266,8 @@ export default function AppTopBar({ onOpenMobile, onOpenCommand, onOpenNotificat
             onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
             className="flex items-center gap-1.5 p-1 rounded-xl hover:bg-canvas transition-colors"
           >
-            <div className="h-7 w-7 rounded-full bg-primary text-white font-bold text-xs flex items-center justify-center shadow-xs">
-              {userInitials}
+            <div className="h-7 w-7 overflow-hidden rounded-full bg-primary text-white font-bold text-xs flex items-center justify-center shadow-xs">
+              {user?.avatarUrl || user?.avatarKey ? <img src={getImageUrl(user.avatarUrl || user.avatarKey)} alt="Owner profile" className="h-full w-full object-cover" /> : userInitials}
             </div>
             <ChevronDown className="w-3 h-3 text-text-secondary" />
           </button>
@@ -293,19 +290,9 @@ export default function AppTopBar({ onOpenMobile, onOpenCommand, onOpenNotificat
                 className="w-full flex items-center gap-2 px-3 py-2 text-text-primary hover:bg-primary-container/60 hover:text-primary transition-colors text-left"
               >
                 <User className="w-3.5 h-3.5 text-text-secondary" />
-                <span>My Profile & Security</span>
+                <span>{user?.staffPanel ? 'Profile' : 'Owner Profile'}</span>
               </button>
 
-              <button
-                onClick={() => {
-                  setProfileDropdownOpen(false);
-                  navigate('/settings/modules');
-                }}
-                className="w-full flex items-center gap-2 px-3 py-2 text-text-primary hover:bg-primary-container/60 hover:text-primary transition-colors text-left"
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5 text-text-secondary" />
-                <span>Business Modules</span>
-              </button>
 
               <div className="border-t border-border my-1"></div>
 
@@ -318,7 +305,7 @@ export default function AppTopBar({ onOpenMobile, onOpenCommand, onOpenNotificat
                 className="w-full flex items-center gap-2 px-3 py-2 text-danger hover:bg-danger/10 transition-colors text-left"
               >
                 <LogOut className="w-3.5 h-3.5" />
-                <span>Sign Out</span>
+                <span>{user?.staffPanel ? 'Logout' : 'Sign Out'}</span>
               </button>
             </div>
           )}

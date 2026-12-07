@@ -1,3 +1,4 @@
+import { publishBusinessNotification } from '../business-notifications/publish-business-notification';
 import { createHash } from 'node:crypto';
 import { HttpStatus,Injectable,OnModuleDestroy,OnModuleInit,Optional } from '@nestjs/common';
 import { CartFunnelItemType,CartFunnelStatus,HotelBookingStatus,Prisma } from '@prisma/client';
@@ -45,6 +46,7 @@ export class HotelBookingService implements OnModuleInit,OnModuleDestroy {
    const booking=await tx.hotelBooking.create({data:{id:bookingId,businessId:found.businessId,propertyId:hold.propertyId,customerUserId:userId,holdId,quoteId:quote.id,bookingNumber,status:initialStatus,channel:'APP',paymentMode:paymentRequired?'PARTIAL_ADVANCE':'PAY_AT_HOTEL',checkIn:dateOnly(request.checkIn),checkOut:dateOnly(request.checkOut),nightsCount:new Set(breakdown.nightly.map((n)=>n.date)).size,guestName:dto.guestName,guestPhone:dto.guestPhone,...(dto.guestEmail?{guestEmail:dto.guestEmail}:{}),...(dto.arrivalTime?{arrivalTime:dto.arrivalTime}:{}),...(dto.specialRequests?{specialRequests:dto.specialRequests}:{}),policySnapshot:(policy??{}) as unknown as Prisma.InputJsonValue,priceSnapshot:quote.breakdown as Prisma.InputJsonValue,roomTotal:quote.subtotal,discountTotal:quote.discountTotal,taxTotal:quote.taxTotal,feeTotal:quote.feeTotal,grandTotal:quote.grandTotal,advanceAmount,balanceAmount:quote.grandTotal,...(paymentRequired?{paymentExpiresAt:new Date(Date.now()+30*60_000)}:{})}});
    for(const night of nights){await tx.hotelInventoryDay.update({where:{id:night.inventoryDayId},data:{held:{decrement:night.quantity},sold:{increment:night.quantity},version:{increment:1}}});await tx.hotelBookingNight.create({data:{id:uuidv7(),businessId:found.businessId,bookingId,inventoryDayId:night.inventoryDayId,roomTypeId:night.roomTypeId,date:night.date,quantity:night.quantity}});}
    for(const [index,selection] of request.rooms.entries())for(let copy=0;copy<selection.count;copy++){const key=`${index}-${copy}`;await tx.hotelBookingRoom.create({data:{id:uuidv7(),businessId:found.businessId,bookingId,roomTypeId:selection.roomTypeId,ratePlanId:selection.ratePlanId,adults:selection.adults,childAges:selection.childAges,nightlyBreakdown:breakdown.nightly.filter((n)=>n.key===key) as unknown as Prisma.InputJsonValue}});}
+   await publishBusinessNotification(tx,{businessId:found.businessId,sourceKey:`hotel-booking:${bookingId}`,kind:'HOTEL',title:'New app room booking',message:`${booking.guestName} booked ${request.rooms.reduce((sum,room)=>sum+room.count,0)} room(s), ${request.checkIn} to ${request.checkOut}. Booking ${bookingNumber}${paymentRequired?' ? Awaiting advance payment':''}.`,actionPath:'/hotel/front-desk/bookings'});
    await tx.hotelBookingHold.update({where:{id:holdId},data:{status:'CONVERTED',convertedAt:new Date()}});await tx.hotelBookingHistory.create({data:{id:uuidv7(),businessId:found.businessId,bookingId,actorId:userId,toStatus:initialStatus,reason:paymentRequired?'Awaiting required advance payment':'Customer confirmed pay-at-hotel booking'}});await this.event(tx,found.businessId,paymentRequired?'notification.booking.payment_required':'notification.booking.confirmed',bookingId,{customerUserId:userId,bookingNumber,advanceAmount:advanceAmount.toFixed(2)});return booking;
   }).then((booking)=>{void this.activity?.recordServerFunnelTransition({customerId:userId,dedupKey:`hotel-booking:${booking.id}:${booking.status}`,cartKey:`hotel:${booking.propertyId}`,cartItemKey:`hotel:${booking.quoteId}`,businessId:found.businessId,itemType:CartFunnelItemType.HOTEL,itemId:booking.propertyId,itemName:`Hotel Booking ${booking.bookingNumber}`,amountPaise:Math.round(Number(booking.grandTotal)*100),checkoutAttemptId:holdId,orderOrBookingId:booking.id,stage:booking.status==='PENDING_PAYMENT'?CartFunnelStatus.PENDING:CartFunnelStatus.COMPLETED,eventType:booking.status==='PENDING_PAYMENT'?'ORDER_SUBMITTED':'BOOKING_CONFIRMED'}).catch(()=>{});return booking;});
  }
@@ -80,6 +82,68 @@ export class HotelBookingService implements OnModuleInit,OnModuleDestroy {
     });
   }
  async businessBooking(businessId:string,id:string){return this.tenants.forTenant(businessId,async(tx)=>{const value=await tx.hotelBooking.findFirst({where:{businessId,id},include:{property:true,rooms:{include:{assignment:{include:{room:{include:{roomType:true}}}}}},inventoryNights:true,history:{orderBy:{createdAt:'asc'}}}});if(!value)this.notFound('Booking');return value;});}
+
+ async extensionQuote(businessId:string,id:string,checkOut:string){
+  const booking=await this.businessBooking(businessId,id);
+  const request=this.extensionRequest(booking,checkOut);
+  await this.tenants.forTenant(businessId,tx=>this.checkExtensionRooms(tx,businessId,id,booking.checkOut,dateOnly(checkOut)));
+  const quote=await this.pricing.quote(booking.propertyId,request,{businessId,originalCheckIn:this.day(booking.checkIn)});
+  return {...quote,expectedCheckOut:this.day(booking.checkOut),checkOut,additionalNights:Math.round((dateOnly(checkOut).valueOf()-booking.checkOut.valueOf())/DAY_MS),newGrandTotal:booking.grandTotal.add(quote.grandTotal).toFixed(2)};
+ }
+
+ async extendStay(businessId:string,actorId:string,key:string,id:string,dto:import('./dto/hotel-booking.dto').ExtendHotelBookingDto){
+  return this.mutate(businessId,actorId,key,'hotel.booking.extended',{id,dto},async tx=>{
+   await tx.$queryRaw(Prisma.sql`SELECT id FROM hotel_bookings WHERE id=${id}::uuid AND business_id=${businessId}::uuid FOR UPDATE`);
+   const booking=await tx.hotelBooking.findFirst({where:{id,businessId},include:{rooms:{orderBy:{id:'asc'}}}});
+   if(!booking)this.notFound('Booking');
+   const request=this.extensionRequest(booking,dto.checkOut);
+   if(this.day(booking.checkOut)!==dto.expectedCheckOut)throw new DomainException(ErrorCode.PRICE_CHANGED,'Checkout date changed. Review a fresh extension quote.',HttpStatus.CONFLICT);
+   await this.pricing.verify(dto.quoteId,dto.signature);
+   const quote=await tx.hotelQuote.findFirst({where:{id:dto.quoteId,businessId,propertyId:booking.propertyId}});
+   // Compare canonical fields: JSONB does not preserve object key order.
+   if(!quote||this.extensionRequestKey(quote.request as unknown as CreateHotelQuoteDto)!==this.extensionRequestKey(request))throw new DomainException(ErrorCode.QUOTE_INVALID,'Extension quote does not match this booking and dates',HttpStatus.CONFLICT);
+   const freshResult=await this.pricing.quote(booking.propertyId,request,{businessId,originalCheckIn:this.day(booking.checkIn)});
+   const fresh=await tx.hotelQuote.findUniqueOrThrow({where:{id:freshResult.quoteId}});
+   if(!fresh.grandTotal.equals(quote!.grandTotal)||fresh.rulesFingerprint!==quote!.rulesFingerprint)throw new DomainException(ErrorCode.PRICE_CHANGED,'Rates or availability changed. Review a fresh extension quote.',HttpStatus.CONFLICT);
+   const checkout=dateOnly(dto.checkOut),dates=datesInRange(this.day(booking.checkOut),this.day(new Date(checkout.valueOf()-DAY_MS))).map(d=>this.day(d));
+   const required=roomDateQuantities(request,dates),ids=[...new Set(required.map(n=>n.roomTypeId))];
+   const rows=await tx.$queryRaw<Array<LockedInventory & {day:string}>>(Prisma.sql`SELECT id,room_type_id AS "roomTypeId",date,to_char(date,'YYYY-MM-DD') AS day,total,sold,held,blocked,out_of_order AS "outOfOrder",stop_sell AS "stopSell" FROM hotel_inventory_days WHERE business_id=${businessId}::uuid AND property_id=${booking.propertyId}::uuid AND room_type_id IN (${Prisma.join(ids.map(value=>Prisma.sql`${value}::uuid`))}) AND date>=${this.day(booking.checkOut)}::date AND date<${dto.checkOut}::date ORDER BY date,room_type_id FOR UPDATE`);
+   const inventory=new Map(rows.map(r=>[`${r.roomTypeId}:${r.day}`,r]));
+   for(const need of required){const row=inventory.get(`${need.roomTypeId}:${need.date}`);if(!row||!canHold(row,need.quantity))throw new DomainException(ErrorCode.SOLD_OUT,`No rooms available on ${need.date}`,HttpStatus.CONFLICT);}
+   await this.checkExtensionRooms(tx,businessId,id,booking.checkOut,checkout,true);
+   for(const need of required){const row=inventory.get(`${need.roomTypeId}:${need.date}`)!;await tx.hotelInventoryDay.update({where:{id:row.id},data:{sold:{increment:need.quantity},version:{increment:1}}});await tx.hotelBookingNight.create({data:{id:uuidv7(),businessId,bookingId:id,inventoryDayId:row.id,roomTypeId:need.roomTypeId,date:dateOnly(need.date),quantity:need.quantity}});}
+   const nightly=(quote!.breakdown as unknown as {nightly:Array<{key:string}>}).nightly;
+   for(const [index,room] of booking.rooms.entries())await tx.hotelBookingRoom.update({where:{id:room.id},data:{nightlyBreakdown:[...(Array.isArray(room.nightlyBreakdown)?room.nightlyBreakdown:[]),...nightly.filter(n=>n.key===`${index}-0`)] as Prisma.InputJsonValue}});
+   await tx.hotelRoomAssignment.updateMany({where:{businessId,bookingId:id,status:'ACTIVE'},data:{checkOut:checkout}});
+   await tx.$queryRaw(Prisma.sql`SELECT id FROM hotel_folios WHERE booking_id=${id}::uuid AND business_id=${businessId}::uuid FOR UPDATE`);
+   const folio=await tx.hotelFolio.findFirst({where:{businessId,bookingId:id}});
+   if(folio?.status==='CLOSED')throw new DomainException(ErrorCode.VALIDATION_FAILED,'A closed folio cannot be extended',HttpStatus.CONFLICT);
+   if(folio){
+    await tx.hotelFolioCharge.create({data:{id:uuidv7(),businessId,folioId:folio.id,type:'ACCOMMODATION',description:`Stay extension ${this.day(booking.checkOut)} to ${dto.checkOut}`,quantity:1,unitPrice:quote!.grandTotal.minus(quote!.taxTotal),taxableValue:quote!.grandTotal.minus(quote!.taxTotal),taxAmount:quote!.taxTotal,total:quote!.grandTotal,sourceType:'STAY_EXTENSION',sourceId:quote!.id,postedBy:actorId}});
+    await tx.hotelFolio.update({where:{id:folio.id},data:{chargeTotal:{increment:quote!.grandTotal},balance:{increment:quote!.grandTotal},status:'OPEN'}});
+   }
+   const snapshot=booking.priceSnapshot as Prisma.InputJsonObject;
+   const updated=await tx.hotelBooking.update({where:{id},data:{checkOut:checkout,nightsCount:{increment:dates.length},roomTotal:{increment:quote!.subtotal},discountTotal:{increment:quote!.discountTotal},taxTotal:{increment:quote!.taxTotal},feeTotal:{increment:quote!.feeTotal},grandTotal:{increment:quote!.grandTotal},balanceAmount:folio?folio.balance.add(quote!.grandTotal):booking.balanceAmount.add(quote!.grandTotal),...(folio?{paidAmount:folio.paymentTotal}:{}),priceSnapshot:{...snapshot,extensions:[...(Array.isArray(snapshot.extensions)?snapshot.extensions:[]),{quoteId:quote!.id,from:this.day(booking.checkOut),to:dto.checkOut,breakdown:quote!.breakdown}]} as Prisma.InputJsonValue,version:{increment:1}}});
+   await tx.hotelBookingHistory.create({data:{id:uuidv7(),businessId,bookingId:id,actorId,fromStatus:booking.status,toStatus:booking.status,reason:`Stay extended from ${this.day(booking.checkOut)} to ${dto.checkOut}; additional charge ${quote!.grandTotal.toFixed(2)}`}});
+   return updated;
+  });
+ }
+
+ private extensionRequest(booking:{status:string;checkIn:Date;checkOut:Date;rooms:Array<{id:string;roomTypeId:string;ratePlanId:string;adults:number;childAges:Prisma.JsonValue}>},checkOut:string):CreateHotelQuoteDto{
+  if(!['CONFIRMED','CHECKED_IN'].includes(booking.status))throw new DomainException(ErrorCode.VALIDATION_FAILED,'Only confirmed or checked-in bookings can be extended',HttpStatus.CONFLICT);
+  let end:Date;try{end=dateOnly(checkOut);}catch{throw new DomainException(ErrorCode.VALIDATION_FAILED,'Enter a valid checkout date',HttpStatus.BAD_REQUEST);}
+  if(end<=booking.checkOut||end.valueOf()-booking.checkOut.valueOf()>30*DAY_MS)throw new DomainException(ErrorCode.VALIDATION_FAILED,'Choose a later checkout date, up to 30 additional nights',HttpStatus.BAD_REQUEST);
+  if(!booking.rooms.length)throw new DomainException(ErrorCode.VALIDATION_FAILED,'Booking has no rooms to extend',HttpStatus.CONFLICT);
+  return {checkIn:this.day(booking.checkOut),checkOut,rooms:[...booking.rooms].sort((a,b)=>a.id.localeCompare(b.id)).map(r=>({roomTypeId:r.roomTypeId,ratePlanId:r.ratePlanId,count:1,adults:r.adults,childAges:r.childAges as number[]}))};
+ }
+ private extensionRequestKey(request:CreateHotelQuoteDto){return JSON.stringify([request.checkIn,request.checkOut,request.rooms.map(r=>[r.roomTypeId,r.ratePlanId,r.count,r.adults,r.childAges])]);}
+ private async checkExtensionRooms(tx:Prisma.TransactionClient,businessId:string,bookingId:string,start:Date,end:Date,lock=false){
+  const assignments=await tx.hotelRoomAssignment.findMany({where:{businessId,bookingId,status:'ACTIVE'}}),ids=assignments.map(a=>a.roomId);
+  if(!ids.length)return;
+  if(lock)await tx.$queryRaw(Prisma.sql`SELECT id FROM hotel_rooms WHERE id IN (${Prisma.join(ids.map(value=>Prisma.sql`${value}::uuid`))}) ORDER BY id FOR UPDATE`);
+  const conflict=await tx.hotelRoomAssignment.findFirst({where:{businessId,roomId:{in:ids},bookingId:{not:bookingId},status:'ACTIVE',checkIn:{lt:end},checkOut:{gt:start}},include:{room:true}});
+  if(conflict)throw new DomainException(ErrorCode.SOLD_OUT,`Room ${conflict.room.number} is reserved during the extension. Assign an available room before extending.`,HttpStatus.CONFLICT);
+ }
 
   async createBusinessBooking(businessId: string, actorId: string, key: string, dto: CreateBusinessHotelBookingDto) {
     this.requireKey(key);

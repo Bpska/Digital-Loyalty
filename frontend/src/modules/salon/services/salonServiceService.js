@@ -39,6 +39,9 @@ export const INITIAL_SALON_SERVICES = [];
 
 import { httpClient } from '@/core/api/httpClient';
 
+
+export const servicePayablePrice = (service) => Number(service?.payableAmount ?? service?.price ?? 0);
+
 export async function callSalonApi(endpoint, options = {}) {
   const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
   try {
@@ -63,6 +66,10 @@ export async function callSalonApi(endpoint, options = {}) {
 }
 
 export const salonServiceService = {
+  fetchCustomerServices: async (businessId) => {
+    const response = await httpClient.get('/customer/salon/services', { params: { businessId } });
+    return response?.data ?? response;
+  },
   getServices: () => {
     try {
       const saved = safeStorage.getItem('klyro_salon_services');
@@ -100,144 +107,60 @@ export const salonServiceService = {
     return salonServiceService.getServices();
   },
 
-  clearAllServices: async () => {
-    safeStorage.setItem('klyro_salon_services', JSON.stringify([]));
-    try {
-      await callSalonApi('/business/salon/services/all', {
-        method: 'DELETE',
-      });
-    } catch (_) {}
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new Event('salon_services_changed'));
-    }
-    return true;
-  },
-
   getServiceById: (id) => {
     const list = salonServiceService.getServices();
     return list.find((s) => s.id === id) || null;
   },
 
+  uploadMedia: async (file) => {
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error('Unable to read this file.'));
+      reader.readAsDataURL(file);
+    });
+    const response = await httpClient.post('/business/salon/services/media/upload', { dataUrl, fileName: file.name }, { timeout: 120000 });
+    return response?.data ?? response;
+  },
+
   addService: async (data) => {
-    const list = salonServiceService.getServices();
-    const cleanPayload = {
-      businessId: 'b0000000-0000-4000-8000-000000000099',
-      name: (data.name || '').trim(),
-      category: data.category || 'Hair Care & Styling',
-      gender: data.gender || 'Unisex',
-      durationMinutes: parseInt(data.durationMinutes, 10) || 30,
-      price: parseFloat(data.price) || 0,
-      offerPrice: data.offerPrice ? parseFloat(data.offerPrice) : null,
-      description: (data.description || '').trim(),
-      status: data.status === 'UNAVAILABLE' ? 'UNAVAILABLE' : 'AVAILABLE',
-      includedItems: Array.isArray(data.includedItems) ? data.includedItems.filter(Boolean) : [],
-      popularityBadge: data.popularityBadge || null,
-    };
-
-    let serverService = null;
-    try {
-      const res = await callSalonApi('/business/salon/services', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(cleanPayload),
-      });
-      if (res) {
-        serverService = await res.json();
-      }
-    } catch (_) {}
-
-    const newService = serverService && serverService.id
-      ? serverService
-      : {
-          ...cleanPayload,
-          id: `srv-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-          createdAt: new Date().toISOString(),
-        };
-
-    const updated = [newService, ...list.filter((s) => s.id !== newService.id)];
-    safeStorage.setItem('klyro_salon_services', JSON.stringify(updated));
-
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new Event('salon_services_changed'));
-    }
-
-    return newService;
+    const response = await httpClient.post('/business/salon/services', data);
+    const saved = response?.data ?? response;
+    if (!saved?.id) throw new Error('The server did not confirm the service save.');
+    salonServiceService.cacheSaved(saved);
+    return saved;
   },
 
-  updateService: (id, payload) => {
-    const list = salonServiceService.getServices();
-    const index = list.findIndex((s) => s.id === id);
-    if (index === -1) throw new Error('Salon service not found.');
-
-    const current = list[index];
-    const updatedService = {
-      ...current,
-      ...payload,
-      id: current.id,
-      name: payload.name !== undefined ? payload.name.trim() : current.name,
-      price: payload.price !== undefined ? parseFloat(payload.price) || 0 : current.price,
-      offerPrice: payload.offerPrice !== undefined ? (payload.offerPrice ? parseFloat(payload.offerPrice) : null) : current.offerPrice,
-      durationMinutes: payload.durationMinutes !== undefined ? parseInt(payload.durationMinutes, 10) || current.durationMinutes : current.durationMinutes,
-      updatedAt: new Date().toISOString()
-    };
-
-    list[index] = updatedService;
-    safeStorage.setItem('klyro_salon_services', JSON.stringify(list));
-
-    // Patch to live backend asynchronously
-    (async () => {
-      try {
-        await callSalonApi(`/business/salon/services/${id}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
-      } catch (_) {}
-    })();
-
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new Event('salon_services_changed'));
-    }
-
-    return updatedService;
+  replaceCache: (rows) => {
+    safeStorage.setItem('klyro_salon_services', JSON.stringify(rows));
   },
 
-  toggleAvailability: (id) => {
+  cacheSaved: (saved) => {
     const list = salonServiceService.getServices();
-    const service = list.find((s) => s.id === id);
-    if (!service) throw new Error('Service not found.');
-
-    const nextStatus = service.status === 'AVAILABLE' ? 'UNAVAILABLE' : 'AVAILABLE';
-
-    // Patch toggle endpoint on live backend
-    (async () => {
-      try {
-        await callSalonApi(`/business/salon/services/${id}/toggle`, {
-          method: 'PATCH',
-        });
-      } catch (_) {}
-    })();
-
-    return salonServiceService.updateService(id, { status: nextStatus });
+    safeStorage.setItem('klyro_salon_services', JSON.stringify([saved, ...list.filter(s => s.id !== saved.id)]));
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event('salon_services_changed'));
   },
 
-  deleteService: (id) => {
-    const list = salonServiceService.getServices();
-    const filtered = list.filter((s) => s.id !== id);
-    safeStorage.setItem('klyro_salon_services', JSON.stringify(filtered));
+  updateService: async (id, payload) => {
+    const response = await httpClient.patch(`/business/salon/services/${encodeURIComponent(id)}`, payload);
+    const saved = response?.data ?? response;
+    if (!saved?.id) throw new Error('The server did not confirm the service update.');
+    salonServiceService.cacheSaved(saved);
+    return saved;
+  },
 
-    (async () => {
-      try {
-        await callSalonApi(`/business/salon/services/${id}`, {
-          method: 'DELETE',
-        });
-      } catch (_) {}
-    })();
+  toggleAvailability: async (id) => {
+    const response = await httpClient.patch(`/business/salon/services/${encodeURIComponent(id)}/toggle`);
+    const saved = response?.data ?? response;
+    if (!saved?.id) throw new Error('The server did not confirm availability.');
+    salonServiceService.cacheSaved(saved);
+    return saved;
+  },
 
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new Event('salon_services_changed'));
-    }
-
+  deleteService: async (id) => {
+    await httpClient.delete(`/business/salon/services/${encodeURIComponent(id)}`);
+    safeStorage.setItem('klyro_salon_services', JSON.stringify(salonServiceService.getServices().filter(s => s.id !== id)));
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event('salon_services_changed'));
     return true;
   },
 
@@ -247,7 +170,7 @@ export const salonServiceService = {
     const availableServices = services.filter((s) => s.status === 'AVAILABLE').length;
     const unavailableServices = totalServices - availableServices;
 
-    const totalPrice = services.reduce((sum, s) => sum + (Number(s.offerPrice || s.price) || 0), 0);
+    const totalPrice = services.reduce((sum, s) => sum + (Number(s.price) || 0), 0);
     const averagePrice = totalServices > 0 ? Math.round(totalPrice / totalServices) : 0;
 
     return {

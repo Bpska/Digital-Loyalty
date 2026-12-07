@@ -1,3 +1,4 @@
+import { publicNutrition } from '../catalogue/menu-nutrition';
 const text = (value: unknown) => typeof value === 'string' ? value.trim() : '';
 const strings = (value: unknown): string[] => Array.isArray(value)
   ? [...new Set(value.map(text).filter(Boolean))] : [];
@@ -16,6 +17,7 @@ export function customerMenuDetails(details: Record<string, unknown>, item: {
   const galleryImages = strings([details.image, details.imageUrl, details.photo,
     ...strings(details.gallery), ...strings(details.galleryImages)]);
   return {
+    nutrition: publicNutrition(details.nutrition),
     servingSize: text(details.servingSize),
     unit: text(details.servingSize),
     itemType: text(details.itemType),

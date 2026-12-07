@@ -14,6 +14,7 @@ import { RegisterBusinessDto } from './dto/register-business.dto';
 import { RegisterCustomerDto } from './dto/register-customer.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { IdentityService } from './identity.service';
+import { UploadProfilePhotoDto } from './dto/upload-profile-photo.dto';
 
 @ApiTags('identity')
 @Controller(['auth', 'identity'])
@@ -94,7 +95,7 @@ export class IdentityController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get the current authenticated user profile' })
   me(@CurrentPrincipal() principal: AuthPrincipal) {
-    return this.identity.me(principal.userId);
+    return this.identity.me(principal.userId, principal.businessId);
   }
 
   @Patch('me')
@@ -102,6 +103,13 @@ export class IdentityController {
   @ApiOperation({ summary: 'Update the current user account (name, phone)' })
   updateMe(@CurrentPrincipal() principal: AuthPrincipal, @Body() dto: UpdateProfileDto) {
     return this.identity.updateProfile(principal.userId, dto);
+  }
+
+  @Post('me/photo')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Upload and save the authenticated owner account photo' })
+  uploadPhoto(@CurrentPrincipal() principal: AuthPrincipal, @Body() dto: UploadProfilePhotoDto) {
+    return this.identity.uploadProfilePhoto(principal.userId, dto.dataUrl);
   }
 
   @Post('change-password')

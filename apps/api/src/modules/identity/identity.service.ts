@@ -1,4 +1,7 @@
+import { getStaffPanelAccess } from '../staff-panels/staff-panel-access';
 import { createHash, randomBytes, createHmac, randomInt } from 'node:crypto';
+import { mkdir, writeFile, unlink } from 'node:fs/promises';
+import { join } from 'node:path';
 import { HttpStatus, Injectable, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
@@ -264,7 +267,13 @@ export class IdentityService {
         ipAddress: network.ipAddress,
       });
     }
-    return { user: this.toAuthenticatedUser(user, membership, user.memberships), tokens };
+    return {
+      user: {
+        ...this.toAuthenticatedUser(user, membership, user.memberships),
+        staffPanel: membership?.role === 'STAFF' ? await getStaffPanelAccess(this.prisma, user.id, membership.businessId) : null,
+      },
+      tokens,
+    };
   }
 
   async sendOtp(dto: SendOtpDto): Promise<{ sent: true; phone: string }> {
@@ -394,7 +403,7 @@ export class IdentityService {
       user.platformRole,
       this.clientMetadata(dto, network),
     );
-    return { user: this.toAuthenticatedUser(user, membership, user.memberships), tokens };
+    return { user: { ...this.toAuthenticatedUser(user, membership, user.memberships), staffPanel: membership?.role === 'STAFF' ? await getStaffPanelAccess(this.prisma, user.id, membership.businessId) : null }, tokens };
   }
 
   async refresh(dto: RefreshDto): Promise<TokenPair> {
@@ -484,7 +493,7 @@ export class IdentityService {
     return result.count;
   }
 
-  async me(userId: string) {
+  async me(userId: string, businessId?: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: {
@@ -494,38 +503,74 @@ export class IdentityService {
         phone: true,
         platformRole: true,
         createdAt: true,
+        avatarKey: true,
         platformStaff: {
           select: { id: true, role: true, permissions: true, isActive: true, mustChangePassword: true },
         },
         memberships: {
-          where: { deletedAt: null },
+          where: { deletedAt: null, isActive: true },
           include: { business: true },
+          orderBy: { createdAt: 'asc' },
         },
       },
     });
     if (!user) {
       throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'User not found', HttpStatus.NOT_FOUND);
     }
-    const activeMembership = user.memberships.find((m) => m.isActive && m.business?.status === 'ACTIVE') ?? user.memberships[0];
+    const membership =
+      (businessId ? user.memberships.find((m) => m.businessId === businessId) : undefined) ??
+      user.memberships.find((m) => m.isActive && m.business?.status === 'ACTIVE') ??
+      user.memberships[0];
+    const effectivePlatformRole = user.platformStaff
+      ? user.platformStaff.isActive
+        ? user.platformStaff.role === 'SUPER_ADMIN'
+          ? 'SUPER_ADMIN'
+          : user.platformRole
+        : 'NONE'
+      : user.platformRole;
     return {
       ...user,
-      platformRole: user.platformStaff
-        ? user.platformStaff.isActive
-          ? user.platformStaff.role === 'SUPER_ADMIN'
-            ? 'SUPER_ADMIN'
-            : user.platformRole
-          : 'NONE'
-        : user.platformRole,
-      business: activeMembership?.business
-        ? {
-            id: activeMembership.business.id,
-            businessCode: activeMembership.business.businessCode,
-            name: activeMembership.business.name,
-            role: activeMembership.role,
-            category: activeMembership.business.category || 'CAFE',
-          }
-        : null,
+      ...this.toAuthenticatedUser(
+        { ...user, platformRole: effectivePlatformRole },
+        membership,
+        user.memberships,
+      ),
+      platformRole: effectivePlatformRole,
+      avatarUrl: user.avatarKey ?? null,
+      staffPanel: membership?.role === 'STAFF' ? await getStaffPanelAccess(this.prisma, userId, membership.businessId) : null,
     };
+  }
+
+  async uploadProfilePhoto(userId: string, dataUrl: string) {
+    const user = await this.prisma.user.findFirst({ where: { id: userId, deletedAt: null, isActive: true }, select: { id: true } });
+    if (!user) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'User not found', HttpStatus.NOT_FOUND);
+    const match = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(dataUrl || '');
+    if (!match || dataUrl.length > 6_990_608) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Choose a PNG, JPG or WebP photo up to 5 MB', HttpStatus.BAD_REQUEST);
+    const mime = match[1]!;
+    const encoded = match[2]!;
+    const buffer = Buffer.from(encoded, 'base64');
+    const correctSignature = buffer.length >= 12 && (
+      (mime === 'png' && buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) ||
+      (mime === 'jpeg' && buffer[0] === 255 && buffer[1] === 216 && buffer[2] === 255) ||
+      (mime === 'webp' && buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP')
+    );
+    if (!correctSignature || buffer.length > 5 * 1024 * 1024 || buffer.toString('base64') !== encoded) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, 'The selected file must be a valid PNG, JPG or WebP photo up to 5 MB', HttpStatus.BAD_REQUEST);
+    }
+    const directory = join(process.cwd(), 'uploads', 'avatars');
+    await mkdir(directory, { recursive: true });
+    const filename = `${uuidv7()}.${mime === 'jpeg' ? 'jpg' : mime}`;
+    const filePath = join(directory, filename);
+    await writeFile(filePath, buffer, { flag: 'wx' });
+    const avatarUrl = `/uploads/avatars/${filename}`;
+    try {
+      // The user ID comes from the authenticated session, never from the upload body.
+      await this.prisma.user.update({ where: { id: userId }, data: { avatarKey: avatarUrl } });
+    } catch (error) {
+      await unlink(filePath).catch(() => {});
+      throw error;
+    }
+    return { avatarUrl };
   }
 
   async updateProfile(userId: string, dto: UpdateProfileDto) {
@@ -810,6 +855,7 @@ export class IdentityService {
       email: string | null;
       phone: string | null;
       platformRole: AuthenticatedUser['platformRole'];
+      avatarKey?: string | null;
     },
     membership: { role: MembershipRole; business: { id: string; businessCode: string; name: string; category?: string | null } } | undefined,
     allMemberships?: Array<{ role: MembershipRole; business: { id: string; businessCode: string; name: string; category?: string | null } }>,
@@ -820,6 +866,7 @@ export class IdentityService {
       email: user.email,
       phone: user.phone,
       platformRole: user.platformRole,
+      avatarUrl: user.avatarKey ?? null,
       business: membership
         ? {
             id: membership.business.id,

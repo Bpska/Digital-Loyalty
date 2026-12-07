@@ -76,7 +76,7 @@ export default function RestaurantRecipesPage() {
   const filtered = recipes.filter((r) => (r.item?.name || '').toLowerCase().includes(searchQuery.toLowerCase()));
 
   return (
-    <div className="min-h-full bg-slate-900 text-slate-100 p-6 space-y-6 font-sans">
+    <div className="owner-page-container min-h-full bg-slate-900 text-slate-100 p-6 space-y-6 font-sans">
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-800">
         <div>

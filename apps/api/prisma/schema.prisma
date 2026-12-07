@@ -2000,12 +2000,15 @@ model HotelRoom {
   floor              String?                 @db.VarChar(40)
   status             HotelRoomStatus         @default(ACTIVE)
   housekeepingStatus HousekeepingStatus      @default(CLEAN) @map("housekeeping_status")
+  usesOwnMedia       Boolean                 @default(false) @map("uses_own_media")
+  amenityCodes       Json?                   @map("amenity_codes")
   createdAt          DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt          DateTime                @updatedAt @map("updated_at") @db.Timestamptz(3)
   property           HotelProperty           @relation(fields: [propertyId], references: [id], onDelete: Cascade)
   roomType           HotelRoomType           @relation(fields: [roomTypeId], references: [id], onDelete: Restrict)
   assignments        HotelRoomAssignment[]
   housekeepingTasks  HotelHousekeepingTask[]
+  mediaAssets        PropertyMediaAsset[]
 
   @@unique([propertyId, number])
   @@index([propertyId, roomTypeId, status])
@@ -2755,6 +2758,7 @@ model PropertyMediaAsset {
   id         String         @id @db.Uuid
   propertyId String         @map("property_id") @db.Uuid
   roomTypeId String?        @map("room_type_id") @db.Uuid
+  roomId     String?        @map("room_id") @db.Uuid
   url        String         @db.VarChar(512)
   caption    String?        @db.VarChar(240)
   tag        String         @default("Exterior") @db.VarChar(60)
@@ -2763,8 +2767,10 @@ model PropertyMediaAsset {
   createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   property   HotelProperty  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
   roomType   HotelRoomType? @relation(fields: [roomTypeId], references: [id], onDelete: SetNull)
+  room       HotelRoom?     @relation(fields: [roomId], references: [id], onDelete: Cascade)
 
   @@index([propertyId, sortOrder])
+  @@index([roomId, sortOrder])
   @@map("property_media_assets")
 }
 

@@ -1,3 +1,5 @@
+import 'package:scanloyal_customer/features/ordering/domain/menu_nutrition.dart';
+
 class SwitchStory {
   final String headline;
   final List<String> cons;
@@ -68,6 +70,8 @@ class SwitchProduct {
   final double price;
   final double mrp;
   final String unit;
+  final MenuNutrition? nutrition;
+  final String servingSize;
 
   const SwitchProduct({
     required this.id,
@@ -82,6 +86,8 @@ class SwitchProduct {
     required this.price,
     required this.mrp,
     required this.unit,
+    this.nutrition,
+    this.servingSize = '',
   });
 
   factory SwitchProduct.fromJson(Map<String, dynamic> json) {
@@ -106,6 +112,8 @@ class SwitchProduct {
       price: (json['price'] as num?)?.toDouble() ?? 0.0,
       mrp: (json['mrp'] as num?)?.toDouble() ?? (json['price'] as num?)?.toDouble() ?? 0.0,
       unit: json['unit']?.toString() ?? 'unit',
+      nutrition: MenuNutrition.fromJson(json['nutrition']),
+      servingSize: json['servingSize']?.toString() ?? '',
     );
   }
 }

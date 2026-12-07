@@ -1,4 +1,5 @@
 import { httpClient } from '@/core/api/httpClient';
+import { useAuthStore } from '@/shared/store/authStore';
 
 /**
  * Salon Booking & Payments Ledger Service
@@ -57,6 +58,7 @@ export async function callSalonApi(endpoint, options = {}) {
       method,
       url: cleanEndpoint,
       headers: options.headers,
+      ...(method === 'get' && cleanEndpoint.startsWith('/business/salon/') ? { params: { businessId: useAuthStore.getState().user?.businessId || useAuthStore.getState().user?.business?.id } } : {}),
     };
     if (options.body) {
       config.data = typeof options.body === 'string' ? JSON.parse(options.body) : options.body;
@@ -160,7 +162,7 @@ export const salonBookingService = {
    * Create Booking (Customer or Owner Walk-in)
    * Enforces 5 booking max capacity!
    */
-  createBooking: (bookingData) => {
+  createBooking: async (bookingData) => {
     const { date, time } = {
       date: bookingData.bookingDate || todayStr,
       time: bookingData.bookingTime || '11:00 AM'
@@ -200,31 +202,27 @@ export const salonBookingService = {
       createdAt: new Date().toISOString()
     };
 
-    const updated = [newBooking, ...bookings];
-    safeStorage.setItem('klyro_salon_bookings', JSON.stringify(updated));
-
-    // Persist to database asynchronously
-    try {
-      httpClient.post('/customer/salon/bookings', {
-        customerName: newBooking.customerName,
-        customerPhone: newBooking.customerPhone,
-        serviceId: newBooking.serviceId,
-        serviceName: newBooking.serviceName,
-        serviceCategory: newBooking.serviceCategory,
-        durationMinutes: newBooking.durationMinutes,
-        amount: newBooking.amount,
-        bookingDate: newBooking.bookingDate,
-        bookingTime: newBooking.bookingTime,
-        staffId: newBooking.staffId,
-        staffName: newBooking.staffName,
-        paymentMethod: newBooking.paymentMethod,
-        notes: newBooking.notes,
-      }).catch(() => {});
-    } catch (_) {}
+    const businessId = bookingData.businessId || useAuthStore.getState().user?.businessId || useAuthStore.getState().user?.business?.id;
+    const ownerBusinessId = useAuthStore.getState().user?.businessId || useAuthStore.getState().user?.business?.id;
+    const bookingEndpoint = ownerBusinessId ? '/business/salon/bookings' : '/customer/salon/bookings';
+    const response = await httpClient.post(bookingEndpoint, {
+      ...(businessId ? { businessId } : {}),
+      customerName: newBooking.customerName, customerPhone: newBooking.customerPhone,
+      serviceId: newBooking.serviceId, serviceName: newBooking.serviceName,
+      serviceCategory: newBooking.serviceCategory, durationMinutes: newBooking.durationMinutes,
+      amount: newBooking.amount, bookingDate: newBooking.bookingDate, bookingTime: newBooking.bookingTime,
+      staffId: newBooking.staffId, staffName: newBooking.staffName,
+      paymentMethod: newBooking.paymentMethod, notes: newBooking.notes,
+    });
+    const saved = response?.data ?? response;
+    if (!saved?.id) throw new Error('The server could not confirm this booking. Please try again.');
+    Object.assign(newBooking, saved);
+    safeStorage.setItem('klyro_salon_bookings', JSON.stringify([newBooking, ...bookings]));
 
     // If prepaid online through QR code at booking time, immediately register in payments ledger
     if (newBooking.paymentMethod === 'ONLINE_QR' && newBooking.paymentStatus === 'PAID') {
       salonBookingService.recordPaymentRecord({
+        businessId: newBooking.businessId,
         bookingId: newBooking.id,
         bookingNumber: newBooking.bookingNumber,
         customerName: newBooking.customerName,
@@ -335,6 +333,7 @@ export const salonBookingService = {
 
     if (!alreadyLogged) {
       await salonBookingService.recordPaymentRecord({
+        businessId: booking.businessId,
         bookingId: booking.id,
         bookingNumber: booking.bookingNumber,
         customerName: booking.customerName,
@@ -394,6 +393,7 @@ export const salonBookingService = {
     const now = new Date();
 
     const newPayment = {
+      businessId: paymentPayload.businessId || useAuthStore.getState().user?.businessId || useAuthStore.getState().user?.business?.id,
       id: `PAY-${Date.now().toString().slice(-4)}${Math.floor(Math.random() * 90 + 10)}`,
       receiptNumber: `SLN-REC-${nextRecNum}`,
       bookingId: paymentPayload.bookingId || null,
@@ -423,6 +423,7 @@ export const salonBookingService = {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
+            businessId: newPayment.businessId,
             bookingId: newPayment.bookingId,
             bookingNumber: newPayment.bookingNumber,
             customerName: newPayment.customerName,

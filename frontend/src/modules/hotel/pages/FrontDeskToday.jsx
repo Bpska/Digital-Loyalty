@@ -1,3 +1,5 @@
+import CountBadge from '@/shared/components/ui/CountBadge';
+import { countSuffix } from '@/shared/utils/countDisplay';
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -236,7 +238,7 @@ export default function FrontDeskTodayPage() {
                 : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
             }`}
           >
-            In-House Guests ({inHouseList.length})
+            In-House Guests {countSuffix(inHouseList.length)}
           </button>
         </div>
 
@@ -422,9 +424,9 @@ export default function FrontDeskTodayPage() {
                 <h3 className="text-base font-black text-slate-900">Active In-House Guests Directory</h3>
                 <p className="text-xs font-bold text-slate-500">Live guest folios, dietary preferences, and room service charge postings</p>
               </div>
-              <span className="rounded-full bg-teal-100 text-teal-800 text-xs font-extrabold px-3 py-1">
+              <CountBadge count={inHouseList.length} className="rounded-full bg-teal-100 text-teal-800 text-xs font-extrabold px-3 py-1">
                 {inHouseList.length} In-House Folios
-              </span>
+              </CountBadge>
             </div>
 
             <div className="divide-y divide-slate-100">

@@ -1,3 +1,4 @@
+import CountBadge from '@/shared/components/ui/CountBadge';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
@@ -1166,9 +1167,9 @@ export default function KiranaSupplierDetailsPage() {
                 <span className="text-2xl sm:text-3xl font-black font-mono tracking-tight text-white">
                   {formatINR(mainCompleteTotalPrice)}
                 </span>
-                <span className="text-xs px-2.5 py-1 rounded-full bg-emerald-500/30 text-emerald-200 border border-emerald-400/30 font-bold">
+                <CountBadge count={categories.length} className="text-xs px-2.5 py-1 rounded-full bg-emerald-500/30 text-emerald-200 border border-emerald-400/30 font-bold">
                   {categories.length} {categories.length === 1 ? 'Category' : 'Categories'} • {totalItemsCount} {totalItemsCount === 1 ? 'Item' : 'Items'}
-                </span>
+                </CountBadge>
               </div>
             </div>
 

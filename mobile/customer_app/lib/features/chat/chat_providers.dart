@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:scanloyal_customer/core/preview/owner_preview_runtime.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/core/api/api_client.dart';
 import 'package:scanloyal_customer/features/auth/domain/auth_models.dart';
@@ -26,7 +27,11 @@ class LaneChatApiClient {
     Map<String, dynamic>? queryParameters,
     dynamic data,
     ProgressCallback? onSendProgress,
-  }) {
+  }) async {
+    final preview = OwnerPreviewRuntime.current;
+    if (preview != null) {
+      return preview.request(method, path, query: queryParameters, data: data);
+    }
     final api = _api;
     if (api == null) throw StateError('Chat API is not initialized');
     return api.dio.request<dynamic>(

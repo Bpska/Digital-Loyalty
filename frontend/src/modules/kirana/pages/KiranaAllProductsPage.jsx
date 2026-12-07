@@ -1,3 +1,5 @@
+import { countSuffix } from '@/shared/utils/countDisplay';
+import { useRightSlideExit } from '@/shared/hooks/useRightSlideExit';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -86,6 +88,7 @@ export default function KiranaAllProductsPage() {
 
   // Modals / Drawers State
   const [viewProduct, setViewProduct] = useState(null); // Product to view in details drawer
+  const { panelRef: productPanelRef, close: closeProductPanel } = useRightSlideExit(() => setViewProduct(null));
   const [editProduct, setEditProduct] = useState(null); // Product to edit in modal
   const [stockReconciliationProduct, setStockReconciliationProduct] = useState(null); // Product to reconcile stock
   const [deleteProductCandidate, setDeleteProductCandidate] = useState(null); // Product to safely delete / archive
@@ -711,7 +714,7 @@ export default function KiranaAllProductsPage() {
               }}
               className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:ring-1 focus:ring-amber-500"
             >
-              <option value="ALL">All Categories ({categories.length})</option>
+              <option value="ALL">All Categories {countSuffix(categories.length)}</option>
               {categories.map((c) => (
                 <option key={c.id} value={c.name}>
                   {c.name}
@@ -786,7 +789,7 @@ export default function KiranaAllProductsPage() {
               }}
               className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:ring-1 focus:ring-amber-500"
             >
-              <option value="ALL">All Brands ({availableBrands.length})</option>
+              <option value="ALL">All Brands {countSuffix(availableBrands.length)}</option>
               {availableBrands.map((b) => (
                 <option key={b} value={b}>
                   {b}
@@ -1132,7 +1135,7 @@ export default function KiranaAllProductsPage() {
       {/* ── 7. VIEW PRODUCT DETAILS DRAWER ── */}
       {viewProduct && (
         <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/60 backdrop-blur-xs animate-in fade-in">
-          <div className="w-full max-w-2xl bg-white h-full shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-right duration-200">
+          <div ref={productPanelRef} className="w-full max-w-2xl bg-white h-full shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-right duration-200">
             {/* Drawer Header */}
             <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/80">
               <div className="flex items-center gap-3">
@@ -1149,7 +1152,7 @@ export default function KiranaAllProductsPage() {
               </div>
               <button
                 type="button"
-                onClick={() => setViewProduct(null)}
+                onClick={closeProductPanel}
                 className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors"
               >
                 <X className="w-5 h-5" />
@@ -1291,7 +1294,7 @@ export default function KiranaAllProductsPage() {
                 <div className="flex items-center justify-between">
                   <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                     <History className="w-4 h-4 text-purple-500" />
-                    Stock Movement History ({viewProductMovements.length})
+                    Stock Movement History {countSuffix(viewProductMovements.length)}
                   </h4>
                   <div className="flex items-center gap-1">
                     {['ALL', 'CUSTOMER_SALE', 'PURCHASE', 'MANUAL_ADJUSTMENT'].map((t) => (

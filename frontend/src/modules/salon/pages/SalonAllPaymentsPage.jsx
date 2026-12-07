@@ -1,5 +1,6 @@
+import { StaffLink as Link } from '@/shared/components/navigation/StaffLink';
 import React, { useState, useEffect, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+
 import {
   Receipt,
   IndianRupee,

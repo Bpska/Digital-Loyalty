@@ -1,3 +1,4 @@
+import CountBadge from '@/shared/components/ui/CountBadge';
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -540,9 +541,7 @@ export default function PharmacyDashboardPage() {
                       </div>
                     </div>
 
-                    <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border shrink-0 ${colorClasses.badge}`}>
-                      {sec.badge}
-                    </span>
+                    <CountBadge count={sec.badge} className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border shrink-0 ${colorClasses.badge}`} />
                   </div>
 
                   {/* Description */}

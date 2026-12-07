@@ -218,7 +218,9 @@ httpClient.interceptors.response.use(
           window.dispatchEvent(new Event('auth-changed'));
           window.dispatchEvent(new CustomEvent('auth:session-expired'));
         }
-        return Promise.reject(ApiError.from(refreshError));
+        // Keep the original 401 classification so session consumers also clear
+        // their in-memory identity when refresh fails or access is revoked.
+        return Promise.reject(ApiError.from(error));
       } finally {
         isRefreshing = false;
       }

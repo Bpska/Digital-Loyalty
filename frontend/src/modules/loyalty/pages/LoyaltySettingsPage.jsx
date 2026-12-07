@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useLocation, Link, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { StaffLink as Link } from '@/shared/components/navigation/StaffLink';
 import {
   Trophy,
   Shield,
@@ -244,6 +245,7 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
     if (form.pointsValidityDays) {
       dto.pointsValidityDays = Math.max(1, Math.floor(Number(form.pointsValidityDays)));
     }
+    if (user?.staffPanel && !user.staffPanel.allowedItems.some(id => ['salon-loyalty-coupons', 'loyalty-coupons'].includes(id))) delete dto.config.coupons;
     return dto;
   };
 

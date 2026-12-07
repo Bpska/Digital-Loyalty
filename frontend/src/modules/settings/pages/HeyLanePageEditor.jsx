@@ -19,35 +19,31 @@
  */
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  Camera, MapPin, Clock, Phone, MessageSquare, Tag, Quote,
+  Camera, MapPin, Clock, Phone, MessageSquare,
   Plus, Trash2, Save, CheckCircle2, AlertCircle, Eye, EyeOff,
   Globe, Instagram, Facebook, Loader2, Upload, X, ChevronDown,
-  Image, Ticket, Star, Building2, Sparkles, GripVertical, LogIn, Lock
+  Image, Star, Receipt, Building2, Sparkles, GripVertical, LogIn, Lock
 } from 'lucide-react';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import { Card, CardHeader, CardTitle, CardContent } from '@/shared/components/ui/card';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
-import { httpClient, safeApiCall, safeErrorMessage } from '@/core/api/httpClient';
+import { httpClient, safeErrorMessage, getImageUrl } from '@/core/api/httpClient';
 import { useAuthStore } from '@/shared/store/authStore';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 import { vibeApi, EMPTY_VIBE_DATA } from '@/modules/marketing/api/vibeApi';
+import BusinessHoursEditor from '../components/BusinessHoursEditor';
+import BusinessTaxSettings from '../components/BusinessTaxSettings';
+import { hotelProfileSource } from '../utils/hotelProfileSource';
+import BusinessLocationPicker from '../components/BusinessLocationPicker';
+import StorefrontAppPreview from '../components/StorefrontAppPreview';
 import { branchProfilePatch, profileValidationMessage } from '../utils/branchProfilePatch';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-const DAY_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
-const VIBE_TAGS = [
-  'Quiet before 10', 'WiFi available', 'Pet friendly', 'Outdoor seating',
-  'Live music', 'Good for work', 'Family friendly', 'Takeaway', 'Dine in',
-  'South Indian', 'Filter coffee', 'Vegan options', 'Air conditioned',
-  'Parking available', 'Kids friendly', 'Late night', 'Early morning',
-];
-
 const CATEGORY_ICONS = [
   { label: 'Café', value: '☕' },
   { label: 'Restaurant', value: '🍽️' },
@@ -85,6 +81,8 @@ const emptyState = () => ({
   tagline: '',
   description: '',
   logoUrl: '',
+  hotelStarRating: '',
+  hotelContactEmail: '',
   coverPhotos: [],
   highlightPhotos: [],
   openingHours: defaultHours(),
@@ -213,15 +211,7 @@ const FACILITY_PRESETS = [
   'Wheelchair Accessible',
 ];
 
-const resolveAdminImg = (url) => {
-  if (!url || typeof url !== 'string') return '';
-  if (url.startsWith('/uploads/')) {
-    const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:4001/api/v1';
-    const origin = apiBase.replace(/\/api\/v1\/?$/, '');
-    return `${origin}${url}`;
-  }
-  return url;
-};
+const resolveAdminImg = (url) => (url ? getImageUrl(url) : '');
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
@@ -292,218 +282,31 @@ function PhotoCard({ url, onRemove, index }) {
   );
 }
 
-function AppPreview({ data }) {
-  const firstPhoto = resolveAdminImg(data.coverPhotos?.[0]) || 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=80';
-  const openTill = data.openingHours?.Monday?.close || '11 pm';
-
-  return (
-    <div className="bg-[#FAF7F2] rounded-3xl border border-slate-200 shadow-xl overflow-hidden max-w-[340px] mx-auto text-[#1E293B]">
-      {/* ── TOP HERO HEADER (Matches User Screenshot 1) ── */}
-      <div className="relative h-64 bg-slate-800 overflow-hidden">
-        <img src={firstPhoto} alt="Cover" className="w-full h-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-black/40" />
-        
-        {/* Top Floating Glass Buttons */}
-        <div className="absolute top-4 left-4 right-4 flex items-center justify-between">
-          <div className="w-9 h-9 rounded-full bg-white/25 backdrop-blur-md flex items-center justify-center text-white text-sm">
-            ‹
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-full bg-white/25 backdrop-blur-md flex items-center justify-center text-white text-xs">
-              ↗
-            </div>
-            <div className="w-9 h-9 rounded-full bg-white/25 backdrop-blur-md flex items-center justify-center text-amber-400 text-xs">
-              ★
-            </div>
-          </div>
-        </div>
-
-        {/* Hero Title & Category Eyebrow */}
-        <div className="absolute bottom-6 left-4 right-4">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-md text-[11px] font-semibold text-white mb-1.5">
-            <span>{data.categoryIcon || '☕'}</span>
-            <span className="uppercase tracking-wider">{data.category || 'CAFÉ'} · {data.city?.toUpperCase() || 'PATIA'}</span>
-          </div>
-          <div className="text-white font-extrabold text-2xl leading-tight drop-shadow-sm">
-            {data.name || 'Example Café'}
-          </div>
-          <div className="text-white/80 text-xs mt-1 font-medium">
-            {data.tagline || 'South Indian coffee and tiffin'}
-          </div>
-        </div>
-
-        {/* Photo dots */}
-        <div className="absolute bottom-2 right-4 flex items-center gap-1">
-          <span className="w-3.5 h-1 rounded-full bg-white" />
-          <span className="w-1.5 h-1 rounded-full bg-white/40" />
-          <span className="w-1.5 h-1 rounded-full bg-white/40" />
-        </div>
-      </div>
-
-      {/* ── QUICK FACTS OVERLAP STRIP (Matches Screenshot 1) ── */}
-      <div className="relative -mt-4 mx-4 bg-white rounded-2xl shadow-md border border-slate-100 p-3 grid grid-cols-3 divide-x divide-slate-100 text-center">
-        <div className="px-1">
-          <div className="text-xs font-black text-slate-800 flex items-center justify-center gap-1">
-            <span>🚗</span> 8 min
-          </div>
-          <div className="text-[10px] text-slate-400 font-medium mt-0.5">650 m walk</div>
-        </div>
-        <div className="px-1">
-          <div className="text-xs font-black text-emerald-600 flex items-center justify-center gap-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" /> Open
-          </div>
-          <div className="text-[10px] text-slate-400 font-medium mt-0.5">till {openTill}</div>
-        </div>
-        <div className="px-1">
-          <div className="text-xs font-black text-amber-600 flex items-center justify-center gap-1">
-            <span>🎟</span> 640
-          </div>
-          <div className="text-[10px] text-slate-400 font-medium mt-0.5">your points</div>
-        </div>
-      </div>
-
-      {/* ── FEATURED QUOTE HIGHLIGHT (Matches Screenshot 1) ── */}
-      <div className="p-4 pt-5">
-        <div className="text-amber-500 text-2xl font-serif font-black leading-none mb-1">“</div>
-        <div className="text-sm font-bold text-slate-800 leading-snug">
-          {data.featuredQuote || 'Quiet before 10, and the filter coffee is the reason I go.'}
-        </div>
-        <div className="mt-3 flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-full bg-emerald-950 text-white font-bold text-[10px] flex items-center justify-center">
-            AR
-          </div>
-          <div>
-            <div className="text-xs font-bold text-slate-800">Ananya</div>
-            <div className="text-[10px] text-slate-400">your contact · 2 weeks ago</div>
-          </div>
-        </div>
-      </div>
-
-      {/* ── LOYALTY PASS CARD WHEEL (Matches Screenshot 2) ── */}
-      <div className="mx-4 my-2 p-4 rounded-2xl bg-[#09352A] text-white relative overflow-hidden shadow-inner">
-        <div className="flex justify-between items-start">
-          <div>
-            <div className="text-[9px] font-bold tracking-widest uppercase text-emerald-200/80">BUILDING UP</div>
-            <div className="text-3xl font-black tracking-tight mt-0.5">640</div>
-            <div className="text-[10px] text-emerald-100/70">of 1,000 points</div>
-          </div>
-          {/* Circular Wheel Graphic */}
-          <div className="w-16 h-16 rounded-full border-2 border-amber-400/30 flex items-center justify-center relative">
-            <div className="w-8 h-8 rounded-full bg-amber-400/20 flex items-center justify-center">
-              <div className="w-3 h-3 rounded-full bg-amber-400" />
-            </div>
-          </div>
-        </div>
-        <div className="mt-4 pt-3 border-t border-emerald-700/60 flex justify-between items-baseline text-[11px]">
-          <div>
-            <span className="text-emerald-300 font-bold uppercase text-[9px] block">BENEFIT</span>
-            <span className="font-bold">10% off eligible bills</span>
-          </div>
-          <span className="text-emerald-200/80 font-medium text-[10px]">360 to go</span>
-        </div>
-      </div>
-      <div className="px-5 text-[10px] text-slate-500 leading-relaxed">
-        Every bill here lights up more of the wheel. At 1,000 points, start the pass: 10% off eligible bills for 12 months, on bills over ₹300.
-      </div>
-
-      {/* ── YELLOW TICKET OFFER (Matches Screenshot 2) ── */}
-      <div className="mx-4 my-3 bg-[#FBBF24] rounded-2xl p-3 flex items-center shadow-sm">
-        <div className="border-r border-dashed border-amber-600/40 pr-3 text-center">
-          <div className="text-base font-black text-slate-900">{data.offerPrice || '₹99'}</div>
-          <div className="text-[9px] font-bold text-slate-800 tracking-wider">OFFER</div>
-        </div>
-        <div className="pl-3">
-          <div className="text-xs font-bold text-slate-900 leading-tight">
-            {data.offerText || '2 filter coffees before 10 am'}
-          </div>
-          <div className="text-[10px] text-slate-700 font-medium mt-0.5">
-            Weekdays · from this place · Sample
-          </div>
-        </div>
-      </div>
-
-      {/* ── GETTING THERE / LOCATION SECTION (Matches Screenshot 2) ── */}
-      <div className="p-4 space-y-3">
-        <div className="text-sm font-bold text-slate-900">Getting there</div>
-        <div className="relative h-28 rounded-2xl overflow-hidden bg-amber-100 border border-slate-200">
-          <img
-            src="/assets/maps/map-day.webp"
-            alt="Map Preview"
-            className="w-full h-full object-cover"
-            onError={(e) => {
-              e.currentTarget.src = 'https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&w=600&q=80';
-            }}
-          />
-          <div className="absolute bottom-2 right-2 bg-white/95 backdrop-blur-xs px-2.5 py-1 rounded-full text-[10px] font-bold text-slate-800 shadow-sm">
-            8 min walk
-          </div>
-        </div>
-
-        {/* Details list */}
-        <div className="space-y-2.5 pt-1 text-xs text-slate-700">
-          <div className="flex items-center justify-between py-1 border-b border-slate-100">
-            <div className="flex items-center gap-2">
-              <Clock className="w-3.5 h-3.5 text-slate-400" />
-              <span className="font-medium">Today</span>
-            </div>
-            <span className="font-bold text-emerald-700">7:00 am – {openTill}</span>
-          </div>
-
-          <div className="flex items-center justify-between py-1 border-b border-slate-100">
-            <div className="flex items-center gap-2">
-              <MapPin className="w-3.5 h-3.5 text-slate-400" />
-              <span className="font-medium truncate max-w-[190px]">
-                {[data.addressLine1, data.city].filter(Boolean).join(', ') || 'Near KIIT Road, Patia, Bhubaneswar'}
-              </span>
-            </div>
-            <span className="text-slate-400">📄</span>
-          </div>
-
-          {data.replyInChat && (
-            <div className="flex items-center justify-between py-1">
-              <div className="flex items-center gap-2">
-                <MessageSquare className="w-3.5 h-3.5 text-slate-400" />
-                <span className="font-medium">Replies in HeyLane Chat</span>
-              </div>
-              <span className="font-bold text-emerald-700 text-xs">Message</span>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* ── BOTTOM FLOATING ACTION DOCK (Matches Screenshot 1 & 2) ── */}
-      <div className="p-3 bg-white/80 backdrop-blur-md border-t border-slate-100 flex items-center gap-2">
-        <div className="flex-1 bg-[#095D40] hover:bg-[#074b33] text-white text-xs font-bold py-3 rounded-full flex items-center justify-center gap-2 shadow-sm">
-          <MessageSquare className="w-3.5 h-3.5" />
-          <span>Message {data.name || 'Example Café'}</span>
-        </div>
-        <div className="w-11 h-11 rounded-full bg-[#09352A] text-amber-400 flex items-center justify-center font-bold text-sm shadow-sm">
-          ↗
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ─── Main Component ───────────────────────────────────────────────────────────
-
 export default function HeyLanePageEditor() {
   const [form, setForm] = useState(emptyState());
   const [branchId, setBranchId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState(null); // { type: 'success'|'error', message }
-  const [photoInput, setPhotoInput] = useState('');
-  const [highlightInput, setHighlightInput] = useState('');
   const [facilityInput, setFacilityInput] = useState('');
   const [registeredCategory, setRegisteredCategory] = useState('BUSINESS');
   const [registeredName, setRegisteredName] = useState('');
   const [uploadingMedia, setUploadingMedia] = useState(false);
-  const [showPreview, setShowPreview] = useState(false);
-  const [activeSection, setActiveSection] = useState('identity');
+  const [searchParams] = useSearchParams();
+  const [showPreview, setShowPreview] = useState(() => searchParams.get('section') === 'preview');
+  const [activeSection, setActiveSection] = useState(() => ['tax', 'preview', 'photos', 'hours', 'details'].includes(searchParams.get('section')) ? searchParams.get('section') : 'identity');
+  const hasPreview = showPreview;
+  const taxSettingsRef = useRef(null);
+  useEffect(() => {
+    const section = searchParams.get('section');
+    if (['tax', 'preview', 'photos', 'hours', 'details'].includes(section)) setActiveSection(section);
+    if (section === 'preview') setShowPreview(true);
+  }, [searchParams]);
   const [vibeData, setVibeData] = useState(EMPTY_VIBE_DATA);
   const fileInputRef = useRef(null);
   const highlightFileInputRef = useRef(null);
+  const logoFileInputRef = useRef(null);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
   const initialFormRef = useRef(null);
   const navigate = useNavigate();
 
@@ -553,10 +356,19 @@ export default function HeyLanePageEditor() {
       try {
         const branches = await httpClient.get('/branches');
         const branchList = Array.isArray(branches) ? branches : (branches?.data || []);
-        const primary =
+        let primary =
           branchList.find((b) => b.isPrimary) ||
           branchList[0] ||
           activeBranchFromStore;
+
+        if (primary && /HOTEL|STAY|RESORT|LODGE|HOSTEL/i.test(primary.business?.category || user?.business?.category || user?.businessCategory || '')) {
+          try {
+            const response = await httpClient.get('/business/hotel/storefront');
+            primary = hotelProfileSource(primary, response?.data ?? response);
+          } catch (error) {
+            if (error?.status !== 404 && error?.statusCode !== 404) showToast('error', 'Some existing hotel details could not load. Please refresh before changing hotel photos.');
+          }
+        }
 
         if (primary && primary.id) {
           setBranchId(primary.id);
@@ -589,6 +401,8 @@ export default function HeyLanePageEditor() {
             tagline: meta.tagline || '',
             description: meta.description || '',
             logoUrl: meta.logoUrl || '',
+            hotelStarRating: meta.hotelStarRating ?? '',
+            hotelContactEmail: meta.hotelContactEmail || '',
             coverPhotos: Array.isArray(meta.coverPhotos) ? meta.coverPhotos.filter(Boolean) : [],
             highlightPhotos: Array.isArray(meta.highlightPhotos) ? meta.highlightPhotos : [],
             openingHours: meta.openingHours || defaultHours(),
@@ -640,29 +454,9 @@ export default function HeyLanePageEditor() {
   // ── Helpers ────────────────────────────────────────────────────────────────
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }));
   const setMeta = (key, value) => set(key, value);
+  const updateLocation = useCallback((fields) => setForm((current) => ({ ...current, ...fields })), []);
 
-  const setHours = (day, field, value) =>
-    setForm((f) => ({
-      ...f,
-      openingHours: {
-        ...f.openingHours,
-        [day]: { ...f.openingHours[day], [field]: value },
-      },
-    }));
 
-  const toggleTag = (tag) =>
-    setForm((f) => ({
-      ...f,
-      tags: f.tags.includes(tag) ? f.tags.filter((t) => t !== tag) : [...f.tags, tag],
-    }));
-
-  const addPhoto = (url) => {
-    const trimmed = url.trim();
-    if (!trimmed) return;
-    if (form.coverPhotos.includes(trimmed)) return;
-    setForm((f) => ({ ...f, coverPhotos: [...f.coverPhotos, trimmed] }));
-    setPhotoInput('');
-  };
 
   const removePhoto = (idx) =>
     setForm((f) => ({ ...f, coverPhotos: f.coverPhotos.filter((_, i) => i !== idx) }));
@@ -766,7 +560,38 @@ export default function HeyLanePageEditor() {
   };
 
   // ── Save ───────────────────────────────────────────────────────────────────
+  const handleLogoPick = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      showToast('error', 'Choose a PNG, JPG or WebP image up to 5 MB.'); return;
+    }
+    setUploadingLogo(true);
+    try {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('Could not read this image.'));
+        reader.readAsDataURL(file);
+      });
+      const url = await uploadMediaDataUrl(dataUrl);
+      setMeta('logoUrl', url);
+      showToast('success', 'Logo uploaded. Save Changes to publish.');
+    } catch (error) { showToast('error', safeErrorMessage(error, 'Could not upload the logo.')); }
+    finally { setUploadingLogo(false); }
+  };
+
   const handleSave = async () => {
+    if (activeSection === 'tax') { await taxSettingsRef.current?.save(); return; }
+    if (form.hotelContactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.hotelContactEmail.trim())) {
+      showToast('error', 'Enter a valid hotel contact email.'); setActiveSection('identity'); return;
+    }
+    const invalidDay = DAYS.find((day) => {
+      const hours = form.openingHours[day];
+      return hours && !hours.closed && (!hours.open || !hours.close || hours.open === hours.close);
+    });
+    if (invalidDay) { showToast('error', `Set valid opening and closing times for ${invalidDay}.`); setActiveSection('hours'); return; }
     setSaving(true);
     try {
       // Normalize phone to E.164 for backend validation
@@ -814,6 +639,7 @@ export default function HeyLanePageEditor() {
           tagline: form.tagline,
           description: form.description,
           logoUrl: form.logoUrl,
+          ...(/HOTEL|STAY|RESORT|LODGE|HOSTEL/i.test(registeredCategory) ? { hotelStarRating: form.hotelStarRating, hotelContactEmail: form.hotelContactEmail } : {}),
           coverPhotos: resolvedCovers,
           highlightPhotos: resolvedHighlights,
           facilities: Array.isArray(form.facilities) ? form.facilities : [],
@@ -899,13 +725,14 @@ export default function HeyLanePageEditor() {
   return (
     <div className="cafe-discovery-page min-h-screen bg-slate-50/60 pb-24">
       <PageHeader
-        title="My HeyLane Page"
+        title="My Business Profile"
         description="Everything customers see when they tap your business in the HeyLane app"
         actions={
           <div className="flex items-center gap-2">
             <Button
               variant="outline"
               onClick={() => setShowPreview((v) => !v)}
+              aria-expanded={showPreview}
               className="text-xs gap-1.5 border-slate-300"
             >
               {showPreview ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -913,7 +740,7 @@ export default function HeyLanePageEditor() {
             </Button>
             <Button
               onClick={handleSave}
-              disabled={saving}
+              disabled={saving || uploadingLogo || uploadingMedia}
               className="bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs gap-1.5"
             >
               {saving ? (
@@ -921,7 +748,7 @@ export default function HeyLanePageEditor() {
               ) : (
                 <Save className="w-3.5 h-3.5" />
               )}
-              Save Page
+              Save Changes
             </Button>
           </div>
         }
@@ -929,7 +756,7 @@ export default function HeyLanePageEditor() {
 
       {/* Toast */}
       {toast && (
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+        <div className="owner-page-container max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
           <div
             className={`p-4 rounded-xl border text-sm font-semibold flex items-center gap-2 ${
               toast.type === 'success'
@@ -968,25 +795,27 @@ export default function HeyLanePageEditor() {
         </div>
       )}
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-5">
+      <div className={`owner-page-container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 ${hasPreview ? 'grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:grid-rows-[auto_1fr]' : 'space-y-5'}`}>
         {/* Section Tabs */}
-        <div className="flex flex-wrap items-center gap-2 bg-white border border-slate-200 rounded-2xl p-2 shadow-xs">
+        <div data-profile-tabs className={`flex flex-wrap items-center gap-1 bg-white border border-slate-200 rounded-2xl p-2 shadow-xs ${hasPreview ? 'lg:col-span-8 lg:col-start-1 lg:row-start-1' : ''}`}>
           {[
-            { id: 'identity', label: 'Identity', icon: Building2 },
+            { id: 'identity', label: 'Business Identity', icon: Building2 },
             { id: 'photos', label: 'Photos', icon: Camera },
-            { id: 'location', label: 'Location', icon: MapPin },
+
             { id: 'hours', label: 'Hours', icon: Clock },
             { id: 'contact', label: 'Contact', icon: MessageSquare },
-            { id: 'vibe', label: 'Vibe & Offers', icon: Sparkles },
-            { id: 'preview', label: 'Preview & Lane Vibe', icon: Eye },
+            { id: 'tax', label: 'Tax & GST', icon: Receipt },
+            { id: 'details', label: 'Facilities & Policies', icon: Building2 },
+
+            { id: 'preview', label: 'Live App Preview', icon: Eye },
           ].map(({ id, label, icon: TabIcon }) => {
             const active = activeSection === id;
             return (
               <button
                 key={id}
                 type="button"
-                onClick={() => setActiveSection(id)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all ${
+                onClick={() => { setActiveSection(id); if (id === 'preview') setShowPreview(true); }}
+                className={`px-2.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all ${
                   active
                     ? 'bg-slate-900 text-white shadow-xs'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
@@ -999,9 +828,10 @@ export default function HeyLanePageEditor() {
           })}
         </div>
 
-        <div className={`grid gap-6 ${showPreview && activeSection !== 'preview' ? 'grid-cols-1 lg:grid-cols-3' : 'grid-cols-1'}`}>
+        <div className={hasPreview ? 'contents' : 'grid grid-cols-1 gap-6'}>
           {/* ── LEFT: editor ── */}
-          <div className={`space-y-6 ${showPreview && activeSection !== 'preview' ? 'lg:col-span-2' : ''}`}>
+          <div className={activeSection === 'preview' ? 'contents' : `min-w-0 space-y-6 ${showPreview ? 'lg:col-span-8 lg:col-start-1 lg:row-start-2' : ''}`}>
+            {activeSection === 'tax' && <BusinessTaxSettings ref={taxSettingsRef} category={registeredCategory} onSavingChange={setSaving} onMessage={showToast} />}
 
             {/* ── 1. BUSINESS IDENTITY ── */}
             {activeSection === 'identity' && (
@@ -1032,6 +862,10 @@ export default function HeyLanePageEditor() {
                     </p>
                   </div>
                 </div>
+                {/HOTEL|STAY|RESORT|LODGE|HOSTEL/i.test(registeredCategory) && <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div><FieldLabel>Hotel star category</FieldLabel><select aria-label="Hotel star category" value={form.hotelStarRating} onChange={(event) => setMeta('hotelStarRating', event.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="">Not specified</option>{[1, 2, 3, 4, 5].map((rating) => <option key={rating} value={rating}>{rating} star{rating === 1 ? '' : 's'}</option>)}</select></div>
+                  <div><FieldLabel>Hotel contact email</FieldLabel><Input type="email" aria-label="Hotel contact email" value={form.hotelContactEmail} onChange={(event) => setMeta('hotelContactEmail', event.target.value)} placeholder="reservations@yourhotel.com" /></div>
+                </div>}
                 <div>
                   <FieldLabel>Display Icon</FieldLabel>
                   <select
@@ -1049,7 +883,7 @@ export default function HeyLanePageEditor() {
                   <Input
                     value={form.tagline}
                     onChange={(e) => setMeta('tagline', e.target.value)}
-                    placeholder="South Indian coffee and tiffin"
+                    placeholder="Tell customers what makes your business special"
                     maxLength={100}
                   />
                 </div>
@@ -1065,199 +899,24 @@ export default function HeyLanePageEditor() {
                   />
                 </div>
                 <div>
-                  <FieldLabel hint="(logo shown in app thumbnail)">Logo URL</FieldLabel>
-                  <Input
-                    value={form.logoUrl}
-                    onChange={(e) => setMeta('logoUrl', e.target.value)}
-                    placeholder="https://example.com/logo.png"
-                  />
-                </div>
-              </CardContent>
-            </Card>
-            )}
-
-            {/* ── 2. PHOTOS ── */}
-            {activeSection === 'photos' && (
-            <Card className="rounded-2xl border-slate-200 shadow-xs">
-              <CardHeader className="pb-3">
-                <SectionLabel icon={Camera} color="purple">Business Photos</SectionLabel>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <p className="text-xs text-slate-500">
-                  Add up to 10 photos. The first photo is the cover shown in the app. Drag to reorder. Use real photo URLs or upload from your device.
-                </p>
-
-                {/* Photo grid with sequence controls */}
-                {form.coverPhotos.length > 0 && (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                    {form.coverPhotos.map((url, idx) => (
-                      <div key={idx} className="space-y-1">
-                        <PhotoCard url={url} index={idx} onRemove={() => removePhoto(idx)} />
-                        <div className="flex items-center justify-between px-1 text-[11px] text-slate-500">
-                          <span className="font-semibold">Slide #{idx + 1}</span>
-                          <div className="flex gap-1">
-                            <button
-                              type="button"
-                              disabled={idx === 0}
-                              onClick={() => {
-                                const next = [...form.coverPhotos];
-                                [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
-                                setForm((f) => ({ ...f, coverPhotos: next }));
-                              }}
-                              className="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-40 font-bold"
-                              title="Move earlier"
-                            >
-                              ←
-                            </button>
-                            <button
-                              type="button"
-                              disabled={idx === form.coverPhotos.length - 1}
-                              onClick={() => {
-                                const next = [...form.coverPhotos];
-                                [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
-                                setForm((f) => ({ ...f, coverPhotos: next }));
-                              }}
-                              className="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-40 font-bold"
-                              title="Move later"
-                            >
-                              →
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {/* Highlight Images Section */}
-                <div className="pt-4 border-t border-slate-100 space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <FieldLabel hint="(featured gallery highlights shown on your profile)">
-                      Highlight Images ({(form.highlightPhotos || []).length})
-                    </FieldLabel>
-                  </div>
-                  {(form.highlightPhotos || []).length > 0 && (
-                    <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                      {form.highlightPhotos.map((url, hIdx) => (
-                        <div key={hIdx} className="relative rounded-lg overflow-hidden border border-slate-200 h-20 bg-slate-50">
-                          <img src={resolveAdminImg(url)} alt={`Highlight ${hIdx + 1}`} className="w-full h-full object-cover" />
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setForm((f) => ({
-                                ...f,
-                                highlightPhotos: (f.highlightPhotos || []).filter((_, i) => i !== hIdx),
-                              }))
-                            }
-                            className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 text-white text-[10px] flex items-center justify-center"
-                          >
-                            ✕
-                          </button>
-                        </div>
-                      ))}
+                  <FieldLabel>Business Logo</FieldLabel>
+                  <div className="flex flex-wrap items-center gap-4 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4">
+                    {form.logoUrl ? <img src={resolveAdminImg(form.logoUrl)} alt="Business logo" className="h-20 w-20 rounded-xl border border-slate-200 bg-white object-contain" /> : <div className="flex h-20 w-20 items-center justify-center rounded-xl bg-white text-slate-400"><Image className="h-8 w-8" /></div>}
+                    <div className="space-y-2">
+                      <input ref={logoFileInputRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" aria-label="Upload business logo" onChange={handleLogoPick} />
+                      <Button type="button" variant="outline" disabled={uploadingLogo || saving} onClick={() => logoFileInputRef.current?.click()}>
+                        {uploadingLogo ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}{uploadingLogo ? 'Uploading…' : form.logoUrl ? 'Change logo' : 'Upload from device'}
+                      </Button>
+                      <p className="text-sm text-slate-500">PNG, JPG or WebP, up to 5 MB. Save Changes to publish.</p>
+                      {form.logoUrl && <button type="button" disabled={uploadingLogo || saving} onClick={() => setMeta('logoUrl', '')} className="text-sm font-semibold text-rose-600">Remove logo</button>}
                     </div>
-                  )}
-                  <div className="flex gap-2">
-                    <Input
-                      value={highlightInput}
-                      onChange={(e) => setHighlightInput(e.target.value)}
-                      placeholder="Paste Highlight Image URL (https://…)"
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' && highlightInput.trim()) {
-                          e.preventDefault();
-                          const val = highlightInput.trim();
-                          setForm((f) => ({ ...f, highlightPhotos: [...(f.highlightPhotos || []), val] }));
-                          setHighlightInput('');
-                        }
-                      }}
-                      className="flex-1"
-                    />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => {
-                        const val = highlightInput.trim();
-                        if (!val) return;
-                        setForm((f) => ({ ...f, highlightPhotos: [...(f.highlightPhotos || []), val] }));
-                        setHighlightInput('');
-                      }}
-                      disabled={!highlightInput.trim()}
-                      className="text-xs gap-1"
-                    >
-                      <Plus className="w-3.5 h-3.5" /> Add
-                    </Button>
-                  </div>
-                  <div>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      multiple
-                      className="hidden"
-                      ref={highlightFileInputRef}
-                      onChange={handleHighlightFilePick}
-                    />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => highlightFileInputRef.current?.click()}
-                      disabled={uploadingMedia}
-                      className="text-xs gap-1.5 border-dashed border-slate-300 w-full"
-                    >
-                      <Upload className="w-3.5 h-3.5" />
-                      {uploadingMedia ? 'Uploading…' : 'Upload Highlight Image from device'}
-                    </Button>
                   </div>
                 </div>
-
-                {/* Add by URL */}
-                <div className="flex gap-2">
-                  <Input
-                    value={photoInput}
-                    onChange={(e) => setPhotoInput(e.target.value)}
-                    placeholder="Paste photo URL (https://…) or upload ↓"
-                    onKeyDown={(e) => e.key === 'Enter' && addPhoto(photoInput)}
-                    className="flex-1"
-                    disabled={form.coverPhotos.length >= 10}
-                  />
-                  <Button
-                    variant="outline"
-                    onClick={() => addPhoto(photoInput)}
-                    disabled={!photoInput.trim() || form.coverPhotos.length >= 10}
-                    className="text-xs gap-1"
-                  >
-                    <Plus className="w-3.5 h-3.5" /> Add URL
-                  </Button>
-                </div>
-
-                {/* Upload from device */}
-                <div>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    className="hidden"
-                    ref={fileInputRef}
-                    onChange={handleFilePick}
-                  />
-                  <Button
-                    variant="outline"
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={form.coverPhotos.length >= 10}
-                    className="text-xs gap-1.5 border-dashed border-slate-300 w-full"
-                  >
-                    <Upload className="w-3.5 h-3.5" />
-                    Upload from device
-                  </Button>
-                </div>
-                {form.coverPhotos.length >= 10 && (
-                  <p className="text-xs text-amber-600 font-medium">Maximum 10 photos reached.</p>
-                )}
               </CardContent>
             </Card>
             )}
 
-            {/* ── 3. LOCATION ── */}
-            {activeSection === 'location' && (
+            {activeSection === 'identity' && (
             <Card className="rounded-2xl border-slate-200 shadow-xs">
               <CardHeader className="pb-3">
                 <SectionLabel icon={MapPin} color="blue">Location</SectionLabel>
@@ -1300,119 +959,152 @@ export default function HeyLanePageEditor() {
                   </div>
                 </div>
 
-                {/* GPS coordinates */}
-                <div className="pt-2 border-t border-slate-100">
-                  <p className="text-xs font-bold text-slate-700 mb-3 flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-blue-500" />
-                    GPS Coordinates
-                    <span className="font-normal text-slate-400">(used for map pin and "Getting there" in app)</span>
-                  </p>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <FieldLabel>Latitude</FieldLabel>
-                      <Input
-                        type="number"
-                        step="0.0000001"
-                        value={form.latitude}
-                        onChange={(e) => set('latitude', e.target.value)}
-                        placeholder="20.3539"
-                      />
-                    </div>
-                    <div>
-                      <FieldLabel>Longitude</FieldLabel>
-                      <Input
-                        type="number"
-                        step="0.0000001"
-                        value={form.longitude}
-                        onChange={(e) => set('longitude', e.target.value)}
-                        placeholder="85.8203"
-                      />
-                    </div>
-                  </div>
-                  <p className="text-xs text-slate-400 mt-2">
-                    Tip: Open <a href="https://maps.google.com" target="_blank" rel="noopener noreferrer" className="text-blue-500 underline">Google Maps</a>, right-click your location, and copy the coordinates.
-                  </p>
-                </div>
+                <BusinessLocationPicker latitude={form.latitude} longitude={form.longitude} address={[form.addressLine1, form.city, form.state].filter(Boolean).join(', ')} onChange={updateLocation} />
               </CardContent>
             </Card>
             )}
 
-            {/* ── 4. OPENING HOURS ── */}
-            {activeSection === 'hours' && (
+            {/* ── 2. PHOTOS ── */}
+            {activeSection === 'photos' && (
             <Card className="rounded-2xl border-slate-200 shadow-xs">
               <CardHeader className="pb-3">
-                <SectionLabel icon={Clock} color="emerald">Opening Hours</SectionLabel>
+                <SectionLabel icon={Camera} color="purple">Business Photos</SectionLabel>
               </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  {DAYS.map((day, i) => {
-                    const h = form.openingHours[day] || { open: '07:00', close: '23:00', closed: false };
-                    return (
-                      <div key={day} className="flex items-center gap-3">
-                        <span className="text-xs font-bold text-slate-600 w-10">{DAY_SHORT[i]}</span>
-                        <label className="flex items-center gap-1.5 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={!h.closed}
-                            onChange={(e) => setHours(day, 'closed', !e.target.checked)}
-                            className="rounded"
-                          />
-                          <span className="text-xs text-slate-500">{h.closed ? 'Closed' : 'Open'}</span>
-                        </label>
-                        {!h.closed && (
-                          <div className="flex items-center gap-1.5 flex-1">
-                            <input
-                              type="time"
-                              value={h.open}
-                              onChange={(e) => setHours(day, 'open', e.target.value)}
-                              className="text-xs border border-slate-200 rounded px-2 py-1 bg-white flex-1"
-                            />
-                            <span className="text-xs text-slate-400">–</span>
-                            <input
-                              type="time"
-                              value={h.close}
-                              onChange={(e) => setHours(day, 'close', e.target.value)}
-                              className="text-xs border border-slate-200 rounded px-2 py-1 bg-white flex-1"
-                            />
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
+              <CardContent className="space-y-4">
+                <p className="text-xs text-slate-500">
+                  Upload cover photos and highlight photos directly from your device below.
+                </p>
 
-                {/* Quick fill */}
-                <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap gap-2">
-                  <span className="text-xs text-slate-500 font-medium self-center">Quick fill:</span>
-                  {[
-                    { label: 'All 7am–11pm', open: '07:00', close: '23:00' },
-                    { label: 'Mon–Sat 9am–9pm', open: '09:00', close: '21:00', skipSun: true },
-                    { label: 'All 24h', open: '00:00', close: '23:59' },
-                  ].map((preset) => (
-                    <button
-                      key={preset.label}
-                      onClick={() => {
-                        const updated = {};
-                        DAYS.forEach((d, i) => {
-                          updated[d] = {
-                            open: preset.open,
-                            close: preset.close,
-                            closed: preset.skipSun && i === 6,
-                          };
-                        });
-                        setForm((f) => ({ ...f, openingHours: updated }));
-                      }}
-                      className="text-xs px-2 py-1 rounded-lg bg-slate-100 hover:bg-orange-100 hover:text-orange-700 font-medium transition-colors"
-                    >
-                      {preset.label}
-                    </button>
-                  ))}
+                <section aria-label="Cover photos" className="space-y-3">
+                  <FieldLabel hint="(up to 10 photos)">Cover Photos ({form.coverPhotos.length}/10)</FieldLabel>
+                  <p className="text-xs text-slate-500">The first photo is the cover shown in the app. Use the arrows to reorder your cover photos.</p>
+                {/* Photo grid with sequence controls */}
+                {form.coverPhotos.length > 0 && (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    {form.coverPhotos.map((url, idx) => (
+                      <div key={idx} className="space-y-1">
+                        <PhotoCard url={url} index={idx} onRemove={() => removePhoto(idx)} />
+                        <div className="flex items-center justify-between px-1 text-[11px] text-slate-500">
+                          <span className="font-semibold">Slide #{idx + 1}</span>
+                          <div className="flex gap-1">
+                            <button
+                              type="button"
+                              disabled={idx === 0}
+                              onClick={() => {
+                                const next = [...form.coverPhotos];
+                                [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+                                setForm((f) => ({ ...f, coverPhotos: next }));
+                              }}
+                              className="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-40 font-bold"
+                              title="Move earlier"
+                            >
+                              ←
+                            </button>
+                            <button
+                              type="button"
+                              disabled={idx === form.coverPhotos.length - 1}
+                              onClick={() => {
+                                const next = [...form.coverPhotos];
+                                [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
+                                setForm((f) => ({ ...f, coverPhotos: next }));
+                              }}
+                              className="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-40 font-bold"
+                              title="Move later"
+                            >
+                              →
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Upload from device */}
+                <div>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="hidden"
+                    aria-label="Upload cover photos"
+                    ref={fileInputRef}
+                    onChange={handleFilePick}
+                  />
+                  <Button
+                    variant="outline"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={form.coverPhotos.length >= 10}
+                    className="text-xs gap-1.5 border-dashed border-slate-300 w-full"
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    Upload Cover Photos from device
+                  </Button>
                 </div>
+                {form.coverPhotos.length >= 10 && (
+                  <p className="text-xs text-amber-600 font-medium">Maximum 10 photos reached.</p>
+                )}
+                </section>
+
+                {/* Highlight Images Section */}
+                <section aria-label="Highlight photos" className="pt-4 border-t border-slate-100 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <FieldLabel hint="(featured gallery images shown in your profile highlights)">
+                      Highlight Photos ({(form.highlightPhotos || []).length})
+                    </FieldLabel>
+                  </div>
+                  {(form.highlightPhotos || []).length > 0 && (
+                    <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                      {form.highlightPhotos.map((url, hIdx) => (
+                        <div key={hIdx} className="relative rounded-lg overflow-hidden border border-slate-200 h-20 bg-slate-50">
+                          <img src={resolveAdminImg(url)} alt={`Highlight ${hIdx + 1}`} className="w-full h-full object-cover" />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setForm((f) => ({
+                                ...f,
+                                highlightPhotos: (f.highlightPhotos || []).filter((_, i) => i !== hIdx),
+                              }))
+                            }
+                            className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 text-white text-[10px] flex items-center justify-center"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <div>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      className="hidden"
+                      aria-label="Upload highlight photos"
+                      ref={highlightFileInputRef}
+                      onChange={handleHighlightFilePick}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => highlightFileInputRef.current?.click()}
+                      disabled={uploadingMedia}
+                      className="text-xs gap-1.5 border-dashed border-slate-300 w-full"
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      {uploadingMedia ? 'Uploading…' : 'Upload Highlight Photos from device'}
+                    </Button>
+                  </div>
+                </section>
+
               </CardContent>
             </Card>
             )}
 
-            {/* ── 5. CONTACT & CHAT ── */}
+            {/* ── 3. LOCATION ── */}
+            {/* ── 4. OPENING HOURS ── */}
+            {activeSection === 'hours' && <BusinessHoursEditor hours={form.openingHours} onChange={(hours) => setMeta('openingHours', hours)} />}
+
             {activeSection === 'contact' && (
             <Card className="rounded-2xl border-slate-200 shadow-xs">
               <CardHeader className="pb-3">
@@ -1477,84 +1169,11 @@ export default function HeyLanePageEditor() {
             </Card>
             )}
 
-            {/* ── 6. VIBE TAGS & FEATURED CONTENT ── */}
-            {activeSection === 'vibe' && (
+            {activeSection === 'details' && (
             <>
             <Card className="rounded-2xl border-slate-200 shadow-xs">
-              <CardHeader className="pb-3">
-                <SectionLabel icon={Tag} color="purple">Vibe Tags</SectionLabel>
-              </CardHeader>
-              <CardContent>
-                <p className="text-xs text-slate-500 mb-3">
-                  Tags help customers discover your place. Select all that apply.
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {VIBE_TAGS.map((tag) => (
-                    <button
-                      key={tag}
-                      onClick={() => toggleTag(tag)}
-                      className={`text-xs px-3 py-1.5 rounded-full font-medium border transition-all ${
-                        form.tags.includes(tag)
-                          ? 'bg-purple-600 border-purple-600 text-white shadow-sm'
-                          : 'bg-white border-slate-200 text-slate-600 hover:border-purple-400 hover:text-purple-700'
-                      }`}
-                    >
-                      {tag}
-                    </button>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* ── 7. FEATURED CONTENT ── */}
-            <Card className="rounded-2xl border-slate-200 shadow-xs">
-              <CardHeader className="pb-3">
-                <SectionLabel icon={Sparkles} color="amber">Featured Content</SectionLabel>
-              </CardHeader>
+              <CardHeader className="pb-3"><SectionLabel icon={Building2} color="emerald">Facilities & Policies</SectionLabel></CardHeader>
               <CardContent className="space-y-5">
-                {/* Featured quote */}
-                <div>
-                  <FieldLabel hint="(a customer quote shown prominently on your page)">Featured Quote</FieldLabel>
-                  <div className="relative">
-                    <Quote className="absolute left-3 top-3 w-4 h-4 text-amber-400" />
-                    <textarea
-                      value={form.featuredQuote}
-                      onChange={(e) => setMeta('featuredQuote', e.target.value)}
-                      placeholder="Quiet before 10, and the filter coffee is the reason I go."
-                      rows={2}
-                      maxLength={200}
-                      className="w-full pl-9 pr-3 py-2 rounded-md border border-input bg-background text-sm resize-none focus:outline-none focus:ring-2 focus:ring-amber-400"
-                    />
-                  </div>
-                </div>
-
-                {/* Featured offer */}
-                <div className="pt-3 border-t border-slate-100">
-                  <p className="text-xs font-bold text-slate-700 mb-3 flex items-center gap-1.5">
-                    <Ticket className="w-3.5 h-3.5 text-amber-500" />
-                    Featured Offer
-                    <span className="font-normal text-slate-400">(the yellow offer card shown on your page)</span>
-                  </p>
-                  <div className="grid grid-cols-3 gap-3">
-                    <div>
-                      <FieldLabel>Price</FieldLabel>
-                      <Input
-                        value={form.offerPrice}
-                        onChange={(e) => setMeta('offerPrice', e.target.value)}
-                        placeholder="₹99"
-                      />
-                    </div>
-                    <div className="col-span-2">
-                      <FieldLabel>Offer Description</FieldLabel>
-                      <Input
-                        value={form.offerText}
-                        onChange={(e) => setMeta('offerText', e.target.value)}
-                        placeholder="2 filter coffees before 10 am"
-                        maxLength={80}
-                      />
-                    </div>
-                  </div>
-
                 {/* Services & Facilities Provided */}
                 <div className="pt-3 mt-3 border-t border-slate-100 space-y-3">
                   <p className="text-xs font-bold text-slate-700">
@@ -1771,16 +1390,6 @@ export default function HeyLanePageEditor() {
                   );
                 })()}
 
-                  {(form.offerPrice || form.offerText) && (
-                    <div className="mt-3 bg-amber-400 rounded-xl p-3 flex items-center gap-3">
-                      <div className="border-r border-amber-500 pr-3">
-                        <div className="text-lg font-black text-slate-900">{form.offerPrice || '₹?'}</div>
-                        <div className="text-[10px] font-bold text-slate-700">OFFER</div>
-                      </div>
-                      <div className="text-sm font-semibold text-slate-900">{form.offerText || 'Offer description'}</div>
-                    </div>
-                  )}
-                </div>
               </CardContent>
             </Card>
             </>
@@ -1788,16 +1397,25 @@ export default function HeyLanePageEditor() {
 
             {/* ── 7. FULL PREVIEW & LANE VIBE ── */}
             {activeSection === 'preview' && (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                <div className="lg:col-span-5">
+              <div className="contents">
+                {showPreview && <div data-profile-preview className="min-w-0 lg:col-span-4 lg:col-start-9 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-6">
                   <div className="mb-3 flex items-center gap-2">
                     <Eye className="w-4 h-4 text-slate-500" />
                     <span className="text-sm font-bold text-slate-700">HeyLane App Preview</span>
                   </div>
-                  <AppPreview data={form} />
-                </div>
+                  <StorefrontAppPreview data={form} category={registeredCategory} vibeData={vibeData} businessId={user?.businessId || activeBranchFromStore?.businessId || user?.business?.id} branchId={branchId} onClose={() => setShowPreview(false)} />
+                </div>}
 
-                <div className="lg:col-span-7 space-y-4">
+                <div className={`min-w-0 space-y-4 ${showPreview ? 'lg:col-span-8 lg:col-start-1 lg:row-start-2' : ''}`}>
+                  <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
+                    <p className="mb-2 text-sm font-semibold text-emerald-700">Your customer experience</p>
+                    <h2 className="text-xl font-bold text-slate-900">See your business come to life</h2>
+                    <p className="mt-2 text-sm leading-relaxed text-slate-600">The preview follows the customer app's place page and updates with your profile edits. Scroll inside the phone to review photos, details, policies and your location.</p>
+                    <div className="mt-4 grid grid-cols-2 gap-3">
+                      {[['Cover photos', form.coverPhotos.length], ['Logo', form.logoUrl ? 'Added' : 'Not added'], ['Location', form.latitude && form.longitude ? 'Pin selected' : 'Select a pin'], ['Contact', form.phone ? 'Added' : 'Not added']].map(([label, value]) => <div key={label} className="rounded-xl bg-white p-3"><p className="text-xs text-slate-500">{label}</p><p className="mt-1 text-sm font-semibold text-slate-800">{value}</p></div>)}
+                    </div>
+                    <p className="mt-4 text-sm text-emerald-800">Preview includes unsaved edits. Save Changes to publish to the app. Customer points depend on the signed-in member.</p>
+                  </div>
                   <Card className="rounded-2xl border-slate-200 shadow-xs overflow-hidden">
                     <div className="bg-gradient-to-r from-[#012a1d] via-[#023323] to-[#03492f] p-5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
@@ -1813,7 +1431,7 @@ export default function HeyLanePageEditor() {
                       </div>
                       <button
                         type="button"
-                        onClick={() => navigate('/lane-vibe')}
+                        onClick={() => navigate(/SALON|SPA|BEAUTY|PARLOUR/i.test(registeredCategory) ? '/salon/lane-vibe' : /HOTEL|STAY|RESORT|LODGE/i.test(registeredCategory) ? '/hotel/lane-vibe' : '/lane-vibe')}
                         className="px-3.5 py-2 rounded-xl bg-white text-[#023323] hover:bg-emerald-50 text-xs font-bold self-start sm:self-center"
                       >
                         Open Full Lane Vibe →
@@ -1860,7 +1478,7 @@ export default function HeyLanePageEditor() {
                             ))}
                           </div>
                         ) : (
-                          <p className="text-xs text-slate-400">No vibe tags selected yet. Add tags in the Vibe & Offers tab.</p>
+                          <p className="text-xs text-slate-400">No vibe tags selected yet.</p>
                         )}
                       </div>
 
@@ -1892,7 +1510,7 @@ export default function HeyLanePageEditor() {
 
           {/* ── RIGHT: live preview ── */}
           {showPreview && activeSection !== 'preview' && (
-            <div className="lg:col-span-1">
+            <div data-profile-preview className="min-w-0 lg:col-span-4 lg:col-start-9 lg:row-start-1 lg:row-span-2">
               <div className="sticky top-6 space-y-4">
                 <div>
                   <div className="mb-3 flex items-center gap-2">
@@ -1900,29 +1518,9 @@ export default function HeyLanePageEditor() {
                     <span className="text-sm font-bold text-slate-700">App Preview</span>
                     <span className="text-xs text-slate-400">(live as you type)</span>
                   </div>
-                  <AppPreview data={form} />
+                  <StorefrontAppPreview data={form} category={registeredCategory} vibeData={vibeData} businessId={user?.businessId || activeBranchFromStore?.businessId || user?.business?.id} branchId={branchId} onClose={() => setShowPreview(false)} />
                 </div>
 
-                <div className="rounded-2xl bg-white border border-slate-200 p-4 shadow-xs space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-                      Lane Vibe™ Pulse
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => navigate('/lane-vibe')}
-                      className="text-[11px] font-bold text-emerald-700 hover:underline"
-                    >
-                      Open →
-                    </button>
-                  </div>
-                  <div className="flex items-center gap-3 text-xs">
-                    <span className="font-black text-slate-900">★ {Number(vibeData.overallScore || 0).toFixed(1)}</span>
-                    <span className="text-slate-500">{vibeData.totalReviews || 0} reviews</span>
-                    <span className="text-emerald-700 font-semibold">{vibeData.recommendationRate || 0}% recommend</span>
-                  </div>
-                </div>
               </div>
             </div>
           )}

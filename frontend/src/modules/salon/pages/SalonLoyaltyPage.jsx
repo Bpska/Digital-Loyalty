@@ -1,5 +1,6 @@
+import { StaffNavLink as NavLink } from '@/shared/components/navigation/StaffLink';
 import React from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import LoyaltySettingsPage from '@/modules/loyalty/pages/LoyaltySettingsPage';
 import LoyaltyDirectoryPage from '@/modules/customers/pages/LoyaltyDirectoryPage';
 

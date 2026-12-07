@@ -1,0 +1,27 @@
+.hotel-bookings { color: var(--cafe-text, #111); }
+.hotel-bookings { scroll-margin-top: 100px; }
+.hotel-guest-check-in { padding-top: 16px; border-top: 1px solid var(--cafe-border, #e4e4e7); scroll-margin-top: 100px; color: var(--cafe-text, #111); }
+.hotel-bookings .booking-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px; border: 1px solid var(--cafe-border, #e4e4e7); border-radius: 18px; background: var(--cafe-section-bg, white); }
+.hotel-bookings .booking-toolbar input, .hotel-bookings .booking-toolbar select { height: 38px; min-height: 38px; font-size: 12px; }
+.hotel-bookings .booking-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.hotel-bookings .booking-actions button { min-height: 38px; font-size: 12px; border-radius: 12px; }
+.hotel-bookings .booking-create { background: var(--cafe-accent, #111); color: var(--cafe-accent-text, #fff); border-color: var(--cafe-accent, #111); }
+.hotel-bookings .booking-extend { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 7px 10px; border: 1px solid color-mix(in srgb, var(--cafe-accent, #007f5f) 25%, var(--cafe-border, #e4e4e7)); border-radius: 10px; background: color-mix(in srgb, var(--cafe-accent, #007f5f) 7%, var(--cafe-section-bg, #fff)); color: var(--cafe-accent, #007f5f); font-size: 11px; font-weight: 600; white-space: nowrap; }
+.hotel-bookings .booking-extend:hover { filter: brightness(.95); }
+.hotel-bookings td { vertical-align: top; }
+.hotel-bookings tbody tr:hover { background: color-mix(in srgb, var(--cafe-accent, #007f5f) 3%, var(--cafe-section-bg, #fff)); }
+.hotel-bookings .booking-source-tabs { gap: 6px; padding: 6px; border-radius: 16px; }
+.hotel-bookings .booking-source-tabs button { min-height: 34px; }
+.hotel-bookings .booking-source-tabs button[aria-pressed=true] { color: var(--cafe-accent, #007f5f); border-color: color-mix(in srgb, var(--cafe-accent, #007f5f) 22%, var(--cafe-border, #e4e4e7)); background: color-mix(in srgb, var(--cafe-accent, #007f5f) 6%, var(--cafe-section-bg, #fff)); }
+.hotel-extend-dialog { width: min(540px, calc(100vw - 24px)); }
+.hotel-extension-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 12px; border-radius: 12px; background: var(--staff-page); font-size: 11px; color: var(--staff-muted); }
+.hotel-extension-dates strong { display: block; margin-top: 4px; color: var(--staff-text); font-size: 13px; }
+.hotel-extension-quote { border: 1px solid color-mix(in srgb, var(--staff-accent) 25%, var(--staff-border)); border-radius: 14px; background: color-mix(in srgb, var(--staff-accent) 5%, var(--staff-surface)); padding: 14px; font-size: 12px; }
+.hotel-extension-quote h3 { margin-bottom: 12px; color: var(--staff-accent); }
+.hotel-extension-quote dl > div { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; }
+.hotel-extension-total { border-top: 1px solid var(--staff-border); padding-top: 10px; font-size: 14px; font-weight: 700; }
+@media (max-width: 640px) { .hotel-bookings .booking-actions { width: 100%; } .hotel-bookings .booking-actions button { flex: 1; } }
+@media (max-width: 640px) {
+  .hotel-bookings .booking-search-controls { flex-basis: 100%; }
+  .hotel-bookings .booking-search-controls > .relative { flex-basis: 100%; }
+}

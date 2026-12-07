@@ -1,5 +1,6 @@
 import type { CategoryDto } from './dto/category.dto';
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, Optional } from '@nestjs/common';
+import { RedisCacheService } from '../../infrastructure/redis/redis-cache.service';
 import { ItemKind, Prisma, StockMovementType } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { DomainException } from '../../common/errors/domain.exception';
@@ -10,10 +11,11 @@ import type { ProvisionRetailDto } from './dto/provision-retail.dto';
 import type { StockAdjustmentDto } from './dto/stock-adjustment.dto';
 import type { StockReceiveDto } from './dto/stock-receive.dto';
 import type { UpdateItemDto } from './dto/update-item.dto';
+import { packForCategory } from '../setup/industry-pack';
 
 @Injectable()
 export class CatalogueService {
-  constructor(private readonly tenantDb: TenantPrismaService) {}
+  constructor(private readonly tenantDb: TenantPrismaService, @Optional() private readonly cache?: RedisCacheService) {}
 
   list(businessId: string, search?: string, kind?: ItemKind, categoryId?: string, isActive: boolean | 'all' = true) {
     return this.tenantDb.forTenant(businessId, async (tx) => {
@@ -159,6 +161,12 @@ export class CatalogueService {
 
   create(businessId: string, dto: CreateItemDto) {
     return this.tenantDb.forTenant(businessId, async (tx) => {
+      if (dto.kind === 'SERVICE' || dto.kind === 'ROOM_CHARGE' || dto.kind === 'RECIPE' || dto.kind === 'COMBO' || dto.menuDetails) {
+        const business = await tx.business.findFirst({ where: { id: businessId }, select: { category: true } });
+        const pack = await tx.businessIndustryPack.findUnique({ where: { businessId_pack: { businessId, pack: packForCategory(business?.category) } } });
+        const settings = (pack?.settings || {}) as Record<string, any>;
+        if (settings.serviceTax?.taxRateId) dto = { ...dto, taxRateId: settings.serviceTax.taxRateId, priceIncludesTax: settings.serviceTax.priceIncludesTax };
+      }
       const unit = await tx.unit.findFirst({ where: { id: dto.baseUnitId, businessId }, select: { id: true } });
       if (!unit) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Unit not found', HttpStatus.NOT_FOUND);
       if (dto.taxRateId) {
@@ -311,8 +319,8 @@ export class CatalogueService {
     });
   }
 
-  update(businessId: string, itemId: string, dto: UpdateItemDto) {
-    return this.tenantDb.forTenant(businessId, async (tx) => {
+  async update(businessId: string, itemId: string, dto: UpdateItemDto) {
+    const savedItem = await this.tenantDb.forTenant(businessId, async (tx) => {
       const item = await tx.item.findFirst({ where: { id: itemId, businessId }, include: { variants: true } });
       if (!item) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Item not found', HttpStatus.NOT_FOUND);
 
@@ -382,6 +390,8 @@ export class CatalogueService {
 
       return updated;
     });
+    await this.cache?.del(`product:switch:${itemId}`);
+    return savedItem;
   }
 
   private async validateItemReferences(tx: Prisma.TransactionClient, businessId: string, dto: { categoryId?: string; kitchenStationId?: string; baseUnitId?: string; taxRateId?: string }) {

@@ -1,4 +1,5 @@
-import { IsArray, IsNotEmpty, IsNumber, IsOptional, IsString } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsIn, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Max, MaxLength, Min, ValidateNested } from 'class-validator';
+import { Type } from 'class-transformer';
 
 // ── BOOKINGS ──
 
@@ -66,7 +67,24 @@ export class UpdateSalonBookingStatusDto {
   status!: string;
 }
 
+export class CheckoutSalonBookingDto {
+  @IsIn(['CASH', 'UPI_QR', 'CARD']) paymentMethod!: 'CASH' | 'UPI_QR' | 'CARD';
+  @IsOptional() @IsString() @MaxLength(128) transactionRef?: string;
+  @IsOptional() @IsString() @MaxLength(500) notes?: string;
+}
+
 // ── SERVICES ──
+
+export class SalonServiceMediaDto {
+  @IsString() @IsNotEmpty() @MaxLength(500) url!: string;
+  @IsIn(['IMAGE', 'VIDEO']) kind!: 'IMAGE' | 'VIDEO';
+  @IsOptional() @IsString() @MaxLength(200) name?: string;
+}
+
+export class UploadSalonServiceMediaDto {
+  @IsString() @MaxLength(35_000_000) dataUrl!: string;
+  @IsOptional() @IsString() @MaxLength(200) fileName?: string;
+}
 
 export class CreateSalonServiceDto {
   @IsOptional()
@@ -82,6 +100,13 @@ export class CreateSalonServiceDto {
   name!: string;
 
   @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @ValidateNested({ each: true })
+  @Type(() => SalonServiceMediaDto)
+  media?: SalonServiceMediaDto[];
+
+  @IsOptional()
   @IsString()
   category?: string;
 
@@ -90,11 +115,14 @@ export class CreateSalonServiceDto {
   gender?: string;
 
   @IsOptional()
-  @IsNumber()
+  @IsInt()
+  @Min(1)
+  @Max(1440)
   durationMinutes?: number;
 
   @IsNotEmpty()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0.01)
   price!: number;
 
   @IsOptional()
@@ -106,7 +134,7 @@ export class CreateSalonServiceDto {
   description?: string;
 
   @IsOptional()
-  @IsString()
+  @IsIn(['AVAILABLE', 'UNAVAILABLE'])
   status?: string;
 
   @IsOptional()
@@ -121,7 +149,15 @@ export class CreateSalonServiceDto {
 export class UpdateSalonServiceDto {
   @IsOptional()
   @IsString()
+  @IsNotEmpty()
   name?: string;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @ValidateNested({ each: true })
+  @Type(() => SalonServiceMediaDto)
+  media?: SalonServiceMediaDto[];
 
   @IsOptional()
   @IsString()
@@ -132,11 +168,14 @@ export class UpdateSalonServiceDto {
   gender?: string;
 
   @IsOptional()
-  @IsNumber()
+  @IsInt()
+  @Min(1)
+  @Max(1440)
   durationMinutes?: number;
 
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0.01)
   price?: number;
 
   @IsOptional()
@@ -148,7 +187,7 @@ export class UpdateSalonServiceDto {
   description?: string;
 
   @IsOptional()
-  @IsString()
+  @IsIn(['AVAILABLE', 'UNAVAILABLE'])
   status?: string;
 
   @IsOptional()

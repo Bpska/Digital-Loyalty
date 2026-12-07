@@ -1,5 +1,7 @@
+import { StaffLink as Link } from '@/shared/components/navigation/StaffLink';
+import { ServiceMediaGallery } from '../components/ServiceMedia';
 import React, { useState, useEffect, useMemo } from 'react';
-import { useNavigate, useSearchParams, Link, useLocation } from 'react-router-dom';
+import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { useAuthStore } from '@/shared/store/authStore';
 import {
   Scissors,
@@ -25,7 +27,7 @@ import {
   Star,
   ChevronRight
 } from 'lucide-react';
-import { salonServiceService } from '../services/salonServiceService';
+import { salonServiceService, servicePayablePrice } from '../services/salonServiceService';
 import { salonStaffService } from '../services/salonStaffService';
 import {
   salonBookingService,
@@ -54,7 +56,7 @@ export default function SalonCustomerBookingPage() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   // Active Salon Details
-  const initialSalonId = searchParams.get('salonId') || 'b0000000-0000-4000-8000-000000000099';
+  const initialSalonId = searchParams.get('salonId') || (isOwnerPanel ? user?.businessId || user?.business?.id : null) || 'b0000000-0000-4000-8000-000000000099';
   const paramSalonName = searchParams.get('salonName');
 
   const [activeSalonId, setActiveSalonId] = useState(initialSalonId);
@@ -81,6 +83,7 @@ export default function SalonCustomerBookingPage() {
 
   // Catalog Data
   const [services, setServices] = useState([]);
+  const [pricesReady, setPricesReady] = useState(false);
   const [staffList, setStaffList] = useState([]);
 
   // Flow State
@@ -118,6 +121,19 @@ export default function SalonCustomerBookingPage() {
     }
   }, [searchParams]);
 
+  useEffect(() => {
+    let cancelled = false;
+    setStaffList([]);
+    salonStaffService.fetchCustomerStaff(activeSalonId).then(rows => {
+      if (!cancelled) setStaffList(rows);
+    }).catch(() => { if (!cancelled) setErrorMessage('Could not load available staff. Please refresh before booking.'); });
+    setPricesReady(false);
+    salonServiceService.fetchCustomerServices(activeSalonId).then((list) => {
+      if (!cancelled && Array.isArray(list)) { setServices(list); setPricesReady(true); }
+    }).catch(() => { if (!cancelled) setErrorMessage('Could not load current service prices. Please refresh before booking.'); });
+    return () => { cancelled = true; };
+  }, [activeSalonId]);
+
   // Selected Service Object
   const selectedService = useMemo(() => {
     return services.find((s) => s.id === selectedServiceId) || services[0] || null;
@@ -143,7 +159,7 @@ export default function SalonCustomerBookingPage() {
     setSelectedTimeSlot(slotObj.slot);
   };
 
-  const handleConfirmBooking = (e) => {
+  const handleConfirmBooking = async (e) => {
     e.preventDefault();
     setErrorMessage('');
 
@@ -151,6 +167,7 @@ export default function SalonCustomerBookingPage() {
       setErrorMessage('Please select a salon service.');
       return;
     }
+    if (!pricesReady) { setErrorMessage('Please wait for current service prices to load.'); return; }
     if (!selectedTimeSlot) {
       setErrorMessage('Please select an appointment time slot.');
       return;
@@ -168,9 +185,10 @@ export default function SalonCustomerBookingPage() {
 
     try {
       const staffObj = staffList.find((st) => st.id === selectedStaffId);
-      const servicePrice = Number(selectedService.offerPrice || selectedService.price) || 0;
+      const servicePrice = servicePayablePrice(selectedService);
 
-      const created = salonBookingService.createBooking({
+      const created = await salonBookingService.createBooking({
+        businessId: activeSalonId,
         customerName,
         customerPhone,
         serviceId: selectedService.id,
@@ -201,6 +219,7 @@ export default function SalonCustomerBookingPage() {
     <div className="w-full pb-12 font-sans text-[#2B1409]">
       <div className="w-full space-y-5">
         {/* ── Top Navigation Bar ── */}
+        {!isOwnerPanel && (
         <div className="flex items-center justify-between gap-3">
           <button
             type="button"
@@ -228,6 +247,7 @@ export default function SalonCustomerBookingPage() {
             </div>
           )}
         </div>
+        )}
 
         {/* ── Clean Unified Salon Appointment Header Card (No Dark Green Banner) ── */}
         <div className="rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-5 sm:p-6 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -387,7 +407,7 @@ export default function SalonCustomerBookingPage() {
                 </div>
                 {selectedService && (
                   <span className="text-xs font-mono font-bold text-rose-600 bg-rose-50 px-2.5 py-1 rounded-full">
-                    ₹{selectedService.offerPrice || selectedService.price}
+                    ₹{servicePayablePrice(selectedService)}
                   </span>
                 )}
               </div>
@@ -395,8 +415,8 @@ export default function SalonCustomerBookingPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {services.map((srv) => {
                   const isSelected = selectedServiceId === srv.id;
-                  const finalPrice = srv.offerPrice || srv.price;
-                  const hasDiscount = Boolean(srv.offerPrice && srv.offerPrice < srv.price);
+                  const finalPrice = servicePayablePrice(srv);
+
 
                   return (
                     <div
@@ -408,6 +428,7 @@ export default function SalonCustomerBookingPage() {
                           : 'border-slate-200 hover:border-rose-300 hover:bg-slate-50/60'
                       }`}
                     >
+                      <div onClick={e => e.stopPropagation()}><ServiceMediaGallery media={srv.media || []} compact /></div>
                       <div className="space-y-1">
                         <div className="flex items-center justify-between gap-1">
                           <span className="text-[10px] font-bold uppercase tracking-wider text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full">
@@ -431,11 +452,7 @@ export default function SalonCustomerBookingPage() {
                           <span className="font-mono font-black text-sm text-slate-900">
                             ₹{finalPrice}
                           </span>
-                          {hasDiscount && (
-                            <span className="text-[10px] font-mono text-slate-400 line-through">
-                              ₹{srv.price}
-                            </span>
-                          )}
+
                         </div>
                         <div
                           className={`w-4 h-4 rounded-full border flex items-center justify-center ${
@@ -758,7 +775,7 @@ export default function SalonCustomerBookingPage() {
                       Scan salon QR code using any UPI app
                     </p>
                     <p className="text-[11px] text-slate-300">
-                      Amount: ₹{selectedService.offerPrice || selectedService.price} (No convenience fees)
+                      Amount: ₹{servicePayablePrice(selectedService)} (GST included where applicable)
                     </p>
                   </div>
                   <div className="p-2.5 rounded-xl bg-white text-slate-900 flex items-center justify-center shadow-md shrink-0">
@@ -772,7 +789,7 @@ export default function SalonCustomerBookingPage() {
             <div className="pt-2">
               <button
                 type="submit"
-                disabled={isSubmitting || !selectedService || !selectedTimeSlot}
+                disabled={isSubmitting || !pricesReady || !selectedService || !selectedTimeSlot}
                 className="w-full py-4 rounded-2xl bg-gradient-to-r from-rose-600 via-pink-600 to-rose-600 hover:from-rose-700 hover:to-pink-700 text-white font-black text-sm shadow-xl shadow-rose-500/25 transition-all hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 disabled:hover:scale-100 flex items-center justify-center gap-2"
               >
                 {isSubmitting ? (
@@ -781,7 +798,7 @@ export default function SalonCustomerBookingPage() {
                   <>
                     <CheckCircle2 className="w-5 h-5" />
                     <span>
-                      Confirm Appointment Booking (₹{selectedService?.offerPrice || selectedService?.price || 0})
+                      Confirm Appointment Booking (₹{servicePayablePrice(selectedService)})
                     </span>
                   </>
                 )}

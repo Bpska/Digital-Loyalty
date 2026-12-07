@@ -1,3 +1,4 @@
+import { countSuffix } from '@/shared/utils/countDisplay';
 import React, { useState, useEffect } from 'react';
 import {
   Receipt, Plus, Filter, Download, DollarSign,
@@ -96,7 +97,7 @@ export default function HotelExpensesPage() {
   const totalExpense = expenses.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
+    <div className="owner-page-container p-6 max-w-7xl mx-auto space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
         <div className="flex items-center gap-3">
@@ -169,7 +170,7 @@ export default function HotelExpensesPage() {
               : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
           }`}
         >
-          All Categories ({expenses.length})
+          All Categories {countSuffix(expenses.length)}
         </button>
         {CATEGORIES.map((cat) => {
           const count = expenses.filter((e) => e.category === cat.id).length;
@@ -183,7 +184,7 @@ export default function HotelExpensesPage() {
                   : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
               }`}
             >
-              {cat.label} ({count})
+              {cat.label} {countSuffix(count)}
             </button>
           );
         })}

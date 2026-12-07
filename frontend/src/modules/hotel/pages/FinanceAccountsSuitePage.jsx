@@ -5,7 +5,6 @@ import {
   Receipt,
   FileText,
   Scale,
-  Moon,
   Plus,
   PlusCircle,
   Search,
@@ -50,7 +49,7 @@ export default function FinanceAccountsSuitePage({ defaultTab = 'guest-bills' })
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
 
-  const VALID_TABS = ['guest-bills', 'refunds-damage', 'daily-closing'];
+  const VALID_TABS = ['guest-bills', 'refunds-damage'];
   const rawTab = searchParams.get('tab') || defaultTab;
   const activeTab = VALID_TABS.includes(rawTab) ? rawTab : 'guest-bills';
   const setActiveTab = (tab) => {
@@ -90,8 +89,6 @@ export default function FinanceAccountsSuitePage({ defaultTab = 'guest-bills' })
   // 5.4 Disputes & Damage Claims
   const [disputes, setDisputes] = useState([]);
 
-  // 5.5 Daily Closing & Night Audit
-  const [nightAuditLogs, setNightAuditLogs] = useState([]);
 
   // Analytics for KPI summaries
   const [revenueAnalytics, setRevenueAnalytics] = useState(null);
@@ -100,7 +97,6 @@ export default function FinanceAccountsSuitePage({ defaultTab = 'guest-bills' })
   const [showCollectPaymentModal, setShowCollectPaymentModal] = useState(false);
   const [showAddChargeModal, setShowAddChargeModal] = useState(false);
   const [showDamageClaimModal, setShowDamageClaimModal] = useState(false);
-  const [showNightAuditModal, setShowNightAuditModal] = useState(false);
   const [showInvoicePrintModal, setShowInvoicePrintModal] = useState(false);
   const [activeInvoiceForPrint, setActiveInvoiceForPrint] = useState(null);
 
@@ -128,21 +124,15 @@ export default function FinanceAccountsSuitePage({ defaultTab = 'guest-bills' })
     postToFolio: true,
   });
 
-  const [nightAuditForm, setNightAuditForm] = useState({
-    businessDate: new Date().toISOString().slice(0, 10),
-    postNightlyTariff: true,
-    rollOverOverdue: false,
-    notes: 'Standard day-end closing and folio audit',
-  });
+
 
   // ── Data Fetching ──
   const refreshFinanceData = useCallback(async (propId) => {
     if (!propId) return;
     try {
-      const [folRes, dispRes, auditRes, revRes] = await Promise.all([
+      const [folRes, dispRes, revRes] = await Promise.all([
         hotelApi.getFolios(propId).catch(() => []),
         hotelApi.getDisputes(propId).catch(() => []),
-        hotelApi.getNightAudit(propId).catch(() => []),
         hotelApi.getRevenueAnalytics(propId).catch(() => null),
       ]);
 
@@ -179,8 +169,6 @@ export default function FinanceAccountsSuitePage({ defaultTab = 'guest-bills' })
       const dispList = Array.isArray(dispRes) ? dispRes : (dispRes?.data || []);
       setDisputes(dispList);
 
-      const auditList = Array.isArray(auditRes) ? auditRes : (auditRes?.data || []);
-      setNightAuditLogs(auditList);
 
       setRevenueAnalytics(revRes || null);
     } catch (err) {
@@ -332,20 +320,7 @@ export default function FinanceAccountsSuitePage({ defaultTab = 'guest-bills' })
     }
   };
 
-  // ── 5.5 Night Audit Execution ──
-  const handleExecuteNightAudit = async (e) => {
-    e.preventDefault();
-    try {
-      if (!selectedPropertyId) throw new Error('Set up a hotel property first.');
-      await hotelApi.executeNightAudit(nightAuditForm, selectedPropertyId);
-      await refreshFinanceData(selectedPropertyId);
-      setShowNightAuditModal(false);
-      setSuccessMsg('Night audit completed & daily revenue ledger sealed successfully.');
-      setTimeout(() => setSuccessMsg(''), 4000);
-    } catch (err) {
-      setError(safeErrorMessage(err, 'Night audit reconciliation error'));
-    }
-  };
+
 
   // ── 5.1 Checkout Folio Action ──
   const handleFinalCheckout = async (bookingId) => {
@@ -380,21 +355,19 @@ export default function FinanceAccountsSuitePage({ defaultTab = 'guest-bills' })
   const totalCollected = useMemo(() => folios.reduce((s, f) => s + Number(f.paymentTotal || 0), 0), [folios]);
   const totalOutstanding = useMemo(() => folios.reduce((s, f) => s + Math.max(0, Number(f.balance || 0)), 0), [folios]);
 
-  // 3 Active Subsections Navigation
+  // Finance subsection navigation
   const SUBSECTIONS = [
     { id: 'guest-bills', label: '3.1 Guest Bills & Checkout', icon: Receipt, badge: `${folios.length} Bills` },
     { id: 'refunds-damage', label: '3.2 Refunds & Damage Claims', icon: Scale, badge: `${disputes.length} Claims` },
-    { id: 'daily-closing', label: '3.3 Daily Closing & Night Audit', icon: Moon, badge: `${nightAuditLogs.length} Sealed` },
   ];
 
   return (
     <div className="space-y-6 pb-16 font-sans">
       {/* Section heading and property actions */}
       <HotelNavHeader
-        title={({"guest-bills":"Guest Bills & Checkout","refunds-damage":"Refunds & Damage Claims","daily-closing":"Daily Closing & Night Audit"})[activeTab] || 'Finance & Accounts'}
+        title={({"guest-bills":"Guest Bills & Checkout","refunds-damage":"Refunds & Damage Claims"})[activeTab] || 'Finance & Accounts'}
         subtitle="Manage guest folios, payments, claims, and daily closing."
-        actionSlot={<>
-          {properties.length > 1 ? (<select aria-label="Hotel property"
+        actionSlot={properties.length > 1 ? (<select aria-label="Hotel property"
                     value={selectedPropertyId}
                     onChange={handlePropertyChange}
                     className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:opacity-50"
@@ -404,9 +377,7 @@ export default function FinanceAccountsSuitePage({ defaultTab = 'guest-bills' })
                         {p.name} {p.city ? `· ${p.city}` : ''}
                       </option>
                     ))}
-                  </select>) : (<span className="inline-flex items-center rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600">{properties.find((property) => property.id === selectedPropertyId)?.name || 'Hotel Property'}</span>)}
-
-        </>}
+                  </select>) : null}
       />
 
       {/* Notifications */}
@@ -758,94 +729,7 @@ export default function FinanceAccountsSuitePage({ defaultTab = 'guest-bills' })
       )}
 
       {/* ── 5.3 DAILY CLOSING & NIGHT AUDIT ── */}
-      {activeTab === 'daily-closing' && (
-        <div className="space-y-6">
 
-
-          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h2 className="text-base font-black text-slate-900 flex items-center gap-2">
-                <Moon className="w-5 h-5 text-[#007F5F]" />
-                <span>5.3 Daily Closing &amp; Night Audit</span>
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Reconcile daily room revenue, post room tariffs, balance front desk collections, and finalize day-end audit records.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowNightAuditModal(true)}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#007F5F] hover:bg-[#004D39] text-white text-xs font-bold shadow-sm"
-            >
-              <Moon className="w-4 h-4" />
-              <span>Execute Night Audit</span>
-            </button>
-          </div>
-
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="p-4 border-b border-slate-100">
-              <h3 className="text-xs font-black uppercase tracking-wider text-slate-700">Sealed Night Audit Logs</h3>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs font-semibold">
-                <thead className="bg-slate-50 text-[11px] font-black uppercase tracking-wider text-slate-500 border-b border-slate-200">
-                  <tr>
-                    <th className="py-3 px-4">Business Date</th>
-                    <th className="py-3 px-4 text-right">Total Revenue</th>
-                    <th className="py-3 px-4 text-right">Room Tariff Yield</th>
-                    <th className="py-3 px-4 text-right">GST Collected</th>
-                    <th className="py-3 px-4 text-center">Arrivals</th>
-                    <th className="py-3 px-4 text-center">Departures</th>
-                    <th className="py-3 px-4 text-center">Status</th>
-                    <th className="py-3 px-4 text-right">Auditor</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 text-slate-700">
-                  {nightAuditLogs.length > 0 ? (
-                    nightAuditLogs.map((log) => (
-                      <tr key={log.id} className="hover:bg-slate-50/70">
-                        <td className="py-3 px-4 font-mono font-black text-slate-900">
-                          <div className="flex items-center gap-1.5">
-                            <span>{String(log.businessDate).slice(0, 10)}</span>
-                            {log.isDemo && (
-                              <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-amber-100 text-amber-800 border border-amber-200 uppercase tracking-wider">
-                                Demo
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                        <td className="py-3 px-4 text-right font-mono font-black text-emerald-800">
-                          ₹{Number(log.totalRevenue || 0).toLocaleString('en-IN')}
-                        </td>
-                        <td className="py-3 px-4 text-right font-mono text-slate-800">
-                          ₹{Number(log.roomRevenue || 0).toLocaleString('en-IN')}
-                        </td>
-                        <td className="py-3 px-4 text-right font-mono text-slate-500">
-                          ₹{Number(log.taxCollected || 0).toLocaleString('en-IN')}
-                        </td>
-                        <td className="py-3 px-4 text-center font-bold text-slate-700">{log.arrivalsProcessed ?? log.arrivalsCount ?? 6}</td>
-                        <td className="py-3 px-4 text-center font-bold text-slate-700">{log.departuresSettled ?? log.departuresCount ?? 4}</td>
-                        <td className="py-3 px-4 text-center">
-                          <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-black uppercase">
-                            SEALED &amp; LOCKED
-                          </span>
-                        </td>
-                        <td className="py-3 px-4 text-right text-slate-500">{log.lockedBy || log.auditor || 'Night Auditor'}</td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan={8} className="py-8 text-center text-slate-400 text-xs">
-                        No previous night audit logs sealed yet. Click &ldquo;Execute Night Audit&rdquo; to reconcile today&apos;s business date.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
 
 
 
@@ -1091,78 +975,7 @@ export default function FinanceAccountsSuitePage({ defaultTab = 'guest-bills' })
       )}
 
       {/* ── MODAL: EXECUTE NIGHT AUDIT ── */}
-      {showNightAuditModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="text-base font-extrabold text-slate-900">Execute Hotel Night Audit</h3>
-              <button onClick={() => setShowNightAuditModal(false)} className="text-slate-400 hover:text-slate-600">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
 
-            <form onSubmit={handleExecuteNightAudit} className="space-y-4 text-xs font-semibold">
-              <div>
-                <label className="block text-slate-700 mb-1">Business Date to Close *</label>
-                <input
-                  type="date"
-                  required
-                  value={nightAuditForm.businessDate}
-                  onChange={(e) => setNightAuditForm({ ...nightAuditForm, businessDate: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono font-bold"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={nightAuditForm.postNightlyTariff}
-                    onChange={(e) => setNightAuditForm({ ...nightAuditForm, postNightlyTariff: e.target.checked })}
-                    className="rounded text-[#007F5F]"
-                  />
-                  <span>Post room accommodation charges to in-house folios</span>
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={nightAuditForm.rollOverOverdue}
-                    onChange={(e) => setNightAuditForm({ ...nightAuditForm, rollOverOverdue: e.target.checked })}
-                    className="rounded text-[#007F5F]"
-                  />
-                  <span>Roll over unfulfilled arrivals to No-Show</span>
-                </label>
-              </div>
-
-              <div>
-                <label className="block text-slate-700 mb-1">Audit Notes</label>
-                <input
-                  type="text"
-                  value={nightAuditForm.notes}
-                  onChange={(e) => setNightAuditForm({ ...nightAuditForm, notes: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300"
-                />
-              </div>
-
-              <div className="pt-2 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowNightAuditModal(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-xl bg-[#007F5F] hover:bg-[#004D39] text-white font-bold"
-                >
-                  Run &amp; Seal Audit
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
 
 
 

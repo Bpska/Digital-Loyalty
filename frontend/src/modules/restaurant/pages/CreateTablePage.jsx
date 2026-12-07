@@ -1,3 +1,5 @@
+import { countSuffix } from '@/shared/utils/countDisplay';
+import PageBreadcrumbTrail from '@/shared/components/layout/PageBreadcrumbTrail';
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -340,7 +342,7 @@ function ScopedCreateTablePage() {
   return (
     <div className="w-full pb-16 text-[#2B1409] font-sans select-none space-y-5">
       {/* ── TOP BREADCRUMB ── */}
-      <div className="flex items-center gap-1.5 text-xs font-medium text-[#7D6252] pt-0.5">
+      <PageBreadcrumbTrail className="flex items-center gap-1.5 text-xs font-medium text-[#7D6252] pt-0.5">
         <Link
           to="/restaurant/dashboard"
           className="inline-flex items-center gap-1.5 font-bold text-[#4A200D] hover:text-[#B84A14] transition-colors"
@@ -352,7 +354,7 @@ function ScopedCreateTablePage() {
         <span>Table Management</span>
         <ChevronRight className="w-3.5 h-3.5 text-[#B49B8A]" />
         <span className="font-extrabold text-[#2B1409]">Create Table</span>
-      </div>
+      </PageBreadcrumbTrail>
 
       {/* ── HERO TITLE & RIGHT CONTROLS ── */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -665,7 +667,7 @@ function ScopedCreateTablePage() {
             </div>
             <div>
               <h2 className="text-[17px] font-extrabold text-[#4A1D0A] leading-snug">
-                Configured Dining Tables ({tables.length})
+                Configured Dining Tables {countSuffix(tables.length)}
               </h2>
               <p className="text-xs text-[#7D6252] font-medium">
                 List of all dining tables currently registered in your system.

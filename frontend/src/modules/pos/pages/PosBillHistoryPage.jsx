@@ -1,3 +1,4 @@
+import PageBreadcrumbTrail from '@/shared/components/layout/PageBreadcrumbTrail';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -340,17 +341,17 @@ export default function PosBillHistoryPage() {
   };
 
   return (
-    <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-12 text-[#2B1409] font-sans select-none space-y-4">
+    <div className="owner-page-container w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-12 text-[#2B1409] font-sans select-none space-y-4">
       {/* ── BREADCRUMB & HEADER ── */}
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
         <div>
-          <div className="flex items-center gap-1.5 text-xs font-medium text-[#7D6252] mb-1.5">
+          <PageBreadcrumbTrail className="flex items-center gap-1.5 text-xs font-medium text-[#7D6252] mb-1.5">
             <span className="text-[#4A200D] font-bold">☕ Café Operations</span>
             <span>/</span>
             <span className="text-[#6F5444]">POS & Billing System</span>
             <span>/</span>
             <span className="text-[#2B1409] font-extrabold">Bill History</span>
-          </div>
+          </PageBreadcrumbTrail>
           <div className="flex items-center gap-2.5 flex-wrap">
             <h1 className="text-2xl sm:text-[26px] font-extrabold text-[#4A1D0A] tracking-tight">
               Café POS Bill History
@@ -379,7 +380,6 @@ export default function PosBillHistoryPage() {
             </button>
           }
           items={[
-            { label: '+ New Bill Checkout', to: '/pos/bill', icon: Receipt, highlight: true },
             { label: 'Tables Billing', to: '/pos/tables', icon: UtensilsCrossed },
             { label: 'Counter Items Bill', to: '/pos/items', icon: ShoppingBag },
           ]}
@@ -493,7 +493,7 @@ export default function PosBillHistoryPage() {
             </p>
           </div>
           <button
-            onClick={() => navigate('/pos/bill')}
+            onClick={() => navigate('/pos/items')}
             className="mt-2 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-xs transition-colors"
           >
             <span>Create First Bill</span>
@@ -636,7 +636,7 @@ export default function PosBillHistoryPage() {
             branchName: selectedBill.branchName || activeBranch?.name || 'Puri Sea Beach Resort',
             address: selectedBill.address || activeBranch?.address || 'Shop 4-5, Ground Floor, Central Square, Bengaluru - 560001',
             phone: selectedBill.phone || activeBranch?.phone || '+91 98765 43210',
-            gstin: selectedBill.gstin || activeBranch?.gstin || '29ABCDE1234F1Z5',
+            gstin: selectedBill.gstin || '',
             tableName: selectedBill.tableName || 'Takeaway / Counter Sale',
             area: selectedBill.area || 'Counter Takeaway',
             customerName: selectedBill.customerName || (selectedBill.customerPhone && selectedBill.customerPhone !== 'Walk-in Guest' ? selectedBill.customerPhone : 'Valued Customer'),

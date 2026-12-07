@@ -1,3 +1,4 @@
+import CountBadge from '@/shared/components/ui/CountBadge';
 import React, { useState, useEffect, useCallback } from 'react';
 import { settingsApi } from '@/modules/settings/api/settingsApi';
 import NavbarPositionCard from '@/modules/settings/components/NavbarPositionCard';
@@ -160,7 +161,7 @@ export default function BusinessModulesPage() {
         </div>
       )}
 
-      <div className="p-4 sm:p-6 lg:p-8 flex flex-col gap-6 max-w-7xl mx-auto w-full">
+      <div className="owner-page-container p-4 sm:p-6 lg:p-8 flex flex-col gap-6 max-w-7xl mx-auto w-full">
         {error && (
           <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
             Could not load modules: {error}
@@ -213,9 +214,9 @@ export default function BusinessModulesPage() {
             <div className="flex items-center gap-2.5">
               <div className="w-2 h-6 bg-indigo-600 rounded-full"></div>
               <h2 className="text-lg font-black text-slate-900">Operational Modules</h2>
-              <span className="text-xs font-bold text-indigo-800 bg-indigo-100/80 px-2.5 py-0.5 rounded-full border border-indigo-200">
+              <CountBadge count={activeModulesCount} className="text-xs font-bold text-indigo-800 bg-indigo-100/80 px-2.5 py-0.5 rounded-full border border-indigo-200">
                 {activeModulesCount} of {keys.length} enabled
-              </span>
+              </CountBadge>
             </div>
           </div>
 

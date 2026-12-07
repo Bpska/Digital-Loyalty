@@ -1,3 +1,4 @@
+import { countSuffix } from '@/shared/utils/countDisplay';
 import React, { useState, useEffect } from 'react';
 import {
   ShieldAlert,
@@ -91,7 +92,7 @@ export default function DisputesClaimsPage() {
     <div className="min-h-screen bg-slate-50 flex flex-col">
 
 
-      <main className="flex-1 p-4 md:p-6 max-w-7xl mx-auto w-full space-y-6">
+      <main className="owner-page-container flex-1 p-4 md:p-6 max-w-7xl mx-auto w-full space-y-6">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-5 rounded-3xl border border-slate-200 shadow-sm">
           <div>
@@ -123,9 +124,9 @@ export default function DisputesClaimsPage() {
         {/* Tab Selection */}
         <div className="flex gap-2 border-b border-slate-200 pb-2">
           {[
-            { id: 'no-shows', label: `1. No-Show Management (${noShowList.length})`, icon: AlertTriangle },
+            { id: 'no-shows', label: `1. No-Show Management ${countSuffix(noShowList.length)}`, icon: AlertTriangle },
             { id: 'cancellation-policy', label: '2. Cancellation Policy Builder', icon: Sliders },
-            { id: 'claims', label: `3. Damage Claims & Folio Posting (${claimList.length})`, icon: ShieldAlert },
+            { id: 'claims', label: `3. Damage Claims & Folio Posting ${countSuffix(claimList.length)}`, icon: ShieldAlert },
           ].map(tab => (
             <button
               key={tab.id}
@@ -338,7 +339,7 @@ export default function DisputesClaimsPage() {
 
             {/* Claims Register */}
             <div className="lg:col-span-2 space-y-3">
-              <h3 className="font-bold text-sm text-slate-900">Recorded Damage Claims ({claimList.length})</h3>
+              <h3 className="font-bold text-sm text-slate-900">Recorded Damage Claims {countSuffix(claimList.length)}</h3>
 
               {claimList.map((c) => (
                 <div key={c.id} className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-2 text-xs">

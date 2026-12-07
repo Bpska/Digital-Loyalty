@@ -1,3 +1,5 @@
+import CountBadge from '@/shared/components/ui/CountBadge';
+import { countSuffix } from '@/shared/utils/countDisplay';
 import { kiranaInventoryService } from '../services/kiranaInventoryService';
 import { kiranaOrderService } from '../services/kiranaOrderService';
 import { useAuthStore } from '@/shared/store/authStore';
@@ -396,7 +398,7 @@ export default function KiranaAddItemPage() {
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
-              All Categories ({items.length})
+              All Categories {countSuffix(items.length)}
             </button>
           </div>
         </div>
@@ -893,9 +895,9 @@ export default function KiranaAddItemPage() {
                 <Store className="w-5 h-5 text-emerald-600" />
                 Live Product Catalogue & In-App Customer View
               </h2>
-              <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+              <CountBadge count={filteredItems.length} className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
                 {filteredItems.length} Products Available
-              </span>
+              </CountBadge>
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
               These items are synced in real-time across your Kirana barcode POS and mobile customer app.

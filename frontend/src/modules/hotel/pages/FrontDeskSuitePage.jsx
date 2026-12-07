@@ -1,6 +1,11 @@
+import { countSuffix } from '@/shared/utils/countDisplay';
+import CountBadge from '@/shared/components/ui/CountBadge';
+import RoomAllocationBoard from '../components/RoomAllocationBoard';
+import ExtendStayDialog from '../components/ExtendStayDialog';
+import '../components/hotelBookings.css';
 import HotelNavHeader from '../components/HotelNavHeader';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { useSearchParams, useNavigate, Link, useOutletContext } from 'react-router-dom';
+import { useSearchParams, useNavigate, Link, useOutletContext, useLocation } from 'react-router-dom';
 import {
   ResponsiveContainer,
   AreaChart,
@@ -211,26 +216,29 @@ function MiniAdrBarsSvg({ values = [] }) {
 }
 
 export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
+  const [extensionBooking, setExtensionBooking] = useState(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { hash } = useLocation();
   const outletCtx = useOutletContext() || {};
   const { user } = useAuthStore();
 
   // Active Tab: 'dashboard' | 'bookings' | 'check-in' | 'check-out' | 'allocation' | 'calendar' | 'guests' | 'police-register' | 'revenue-dashboard' | 'revenue-reports'
   const tabFromQuery = searchParams.get('tab');
-  const activeTab = tabFromQuery || defaultTab;
+  const rawActiveTab = tabFromQuery || defaultTab;
+  const activeTab = ['guests', 'check-in'].includes(rawActiveTab) ? 'bookings' : rawActiveTab === 'revenue-reports' ? 'revenue-dashboard' : rawActiveTab;
 
   const TAB_TO_ROUTE = {
     'dashboard': '/hotel/front-desk/dashboard',
     'bookings': '/hotel/front-desk/bookings',
-    'check-in': '/hotel/front-desk/check-in',
+    'check-in': '/hotel/front-desk/bookings#hotel-guest-check-in',
     'check-out': '/hotel/front-desk/check-out',
     'allocation': '/hotel/front-desk/room-allocation',
     'calendar': '/hotel/front-desk/calendar',
-    'guests': '/hotel/front-desk/guests',
+    'guests': '/hotel/front-desk/bookings',
     'police-register': '/hotel/front-desk/police-register',
     'revenue-dashboard': '/hotel/front-desk/revenue-dashboard',
-    'revenue-reports': '/hotel/front-desk/revenue-reports'
+    'revenue-reports': '/hotel/front-desk/revenue-dashboard#hotel-revenue-reports'
   };
 
   const setActiveTab = (tab) => {
@@ -1566,20 +1574,6 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
   const [targetNewRoomId, setTargetNewRoomId] = useState('');
   const [roomChangeReason, setRoomChangeReason] = useState('Guest requested room transfer');
 
-  // 5. Add Guest Profile Modal
-  const [showAddGuestModal, setShowAddGuestModal] = useState(false);
-  const [guestProfileForm, setGuestProfileForm] = useState({
-    name: '',
-    phone: '',
-    email: '',
-    city: '',
-    idProofType: 'AADHAAR',
-    idProofNumber: '',
-    preferredBed: 'DOUBLE',
-    foodPreference: 'VEG',
-    specialNotes: '',
-    isVip: false
-  });
 
   // ═════════════════════════════════════════════════════════════════════
   // ── ACTIONS & API HANDLERS ──────────────────────────────────────────
@@ -1960,28 +1954,6 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
     }
   };
 
-  // Action: Add Guest Profile
-  const handleCreateGuestProfile = (e) => {
-    e.preventDefault();
-    if (!guestProfileForm.name || !guestProfileForm.phone) {
-      showNotice('Guest name and phone are required', 'error');
-      return;
-    }
-    showNotice(`Guest profile for ${guestProfileForm.name} saved successfully!`);
-    setShowAddGuestModal(false);
-    setGuestProfileForm({
-      name: '',
-      phone: '',
-      email: '',
-      city: '',
-      idProofType: 'AADHAAR',
-      idProofNumber: '',
-      preferredBed: 'DOUBLE',
-      foodPreference: 'VEG',
-      specialNotes: '',
-      isVip: false
-    });
-  };
 
   // ═════════════════════════════════════════════════════════════════════
   // ── FILTERING & SEARCH STATES ───────────────────────────────────────
@@ -1994,7 +1966,6 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
   const [checkOutTabFilter, setCheckOutTabFilter] = useState('DUE_TODAY'); // 'DUE_TODAY' | 'OVERDUE' | 'ALL_INHOUSE' | 'COMPLETED'
   const [checkOutSearch, setCheckOutSearch] = useState('');
   const [selectedBookingForDetails, setSelectedBookingForDetails] = useState(null);
-  const [guestSearch, setGuestSearch] = useState('');
   const [policeSearch, setPoliceSearch] = useState('');
   const [calendarFloorFilter, setCalendarFloorFilter] = useState('ALL');
   const [calendarDaysOffset, setCalendarDaysOffset] = useState(0);
@@ -2102,38 +2073,12 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
     });
   }, [bookings, checkOutSearch, checkOutTabFilter, todayStr]);
 
-  // Aggregated Guests from Bookings (Live DB records)
-  const aggregatedGuests = useMemo(() => {
-    const map = new Map();
-    bookings.forEach((b) => {
-      const phone = b.guestPhone || b.customerUserId || b.id;
-      if (!map.has(phone)) {
-        map.set(phone, {
-          id: phone,
-          name: b.guestName || 'Hotel Guest',
-          phone: b.guestPhone || '—',
-          email: b.guestEmail || '—',
-          staysCount: 1,
-          totalSpend: Number(b.grandTotal || b.roomTotal || 0),
-          lastStay: b.checkIn ? String(b.checkIn).slice(0, 10) : '—',
-          lastStatus: b.status,
-          vip: Boolean(b.isVip || Number(b.grandTotal) > 10000),
-          notes: b.specialRequests || 'Standard guest profile'
-        });
-      } else {
-        const item = map.get(phone);
-        item.staysCount += 1;
-        item.totalSpend += Number(b.grandTotal || b.roomTotal || 0);
-        if (b.checkIn && String(b.checkIn).slice(0, 10) > item.lastStay) {
-          item.lastStay = String(b.checkIn).slice(0, 10);
-        }
-      }
-    });
-    return Array.from(map.values()).filter((g) => {
-      const q = guestSearch.toLowerCase();
-      return !q || g.name.toLowerCase().includes(q) || g.phone.includes(q);
-    });
-  }, [bookings, guestSearch]);
+
+  useEffect(() => {
+    if (activeTab !== 'bookings' || loading || hash !== '#hotel-guest-check-in') return;
+    const frame = requestAnimationFrame(() => document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' }));
+    return () => cancelAnimationFrame(frame);
+  }, [activeTab, loading, hash]);
 
   // Police Register rows (from real bookings + GRC records)
   const policeRegisterRows = useMemo(() => {
@@ -2229,9 +2174,9 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
       {/* Section heading and property actions (shown on sub-tabs; Front Desk Dashboard uses the unified Greeting + Utility Header) */}
       {activeTab !== 'dashboard' && (
         <HotelNavHeader
-          title={({"dashboard":"Front Desk Dashboard","bookings":"Bookings & Reservations","check-in":"Guest Check-in","check-out":"Guest Check-out","allocation":"Room Allocation","calendar":"Booking Calendar","guests":"Guest Directory","police-register":"Police Register","revenue-dashboard":"Revenue Dashboard","revenue-reports":"Revenue Reports"})[activeTab] || 'Front Desk'}
-          subtitle="Manage reservations, guest stays, and daily reception operations."
-          actionSlot={<>
+          title={({"dashboard":"Front Desk Dashboard","bookings":"Bookings & Guests","check-in":"Guest Check-in","check-out":"Guest Check-out","allocation":"Room Allocation","calendar":"Booking Calendar","guests":"Guest Directory","police-register":"Police Register","revenue-dashboard":"Revenue Dashboard","revenue-reports":"Revenue Reports"})[activeTab] || 'Front Desk'}
+          subtitle={activeTab === 'revenue-dashboard' ? 'View Today, This Week or custom dates within the latest seven days.' : 'Manage reservations, guest stays, and daily reception operations.'}
+          actionSlot={activeTab === 'bookings' ? null : <>
             {properties.length > 1 ? (<select aria-label="Hotel property"
                       value={selectedPropertyId}
                       onChange={(e) => {
@@ -2249,15 +2194,15 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                           {p.name} {p.city ? `· ${p.city}` : ''}
                         </option>
                       ))}
-                    </select>) : (<span className="inline-flex items-center gap-1.5 rounded-full border border-[#E8D7C6] bg-[#FFFDFB] px-3.5 py-2 text-xs font-bold text-[#3B1A0B]"><Building2 className="w-3.5 h-3.5 text-[#C25216]" /><span>{propertyDetails?.name || user?.business?.name || 'Hotel Property'}</span></span>)}
-            <button
+                    </select>) : null}
+            {activeTab !== 'revenue-dashboard' &&             <button
                     type="button"
                     onClick={() => setShowBookingModal(true)}
                     className="inline-flex items-center justify-center gap-2 rounded-full bg-[#6E2E0B] px-4 py-2.5 text-xs font-bold text-white hover:opacity-95 transition-opacity cursor-pointer"
                   >
                     <PlusCircle className="w-4 h-4" />
                     <span>New Booking / Walk-in</span>
-                  </button>
+                  </button>}
           </>}
         />
       )}
@@ -3415,9 +3360,9 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                   <Wrench className="w-3.5 h-3.5" />
                 </span>
                 <span>Maintenance</span>
-                <span className="px-2.5 py-0.5 rounded-full bg-[#FFE4E6] text-[#E11D48] text-[11px] font-extrabold">
+                <CountBadge count={fdDashboard.openMaintenanceCount} className="px-2.5 py-0.5 rounded-full bg-[#FFE4E6] text-[#E11D48] text-[11px] font-extrabold">
                   {fdDashboard.openMaintenanceCount} Open
-                </span>
+                </CountBadge>
               </Link>
 
               <span className="hidden sm:inline-block h-4 w-px bg-[#EFE2D3]" />
@@ -3455,9 +3400,49 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
       {/* ═══════════════════════════════════════════════════════════════ */}
       {/* ── 3.2 BOOKINGS & RESERVATIONS ──────────────────────────────── */}
       {/* ═══════════════════════════════════════════════════════════════ */}
+      {extensionBooking && <ExtendStayDialog booking={extensionBooking} onClose={() => setExtensionBooking(null)} onSaved={() => { showNotice('Stay extended successfully. The booking and guest bill have been updated.'); loadFrontDeskData(selectedPropertyId, true); }} />}
       {activeTab === 'bookings' && (
-        <div className="space-y-6">
-          <div className="flex flex-wrap items-center justify-end gap-2.5 print:hidden"><button
+        <div id="hotel-reservations" className="hotel-bookings space-y-4">
+          <h2 className="text-base font-bold">Reservations</h2>
+          {/* Controls Bar */}
+          <div className="booking-toolbar">
+            <div className="booking-search-controls flex flex-wrap items-center gap-3 flex-1">
+              <div className="relative min-w-0 w-full sm:min-w-[240px] flex-1">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="search"
+                  aria-label="Search reservations"
+                  placeholder="Search by guest name, phone, email, booking #, or room..."
+                  value={bookingSearch}
+                  onChange={(e) => setBookingSearch(e.target.value)}
+                  className="w-full pl-9 pr-4 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50/50"
+                />
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <Filter className="w-3.5 h-3.5 text-slate-400" />
+                <span className="text-xs font-bold text-slate-500">Status:</span>
+                <select
+                  aria-label="Filter reservations by status"
+                  value={bookingStatusFilter}
+                  onChange={(e) => setBookingStatusFilter(e.target.value)}
+                  className="text-xs font-bold rounded-xl border border-slate-200 px-3 py-2 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+                >
+                  <option value="ALL">All Statuses {countSuffix(bookings.length)}</option>
+                  <option value="CONFIRMED">Confirmed</option>
+                  <option value="CHECKED_IN">Checked In</option>
+                  <option value="CHECKED_OUT">Checked Out</option>
+                  <option value="CANCELLED">Cancelled</option>
+                </select>
+              </div>
+            </div>
+
+            {properties.length > 1 && <select aria-label="Hotel property" value={selectedPropertyId} onChange={event => { const id = event.target.value; setSelectedPropertyId(id); localStorage.setItem('klyro_selected_hotel_property_id', id); loadFrontDeskData(id); }} className="rounded-xl border px-3">{properties.map(property => <option key={property.id} value={property.id}>{property.name}</option>)}</select>}
+            <div className="text-xs font-mono text-slate-500 font-bold">
+              Showing {filteredBookings.length} of {bookings.length} reservations
+            </div>
+            <div className="booking-actions print:hidden">
+              <button
                 type="button"
                 onClick={() => {
                   setBookingForm((prev) => ({ ...prev, channel: 'WALK_IN', autoCheckIn: true }));
@@ -3468,20 +3453,22 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                 <UserCheck className="w-4 h-4" />
                 <span>Instant Walk-In</span>
               </button>
-<button
+              <button
                 type="button"
                 onClick={() => {
                   setBookingForm((prev) => ({ ...prev, channel: 'PHONE', autoCheckIn: false }));
                   setShowBookingModal(true);
                 }}
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:opacity-50"
+                className="booking-create inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:opacity-50"
               >
                 <Plus className="w-4 h-4" />
                 <span>Create Reservation</span>
-              </button></div>
+              </button>
+            </div>
+          </div>
 
           {/* Booking Channel Filter Tabs (Mobile App vs Hotel Manual Walk-in) */}
-          <div className="flex flex-wrap items-center gap-2 p-1.5 bg-slate-100 rounded-2xl border border-slate-200">
+          <div className="booking-source-tabs flex flex-wrap items-center gap-2 p-1.5 bg-slate-100 rounded-2xl border border-slate-200">
             {[
               { id: 'ALL', label: 'All Bookings', icon: Layers, count: bookingChannelCounts.all },
               { id: 'APP', label: 'Mobile App & Web', icon: Smartphone, count: bookingChannelCounts.app },
@@ -3496,6 +3483,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                 <button
                   key={tab.id}
                   type="button"
+                  aria-pressed={isActive}
                   onClick={() => setBookingChannelFilter(tab.id)}
                   className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                     isActive
@@ -3505,52 +3493,14 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                 >
                   <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[#007F5F]' : 'text-slate-400'}`} />
                   <span>{tab.label}</span>
-                  <span
+                  <CountBadge count={tab.count}
                     className={`text-[10px] font-mono px-1.5 py-0.2 rounded-md ${
                       isActive ? 'bg-slate-900 text-white' : 'bg-slate-200 text-slate-700'
                     }`}
-                  >
-                    {tab.count}
-                  </span>
+                   />
                 </button>
               );
             })}
-          </div>
-
-          {/* Controls Bar */}
-          <div className="p-4 rounded-3xl bg-white border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-3 flex-1">
-              <div className="relative min-w-[260px] flex-1 max-w-md">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  placeholder="Search by guest name, phone, email, booking #, or room..."
-                  value={bookingSearch}
-                  onChange={(e) => setBookingSearch(e.target.value)}
-                  className="w-full pl-9 pr-4 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50/50"
-                />
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                <Filter className="w-3.5 h-3.5 text-slate-400" />
-                <span className="text-xs font-bold text-slate-500">Status:</span>
-                <select
-                  value={bookingStatusFilter}
-                  onChange={(e) => setBookingStatusFilter(e.target.value)}
-                  className="text-xs font-bold rounded-xl border border-slate-200 px-3 py-2 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
-                >
-                  <option value="ALL">All Statuses ({bookings.length})</option>
-                  <option value="CONFIRMED">Confirmed</option>
-                  <option value="CHECKED_IN">Checked In</option>
-                  <option value="CHECKED_OUT">Checked Out</option>
-                  <option value="CANCELLED">Cancelled</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="text-xs font-mono text-slate-500 font-bold">
-              Showing {filteredBookings.length} of {bookings.length} reservations
-            </div>
           </div>
 
           {/* Bookings Table with Full Source Details */}
@@ -3715,7 +3665,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
 
                           {/* 7. Actions */}
                           <td className="px-5 py-4 text-right">
-                            <div className="flex items-center justify-end gap-1.5">
+                            <div className="flex flex-wrap items-center justify-end gap-1.5 min-w-[175px]">
                               <button
                                 type="button"
                                 onClick={() => setSelectedBookingForDetails(b)}
@@ -3756,16 +3706,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                                 </button>
                               )}
 
-                              {b.status === 'CONFIRMED' && (
-                                <button
-                                  type="button"
-                                  onClick={() => openCheckInModal(b)}
-                                  className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs flex items-center gap-1"
-                                >
-                                  <LogIn className="w-3.5 h-3.5" />
-                                  <span>Check In</span>
-                                </button>
-                              )}
+                              {['CONFIRMED', 'CHECKED_IN'].includes(b.status) && <button type="button" className="booking-extend" onClick={() => setExtensionBooking(b)}><CalendarDays className="w-3.5 h-3.5" /><span>Extend stay</span></button>}
 
                               {b.status === 'CHECKED_IN' && (
                                 <button
@@ -3804,9 +3745,9 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
       {/* ═══════════════════════════════════════════════════════════════ */}
       {/* ── 3.3 GUEST CHECK-IN ───────────────────────────────────────── */}
       {/* ═══════════════════════════════════════════════════════════════ */}
-      {activeTab === 'check-in' && (
-        <div className="space-y-6">
-          <div className="flex flex-wrap items-center justify-end gap-2.5 print:hidden"><button
+      {activeTab === 'bookings' && (
+        <section id="hotel-guest-check-in" aria-labelledby="hotel-guest-check-in-title" className="hotel-guest-check-in space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 id="hotel-guest-check-in-title" className="text-base font-bold flex items-center gap-2"><LogIn className="w-5 h-5" />Guest check-in</h2><p className="text-xs text-slate-500 mt-1">Review arrivals, verify guest details and complete check-in.</p></div><button
                 type="button"
                 onClick={() => {
                   setBookingForm((prev) => ({ ...prev, channel: 'WALK_IN', autoCheckIn: true }));
@@ -3839,24 +3780,23 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                   }`}
                 >
                   <span>{tab.label}</span>
-                  <span
+                  <CountBadge count={tab.count}
                     className={`text-[10px] font-mono px-1.5 py-0.2 rounded-md ${
                       isActive ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700'
                     }`}
-                  >
-                    {tab.count}
-                  </span>
+                   />
                 </button>
               );
             })}
           </div>
 
           {/* Search Controls */}
-          <div className="p-4 rounded-3xl bg-white border border-slate-200 shadow-xs flex items-center justify-between gap-4">
-            <div className="relative min-w-[260px] flex-1 max-w-md">
+          <div className="p-4 rounded-3xl bg-white border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-4">
+            <div className="relative min-w-0 w-full flex-1 sm:min-w-[240px] max-w-md">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
-                type="text"
+                type="search"
+                aria-label="Search guest check-ins"
                 placeholder="Search arrivals by guest name, phone, booking #, or room..."
                 value={checkInSearch}
                 onChange={(e) => setCheckInSearch(e.target.value)}
@@ -4051,8 +3991,12 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
               </div>
             )}
           </div>
-        </div>
+        </section>
       )}
+
+
+
+
 
       {/* ═══════════════════════════════════════════════════════════════ */}
       {/* ── 3.4 GUEST CHECK-OUT ──────────────────────────────────────── */}
@@ -4082,13 +4026,11 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                   }`}
                 >
                   <span>{tab.label}</span>
-                  <span
+                  <CountBadge count={tab.count}
                     className={`text-[10px] font-mono px-1.5 py-0.2 rounded-md ${
                       isActive ? 'bg-amber-600 text-white' : 'bg-slate-200 text-slate-700'
                     }`}
-                  >
-                    {tab.count}
-                  </span>
+                   />
                 </button>
               );
             })}
@@ -4300,1089 +4242,20 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
       {/* ═══════════════════════════════════════════════════════════════ */}
       {activeTab === 'allocation' && (
         <div className="space-y-4">
-          {/* 1. Live Room Inventory & Allocation KPI Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 print:hidden">
-            {/* Total Rooms */}
-            <div
-              onClick={() => setAllocationStatusFilter('ALL')}
-              className="rounded-2xl bg-gradient-to-br from-[#FFF7ED] to-[#FDEBD6] border border-[#F4D6B6] p-3.5 shadow-2xs hover:shadow-md transition-all cursor-pointer flex flex-col justify-between"
-            >
-              <div className="flex items-start gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-white/80 border border-[#F0CCA6] flex items-center justify-center text-[#D97706] shrink-0">
-                  <Building2 className="w-4.5 h-4.5" strokeWidth={2.2} />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-[11px] font-bold text-[#5C3A24] truncate">Total Rooms</div>
-                  <div className="text-[20px] font-black text-[#1F0E05] tracking-tight leading-tight mt-0.5">
-                    {totalRoomsCount}
-                  </div>
-                </div>
-              </div>
-              <div className="mt-2 text-[10.5px] font-bold text-[#8C4A19] truncate">
-                {roomTypes.length} Room Categories
-              </div>
-            </div>
-
-            {/* Available Rooms */}
-            <div
-              onClick={() => setAllocationStatusFilter('AVAILABLE')}
-              className="rounded-2xl bg-gradient-to-br from-[#EEFAF3] to-[#DCF4E6] border border-[#BDE7CE] p-3.5 shadow-2xs hover:shadow-md transition-all cursor-pointer flex flex-col justify-between"
-            >
-              <div className="flex items-start gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-white/80 border border-[#B2E2C6] flex items-center justify-center text-[#15803D] shrink-0">
-                  <DoorOpen className="w-4.5 h-4.5" strokeWidth={2.2} />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-[11px] font-bold text-[#27563B] truncate">Available Rooms</div>
-                  <div className="text-[20px] font-black text-[#14532D] tracking-tight leading-tight mt-0.5">
-                    {availableRoomsCount}
-                  </div>
-                </div>
-              </div>
-              <div className="mt-2 text-[10.5px] font-bold text-[#15803D] truncate">
-                Clean & ready to assign
-              </div>
-            </div>
-
-            {/* Occupied Rooms */}
-            <div
-              onClick={() => setAllocationStatusFilter('OCCUPIED')}
-              className="rounded-2xl bg-gradient-to-br from-[#EDF5FF] to-[#DCEBFF] border border-[#BFD9FF] p-3.5 shadow-2xs hover:shadow-md transition-all cursor-pointer flex flex-col justify-between"
-            >
-              <div className="flex items-start gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-white/80 border border-[#B3D2FF] flex items-center justify-center text-[#2563EB] shrink-0">
-                  <BedDouble className="w-4.5 h-4.5" strokeWidth={2.2} />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-[11px] font-bold text-[#284777] truncate">Occupied Rooms</div>
-                  <div className="text-[20px] font-black text-[#0F2342] tracking-tight leading-tight mt-0.5">
-                    {occupiedRoomsCount}
-                  </div>
-                </div>
-              </div>
-              <div className="mt-2 text-[10.5px] font-bold text-[#1E40AF] truncate">
-                Active in-house stays
-              </div>
-            </div>
-
-            {/* Cleaning / Turnover */}
-            <div
-              onClick={() => setAllocationStatusFilter('CLEANING')}
-              className="rounded-2xl bg-gradient-to-br from-[#FFFBEB] to-[#FEF3C7] border border-[#FDE68A] p-3.5 shadow-2xs hover:shadow-md transition-all cursor-pointer flex flex-col justify-between"
-            >
-              <div className="flex items-start gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-white/80 border border-[#FCD34D] flex items-center justify-center text-[#D97706] shrink-0">
-                  <Sparkles className="w-4.5 h-4.5" strokeWidth={2.2} />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-[11px] font-bold text-[#78350F] truncate">Cleaning</div>
-                  <div className="text-[20px] font-black text-[#451A03] tracking-tight leading-tight mt-0.5">
-                    {dirtyRoomsCount}
-                  </div>
-                </div>
-              </div>
-              <div className="mt-2 text-[10.5px] font-bold text-[#B45309] truncate">
-                Housekeeping turnover
-              </div>
-            </div>
-
-            {/* Pending Allocation */}
-            <div
-              onClick={() => setAllocationBookingFilterType('UNALLOCATED')}
-              className="rounded-2xl bg-gradient-to-br from-[#F5F1FF] to-[#EAE2FF] border border-[#D8CAFF] p-3.5 shadow-2xs hover:shadow-md transition-all cursor-pointer flex flex-col justify-between col-span-2 sm:col-span-1"
-            >
-              <div className="flex items-start gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-white/80 border border-[#D2C0FF] flex items-center justify-center text-[#6D28D9] shrink-0">
-                  <Clock className="w-4.5 h-4.5" strokeWidth={2.2} />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-[11px] font-bold text-[#463366] truncate">Pending Allocation</div>
-                  <div className="text-[20px] font-black text-[#1E1035] tracking-tight leading-tight mt-0.5">
-                    {unallocatedBookings.length}
-                  </div>
-                </div>
-              </div>
-              <div className="mt-2 text-[10.5px] font-bold text-[#5B21B6] truncate">
-                Awaiting room assignment
-              </div>
-            </div>
-          </div>
-
-          {/* 2. Clean Reservation Assignment & Transfer Toolbar (Dynamic Theme Card) */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] shadow-[0_4px_18px_rgba(74,35,15,0.04)] space-y-3.5">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-[#FAF3EB] border border-[#E8D5C4] flex items-center justify-center text-[#C25216] shrink-0">
-                  <Key className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-[15px] font-extrabold text-[#3B1A0B]">
-                    Guest Reservation & Room Assignment
-                  </h3>
-                  <p className="text-xs text-[#6F5444]">
-                    Select a reservation to assign or transfer a room, or assign directly from the room inventory below.
-                  </p>
-                </div>
-              </div>
-
-              {/* Segmented Filter Tabs for Candidate Bookings */}
-              <div className="flex flex-wrap items-center gap-1 bg-[#FAF4EC] border border-[#E8D7C6] p-1 rounded-xl text-xs font-bold self-start lg:self-auto">
-                {[
-                  { id: 'UNALLOCATED', label: `Unassigned (${unallocatedBookings.length})` },
-                  { id: 'IN_HOUSE', label: `In-House / Room Change (${inHouseGuests.length})` },
-                  {
-                    id: 'ALL',
-                    label: `All Active (${bookings.filter((b) => ['CONFIRMED', 'CHECKED_IN'].includes(b.status)).length})`
-                  }
-                ].map((tab) => {
-                  const isActive = allocationBookingFilterType === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setAllocationBookingFilterType(tab.id)}
-                      className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-                        isActive
-                          ? 'bg-[#6E2E0B] text-white shadow-2xs'
-                          : 'text-[#6F5444] hover:text-[#2B1409] hover:bg-[#FFFDFB]'
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Aligned Reservation Picker + Action Buttons Row */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center pt-1">
-              <div className="lg:col-span-7">
-                <select
-                  aria-label="Choose reservation"
-                  value={allocationTargetBooking?.id || ''}
-                  onChange={(e) => setAllocationTargetBookingId(e.target.value)}
-                  className="w-full text-xs rounded-xl bg-[#FAF6F0] border border-[#E8D7C6] text-[#2B1409] px-3.5 py-2.5 font-semibold focus:outline-none cursor-pointer"
-                >
-                  {allocationBookingCandidates.length === 0 ? (
-                    <option value="">
-                      No reservations waiting in this filter — ready for walk-in or direct room booking
-                    </option>
-                  ) : (
-                    allocationBookingCandidates.map((b) => {
-                      const isAssigned = b.rooms?.some((r) => r.assignment?.roomId);
-                      const roomNums = b.rooms
-                        ?.map(
-                          (r) =>
-                            r.assignment?.room?.number ||
-                            rooms.find((rm) => rm.id === r.assignment?.roomId)?.number
-                        )
-                        .filter(Boolean)
-                        .join(', ');
-                      return (
-                        <option key={b.id} value={b.id}>
-                          #{b.bookingNumber} · {b.guestName} ({b.rooms?.[0]?.roomType?.name || 'Standard'}) ·{' '}
-                          {String(b.checkIn).slice(0, 10)} to {String(b.checkOut).slice(0, 10)}{' '}
-                          {isAssigned ? `[Room #${roomNums}]` : '[Unassigned]'}
-                        </option>
-                      );
-                    })
-                  )}
-                </select>
-              </div>
-
-              <div className="lg:col-span-5 flex flex-wrap sm:flex-nowrap items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (allocationTargetBooking) {
-                      setSelectedBookingForDetails(allocationTargetBooking);
-                    }
-                  }}
-                  disabled={!allocationTargetBooking}
-                  className="flex-1 sm:flex-initial px-3.5 py-2.5 rounded-xl bg-[#FFFDFB] hover:bg-[#FAF4EC] border border-[#E8D7C6] text-xs font-bold text-[#3B1A0B] inline-flex items-center justify-center gap-1.5 transition-all disabled:opacity-45 cursor-pointer"
-                >
-                  <Eye className="w-3.5 h-3.5 text-[#C25216]" />
-                  <span>View Details & Folio</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setBookingForm((prev) => ({
-                      ...prev,
-                      roomTypeId: roomTypes[0]?.id || '',
-                      roomId: ''
-                    }));
-                    setShowBookingModal(true);
-                  }}
-                  className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-[#6E2E0B] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-all hover:opacity-95 cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Walk-in / Booking</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => loadFrontDeskData(selectedPropertyId)}
-                  disabled={loading}
-                  className="p-2.5 rounded-xl bg-[#FFFDFB] hover:bg-[#FAF4EC] border border-[#E8D7C6] text-[#3B1A0B] text-xs font-bold transition-all cursor-pointer"
-                  title="Sync room & booking records"
-                >
-                  <RefreshCw className={`w-4 h-4 text-[#C25216] ${loading ? 'animate-spin' : ''}`} />
-                </button>
-              </div>
-            </div>
-
-            {/* Selected Booking Details Strip (Only shown when an active reservation is selected) */}
-            {allocationTargetBooking && (
-              <div className="p-3.5 rounded-xl bg-[#FAF6F0] border border-[#EFE2D3] grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
-                <div>
-                  <span className="text-[10px] text-[#8C6D5B] block font-semibold">Guest Name</span>
-                  <strong className="text-[#2B1409] font-extrabold truncate block">
-                    {allocationTargetBooking.guestName}
-                  </strong>
-                  <span className="text-[10.5px] text-[#6F5444]">
-                    {allocationTargetBooking.guestPhone || 'No Phone'}
-                  </span>
-                </div>
-
-                <div>
-                  <span className="text-[10px] text-[#8C6D5B] block font-semibold">Stay Dates</span>
-                  <strong className="text-[#2B1409] font-bold block">
-                    {String(allocationTargetBooking.checkIn).slice(0, 10)} ➔{' '}
-                    {String(allocationTargetBooking.checkOut).slice(0, 10)}
-                  </strong>
-                  <span className="text-[10.5px] text-[#C25216] font-bold">
-                    {Math.max(
-                      1,
-                      Math.round(
-                        (new Date(allocationTargetBooking.checkOut) -
-                          new Date(allocationTargetBooking.checkIn)) /
-                          (1000 * 60 * 60 * 24)
-                      )
-                    )}{' '}
-                    Nights
-                  </span>
-                </div>
-
-                <div>
-                  <span className="text-[10px] text-[#8C6D5B] block font-semibold">Category Booked</span>
-                  <strong className="text-[#2B1409] font-bold block truncate">
-                    {allocationTargetBooking.rooms?.[0]?.roomType?.name || 'Standard Room'}
-                  </strong>
-                  <span className="text-[10.5px] text-[#6F5444]">
-                    {allocationTargetBooking.rooms?.length || 1} Room(s) reserved
-                  </span>
-                </div>
-
-                <div>
-                  <span className="text-[10px] text-[#8C6D5B] block font-semibold">Occupancy</span>
-                  <strong className="text-[#2B1409] font-bold block">
-                    {allocationTargetBooking.rooms?.[0]?.adults || 1} Adults
-                    {allocationTargetBooking.rooms?.[0]?.childAges?.length
-                      ? `, ${allocationTargetBooking.rooms[0].childAges.length} Kids`
-                      : ''}
-                  </strong>
-                  <span className="text-[10.5px] text-[#6F5444]">Capacity verified</span>
-                </div>
-
-                <div>
-                  <span className="text-[10px] text-[#8C6D5B] block font-semibold">Booking Channel</span>
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[10.5px] font-bold bg-[#FFFDFB] border border-[#E8D7C6] text-[#3B1A0B] mt-0.5">
-                    {['APP', 'WEB'].includes(allocationTargetBooking.channel) ? (
-                      <Smartphone className="w-3 h-3 text-[#6D28D9]" />
-                    ) : (
-                      <Building2 className="w-3 h-3 text-[#C25216]" />
-                    )}
-                    <span>{allocationTargetBooking.channel || 'DIRECT'}</span>
-                  </span>
-                </div>
-
-                <div>
-                  <span className="text-[10px] text-[#8C6D5B] block font-semibold">Room Status</span>
-                  {allocationTargetBooking.rooms?.some((r) => r.assignment?.roomId) ? (
-                    <div>
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-[#ECFDF5] text-[#15803D] border border-[#BDE7CE] mt-0.5">
-                        <CheckCircle2 className="w-3 h-3" />
-                        <span>
-                          Room #
-                          {allocationTargetBooking.rooms
-                            .map(
-                              (r) =>
-                                r.assignment?.room?.number ||
-                                rooms.find((rm) => rm.id === r.assignment?.roomId)?.number
-                            )
-                            .filter(Boolean)
-                            .join(', ')}
-                        </span>
-                      </span>
-                      <span className="text-[10px] text-[#15803D] block mt-0.5 font-semibold">
-                        Assigned & Ready
-                      </span>
-                    </div>
-                  ) : (
-                    <div>
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A] mt-0.5">
-                        <AlertTriangle className="w-3 h-3" />
-                        <span>Unassigned</span>
-                      </span>
-                      <span className="text-[10px] text-[#B45309] block mt-0.5 font-semibold">
-                        Select room below
-                      </span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* 3. Multiple Room Allocation Terminal (If booking has > 1 room) */}
-          {allocationTargetBooking && allocationTargetBooking.rooms?.length > 1 && (
-            <div className="p-4 sm:p-5 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] shadow-[0_4px_18px_rgba(74,35,15,0.04)] space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-[#FAF3EB] border border-[#E8D5C4] flex items-center justify-center text-[#C25216]">
-                    <Layers className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-extrabold text-[#3B1A0B]">
-                      Multiple Room Allocation ({allocationTargetBooking.rooms.length} Rooms Booked)
-                    </h3>
-                    <p className="text-xs text-[#6F5444]">
-                      Select a distinct physical room for each of the {allocationTargetBooking.rooms.length} reserved room units.
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleConfirmMultiRoomAllocation(allocationTargetBooking)}
-                  disabled={allocationSubmitting}
-                  className="px-4 py-2.5 rounded-xl bg-[#6E2E0B] text-white text-xs font-bold flex items-center gap-2 self-start sm:self-auto disabled:opacity-50 cursor-pointer"
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>
-                    {allocationSubmitting
-                      ? 'Allocating...'
-                      : `Confirm All ${allocationTargetBooking.rooms.length} Rooms`}
-                  </span>
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                {allocationTargetBooking.rooms.map((br, index) => {
-                  const currentAssignedId = multiRoomAssignments[br.id] || '';
-                  const assignedRoom = rooms.find((r) => r.id === currentAssignedId);
-                  return (
-                    <div
-                      key={br.id}
-                      className="p-3.5 rounded-xl bg-[#FAF6F0] border border-[#EFE2D3] space-y-2"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-extrabold text-[#2B1409]">
-                          Unit #{index + 1}: {br.roomType?.name || 'Standard'}
-                        </span>
-                        {assignedRoom ? (
-                          <span className="text-[10px] font-bold text-[#15803D] bg-[#ECFDF5] px-2 py-0.5 rounded-md border border-[#BDE7CE]">
-                            Room #{assignedRoom.number}
-                          </span>
-                        ) : (
-                          <span className="text-[10px] font-bold text-[#B45309] bg-[#FFFBEB] px-2 py-0.5 rounded-md border border-[#FDE68A]">
-                            Unallocated
-                          </span>
-                        )}
-                      </div>
-
-                      <select
-                        value={currentAssignedId}
-                        onChange={(e) =>
-                          setMultiRoomAssignments((prev) => ({
-                            ...prev,
-                            [br.id]: e.target.value
-                          }))
-                        }
-                        className="w-full text-xs rounded-xl border border-[#E8D7C6] px-3 py-2 bg-[#FFFDFB] font-semibold text-[#2B1409]"
-                      >
-                        <option value="">Select physical room for Unit #{index + 1}</option>
-                        {rooms
-                          .filter((r) => {
-                            const evalRes = evaluateRoomAvailability(r, allocationTargetBooking);
-                            return evalRes.assignable || r.id === currentAssignedId;
-                          })
-                          .map((r) => (
-                            <option key={r.id} value={r.id}>
-                              Room #{r.number} (Floor {r.floor || 1} · {r.roomType?.name})
-                            </option>
-                          ))}
-                      </select>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* 4. Guest Room Change & Transfer Console (When Booking is Assigned or In-House) */}
-          {allocationTargetBooking && allocationTargetBooking.rooms?.some((r) => r.assignment?.roomId) && (
-            <div className="p-4 sm:p-5 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] shadow-[0_4px_18px_rgba(74,35,15,0.04)] space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#F2E6DA] pb-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-[#FAF3EB] border border-[#E8D5C4] flex items-center justify-center text-[#C25216]">
-                    <ArrowLeftRight className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-extrabold text-[#3B1A0B]">
-                      Room Change / Transfer Terminal — {allocationTargetBooking.guestName}
-                    </h3>
-                    <p className="text-xs text-[#6F5444]">
-                      Current Room:{' '}
-                      <strong className="font-bold text-[#2B1409]">
-                        #
-                        {allocationTargetBooking.rooms
-                          .map(
-                            (r) =>
-                              r.assignment?.room?.number ||
-                              rooms.find((rm) => rm.id === r.assignment?.roomId)?.number
-                          )
-                          .filter(Boolean)
-                          .join(', ')}
-                      </strong>{' '}
-                      ({allocationTargetBooking.rooms?.[0]?.roomType?.name || 'Standard'}). Move guest to a clean conflict-free room.
-                    </p>
-                  </div>
-                </div>
-
-                {/* Change Mode Toggle: Transfer vs Upgrade vs Downgrade */}
-                <div className="flex items-center gap-1 bg-[#FAF4EC] p-1 rounded-xl border border-[#E8D7C6] text-xs font-bold">
-                  {[
-                    { id: 'TRANSFER', label: 'Room Transfer' },
-                    { id: 'UPGRADE', label: 'Room Upgrade' },
-                    { id: 'DOWNGRADE', label: 'Room Downgrade' }
-                  ].map((mode) => (
-                    <button
-                      key={mode.id}
-                      type="button"
-                      onClick={() => setRoomChangeMode(mode.id)}
-                      className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-                        roomChangeMode === mode.id
-                          ? 'bg-[#6E2E0B] text-white shadow-2xs'
-                          : 'text-[#6F5444] hover:text-[#2B1409]'
-                      }`}
-                    >
-                      {mode.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <form
-                onSubmit={handleExecuteRoomTransferDetailed}
-                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end"
-              >
-                <div>
-                  <label className="text-[11px] font-bold text-[#3B1A0B] block mb-1">
-                    Select New Eligible Room *
-                  </label>
-                  <select
-                    required
-                    value={roomChangeSelectedRoomId}
-                    onChange={(e) => setRoomChangeSelectedRoomId(e.target.value)}
-                    className="w-full text-xs rounded-xl border border-[#E8D7C6] px-3 py-2.5 bg-[#FAF6F0] font-semibold text-[#2B1409]"
-                  >
-                    <option value="">Select destination room</option>
-                    {rooms
-                      .filter((r) => {
-                        const currentRoomId = allocationTargetBooking.rooms?.[0]?.assignment?.roomId;
-                        if (r.id === currentRoomId) return false;
-                        const evalRes = evaluateRoomAvailability(r, allocationTargetBooking);
-                        return evalRes.assignable;
-                      })
-                      .map((r) => (
-                        <option key={r.id} value={r.id}>
-                          Room #{r.number} (Floor {r.floor || 1} · {r.roomType?.name})
-                        </option>
-                      ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="text-[11px] font-bold text-[#3B1A0B] block mb-1">
-                    Reason for Room Change *
-                  </label>
-                  <select
-                    value={roomChangeReasonType}
-                    onChange={(e) => setRoomChangeReasonType(e.target.value)}
-                    className="w-full text-xs rounded-xl border border-[#E8D7C6] px-3 py-2.5 bg-[#FAF6F0] font-semibold text-[#2B1409]"
-                  >
-                    <option value="Guest requested room transfer (quiet wing / better view)">
-                      Guest requested room transfer
-                    </option>
-                    <option value="AC / Electrical / Plumbing issue in previous room">
-                      AC / Electrical / Plumbing issue
-                    </option>
-                    <option value="Housekeeping / Cleanliness issue">
-                      Housekeeping / Cleanliness complaint
-                    </option>
-                    <option value="Complimentary Room Upgrade for VIP guest">
-                      Complimentary Upgrade for VIP
-                    </option>
-                    <option value="Medical / Accessibility request (lower floor)">
-                      Accessibility / Lower floor request
-                    </option>
-                    <option value="Front desk operational transfer">
-                      Front desk operational transfer
-                    </option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="text-[11px] font-bold text-[#3B1A0B] block mb-1">
-                    Additional Notes (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    value={roomChangeCustomNotes}
-                    onChange={(e) => setRoomChangeCustomNotes(e.target.value)}
-                    placeholder="e.g. Guest prefers upper floor"
-                    className="w-full text-xs rounded-xl border border-[#E8D7C6] px-3 py-2.5 bg-[#FAF6F0] text-[#2B1409]"
-                  />
-                </div>
-
-                <div>
-                  <button
-                    type="submit"
-                    disabled={allocationSubmitting || !roomChangeSelectedRoomId}
-                    className="w-full py-2.5 rounded-xl bg-[#6E2E0B] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-all disabled:opacity-50 cursor-pointer"
-                  >
-                    <ArrowLeftRight className="w-4 h-4" />
-                    <span>
-                      {allocationSubmitting
-                        ? 'Transferring...'
-                        : `Confirm ${
-                            roomChangeMode === 'UPGRADE'
-                              ? 'Upgrade'
-                              : roomChangeMode === 'DOWNGRADE'
-                              ? 'Downgrade'
-                              : 'Transfer'
-                          }`}
-                    </span>
-                  </button>
-                </div>
-              </form>
-              <div className="text-[11px] text-[#6F5444]">
-                Previous room is automatically marked <strong className="font-bold text-[#B45309]">DIRTY</strong> for housekeeping turnaround and recorded in the audit log.
-              </div>
-            </div>
-          )}
-
-          {/* 5. Suggested Available Rooms Bar (Fast-Track 1-Click Allocation) */}
-          {allocationTargetBooking &&
-            suggestedRooms.length > 0 &&
-            !allocationTargetBooking.rooms?.some((r) => r.assignment?.roomId) && (
-              <div className="p-4 sm:p-5 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] shadow-[0_4px_18px_rgba(74,35,15,0.04)] space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-[#16A34A]" />
-                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#3B1A0B]">
-                      Suggested Rooms for {allocationTargetBooking.rooms?.[0]?.roomType?.name || 'Booked Category'} (1-Click Assign)
-                    </h3>
-                  </div>
-                  <span className="text-[11px] text-[#15803D] font-bold">
-                    Matched category · Clean · Zero date conflicts
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  {suggestedRooms.map((r) => (
-                    <div
-                      key={r.id}
-                      className="p-3.5 rounded-xl bg-[#FAF6F0] border border-[#EFE2D3] flex flex-col justify-between gap-2.5"
-                    >
-                      <div>
-                        <div className="flex items-center justify-between">
-                          <span className="text-base font-black text-[#2B1409]">#{r.number}</span>
-                          <span className="w-2 h-2 rounded-full bg-[#16A34A]" />
-                        </div>
-                        <span className="text-[10.5px] text-[#6F5444] font-medium block">
-                          Floor {r.floor || 1} · {r.roomType?.name}
-                        </span>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => handleAssignSingleRoom(allocationTargetBooking, r.id)}
-                        disabled={allocationSubmitting}
-                        className="w-full py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1 transition-all disabled:opacity-50 cursor-pointer"
-                      >
-                        <Check className="w-3.5 h-3.5" />
-                        <span>Quick Assign</span>
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-          {/* 6. Filter Controls & View Switcher Bar */}
-          <div className="p-3.5 sm:p-4 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2 flex-1">
-              {/* Search by Room Number */}
-              <div className="relative min-w-[160px] max-w-[220px] flex-1">
-                <Search className="w-3.5 h-3.5 text-[#8C6D5B] absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={allocationSearchQuery}
-                  onChange={(e) => setAllocationSearchQuery(e.target.value)}
-                  placeholder="Search room # or type..."
-                  className="w-full text-xs rounded-xl border border-[#E8D7C6] pl-8 pr-3 py-2 bg-[#FAF6F0] text-[#2B1409] focus:bg-[#FFFDFB] focus:outline-none"
-                />
-              </div>
-
-              {/* Category Filter */}
-              <select
-                value={allocationCategoryFilter}
-                onChange={(e) => setAllocationCategoryFilter(e.target.value)}
-                className="text-xs rounded-xl border border-[#E8D7C6] px-3 py-2 bg-[#FFFDFB] text-[#2B1409] font-semibold cursor-pointer"
-              >
-                <option value="ALL">All Categories</option>
-                {roomTypes.map((rt) => (
-                  <option key={rt.id} value={rt.id}>
-                    {rt.name}
-                  </option>
-                ))}
-              </select>
-
-              {/* Floor Filter */}
-              <select
-                value={allocationFloorFilter}
-                onChange={(e) => setAllocationFloorFilter(e.target.value)}
-                className="text-xs rounded-xl border border-[#E8D7C6] px-3 py-2 bg-[#FFFDFB] text-[#2B1409] font-semibold cursor-pointer"
-              >
-                <option value="ALL">All Floors</option>
-                {Array.from(new Set(rooms.map((r) => String(r.floor || '1'))))
-                  .sort((a, b) => Number(a) - Number(b))
-                  .map((fl) => (
-                    <option key={fl} value={fl}>
-                      Floor {fl}
-                    </option>
-                  ))}
-              </select>
-
-              {/* Status Filter */}
-              <select
-                value={allocationStatusFilter}
-                onChange={(e) => setAllocationStatusFilter(e.target.value)}
-                className="text-xs rounded-xl border border-[#E8D7C6] px-3 py-2 bg-[#FFFDFB] text-[#2B1409] font-semibold cursor-pointer"
-              >
-                <option value="ALL">All Statuses</option>
-                <option value="AVAILABLE">Available (Assign)</option>
-                <option value="OCCUPIED">Occupied</option>
-                <option value="CLEANING">Cleaning</option>
-                <option value="MAINTENANCE">Maintenance / OOO</option>
-              </select>
-
-              {/* Connecting Rooms Filter */}
-              <label className="flex items-center gap-1.5 text-xs text-[#3B1A0B] font-bold px-3 py-2 rounded-xl border border-[#E8D7C6] bg-[#FAF6F0] cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={allocationConnectingOnly}
-                  onChange={(e) => setAllocationConnectingOnly(e.target.checked)}
-                  className="rounded"
-                />
-                <Link2 className="w-3.5 h-3.5 text-[#C25216]" />
-                <span>Connecting Rooms</span>
-              </label>
-            </div>
-
-            {/* View Mode Toggle: Table View vs Grid View */}
-            <div className="flex items-center gap-1 bg-[#FAF4EC] border border-[#E8D7C6] p-1 rounded-xl text-xs font-bold self-end lg:self-auto">
-              <button
-                type="button"
-                onClick={() => setAllocationViewMode('table')}
-                className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
-                  allocationViewMode === 'table'
-                    ? 'bg-[#6E2E0B] text-white shadow-2xs'
-                    : 'text-[#6F5444] hover:text-[#2B1409]'
-                }`}
-              >
-                <FileText className="w-3.5 h-3.5" />
-                <span>Available Room List</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setAllocationViewMode('grid')}
-                className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
-                  allocationViewMode === 'grid'
-                    ? 'bg-[#6E2E0B] text-white shadow-2xs'
-                    : 'text-[#6F5444] hover:text-[#2B1409]'
-                }`}
-              >
-                <Layers className="w-3.5 h-3.5" />
-                <span>Floor Grid Matrix</span>
-              </button>
-            </div>
-          </div>
-
-          {/* 7. Available Room List (Clean Dynamic Table) */}
-          {allocationViewMode === 'table' ? (
-            <div className="p-4 sm:p-5 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] shadow-[0_4px_18px_rgba(74,35,15,0.04)] space-y-3.5">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F2E6DA] pb-3">
-                <div className="flex items-center gap-2">
-                  <DoorOpen className="w-4 h-4 text-[#C25216]" />
-                  <h3 className="text-sm font-extrabold text-[#3B1A0B]">
-                    Available Room List ({filteredAllocationRooms.length} Physical Rooms)
-                  </h3>
-                </div>
-                <div className="text-xs text-[#6F5444]">
-                  Stay Window:{' '}
-                  <strong className="font-bold text-[#2B1409]">
-                    {allocationTargetBooking
-                      ? `${String(allocationTargetBooking.checkIn).slice(0, 10)} to ${String(
-                          allocationTargetBooking.checkOut
-                        ).slice(0, 10)}`
-                      : 'Live Today'}
-                  </strong>
-                </div>
-              </div>
-
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-[#FAF6F0] text-[#6F5444] font-bold border-y border-[#EFE2D3] uppercase tracking-wider text-[10px]">
-                    <tr>
-                      <th className="py-3 px-4">Room Number</th>
-                      <th className="py-3 px-4">Room Category</th>
-                      <th className="py-3 px-4">Floor</th>
-                      <th className="py-3 px-4">Room Status</th>
-                      <th className="py-3 px-4">Guest Capacity</th>
-                      <th className="py-3 px-4">Booking Reference</th>
-                      <th className="py-3 px-4 text-right">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#F2E6DA]">
-                    {filteredAllocationRooms.length === 0 ? (
-                      <tr>
-                        <td colSpan={7} className="py-10 text-center">
-                          <BedDouble className="w-7 h-7 text-[#8C6D5B] mx-auto mb-2 opacity-60" />
-                          <p className="text-xs font-bold text-[#3B1A0B]">
-                            {rooms.length === 0
-                              ? 'No physical rooms added to this property yet'
-                              : 'No physical rooms match the selected filter'}
-                          </p>
-                          <p className="text-[11px] text-[#6F5444] mt-0.5">
-                            {rooms.length === 0
-                              ? 'Add room categories and physical room numbers in Room Management to begin assigning stays.'
-                              : 'Try clearing the category, floor, or room status filter above.'}
-                          </p>
-                        </td>
-                      </tr>
-                    ) : (
-                      filteredAllocationRooms.map((room) => {
-                        const evalRes = evaluateRoomAvailability(room, allocationTargetBooking);
-                        const connectingPartner = connectingRoomsMap[room.id];
-
-                        const maxAdults = room.roomType?.maxAdults || 2;
-                        const maxKids = room.roomType?.maxChildren || 1;
-
-                        const assignedBookingInList = bookings.find(
-                          (b) =>
-                            ['CONFIRMED', 'CHECKED_IN'].includes(b.status) &&
-                            b.rooms?.some(
-                              (r) =>
-                                r.assignment?.roomId === room.id && r.assignment?.status !== 'CANCELLED'
-                            )
-                        );
-                        const activeAssignment = room.assignments?.find((a) => a.status === 'ACTIVE');
-                        const occupantBooking =
-                          evalRes.conflictBooking ||
-                          assignedBookingInList ||
-                          (activeAssignment
-                            ? bookings.find((b) => b.id === activeAssignment.bookingId)
-                            : null);
-                        const isCurrentlyAssignedToTarget = allocationTargetBooking?.rooms?.some(
-                          (r) => r.assignment?.roomId === room.id && r.assignment?.status !== 'CANCELLED'
-                        );
-
-                        return (
-                          <tr
-                            key={room.id}
-                            className={`hover:bg-[#FAF6F0]/80 transition-colors ${
-                              isCurrentlyAssignedToTarget ? 'bg-[#FAF3EB]' : ''
-                            }`}
-                          >
-                            {/* 1. Room Number */}
-                            <td className="py-3 px-4 font-black text-[#2B1409] text-sm">
-                              <div className="flex items-center gap-2">
-                                <span>#{room.number}</span>
-                                {connectingPartner && (
-                                  <span
-                                    title={`Connecting with Room #${connectingPartner.number}`}
-                                    className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-[#EEF2FF] text-[#4338CA] border border-[#C7D2FE] flex items-center gap-0.5"
-                                  >
-                                    <Link2 className="w-2.5 h-2.5" />
-                                    <span>#{connectingPartner.number}</span>
-                                  </span>
-                                )}
-                              </div>
-                            </td>
-
-                            {/* 2. Room Category */}
-                            <td className="py-3 px-4 font-bold text-[#2B1409]">
-                              {room.roomType?.name || 'Standard Room'}
-                            </td>
-
-                            {/* 3. Floor */}
-                            <td className="py-3 px-4 text-[#6F5444] font-medium">
-                              Floor {room.floor || 1}
-                            </td>
-
-                            {/* 4. Room Status */}
-                            <td className="py-3 px-4">
-                              <span
-                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${evalRes.badgeClass}`}
-                              >
-                                <span className={`w-2 h-2 rounded-full ${evalRes.dotClass}`} />
-                                <span>{evalRes.label}</span>
-                              </span>
-                              {evalRes.status === 'OCCUPIED' && (
-                                <span className="text-[10px] text-[#8C6D5B] block mt-0.5 truncate max-w-[200px]">
-                                  {evalRes.reason}
-                                </span>
-                              )}
-                            </td>
-
-                            {/* 5. Guest Capacity */}
-                            <td className="py-3 px-4 text-[#6F5444]">
-                              <span className="font-semibold text-[#2B1409]">{maxAdults} Adults</span>
-                              {maxKids > 0 && (
-                                <span className="text-[#6F5444] text-[11px]">, {maxKids} Child</span>
-                              )}
-                            </td>
-
-                            {/* 6. Booking Reference */}
-                            <td className="py-3 px-4">
-                              {occupantBooking ? (
-                                <div>
-                                  <span className="font-bold text-[#2B1409] block truncate max-w-[180px]">
-                                    {occupantBooking.guestName}
-                                  </span>
-                                  <span className="text-[10.5px] text-[#8C6D5B] block">
-                                    #{occupantBooking.bookingNumber || occupantBooking.id?.slice(0, 8)}
-                                  </span>
-                                </div>
-                              ) : (
-                                <span className="text-[#8C6D5B] font-medium text-[11px]">— Vacant</span>
-                              )}
-                            </td>
-
-                            {/* 7. Action Button */}
-                            <td className="py-3 px-4 text-right">
-                              {isCurrentlyAssignedToTarget ? (
-                                <span className="px-3 py-1.5 rounded-xl bg-[#ECFDF5] text-[#15803D] text-xs font-extrabold inline-flex items-center gap-1.5 border border-[#BDE7CE]">
-                                  <Check className="w-3.5 h-3.5" />
-                                  <span>Allocated (#{room.number})</span>
-                                </span>
-                              ) : evalRes.assignable ? (
-                                <div className="flex items-center justify-end gap-1.5">
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      if (allocationTargetBooking) {
-                                        handleAssignSingleRoom(allocationTargetBooking, room.id);
-                                      } else {
-                                        setBookingForm((prev) => ({
-                                          ...prev,
-                                          roomId: room.id,
-                                          roomTypeId: room.roomTypeId || prev.roomTypeId
-                                        }));
-                                        setShowBookingModal(true);
-                                      }
-                                    }}
-                                    disabled={allocationSubmitting}
-                                    className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
-                                  >
-                                    {allocationTargetBooking ? 'Assign' : 'Assign / Book'}
-                                  </button>
-                                  {allocationTargetBooking?.rooms?.some((r) => r.assignment?.roomId) && (
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setRoomChangeSelectedRoomId(room.id);
-                                        window.scrollTo({ top: 240, behavior: 'smooth' });
-                                      }}
-                                      className="px-2.5 py-1.5 rounded-xl bg-[#FAF3EB] hover:bg-[#F5ECE2] text-[#3B1A0B] text-[11px] font-bold border border-[#E8D5C4] transition-all cursor-pointer"
-                                      title="Select this room for room transfer"
-                                    >
-                                      Transfer Here
-                                    </button>
-                                  )}
-                                </div>
-                              ) : evalRes.status === 'OCCUPIED' ? (
-                                <span className="px-3 py-1 rounded-lg bg-[#FAF6F0] text-[#8C6D5B] text-xs font-bold inline-block border border-[#EFE2D3] cursor-not-allowed">
-                                  Occupied
-                                </span>
-                              ) : evalRes.status === 'CLEANING' ? (
-                                <span className="px-3 py-1 rounded-lg bg-[#FFFBEB] text-[#B45309] text-xs font-bold inline-block border border-[#FDE68A] cursor-not-allowed">
-                                  Cleaning
-                                </span>
-                              ) : (
-                                <span className="px-3 py-1 rounded-lg bg-[#FEF2F2] text-[#DC2626] text-xs font-bold inline-block border border-[#FECACA] cursor-not-allowed">
-                                  Blocked
-                                </span>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          ) : (
-            /* 8. Alternative Floor Grid Matrix View */
-            <div className="space-y-4">
-              {filteredAllocationRooms.length === 0 ? (
-                <div className="p-10 text-center rounded-2xl bg-[#FFFDFB] border border-dashed border-[#E8D7C6]">
-                  <BedDouble className="w-8 h-8 text-[#8C6D5B] mx-auto mb-2 opacity-60" />
-                  <p className="text-xs font-bold text-[#3B1A0B]">No hotel rooms matching filter</p>
-                </div>
-              ) : (
-                Array.from(new Set(filteredAllocationRooms.map((r) => String(r.floor || '1'))))
-                  .sort((a, b) => Number(a) - Number(b))
-                  .map((floorNum) => {
-                    const floorRooms = filteredAllocationRooms.filter(
-                      (r) => String(r.floor || '1') === floorNum
-                    );
-                    return (
-                      <div
-                        key={floorNum}
-                        className="p-4 sm:p-5 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] shadow-[0_4px_18px_rgba(74,35,15,0.04)] space-y-4"
-                      >
-                        <div className="flex items-center justify-between border-b border-[#F2E6DA] pb-3">
-                          <div className="flex items-center gap-2">
-                            <Layers className="w-4 h-4 text-[#C25216]" />
-                            <h3 className="text-sm font-extrabold text-[#3B1A0B]">
-                              Floor {floorNum} ({floorRooms.length} Rooms)
-                            </h3>
-                          </div>
-                        </div>
-
-                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-                          {floorRooms.map((room) => {
-                            const evalRes = evaluateRoomAvailability(room, allocationTargetBooking);
-                            const connectingPartner = connectingRoomsMap[room.id];
-                            const activeAssignment = room.assignments?.find((a) => a.status === 'ACTIVE');
-                            const activeBooking = activeAssignment
-                              ? bookings.find((b) => b.id === activeAssignment.bookingId)
-                              : null;
-
-                            return (
-                              <div
-                                key={room.id}
-                                className={`p-3.5 rounded-2xl border transition-all relative flex flex-col justify-between gap-3 ${
-                                  evalRes.status === 'AVAILABLE'
-                                    ? 'bg-[#EEFAF3]/65 border-[#BDE7CE] hover:border-[#22C55E]'
-                                    : evalRes.status === 'OCCUPIED'
-                                    ? 'bg-[#EDF5FF]/70 border-[#BFD9FF]'
-                                    : evalRes.status === 'CLEANING'
-                                    ? 'bg-[#FFFBEB]/80 border-[#FDE68A]'
-                                    : 'bg-[#FAF6F0] border-[#EFE2D3]'
-                                }`}
-                              >
-                                <div>
-                                  <div className="flex items-center justify-between">
-                                    <span className="text-base font-black text-[#2B1409]">
-                                      #{room.number}
-                                    </span>
-                                    <span className={`w-2.5 h-2.5 rounded-full ${evalRes.dotClass}`} />
-                                  </div>
-                                  <span className="text-[10.5px] text-[#6F5444] font-medium block truncate mt-0.5">
-                                    {room.roomType?.name || 'Standard'}
-                                  </span>
-                                  {connectingPartner && (
-                                    <span className="text-[9.5px] font-bold text-[#4338CA] block mt-0.5">
-                                      Connecting: #{connectingPartner.number}
-                                    </span>
-                                  )}
-                                </div>
-
-                                <div className="text-[11px] pt-2 border-t border-[#EFE2D3]">
-                                  {evalRes.status === 'CURRENT_ASSIGNMENT' ? (
-                                    <div>
-                                      <span className="font-bold text-[#2B1409] block truncate">
-                                        {allocationTargetBooking?.guestName}
-                                      </span>
-                                      <span className="text-[10px] text-[#15803D] font-bold block">
-                                        Allocated Room
-                                      </span>
-                                    </div>
-                                  ) : evalRes.status === 'OCCUPIED' ? (
-                                    <div>
-                                      <span className="font-bold text-[#1E3A8A] block truncate">
-                                        {activeBooking?.guestName ||
-                                          evalRes.conflictBooking?.guestName ||
-                                          'In-House'}
-                                      </span>
-                                      <span className="text-[10px] text-[#2563EB] font-semibold block">
-                                        Occupied / Reserved
-                                      </span>
-                                    </div>
-                                  ) : evalRes.status === 'CLEANING' ? (
-                                    <span className="text-[10px] font-bold text-[#B45309]">
-                                      Cleaning (Turnover)
-                                    </span>
-                                  ) : evalRes.status === 'MAINTENANCE' ? (
-                                    <span className="text-[10px] font-bold text-[#DC2626]">
-                                      Maintenance / OOO
-                                    </span>
-                                  ) : (
-                                    <span className="text-[10px] font-bold text-[#15803D]">
-                                      Available (Ready)
-                                    </span>
-                                  )}
-                                </div>
-
-                                <div>
-                                  {evalRes.status === 'CURRENT_ASSIGNMENT' ? (
-                                    <span className="w-full py-1.5 rounded-xl bg-[#ECFDF5] text-[#15803D] text-[10.5px] font-extrabold flex items-center justify-center gap-1 border border-[#BDE7CE]">
-                                      <Check className="w-3 h-3" />
-                                      <span>Allocated</span>
-                                    </span>
-                                  ) : evalRes.assignable ? (
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        if (allocationTargetBooking) {
-                                          handleAssignSingleRoom(allocationTargetBooking, room.id);
-                                        } else {
-                                          setBookingForm((prev) => ({
-                                            ...prev,
-                                            roomId: room.id,
-                                            roomTypeId: room.roomTypeId || prev.roomTypeId
-                                          }));
-                                          setShowBookingModal(true);
-                                        }
-                                      }}
-                                      disabled={allocationSubmitting}
-                                      className="w-full py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center justify-center gap-1 transition-all disabled:opacity-50 cursor-pointer"
-                                    >
-                                      <span>{allocationTargetBooking ? 'Assign' : 'Assign / Book'}</span>
-                                    </button>
-                                  ) : (
-                                    <span className="w-full py-1.5 rounded-xl bg-[#FAF6F0] text-[#8C6D5B] text-[10px] font-bold flex items-center justify-center border border-[#EFE2D3] cursor-not-allowed">
-                                      {evalRes.actionText}
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    );
-                  })
-              )}
-            </div>
-          )}
+          <RoomAllocationBoard
+            rooms={rooms} bookings={bookings} roomTypes={roomTypes}
+            selectedBookingId={allocationTargetBookingId} onSelectBooking={setAllocationTargetBookingId}
+            onDetails={setSelectedBookingForDetails}
+            onNewBooking={() => { setBookingForm(previous => ({ ...previous, roomTypeId: roomTypes[0]?.id || '', roomId: '' })); setShowBookingModal(true); }}
+            onRefresh={() => loadFrontDeskData(selectedPropertyId, true)} refreshing={refreshing || loading}
+            onSave={async (booking, assignments, reason) => {
+              try {
+                await hotelApi.assignRooms(booking.id, assignments, reason);
+                showNotice(`Room allocation saved for ${booking.guestName}.`);
+                await loadFrontDeskData(selectedPropertyId, true);
+              } catch (error) { throw new Error(safeErrorMessage(error, 'Unable to save room allocation.')); }
+            }}
+          />
 
           {/* 9. Room Allocation & Transfer Audit History Table */}
           <div className="p-4 sm:p-5 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] shadow-[0_4px_18px_rgba(74,35,15,0.04)] space-y-3.5">
@@ -5548,7 +4421,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                 <div className="flex items-center gap-2">
                   <AlertTriangle className="w-4 h-4 text-amber-600" />
                   <h3 className="text-xs font-black uppercase tracking-wider text-amber-900">
-                    Unassigned Reservations Waiting for Room Allocation ({unallocatedBookings.length})
+                    Unassigned Reservations Waiting for Room Allocation {countSuffix(unallocatedBookings.length)}
                   </h3>
                 </div>
                 <span className="text-[11px] text-amber-700 font-medium">Assign a physical room so bookings appear on the timeline</span>
@@ -5678,107 +4551,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
       {/* ═══════════════════════════════════════════════════════════════ */}
       {/* ── 3.7 GUEST MANAGEMENT ─────────────────────────────────────── */}
       {/* ═══════════════════════════════════════════════════════════════ */}
-      {activeTab === 'guests' && (
-        <div className="space-y-6">
-          <div className="p-4 rounded-3xl bg-white border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="relative min-w-[260px] flex-1 max-w-md">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                placeholder="Search guest profiles by name or phone..."
-                value={guestSearch}
-                onChange={(e) => setGuestSearch(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50/50"
-              />
-            </div>
 
-            <button
-              type="button"
-              onClick={() => setShowAddGuestModal(true)}
-              className="px-4 py-2 rounded-xl bg-[#007F5F] hover:bg-[#004D39] text-white text-xs font-bold flex items-center gap-1.5 shadow-sm active:scale-95 transition-all"
-            >
-              <UserPlus className="w-3.5 h-3.5" />
-              <span>Add Guest Profile</span>
-            </button>
-          </div>
-
-          {/* Guest Directory Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {aggregatedGuests.length === 0 ? (
-              <div className="col-span-full p-12 text-center rounded-3xl bg-white border border-dashed border-slate-200">
-                <Users className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                <p className="text-xs font-bold text-slate-700">No guest profiles found</p>
-                <p className="text-[11px] text-slate-500 mt-0.5">Guest records are automatically compiled from hotel bookings.</p>
-              </div>
-            ) : (
-              aggregatedGuests.map((guest) => (
-                <div key={guest.id} className="p-5 rounded-3xl bg-white border border-slate-200 shadow-xs hover:border-emerald-300 transition-all flex flex-col justify-between gap-4">
-                  <div className="space-y-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#004D39] to-[#007F5F] text-white flex items-center justify-center font-black text-sm">
-                          {guest.name.charAt(0).toUpperCase()}
-                        </div>
-                        <div>
-                          <div className="flex items-center gap-1.5">
-                            <h4 className="text-xs font-black text-slate-900">{guest.name}</h4>
-                            {guest.vip && (
-                              <span className="px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 text-[9px] font-black uppercase">
-                                VIP
-                              </span>
-                            )}
-                          </div>
-                          <span className="text-[11px] text-slate-500 block mt-0.5">{guest.phone}</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5 text-xs">
-                      <div className="flex items-center justify-between">
-                        <span className="text-slate-400">Total Stays:</span>
-                        <span className="font-bold text-slate-800">{guest.staysCount} Stay(s)</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-slate-400">Lifetime Spend:</span>
-                        <span className="font-bold font-mono text-emerald-800">₹{guest.totalSpend.toLocaleString('en-IN')}</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-slate-400">Last Visited:</span>
-                        <span className="font-mono text-slate-700">{guest.lastStay}</span>
-                      </div>
-                    </div>
-
-                    {guest.notes && (
-                      <p className="text-[11px] text-slate-500 italic bg-amber-50/40 p-2.5 rounded-xl border border-amber-100">
-                        "{guest.notes}"
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setBookingForm((prev) => ({
-                          ...prev,
-                          guestName: guest.name,
-                          guestPhone: guest.phone,
-                          guestEmail: guest.email !== '—' ? guest.email : ''
-                        }));
-                        setShowBookingModal(true);
-                      }}
-                      className="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center gap-1"
-                    >
-                      <Plus className="w-3 h-3" />
-                      <span>Book Again</span>
-                    </button>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-      )}
 
       {/* ═══════════════════════════════════════════════════════════════ */}
       {/* ── 3.8 GUEST VERIFICATION & POLICE REGISTER ─────────────────── */}
@@ -5890,22 +4663,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
 
       {/* ── SUBSECTION 2.9: REVENUE DASHBOARD ── */}
       {activeTab === 'revenue-dashboard' && (
-        <PricingRevenueSuitePage
-          showHeader={false}
-          defaultTab="dashboard"
-          activeTabOverride="dashboard"
-          onTabChange={(t) => setActiveTab(t === 'reports' ? 'revenue-reports' : 'revenue-dashboard')}
-        />
-      )}
-
-      {/* ── SUBSECTION 2.10: REVENUE REPORTS ── */}
-      {activeTab === 'revenue-reports' && (
-        <PricingRevenueSuitePage
-          showHeader={false}
-          defaultTab="reports"
-          activeTabOverride="reports"
-          onTabChange={(t) => setActiveTab(t === 'dashboard' ? 'revenue-dashboard' : 'revenue-reports')}
-        />
+        <PricingRevenueSuitePage showHeader={false} unifiedRevenue limitedToWeek propertyIdOverride={selectedPropertyId} defaultTab="dashboard" activeTabOverride="dashboard" onTabChange={() => document.getElementById('hotel-revenue-reports')?.scrollIntoView({ behavior: 'smooth' })} />
       )}
 
       {/* ═══════════════════════════════════════════════════════════════ */}
@@ -6603,132 +5361,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
       {/* ═══════════════════════════════════════════════════════════════ */}
       {/* ── MODAL 5: ADD GUEST PROFILE ───────────────────────────────── */}
       {/* ═══════════════════════════════════════════════════════════════ */}
-      {showAddGuestModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-5 animate-in fade-in zoom-in-95">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div>
-                <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
-                  <UserPlus className="w-4 h-4 text-emerald-600" />
-                  <span>Add Guest Profile</span>
-                </h3>
-                <p className="text-xs text-slate-500 mt-0.5">Maintain guest preferences & stay records.</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowAddGuestModal(false)}
-                className="text-slate-400 hover:text-slate-700 p-1"
-              >
-                ✕
-              </button>
-            </div>
 
-            <form onSubmit={handleCreateGuestProfile} className="space-y-4">
-              <div>
-                <label className="text-[11px] font-bold text-slate-600 block mb-1">Guest Full Name *</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Ananya Das"
-                  value={guestProfileForm.name}
-                  onChange={(e) => setGuestProfileForm({ ...guestProfileForm, name: e.target.value })}
-                  className="w-full text-xs rounded-xl border border-slate-200 px-3 py-2.5"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-[11px] font-bold text-slate-600 block mb-1">Mobile Phone *</label>
-                  <input
-                    type="tel"
-                    required
-                    placeholder="+91 98000 00000"
-                    value={guestProfileForm.phone}
-                    onChange={(e) => setGuestProfileForm({ ...guestProfileForm, phone: e.target.value })}
-                    className="w-full text-xs rounded-xl border border-slate-200 px-3 py-2.5 font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="text-[11px] font-bold text-slate-600 block mb-1">City</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Kolkata"
-                    value={guestProfileForm.city}
-                    onChange={(e) => setGuestProfileForm({ ...guestProfileForm, city: e.target.value })}
-                    className="w-full text-xs rounded-xl border border-slate-200 px-3 py-2.5"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-[11px] font-bold text-slate-600 block mb-1">Food Preference</label>
-                  <select
-                    value={guestProfileForm.foodPreference}
-                    onChange={(e) => setGuestProfileForm({ ...guestProfileForm, foodPreference: e.target.value })}
-                    className="w-full text-xs rounded-xl border border-slate-200 px-3 py-2 bg-white"
-                  >
-                    <option value="VEG">Vegetarian</option>
-                    <option value="NON_VEG">Non-Vegetarian</option>
-                    <option value="JAIN">Jain</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="text-[11px] font-bold text-slate-600 block mb-1">Bed Preference</label>
-                  <select
-                    value={guestProfileForm.preferredBed}
-                    onChange={(e) => setGuestProfileForm({ ...guestProfileForm, preferredBed: e.target.value })}
-                    className="w-full text-xs rounded-xl border border-slate-200 px-3 py-2 bg-white"
-                  >
-                    <option value="DOUBLE">King / Double</option>
-                    <option value="TWIN">Twin Single Beds</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="text-[11px] font-bold text-slate-600 block mb-1">Special Preferences / Notes</label>
-                <input
-                  type="text"
-                  placeholder="e.g. Prefers quiet high floor, extra pillow"
-                  value={guestProfileForm.specialNotes}
-                  onChange={(e) => setGuestProfileForm({ ...guestProfileForm, specialNotes: e.target.value })}
-                  className="w-full text-xs rounded-xl border border-slate-200 px-3 py-2"
-                />
-              </div>
-
-              <div className="flex items-center gap-2 pt-1">
-                <input
-                  type="checkbox"
-                  id="vipToggle"
-                  checked={guestProfileForm.isVip}
-                  onChange={(e) => setGuestProfileForm({ ...guestProfileForm, isVip: e.target.checked })}
-                  className="w-4 h-4 rounded text-amber-600"
-                />
-                <label htmlFor="vipToggle" className="text-xs font-bold text-slate-800 cursor-pointer">
-                  Mark as VIP Guest
-                </label>
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setShowAddGuestModal(false)}
-                  className="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-[#007F5F] hover:bg-[#004D39] text-white text-xs font-black shadow-sm"
-                >
-                  Save Profile
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
 
       {/* ═══════════════════════════════════════════════════════════════ */}
       {/* ── MODAL 6: COMPLETE BOOKING & RESERVATION DETAILS ──────────── */}

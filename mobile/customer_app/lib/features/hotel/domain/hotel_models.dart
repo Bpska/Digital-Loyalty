@@ -383,6 +383,12 @@ final class HotelRoomType {
   final List<String> amenities;
 
   factory HotelRoomType.fromJson(Map<String, dynamic> json) {
+    final photos = (json['mediaAssets'] as List<dynamic>? ?? [])
+        .whereType<Map>()
+        .where((item) => item['tag'] != 'VIDEO' && item['url'] != null)
+        .toList();
+    final covers = photos.where((item) => item['isCover'] == true);
+    final photo = covers.isNotEmpty ? covers.first : (photos.isNotEmpty ? photos.first : null);
     return HotelRoomType(
       id: json['id'] as String? ?? '',
       name: json['name'] as String? ?? 'Deluxe Room',
@@ -394,10 +400,15 @@ final class HotelRoomType {
       bedType: json['bedType'] as String? ?? '1 King Bed',
       roomSize: json['roomSize'] as String? ?? '380 sq ft',
       pricePerNight: (json['pricePerNight'] as num?)?.toDouble() ?? 3247.0,
-      image: json['image'] as String? ??
+      image: json['image'] as String? ?? photo?['url']?.toString() ??
           'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80',
-      amenities: (json['amenities'] as List<dynamic>?)?.map((e) => e.toString()).toList() ??
-          const ['City View', 'Air Conditioning', 'Bathtub'],
+      amenities: (json['amenities'] as List<dynamic>? ?? []).map((item) {
+        if (item is Map) {
+          final amenity = item['amenity'];
+          return (amenity is Map ? amenity['name'] : item['name'])?.toString() ?? '';
+        }
+        return item.toString();
+      }).where((name) => name.isNotEmpty).toList(),
     );
   }
 

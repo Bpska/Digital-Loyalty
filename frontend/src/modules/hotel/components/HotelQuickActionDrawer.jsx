@@ -1,3 +1,4 @@
+import { useRightSlideExit } from '@/shared/hooks/useRightSlideExit';
 import React, { useState } from 'react';
 import {
   X,
@@ -26,6 +27,7 @@ export default function HotelQuickActionDrawer({
   initialTab = 'grc',
   onSuccess
 }) {
+  const { panelRef, close: closePanel } = useRightSlideExit(onClose);
   const [activeTab, setActiveTab] = useState(initialTab);
   const [toastMsg, setToastMsg] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -62,10 +64,10 @@ export default function HotelQuickActionDrawer({
       showToast('Booking marked as No-Show. Room inventory released & commission waived.');
       hotelRealtimeBus.emit(HOTEL_EVENTS.BOOKING_CHANGED, { bookingId: booking.id, status: 'NO_SHOW' });
       onSuccess?.();
-      setTimeout(onClose, 1200);
+      setTimeout(closePanel, 1200);
     } catch (e) {
       showToast('Marked as No-Show (Offline mode synced).');
-      setTimeout(onClose, 1200);
+      setTimeout(closePanel, 1200);
     } finally {
       setSubmitting(false);
     }
@@ -85,10 +87,10 @@ export default function HotelQuickActionDrawer({
         setFolioCharges(prev => [...prev, { id: 'dc', desc: `Damage Claim: ${claimDesc || 'Property Repair'}`, amount: Number(claimAmount), tax: 0 }]);
       }
       onSuccess?.();
-      setTimeout(onClose, 1200);
+      setTimeout(closePanel, 1200);
     } catch (e) {
       showToast('Damage claim recorded.');
-      setTimeout(onClose, 1200);
+      setTimeout(closePanel, 1200);
     } finally {
       setSubmitting(false);
     }
@@ -118,6 +120,8 @@ export default function HotelQuickActionDrawer({
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-200">
       <div
+        ref={panelRef}
+        role="dialog" aria-modal="true" aria-label="Hotel booking actions"
         className="w-full max-w-xl bg-white h-full shadow-2xl flex flex-col justify-between border-l border-slate-200 animate-in slide-in-from-right duration-200"
         onClick={(e) => e.stopPropagation()}
       >
@@ -138,7 +142,8 @@ export default function HotelQuickActionDrawer({
             </p>
           </div>
           <button
-            onClick={onClose}
+            onClick={closePanel}
+            aria-label="Close hotel booking actions"
             className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
           >
             <X className="w-5 h-5" />
@@ -474,7 +479,7 @@ export default function HotelQuickActionDrawer({
         {/* Drawer Footer */}
         <div className="p-4 border-t border-slate-100 bg-slate-50/50 flex justify-end">
           <button
-            onClick={onClose}
+            onClick={closePanel}
             className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-xs font-bold transition-colors"
           >
             Close Drawer

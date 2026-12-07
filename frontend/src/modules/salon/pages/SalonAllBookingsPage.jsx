@@ -1,5 +1,7 @@
+import { countSuffix } from '@/shared/utils/countDisplay';
+import { StaffLink as Link } from '@/shared/components/navigation/StaffLink';
 import React, { useState, useEffect, useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import {
   Calendar,
   Clock,
@@ -63,7 +65,7 @@ export default function SalonAllBookingsPage() {
 
   const [bookings, setBookings] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedStatus, setSelectedStatus] = useState('ALL');
+  const [selectedStatus, setSelectedStatus] = useState('PENDING');
   const [dateFilter, setDateFilter] = useState('ALL'); // ALL | TODAY | TOMORROW
 
   // Service Completion & Payment Settlement Modal State
@@ -367,7 +369,7 @@ export default function SalonAllBookingsPage() {
 
         {/* Status Filter Tabs */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 pt-1 no-scrollbar text-xs">
-          {['ALL', 'PENDING', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'].map((stKey) => {
+          {['PENDING', 'ALL', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'].map((stKey) => {
             const isSelected = selectedStatus === stKey;
             const count =
               stKey === 'ALL'
@@ -377,6 +379,7 @@ export default function SalonAllBookingsPage() {
             return (
               <button
                 key={stKey}
+                aria-pressed={isSelected}
                 onClick={() => setSelectedStatus(stKey)}
                 className={`px-3.5 py-1.5 rounded-full font-bold shrink-0 transition-all ${
                   isSelected
@@ -384,7 +387,7 @@ export default function SalonAllBookingsPage() {
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
-                {stKey === 'ALL' ? 'All Bookings' : STATUS_CONFIG[stKey].label} ({count})
+                {stKey === 'ALL' ? 'All Bookings' : STATUS_CONFIG[stKey].label} {countSuffix(count)}
               </button>
             );
           })}

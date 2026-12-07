@@ -4,6 +4,37 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Owner panels use one responsive page gutter. Only explicitly marked page
+   containers expand; card, dialog, phone-preview and print widths stay local. */
+@media screen {
+  [data-owner-panel-layout] .owner-page-container {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    margin-inline: 0;
+  }
+
+  [data-owner-content-gutters="shell"] .owner-page-container {
+    padding-inline: 0;
+  }
+
+  [data-owner-content-gutters="page"] .owner-page-container {
+    padding-inline: 12px;
+  }
+}
+
+@media screen and (min-width: 640px) {
+  [data-owner-content-gutters="page"] .owner-page-container {
+    padding-inline: 20px;
+  }
+}
+
+@media screen and (min-width: 1024px) {
+  [data-owner-content-gutters="page"] .owner-page-container {
+    padding-inline: 24px;
+  }
+}
+
 /* ── Global base styles ──────────────────────────────────────── */
 @layer base {
   * {
@@ -859,4 +890,133 @@
   .divide-\[\#EEDACA\] > :not([hidden]) ~ :not([hidden])
 ):not(.cafe-theme-preview *):not(#printable-tax-receipt):not(#printable-tax-receipt *) {
   border-color: var(--cafe-border, #E4E4E7) !important;
+}
+
+
+/* Business search uses the same live theme tokens as the dashboard. */
+.business-command-palette {
+  --command-surface: var(--cafe-section-bg, #FFFFFF);
+  --command-page: var(--cafe-page-bg, #F6F7F8);
+  --command-text: var(--cafe-text, #0D0D0D);
+  --command-muted: var(--cafe-muted-text, #52525B);
+  --command-border: var(--cafe-border, #E4E4E7);
+  --command-accent: var(--cafe-accent, #111111);
+  --command-on-accent: var(--cafe-accent-text, #FFFFFF);
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: clamp(24px, 7vh, 72px) 16px;
+  background: rgb(0 0 0 / 45%);
+  backdrop-filter: blur(3px);
+  color: var(--command-text);
+  font-family: var(--cafe-font-ui, inherit);
+}
+.business-command-palette .command-panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 760px;
+  max-height: min(760px, calc(100dvh - 144px));
+  overflow: hidden;
+  border: 1px solid var(--command-border);
+  border-radius: 20px;
+  background: var(--command-surface);
+  box-shadow: 0 24px 80px rgb(0 0 0 / 22%);
+}
+.business-command-palette:is([data-business="CAFE"], [data-business="SALON"], [data-business="HOTEL"]) {
+  align-items: center;
+  overflow: hidden;
+  animation: business-search-backdrop-enter 180ms ease-out both;
+}
+.business-command-palette:is([data-business="CAFE"], [data-business="SALON"], [data-business="HOTEL"]) .command-panel {
+  animation: business-search-panel-enter 460ms cubic-bezier(.22, 1, .36, 1) both;
+}
+@keyframes business-search-panel-enter {
+  from { transform: translateX(calc(50vw + 50% + 16px)); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes business-panel-backdrop-exit {
+  to { background-color: transparent; backdrop-filter: blur(0px); }
+}
+dialog[data-right-slide-closing="true"]::backdrop {
+  animation: business-panel-backdrop-exit 320ms ease-in both;
+}
+@keyframes business-search-backdrop-enter {
+  from { background-color: rgb(0 0 0 / 0%); }
+  to { background-color: rgb(0 0 0 / 45%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .business-command-palette:is([data-business="CAFE"], [data-business="SALON"], [data-business="HOTEL"]),
+  .business-command-palette:is([data-business="CAFE"], [data-business="SALON"], [data-business="HOTEL"]) .command-panel { animation: none; }
+}
+.business-command-palette .command-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--command-border);
+}
+.business-command-palette .command-search-icon { width: 20px; height: 20px; flex-shrink: 0; color: var(--command-accent); }
+.business-command-palette .command-search input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  box-shadow: none;
+  background: transparent;
+  color: var(--command-text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.business-command-palette .command-search input::placeholder { color: var(--command-muted); opacity: .8; }
+.business-command-palette .command-close { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; padding: 4px; border-radius: 8px; color: var(--command-muted); }
+.business-command-palette .command-filters { display: flex; flex-wrap: wrap; gap: 6px; flex-shrink: 0; padding: 12px 20px; border-bottom: 1px solid var(--command-border); }
+.business-command-palette .command-tab { display: inline-flex; align-items: center; justify-content: center; min-height: 32px; padding: 6px 12px; border: 1px solid var(--command-border); border-radius: 999px; background: var(--command-surface); color: var(--command-muted); font-size: 12px; font-weight: 600; line-height: 1.4; white-space: nowrap; }
+.business-command-palette .command-tab[aria-pressed="true"] { border-color: var(--command-accent); background: var(--command-accent); color: var(--command-on-accent); }
+.business-command-palette .command-shortcuts { flex-shrink: 0; padding: 14px 20px; border-bottom: 1px solid var(--command-border); background: var(--command-page); }
+.business-command-palette .command-section-label { margin: 0 0 10px; color: var(--command-muted); font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.business-command-palette .command-shortcut-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.business-command-palette .command-shortcut { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; padding: 9px 10px; border: 1px solid var(--command-border); border-radius: 10px; background: var(--command-surface); color: var(--command-text); font-size: 11px; font-weight: 600; line-height: 1.4; text-align: left; }
+.business-command-palette .command-shortcut > span { flex: 1; min-width: 0; }
+.business-command-palette .command-shortcut-icon { width: 15px; height: 15px; flex-shrink: 0; color: var(--command-accent); }
+.business-command-palette .command-results { flex: 1; min-height: 0; padding: 10px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.business-command-palette .command-result { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 12px; border: 1px solid transparent; border-radius: 12px; background: transparent; color: var(--command-text); text-align: left; }
+.business-command-palette .command-result + .command-result { margin-top: 4px; }
+.business-command-palette .command-result[aria-selected="true"] { border-color: color-mix(in srgb, var(--command-accent) 28%, var(--command-border)); background: color-mix(in srgb, var(--command-accent) 7%, var(--command-surface)); }
+.business-command-palette .command-result-icon { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex-shrink: 0; border-radius: 11px; background: color-mix(in srgb, var(--command-accent) 8%, var(--command-surface)); color: var(--command-accent); }
+.business-command-palette .command-result[aria-selected="true"] .command-result-icon { background: var(--command-accent); color: var(--command-on-accent); }
+.business-command-palette .command-result-copy { flex: 1; min-width: 0; }
+.business-command-palette .command-result-title, .business-command-palette .command-result-subtitle { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.business-command-palette .command-result-title { color: var(--command-text); font-size: 13px; font-weight: 700; line-height: 1.5; }
+.business-command-palette .command-result-subtitle { margin-top: 3px; color: var(--command-muted); font-size: 11px; font-weight: 400; line-height: 1.5; }
+.business-command-palette .command-result-end { display: flex; align-items: center; gap: 8px; flex-shrink: 0; color: var(--command-accent); }
+.business-command-palette .command-result-end > svg { opacity: 0; }
+.business-command-palette .command-result[aria-selected="true"] .command-result-end > svg { opacity: 1; }
+.business-command-palette .command-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0; padding: 12px 20px; border-top: 1px solid var(--command-border); background: var(--command-page); color: var(--command-muted); font-size: 11px; }
+.business-command-palette .command-keyboard-hints, .business-command-palette .command-keyboard-hints > span { display: inline-flex; align-items: center; gap: 7px; }
+.business-command-palette .command-keyboard-hints { gap: 16px; }
+.business-command-palette kbd { flex-shrink: 0; min-width: 24px; padding: 3px 5px; border: 1px solid var(--command-border); border-radius: 5px; background: var(--command-surface); color: var(--command-muted); font-size: 9px; line-height: 1.2; box-shadow: none; }
+.business-command-palette .command-status { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.business-command-palette .command-empty { padding: 40px 16px; color: var(--command-muted); font-size: 13px; text-align: center; }
+.business-command-palette button { transition: background-color .15s ease, border-color .15s ease, color .15s ease; }
+.business-command-palette .command-shortcut:hover, .business-command-palette .command-tab:not([aria-pressed="true"]):hover, .business-command-palette .command-close:hover { background: color-mix(in srgb, var(--command-accent) 6%, var(--command-surface)); border-color: var(--command-accent); }
+.business-command-palette button:focus-visible { outline: 2px solid var(--command-accent); outline-offset: 2px; }
+@media (max-width: 639px) {
+  .business-command-palette { padding: 16px 10px; }
+  .business-command-palette .command-panel { max-height: calc(100dvh - 32px); border-radius: 16px; }
+  .business-command-palette .command-search { padding: 12px; gap: 8px; }
+  .business-command-palette .command-search input { font-size: 13px; }
+  .business-command-palette .command-close kbd { display: none; }
+  .business-command-palette .command-filters { padding: 10px 12px; }
+  .business-command-palette .command-shortcuts { padding: 12px; }
+  .business-command-palette .command-shortcut-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .business-command-palette .command-shortcut kbd { display: none; }
+  .business-command-palette .command-result { gap: 9px; padding: 10px 8px; }
+  .business-command-palette .command-footer { padding: 10px 12px; }
 }

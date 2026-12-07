@@ -1,6 +1,11 @@
+import { useBusinessGst } from '../utils/useBusinessGst';
+import { calculateBusinessGst } from '../utils/businessGst';
+import BusinessGstSummary from '../components/BusinessGstSummary';
+import PageBreadcrumbTrail from '@/shared/components/layout/PageBreadcrumbTrail';
 import { tenantStorageKey } from '@/shared/api/tenantStorage';
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { readCheckoutDraft } from '../utils/checkoutDraft';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 import PosHeaderMenu from '../components/PosHeaderMenu';
 import CafeTaxInvoiceReceipt from '../components/CafeTaxInvoiceReceipt';
@@ -36,43 +41,31 @@ import { jsPDF } from 'jspdf';
 import { restaurantApi } from '@/modules/restaurant/api/restaurantApi';
 
 export default function BillCheckoutPage() {
+  const [params] = useSearchParams();
+  const [draft] = useState(() => readCheckoutDraft(localStorage, tenantStorageKey('heylane_pending_bill'), params.get('tableId')));
+  if (!draft) return <Navigate to="/pos/items" replace />;
+  return <ConfirmedBillCheckoutPage draft={draft} />;
+}
+
+function ConfirmedBillCheckoutPage({ draft }) {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
   const { getActiveBranch } = useMockSessionStore();
   const activeBranch = getActiveBranch();
 
-  // All tables from storage
-  const [allTables, setAllTables] = useState([]);
-
-  // Active bill data
-  const [selectedTableId, setSelectedTableId] = useState('');
-  const [currentTable, setCurrentTable] = useState(null);
-  const [billItems, setBillItems] = useState([]);
-  const [customerPhone, setCustomerPhone] = useState('');
-  const [customerName, setCustomerName] = useState('');
+  const selectedTableId = draft.tableId;
+  const [currentTable] = useState(() => ({ id: draft.tableId, name: draft.tableName, area: draft.area, kotId: draft.kotId, guestCount: draft.guestCount }));
+  const sourcePath = draft.tableId === 'COUNTER' ? '/pos/items' : '/pos/tables';
+  const [billItems, setBillItems] = useState(() => draft.items.map(item => ({ ...item })));
+  const [customerPhone, setCustomerPhone] = useState(draft.customerPhone || '');
+  const [customerName, setCustomerName] = useState(draft.customerName || '');
 
   // Discount & Tax settings
   const [discountType, setDiscountType] = useState('PERCENT'); // 'PERCENT' | 'FLAT'
   const [discountValue, setDiscountValue] = useState(0); // 0, 5, 10, 15, 20 etc.
-  const [applyGst, setApplyGst] = useState(true);
-  const [gstRate, setGstRate] = useState(() => {
-    try {
-      const saved = localStorage.getItem('heylane_pos_default_gst');
-      return saved !== null ? Number(saved) : 5;
-    } catch {
-      return 5;
-    }
-  });
+  const businessGst = useBusinessGst();
+  const { gstRate } = businessGst;
+  const applyGst = gstRate > 0;
   const [packagingCharge, setPackagingCharge] = useState(0);
-
-  const handleGstRateChange = (val) => {
-    const rate = Math.max(0, Number(val) || 0);
-    setGstRate(rate);
-    setApplyGst(rate > 0);
-    try {
-      localStorage.setItem('heylane_pos_default_gst', String(rate));
-    } catch {}
-  };
 
   // Payment method
   const [paymentMode, setPaymentMode] = useState('CASH'); // 'CASH' | 'UPI' | 'CARD'
@@ -87,153 +80,6 @@ export default function BillCheckoutPage() {
   const showToast = (msg) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3000);
-  };
-
-  // ── LOAD TABLES & PENDING BILL ──
-  useEffect(() => {
-    let tablesList = [];
-    try {
-      const stored = localStorage.getItem(tenantStorageKey('heylane_cafe_tables')) ||
-                     localStorage.getItem(tenantStorageKey('heylane_restaurant_tables'));
-      if (stored) {
-        tablesList = JSON.parse(stored).filter((t) => t.id && !t.id.startsWith('tbl-'));
-      }
-    } catch {}
-
-    setAllTables(tablesList);
-
-    // Fetch fresh real tables from backend API
-    if (activeBranch?.id) {
-      restaurantApi.getTables({ branchId: activeBranch.id })
-        .then((res) => {
-          const list = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : []);
-          const cleanTables = list.map((t) => ({
-            id: t.id,
-            code: t.code || t.name.replace(/[^0-9]/g, '') || 'T',
-            name: t.name,
-            seats: Number(t.capacity) || Number(t.seats) || 4,
-            capacity: Number(t.capacity) || 4,
-            area: t.area || 'Dining Floor',
-            status: t.status || (t.activeOrder ? 'OCCUPIED' : 'AVAILABLE'),
-            activeOrder: t.activeOrder || null,
-            activeSession: t.activeSession || null
-          }));
-          setAllTables(cleanTables);
-          try {
-            localStorage.setItem(tenantStorageKey('heylane_cafe_tables'), JSON.stringify(cleanTables));
-            localStorage.setItem(tenantStorageKey('heylane_restaurant_tables'), JSON.stringify(cleanTables));
-          } catch {}
-        })
-        .catch((e) => console.warn('Could not refresh tables in BillCheckout:', e));
-    }
-
-    // Check if table passed via query param or pending_bill
-    const paramTableId = searchParams.get('tableId');
-    const pendingRaw = localStorage.getItem(tenantStorageKey('heylane_pending_bill'));
-    let loadedFromPending = false;
-
-    if (pendingRaw) {
-      try {
-        const pending = JSON.parse(pendingRaw);
-        if (!paramTableId || pending.tableId === paramTableId) {
-          setSelectedTableId(pending.tableId);
-          setCurrentTable({
-            id: pending.tableId,
-            name: pending.tableName,
-            area: pending.area,
-            kotId: pending.kotId,
-            guestCount: pending.guestCount
-          });
-          setBillItems(pending.items || []);
-          if (pending.customerName) {
-            setCustomerName(pending.customerName);
-          }
-          if (pending.customerPhone) {
-            setCustomerPhone(pending.customerPhone);
-          }
-          if (pending.gstRate !== undefined && pending.gstRate !== null) {
-            const parsed = Number(pending.gstRate);
-            setGstRate(parsed);
-            setApplyGst(parsed > 0);
-          }
-          loadedFromPending = true;
-        }
-      } catch {}
-    }
-
-    if (!loadedFromPending && paramTableId && tablesList.length > 0) {
-      const found = tablesList.find((t) => t.id === paramTableId);
-      if (found) {
-        setSelectedTableId(found.id);
-        setCurrentTable(found);
-        if (found.activeOrder?.items) {
-          setBillItems(found.activeOrder.items);
-        }
-        if (found.activeOrder?.customerName) {
-          setCustomerName(found.activeOrder.customerName);
-        }
-        if (found.activeOrder?.customerPhone) {
-          setCustomerPhone(found.activeOrder.customerPhone);
-        }
-      }
-    } else if (!loadedFromPending && tablesList.length > 0) {
-      // Default to first occupied table if available
-      const firstOccupied = tablesList.find((t) => t.status === 'OCCUPIED' && t.activeOrder?.items?.length > 0);
-      if (firstOccupied) {
-        setSelectedTableId(firstOccupied.id);
-        setCurrentTable(firstOccupied);
-        setBillItems(firstOccupied.activeOrder.items || []);
-      }
-    }
-  }, [searchParams]);
-
-  // Handle switching table from dropdown
-  const handleSelectTable = (tableId) => {
-    setSelectedTableId(tableId);
-    if (!tableId || tableId === 'COUNTER') {
-      try {
-        const pendingRaw = localStorage.getItem(tenantStorageKey('heylane_pending_bill'));
-        if (pendingRaw) {
-          const pending = JSON.parse(pendingRaw);
-          if (pending.tableId === 'COUNTER') {
-            setCurrentTable({
-              id: 'COUNTER',
-              name: pending.tableName || 'Takeaway / Counter Sale',
-              area: pending.area || 'Takeaway',
-              kotId: pending.kotId,
-              guestCount: 1
-            });
-            setBillItems(pending.items || []);
-            if (pending.customerPhone) setCustomerPhone(pending.customerPhone);
-            if (pending.gstRate !== undefined && pending.gstRate !== null) {
-              const parsed = Number(pending.gstRate);
-              setGstRate(parsed);
-              setApplyGst(parsed > 0);
-            }
-            return;
-          }
-        }
-      } catch {}
-      setCurrentTable({ id: 'COUNTER', name: 'Takeaway / Counter Sale', area: 'Takeaway' });
-      setBillItems([]);
-      return;
-    }
-
-    const found = allTables.find((t) => t.id === tableId);
-    if (found) {
-      setCurrentTable(found);
-      if (found.activeOrder?.items) {
-        setBillItems(found.activeOrder.items);
-      } else {
-        setBillItems([]);
-      }
-      if (found.activeOrder?.customerName) {
-        setCustomerName(found.activeOrder.customerName);
-      }
-      if (found.activeOrder?.customerPhone) {
-        setCustomerPhone(found.activeOrder.customerPhone);
-      }
-    }
   };
 
   // Modify item quantity
@@ -256,15 +102,15 @@ export default function BillCheckoutPage() {
       ? Math.round((subtotal * (Number(discountValue) || 0)) / 100)
       : Math.min(subtotal, Math.max(0, Number(discountValue) || 0));
 
-  const taxableAmount = Math.max(0, subtotal - discountAmount);
+  const discountedAmount = Math.max(0, subtotal - discountAmount);
+  const { base: taxableAmount, tax: gstAmount, total: taxTotal } = calculateBusinessGst(discountedAmount, businessGst);
 
   const currentGstRate = applyGst ? Math.max(0, Number(gstRate) || 0) : 0;
-  const gstAmount = Math.round((taxableAmount * currentGstRate) / 100);
-  const halfRate = (currentGstRate / 2).toFixed(1);
+  const halfRate = Number((currentGstRate / 2).toFixed(3));
   const cgstAmount = (gstAmount / 2).toFixed(2);
   const sgstAmount = (gstAmount / 2).toFixed(2);
 
-  const grandTotal = Math.round(taxableAmount + gstAmount + (Number(packagingCharge) || 0));
+  const grandTotal = Math.round((taxTotal + (Number(packagingCharge) || 0)) * 100) / 100;
 
   // Change return for cash
   const changeDue = Math.max(0, (Number(cashTendered) || 0) - grandTotal);
@@ -272,7 +118,7 @@ export default function BillCheckoutPage() {
   // Generate UPI QR Code dynamically whenever Grand Total updates
   useEffect(() => {
     if (paymentMode === 'UPI' && grandTotal > 0) {
-      const upiLink = `upi://pay?pa=billing@heylane&pn=HeyLane+Cafe&am=${grandTotal}.00&cu=INR&tn=Bill_${currentTable?.name || 'Walkin'}`;
+      const upiLink = `upi://pay?pa=billing@heylane&pn=HeyLane+Cafe&am=${grandTotal.toFixed(2)}&cu=INR&tn=Bill_${currentTable?.name || 'Walkin'}`;
       QRCode.toDataURL(upiLink, {
         width: 200,
         margin: 2,
@@ -285,6 +131,7 @@ export default function BillCheckoutPage() {
 
   // ── CLICK "PAYMENT SUCCESS" BUTTON ──
   const handlePaymentSuccess = async () => {
+    if (!businessGst.ready || isProcessingPayment) return;
     if (billItems.length === 0) {
       alert('Cannot process payment on an empty bill.');
       return;
@@ -300,7 +147,7 @@ export default function BillCheckoutPage() {
       date: now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
       time: now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }),
       branchName: activeBranch?.name || 'HeyLane Café & Lounge',
-      gstin: '29ABCDE1234F1Z5',
+      gstin: businessGst.gstin,
       address: 'Shop 4-5, Ground Floor, Central Square, Bengaluru - 560001',
       phone: '+91 98765 43210',
       tableName: currentTable?.name || 'Counter Sale',
@@ -314,6 +161,7 @@ export default function BillCheckoutPage() {
       discountPercent: discountType === 'PERCENT' ? discountValue : 0,
       taxableAmount,
       gstRate: currentGstRate,
+      priceIncludesTax: businessGst.priceIncludesTax,
       gstAmount,
       cgstAmount,
       sgstAmount,
@@ -324,7 +172,24 @@ export default function BillCheckoutPage() {
       changeDue: paymentMode === 'CASH' ? changeDue : null
     };
 
-    // 1. FREE THE TABLE (Mark as AVAILABLE and clear active order)
+    // Save payment before clearing the confirmed bill or releasing its table.
+    try {
+      await restaurantApi.settleBill({
+        tableId: selectedTableId && selectedTableId !== 'COUNTER' ? selectedTableId : undefined,
+        invoiceNo,
+        grandTotal,
+        paymentMode,
+        customerPhone,
+        customerName,
+        branchId: activeBranch?.id
+      });
+    } catch (e) {
+      setIsProcessingPayment(false);
+      showToast(e?.response?.data?.message || 'Payment could not be saved. Please try again.');
+      return;
+    }
+
+    // Update the local table cache after successful settlement.
     if (selectedTableId && selectedTableId !== 'COUNTER') {
       try {
         const stored = localStorage.getItem(tenantStorageKey('heylane_cafe_tables'));
@@ -339,8 +204,6 @@ export default function BillCheckoutPage() {
           localStorage.setItem(tenantStorageKey('heylane_restaurant_tables'), JSON.stringify(updated));
         }
 
-        // Call backend API to free table
-        await restaurantApi.updateTableStatus(selectedTableId, 'AVAILABLE').catch(() => {});
       } catch (err) {
         console.warn('Free table notice:', err);
       }
@@ -360,21 +223,6 @@ export default function BillCheckoutPage() {
       const invoices = JSON.parse(localStorage.getItem(tenantStorageKey('heylane_invoices')) || '[]');
       localStorage.setItem(tenantStorageKey('heylane_invoices'), JSON.stringify([receiptPayload, ...invoices]));
     } catch {}
-
-    // 4. Settle bill in backend API
-    try {
-      await restaurantApi.settleBill({
-        tableId: selectedTableId && selectedTableId !== 'COUNTER' ? selectedTableId : undefined,
-        invoiceNo,
-        grandTotal,
-        paymentMode,
-        customerPhone,
-        customerName,
-        branchId: activeBranch?.id
-      });
-    } catch (e) {
-      console.warn('Could not settle bill via API:', e);
-    }
 
     // Clear pending bill
     localStorage.removeItem(tenantStorageKey('heylane_pending_bill'));
@@ -396,7 +244,7 @@ export default function BillCheckoutPage() {
     setCustomerName('');
     setDiscountValue(0);
     setCashTendered('');
-    navigate('/pos/tables');
+    navigate(sourcePath);
   };
 
   // Print Receipt Action
@@ -509,10 +357,10 @@ export default function BillCheckoutPage() {
       }
 
       if (receipt.gstAmount > 0) {
-        doc.text(`CGST (${((receipt.gstRate || 0) / 2).toFixed(1)}%):`, 5, y);
+        doc.text(`CGST (${Number(((receipt.gstRate || 0) / 2).toFixed(3))}%):`, 5, y);
         doc.text(`Rs. ${receipt.cgstAmount || (receipt.gstAmount / 2).toFixed(2)}`, pageWidth - 5, y, { align: 'right' });
         y += 4;
-        doc.text(`SGST (${((receipt.gstRate || 0) / 2).toFixed(1)}%):`, 5, y);
+        doc.text(`SGST (${Number(((receipt.gstRate || 0) / 2).toFixed(3))}%):`, 5, y);
         doc.text(`Rs. ${receipt.sgstAmount || (receipt.gstAmount / 2).toFixed(2)}`, pageWidth - 5, y, { align: 'right' });
         y += 4;
       }
@@ -540,20 +388,19 @@ export default function BillCheckoutPage() {
     }
   };
 
-  const occupiedTablesList = allTables.filter((t) => t.status === 'OCCUPIED');
 
   return (
-    <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-12 text-[#2B1409] font-sans select-none space-y-4">
+    <div className="owner-page-container w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-12 text-[#2B1409] font-sans select-none space-y-4">
       {/* ── BREADCRUMB & HEADER ── */}
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
         <div>
-          <div className="flex items-center gap-1.5 text-xs font-medium text-[#7D6252] mb-1.5">
+          <PageBreadcrumbTrail className="flex items-center gap-1.5 text-xs font-medium text-[#7D6252] mb-1.5">
             <span className="text-[#4A200D] font-bold">☕ Café Operations</span>
             <span>/</span>
             <span className="text-[#6F5444]">POS & Billing System</span>
             <span>/</span>
             <span className="text-[#2B1409] font-extrabold">Bill (Checkout)</span>
-          </div>
+          </PageBreadcrumbTrail>
           <div className="flex items-center gap-2.5 flex-wrap">
             <h1 className="text-2xl sm:text-[26px] font-extrabold text-[#4A1D0A] tracking-tight">
               Create Final Bill & Payment
@@ -564,7 +411,7 @@ export default function BillCheckoutPage() {
             </span>
           </div>
           <p className="text-xs sm:text-[13px] text-[#6F5444] font-medium mt-0.5">
-            Apply discounts, configure GST taxes, select payment method, and click <strong>Payment Success</strong> to issue the receipt.
+            Apply discounts, review business GST, select payment method, and click <strong>Payment Success</strong> to issue the receipt.
           </p>
         </div>
 
@@ -609,22 +456,9 @@ export default function BillCheckoutPage() {
           </div>
         </div>
 
-        {/* Dropdown to switch to another occupied table directly */}
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-bold text-[#6F5444]">Switch Table:</span>
-          <select
-            value={selectedTableId}
-            onChange={(e) => handleSelectTable(e.target.value)}
-            className="h-9 px-3 bg-[#FAF6F0] border border-[#E6D5C4] rounded-xl text-xs font-bold text-[#2B1409] focus:outline-none focus:border-[#B85219]"
-          >
-            {occupiedTablesList.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name} (₹{t.activeOrder?.total || 0})
-              </option>
-            ))}
-            <option value="COUNTER">Walk-in Counter (Direct Bill)</option>
-          </select>
-        </div>
+        <button type="button" onClick={() => navigate(sourcePath)} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold hover:bg-slate-50">
+          <ArrowLeft className="h-4 w-4" /> Back to {draft.tableId === 'COUNTER' ? 'Quick Items' : 'Table Billing'}
+        </button>
       </div>
 
       {/* ── MAIN TWO-COLUMN BILLING LAYOUT ── */}
@@ -806,83 +640,7 @@ export default function BillCheckoutPage() {
               </div>
             </div>
 
-            {/* GST Tax Configuration - Manual % Control */}
-            <div className="pt-4 border-t border-[#F2E5D7] space-y-3">
-              <div className="flex items-center justify-between">
-                <div>
-                  <span className="text-xs font-extrabold text-[#2B1409] flex items-center gap-1.5">
-                    <span>GST Tax Rate:</span>
-                    <span className="px-2 py-0.5 rounded-lg bg-[#FAF3EB] border border-[#EAD7C4] text-[#6E2E0B] text-xs font-black">
-                      {applyGst ? `${gstRate}%` : '0% (Exempt)'}
-                    </span>
-                  </span>
-                  <span className="text-[11px] text-[#7D6252] font-medium">
-                    {applyGst && Number(gstRate) > 0 ? (
-                      <>Split into CGST ({halfRate}%) + SGST ({halfRate}%)</>
-                    ) : (
-                      'Tax exempt order (No GST charged)'
-                    )}
-                  </span>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (applyGst) {
-                      setApplyGst(false);
-                    } else {
-                      setApplyGst(true);
-                      if (Number(gstRate) === 0) setGstRate(5);
-                    }
-                  }}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
-                    applyGst
-                      ? 'bg-[#E6F6EC] text-[#146C3B] border border-[#C0E7CE]'
-                      : 'bg-[#FAF3EB] text-[#7D6252] border border-[#EAD7C4]'
-                  }`}
-                >
-                  {applyGst ? '✓ GST Enabled' : 'Tax Exempt (0%)'}
-                </button>
-              </div>
-
-              {/* GST Preset Buttons & Manual Input Box */}
-              {applyGst && (
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  {[0, 5, 12, 18, 28].map((rate) => (
-                    <button
-                      key={rate}
-                      type="button"
-                      onClick={() => handleGstRateChange(rate)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
-                        Number(gstRate) === rate
-                          ? 'bg-gradient-to-r from-[#8B3E12] to-[#6E2E0B] text-white shadow-xs'
-                          : 'bg-[#FAF3EB] hover:bg-[#F3E3D2] border border-[#EAD7C4] text-[#4A200D]'
-                      }`}
-                    >
-                      {rate === 0 ? '0%' : `${rate}%`}
-                    </button>
-                  ))}
-
-                  {/* Manual Cashier GST % Input */}
-                  <div className="flex items-center gap-1.5 ml-auto">
-                    <span className="text-xs font-bold text-[#5A3419]">Manual GST:</span>
-                    <div className="relative w-24">
-                      <input
-                        type="number"
-                        min="0"
-                        max="100"
-                        step="0.5"
-                        placeholder="0"
-                        value={gstRate}
-                        onChange={(e) => handleGstRateChange(e.target.value)}
-                        className="w-full pr-6 pl-2.5 py-1.5 bg-[#FAF6F0] border border-[#E6D5C4] rounded-xl text-xs font-mono font-black text-[#2B1409] text-center focus:outline-none focus:bg-white focus:border-[#B85219] transition-colors"
-                      />
-                      <span className="absolute right-2 top-1.5 text-xs font-bold text-[#8C6D5B]">%</span>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
+            <BusinessGstSummary settings={businessGst} />
           </div>
         </div>
 
@@ -1022,7 +780,7 @@ export default function BillCheckoutPage() {
             <button
               type="button"
               onClick={handlePaymentSuccess}
-              disabled={billItems.length === 0 || isProcessingPayment}
+              disabled={billItems.length === 0 || isProcessingPayment || !businessGst.ready}
               className="w-full py-3.5 bg-gradient-to-r from-[#8B3E12] to-[#6E2E0B] hover:from-[#7A350E] hover:to-[#592306] disabled:opacity-50 text-white text-sm font-black rounded-2xl shadow-md flex items-center justify-center gap-2 transition-all transform active:scale-98 tracking-wide uppercase cursor-pointer"
             >
               <CheckCircle2 className="w-5 h-5 stroke-[2.5]" />

@@ -1,3 +1,4 @@
+import type { StaffPanelAccess } from '../staff-panels/staff-panel-access';
 import type { ClientPlatform, MembershipRole, PlatformRole } from '@prisma/client';
 
 export interface ClientMetadata {
@@ -21,6 +22,8 @@ export interface AuthenticatedUser {
   email: string | null;
   phone: string | null;
   platformRole: PlatformRole;
+  avatarUrl?: string | null;
+  staffPanel?: StaffPanelAccess | null;
   business: {
     id: string;
     businessCode: string;

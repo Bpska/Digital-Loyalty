@@ -1,3 +1,10 @@
+import HotelRevenueSummary from '../components/HotelRevenueSummary';
+import HotelRevenueTrend from '../components/HotelRevenueTrend';
+import { hotelRevenueCsv } from '../utils/revenueCsv';
+import { frontDeskRevenueBounds, frontDeskRevenuePeriod, revenuePeriod } from '../utils/revenuePeriod';
+import '../components/hotelRevenue.css';
+import CountBadge from '@/shared/components/ui/CountBadge';
+import { countSuffix } from '@/shared/utils/countDisplay';
 import HotelNavHeader from '../components/HotelNavHeader';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams, useNavigate, Link } from 'react-router-dom';
@@ -62,7 +69,10 @@ export default function PricingRevenueSuitePage({
   defaultTab = 'dashboard',
   showHeader = true,
   activeTabOverride = null,
-  onTabChange = null
+  onTabChange = null,
+  unifiedRevenue = false,
+  propertyIdOverride = null,
+  limitedToWeek = false
 }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -92,7 +102,7 @@ export default function PricingRevenueSuitePage({
 
   // State Management
   const [properties, setProperties] = useState([]);
-  const [selectedPropertyId, setSelectedPropertyId] = useState('');
+  const [selectedPropertyId, setSelectedPropertyId] = useState(propertyIdOverride || '');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
@@ -106,7 +116,7 @@ export default function PricingRevenueSuitePage({
   const [revenueData, setRevenueData] = useState(null);
 
   // Filter States for Reports (Subsection 3.6)
-  const [reportPeriod, setReportPeriod] = useState('this-month');
+  const [reportPeriod, setReportPeriod] = useState('today');
   const [reportRoomType, setReportRoomType] = useState('ALL');
   const [reportChannel, setReportChannel] = useState('ALL');
   const [reportSubTab, setReportSubTab] = useState('categories'); // 'categories' | 'daily' | 'sources' | 'ledger'
@@ -205,7 +215,7 @@ export default function PricingRevenueSuitePage({
   const [isCreatingCategory, setIsCreatingCategory] = useState(false);
 
   // Revenue Dashboard Interactive Controls (Subsection 3.5)
-  const [dashboardDateRange, setDashboardDateRange] = useState('this-month'); // 'today' | 'this-week' | 'this-month' | 'last-month' | 'this-year' | 'custom'
+  const [dashboardDateRange, setDashboardDateRange] = useState('today'); // 'today' | 'this-week' | 'this-month' | 'last-month' | 'this-year' | 'custom'
   const [dashboardCustomStart, setDashboardCustomStart] = useState('');
   const [dashboardCustomEnd, setDashboardCustomEnd] = useState('');
   const [dashboardRoomTypeFilter, setDashboardRoomTypeFilter] = useState('ALL');
@@ -214,6 +224,20 @@ export default function PricingRevenueSuitePage({
   const [transactionSearchQuery, setTransactionSearchQuery] = useState('');
   const [activeDrilldownTitle, setActiveDrilldownTitle] = useState('All Revenue Transactions');
   const [isRefreshingDashboard, setIsRefreshingDashboard] = useState(false);
+  const [appliedCustomRange, setAppliedCustomRange] = useState({ start: '', end: '' });
+  const [revenueRefresh, setRevenueRefresh] = useState(0);
+  const dateBounds = frontDeskRevenueBounds();
+  const selectedRevenuePeriod = useMemo(() => (limitedToWeek ? frontDeskRevenuePeriod : revenuePeriod)(dashboardDateRange, appliedCustomRange.start, appliedCustomRange.end), [dashboardDateRange, appliedCustomRange, limitedToWeek]);
+  useEffect(() => { if (propertyIdOverride && propertyIdOverride !== selectedPropertyId) { setSelectedPropertyId(propertyIdOverride); setDashboardRoomTypeFilter('ALL'); refreshSectionData(propertyIdOverride); } }, [propertyIdOverride]);
+  useEffect(() => {
+    if (!unifiedRevenue || !selectedPropertyId) return;
+    let active = true; setRevenueData(null); setError('');
+    if (selectedRevenuePeriod.error) { setIsRefreshingDashboard(false); return; }
+    setIsRefreshingDashboard(true);
+    (limitedToWeek ? hotelApi.getFrontDeskRevenueAnalytics : hotelApi.getRevenueAnalytics)(selectedPropertyId, selectedRevenuePeriod.start, selectedRevenuePeriod.end, dashboardRoomTypeFilter === 'ALL' ? undefined : dashboardRoomTypeFilter).then(value => { if (active) setRevenueData(value); }).catch(err => { if (active) setError(safeErrorMessage(err, 'Could not load revenue for this period.')); }).finally(() => { if (active) setIsRefreshingDashboard(false); });
+    return () => { active = false; };
+  }, [unifiedRevenue, selectedPropertyId, selectedRevenuePeriod, dashboardRoomTypeFilter, revenueRefresh, limitedToWeek]);
+  useEffect(() => { if (unifiedRevenue) { setReportPeriod(dashboardDateRange); setReportRoomType(dashboardRoomTypeFilter); setReportStartDate(selectedRevenuePeriod.start || ''); setReportEndDate(selectedRevenuePeriod.end || ''); } }, [unifiedRevenue, dashboardDateRange, dashboardRoomTypeFilter, selectedRevenuePeriod]);
 
   // Load properties & initial data
   const loadInitialData = useCallback(async () => {
@@ -223,7 +247,7 @@ export default function PricingRevenueSuitePage({
       const props = await hotelApi.getProperties();
       const list = Array.isArray(props) ? props : (props?.data || []);
       setProperties(list);
-      const propId = selectedPropertyId || list[0]?.id;
+      const propId = propertyIdOverride || selectedPropertyId || list[0]?.id;
       if (propId) {
         setSelectedPropertyId(propId);
         await refreshSectionData(propId);
@@ -243,14 +267,14 @@ export default function PricingRevenueSuitePage({
         hotelApi.getSeasonalPricing(propId).catch(() => []),
         hotelApi.getPromotions(propId).catch(() => []),
         hotelApi.getPackages(propId).catch(() => []),
-        hotelApi.getRevenueAnalytics(propId).catch(() => null),
+        unifiedRevenue ? Promise.resolve(null) : hotelApi.getRevenueAnalytics(propId).catch(() => null),
       ]);
       setRoomTypes(Array.isArray(rTypes) ? rTypes : (rTypes?.data || []));
       setRatePlans(Array.isArray(rPlans) ? rPlans : (rPlans?.data || []));
       setSeasonalRules(Array.isArray(sRules) ? sRules : (sRules?.data || []));
       setPromotions(Array.isArray(promos) ? promos : (promos?.data || []));
       setPackages(Array.isArray(pkgs) ? pkgs : (pkgs?.data || []));
-      setRevenueData(rev || null);
+      if (!unifiedRevenue) setRevenueData(rev || null);
     } catch (err) {
       console.error('[PricingRevenue] Refresh error:', err);
     }
@@ -301,6 +325,7 @@ export default function PricingRevenueSuitePage({
 
   const currentGrossRevenue = useMemo(() => {
     if (!revenueData?.summary) return 0;
+    if (unifiedRevenue) return revenueData.summary.selectedRevenue || 0;
     if (dashboardRoomTypeFilter !== 'ALL') {
       const match = revenueData.roomTypeBreakdown?.find((r) => r.roomTypeId === dashboardRoomTypeFilter);
       return match ? match.revenue : 0;
@@ -314,6 +339,7 @@ export default function PricingRevenueSuitePage({
 
   const previousPeriodRevenue = useMemo(() => {
     if (!revenueData?.summary) return 0;
+    if (unifiedRevenue) return revenueData.summary.previousRevenue || 0;
     if (dashboardDateRange === 'today') return revenueData.summary.yesterdayRevenue || 0;
     return revenueData.summary.prevMonthRevenue || 0;
   }, [revenueData, dashboardDateRange]);
@@ -324,11 +350,15 @@ export default function PricingRevenueSuitePage({
   }, [currentGrossRevenue, previousPeriodRevenue]);
 
   const handleRefreshRevenueDashboard = async () => {
+    if (unifiedRevenue) {
+      if (dashboardDateRange === 'custom') { const range = (limitedToWeek ? frontDeskRevenuePeriod : revenuePeriod)('custom', dashboardCustomStart, dashboardCustomEnd); if (range.error) { setError(range.error); return; } setAppliedCustomRange({ start: range.start, end: range.end }); }
+      setRevenueRefresh(value => value + 1); return;
+    }
     if (!selectedPropertyId) return;
     setIsRefreshingDashboard(true);
     try {
       const rev = await hotelApi.getRevenueAnalytics(selectedPropertyId);
-      setRevenueData(rev || null);
+      if (!unifiedRevenue) setRevenueData(rev || null);
     } catch (err) {
       console.error('[Dashboard] Refresh error:', err);
     } finally {
@@ -343,6 +373,7 @@ export default function PricingRevenueSuitePage({
 
   const filteredDailyTrend = useMemo(() => {
     const list = Array.isArray(revenueData?.dailyTrend) ? revenueData.dailyTrend : [];
+    if (unifiedRevenue) return list;
     if (list.length === 0) return [];
     const todayStr = new Date().toISOString().slice(0, 10);
     const yesterday = new Date();
@@ -405,9 +436,9 @@ export default function PricingRevenueSuitePage({
     const yesterdayStr = yesterday.toISOString().slice(0, 10);
 
     return list.filter((t) => {
-      if (reportPeriod === 'today' && t.date !== todayStr) return false;
-      if (reportPeriod === 'yesterday' && t.date !== yesterdayStr) return false;
-      if (reportPeriod === 'custom' && reportStartDate && reportEndDate) {
+      if (!unifiedRevenue && reportPeriod === 'today' && t.date !== todayStr) return false;
+      if (!unifiedRevenue && reportPeriod === 'yesterday' && t.date !== yesterdayStr) return false;
+      if (!unifiedRevenue && reportPeriod === 'custom' && reportStartDate && reportEndDate) {
         if (t.date < reportStartDate || t.date > reportEndDate) return false;
       }
       if (reportRoomType !== 'ALL') {
@@ -422,6 +453,7 @@ export default function PricingRevenueSuitePage({
   }, [revenueData?.recentTransactions, reportPeriod, reportStartDate, reportEndDate, reportRoomType, reportChannel, roomTypes]);
 
   const reportSummaryMetrics = useMemo(() => {
+    if (unifiedRevenue) { const summary = revenueData?.summary || {}; return { grossRevenue: summary.selectedRevenue || 0, roomRevenue: summary.totalRoomRevenue || 0, otherRevenue: summary.totalOtherRevenue || 0, taxRevenue: summary.totalTaxRevenue || 0, bookingsCount: summary.totalBookingsCount || 0, totalUnits: summary.totalRooms || 0, adr: summary.adr || 0, revpar: summary.revpar || 0 }; }
     const days = filteredDailyTrend;
     const grossRev = days.reduce((s, d) => s + Number(d.revenue || 0), 0);
     const roomRev = days.reduce((s, d) => s + Number(d.roomRevenue || 0), 0);
@@ -442,39 +474,11 @@ export default function PricingRevenueSuitePage({
       adr: bookings > 0 ? Math.round(roomRev / bookings) : 0,
       revpar: availableNights > 0 ? Math.round(grossRev / availableNights) : 0,
     };
-  }, [filteredDailyTrend, roomTypes]);
+  }, [filteredDailyTrend, roomTypes, unifiedRevenue, revenueData]);
 
   const handleExportReportCsv = () => {
-    let csv = 'Hotel Revenue Report — HeyLane PMS\r\n';
-    csv += `Property:,"${activeProperty?.name || 'Hotel Property'}"\r\n`;
-    csv += `Period:,"${reportPeriod}"\r\n`;
-    csv += `Exported:,"${new Date().toLocaleString('en-IN')}"\r\n\r\n`;
-
-    if (reportSubTab === 'categories') {
-      csv += 'Room Category,Units,Max Capacity,Reservations,Tariff Revenue (INR),Share (%)\r\n';
-      filteredReportRoomTypes.forEach((rt) => {
-        csv += `"${rt.name}",${rt.totalRooms || 0},${rt.maxOccupancy || 2},${rt.bookingsCount || 0},${rt.revenue || 0},${rt.sharePct || 0}%\r\n`;
-      });
-      const totRev = filteredReportRoomTypes.reduce((s, r) => s + Number(r.revenue || 0), 0);
-      csv += `Total,,,"${filteredReportRoomTypes.reduce((s, r) => s + Number(r.bookingsCount || 0), 0)}",${totRev},100%\r\n`;
-    } else if (reportSubTab === 'daily') {
-      csv += 'Date,Day,Reservations,Room Revenue (INR),Other Services (INR),Total Revenue (INR)\r\n';
-      filteredDailyTrend.forEach((d) => {
-        csv += `"${d.date}","${d.day}",${d.bookings || 0},${d.roomRevenue || 0},${d.otherRevenue || 0},${d.revenue || 0}\r\n`;
-      });
-    } else if (reportSubTab === 'sources') {
-      csv += 'Booking Source / Channel,Reservations,Gross Value (INR),Collected (INR),Cancelled,Share (%)\r\n';
-      filteredReportSources.forEach((s) => {
-        csv += `"${s.source}",${s.count || 0},${s.totalValue || 0},${s.collected || 0},${s.cancelled || 0},${s.sharePct || 0}%\r\n`;
-      });
-    } else {
-      csv += 'Date,Time,Booking Ref,Guest Name,Category,Room,Channel,Payment Method,Amount (INR),Status\r\n';
-      filteredReportLedger.forEach((t) => {
-        csv += `"${t.date}","${t.time}","${t.bookingNumber}","${t.guestName}","${t.roomCategory}","${t.roomNumber}","${t.channel}","${t.method}",${t.amount},"${t.status}"\r\n`;
-      });
-    }
-
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const csv = hotelRevenueCsv({ propertyName: activeProperty?.name || 'Hotel property', period: reportPeriod, startDate: reportStartDate, endDate: reportEndDate, kind: reportSubTab, categories: filteredReportRoomTypes, daily: filteredDailyTrend, sources: filteredReportSources, ledger: filteredReportLedger });
+    const blob = new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -985,9 +989,8 @@ export default function PricingRevenueSuitePage({
       {showHeader && (
         <HotelNavHeader
         title={({"room-pricing":"Room Pricing","seasonal":"Seasonal Pricing","discounts":"Discounts & Packages","dashboard":"Revenue Dashboard","reports":"Revenue Reports"})[activeTab] || 'Pricing & Revenue'}
-        subtitle="Manage rates, offers, and property revenue."
-        actionSlot={<>
-          {properties.length > 1 ? (<select aria-label="Hotel property"
+        subtitle={unifiedRevenue ? 'Track revenue, room performance and detailed reports for any period.' : 'Manage rates, offers, and property revenue.'}
+        actionSlot={properties.length > 1 ? (<select aria-label="Hotel property"
                       value={selectedPropertyId}
                       onChange={handlePropertyChange}
                       className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:opacity-50"
@@ -997,9 +1000,7 @@ export default function PricingRevenueSuitePage({
                           {p.name} {p.city ? `· ${p.city}` : ''}
                         </option>
                       ))}
-                    </select>) : (<span className="inline-flex items-center rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600">{properties.find((property) => property.id === selectedPropertyId)?.name || 'Hotel Property'}</span>)}
-
-        </>}
+                    </select>) : null}
       />
       )}
 
@@ -1078,7 +1079,7 @@ export default function PricingRevenueSuitePage({
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
-                All Categories ({roomTypes.length})
+                All Categories {countSuffix(roomTypes.length)}
               </button>
               {roomTypes.map((rt) => (
                 <button
@@ -1555,7 +1556,7 @@ export default function PricingRevenueSuitePage({
                   promoFilter === 'ALL' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
-                All Discounts ({promotions.length})
+                All Discounts {countSuffix(promotions.length)}
               </button>
               <button
                 type="button"
@@ -1564,7 +1565,7 @@ export default function PricingRevenueSuitePage({
                   promoFilter === 'PERCENT' ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
-                % Percentage ({promotions.filter((p) => p.type === 'PERCENT').length})
+                % Percentage {countSuffix(promotions.filter((p) => p.type === 'PERCENT').length)}
               </button>
               <button
                 type="button"
@@ -1573,7 +1574,7 @@ export default function PricingRevenueSuitePage({
                   promoFilter === 'FLAT' ? 'bg-sky-700 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
-                ₹ Fixed Flat ({promotions.filter((p) => p.type === 'FLAT').length})
+                ₹ Fixed Flat {countSuffix(promotions.filter((p) => p.type === 'FLAT').length)}
               </button>
               <button
                 type="button"
@@ -1582,7 +1583,7 @@ export default function PricingRevenueSuitePage({
                   promoFilter === 'ACTIVE' ? 'bg-[#007F5F] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
-                Active Only ({promotions.filter((p) => p.status === 'ACTIVE').length})
+                Active Only {countSuffix(promotions.filter((p) => p.status === 'ACTIVE').length)}
               </button>
             </div>
 
@@ -1882,58 +1883,21 @@ export default function PricingRevenueSuitePage({
 
       {/* ── SUBSECTION 3.5: REVENUE DASHBOARD ── */}
       {activeTab === 'dashboard' && (
-        <div className="space-y-6">
-          <div className="flex flex-wrap items-center justify-end gap-2.5 print:hidden"><button
-                type="button"
-                onClick={handleRefreshRevenueDashboard}
-                disabled={isRefreshingDashboard}
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:opacity-50"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingDashboard ? 'animate-spin' : ''}`} />
-                <span>Refresh Live DB</span>
-              </button>
-<button
-                type="button"
-                onClick={() => {
-                  setActiveDrilldownTitle('All Revenue Transactions');
-                  setShowTransactionModal(true);
-                }}
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:opacity-50"
-              >
-                <Eye className="w-4 h-4" />
-                <span>View Underlying Transactions</span>
-              </button></div>
-
+        <div className="space-y-4 hotel-revenue-dashboard" aria-busy={isRefreshingDashboard}>
           {/* ── STEP 2 & STEP 6: DATE RANGE SELECTOR & ROOM TYPE FILTER TOOLBAR ── */}
-          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3 hotel-revenue-filters">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-              {/* Date Range Selector (Step 2) */}
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="text-xs font-bold text-slate-500 mr-1 flex items-center gap-1">
-                  <Calendar className="w-3.5 h-3.5 text-[#007F5F]" />
-                  <span>Date Range:</span>
-                </span>
-                {[
-                  { id: 'today', label: 'Today' },
-                  { id: 'this-week', label: 'This Week' },
-                  { id: 'this-month', label: 'This Month' },
-                  { id: 'last-month', label: 'Last Month' },
-                  { id: 'this-year', label: 'This Fiscal Year' },
-                  { id: 'custom', label: 'Custom Range' },
-                ].map((range) => (
-                  <button
-                    key={range.id}
-                    type="button"
-                    onClick={() => setDashboardDateRange(range.id)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                      dashboardDateRange === range.id
-                        ? 'bg-[#007F5F] text-white shadow-xs'
-                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                    }`}
-                  >
-                    {range.label}
-                  </button>
-                ))}
+              {/* Date range dropdown */}
+              <div className="hotel-revenue-date-select">
+                <label htmlFor="hotel-revenue-period"><Calendar size={15} />Date Range:</label>
+                <select id="hotel-revenue-period" aria-label="Revenue date range" value={dashboardDateRange} onChange={event => setDashboardDateRange(event.target.value)}>
+                  <option value="today">Today</option>
+                  <option value="this-week">This Week</option>
+                  {!limitedToWeek && <><option value="this-month">This Month</option>
+                  <option value="last-month">Last Month</option>
+                  <option value="this-year">This Year</option></>}
+                  <option value="custom">Custom Range</option>
+                </select>
               </div>
 
               {/* Room Type Filter (Step 6) */}
@@ -1942,12 +1906,12 @@ export default function PricingRevenueSuitePage({
                   <BedDouble className="w-3.5 h-3.5 text-[#007F5F]" />
                   <span>Room Type:</span>
                 </span>
-                <select
+                <select aria-label="Revenue room category"
                   value={dashboardRoomTypeFilter}
                   onChange={(e) => setDashboardRoomTypeFilter(e.target.value)}
                   className="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-800 bg-white focus:ring-2 focus:ring-[#007F5F]"
                 >
-                  <option value="ALL">All Room Categories ({roomTypes.length})</option>
+                  <option value="ALL">All Room Categories {countSuffix(roomTypes.length)}</option>
                   {roomTypes.map((rt) => (
                     <option key={rt.id} value={rt.id}>
                       {rt.name}
@@ -1959,12 +1923,12 @@ export default function PricingRevenueSuitePage({
 
             {/* Custom Date Pickers */}
             {dashboardDateRange === 'custom' && (
-              <div className="pt-2 border-t border-slate-100 flex items-center gap-3 text-xs">
+              <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-3 text-xs">
                 <div className="flex items-center gap-2">
                   <span className="font-semibold text-slate-600">From:</span>
                   <input
                     type="date"
-                    value={dashboardCustomStart}
+                    aria-label="Revenue start date" min={limitedToWeek ? dateBounds.start : undefined} max={limitedToWeek ? dateBounds.end : undefined} value={dashboardCustomStart}
                     onChange={(e) => setDashboardCustomStart(e.target.value)}
                     className="px-3 py-1.5 rounded-xl border border-slate-300 font-bold text-slate-800"
                   />
@@ -1973,7 +1937,7 @@ export default function PricingRevenueSuitePage({
                   <span className="font-semibold text-slate-600">To:</span>
                   <input
                     type="date"
-                    value={dashboardCustomEnd}
+                    aria-label="Revenue end date" min={limitedToWeek ? dateBounds.start : undefined} max={limitedToWeek ? dateBounds.end : undefined} value={dashboardCustomEnd}
                     onChange={(e) => setDashboardCustomEnd(e.target.value)}
                     className="px-3 py-1.5 rounded-xl border border-slate-300 font-bold text-slate-800"
                   />
@@ -1990,210 +1954,12 @@ export default function PricingRevenueSuitePage({
           </div>
 
           {/* ── STEP 3 & STEP 5: REVENUE SUMMARY CARDS WITH PERIOD COMPARISON ── */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {/* Total Gross Revenue Card */}
-            <div
-              onClick={() => {
-                setActiveDrilldownTitle('Gross Revenue Transactions');
-                setShowTransactionModal(true);
-              }}
-              className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-[#007F5F] hover:shadow-md transition-all cursor-pointer group"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-                  Gross Revenue
-                </span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  <ArrowUpRight className="w-3 h-3 text-emerald-600" />
-                  <span>+{periodGrowthPct}% vs prev</span>
-                </span>
-              </div>
-              <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-2xl sm:text-3xl font-black text-slate-900 group-hover:text-[#007F5F] transition-colors">
-                  ₹{Number(currentGrossRevenue).toLocaleString('en-IN')}
-                </span>
-              </div>
-              <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                <span className="text-slate-500">Prev Period: ₹{Number(previousPeriodRevenue).toLocaleString('en-IN')}</span>
-                <span className="font-bold text-[#007F5F] group-hover:underline flex items-center gap-0.5">
-                  View Ledger →
-                </span>
-              </div>
-            </div>
-
-            {/* ADR Card */}
-            <div
-              onClick={() => {
-                setActiveDrilldownTitle('ADR Yield Transactions');
-                setShowTransactionModal(true);
-              }}
-              className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-[#007F5F] hover:shadow-md transition-all cursor-pointer group"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-                  Average Daily Rate (ADR)
-                </span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  <ArrowUpRight className="w-3 h-3 text-emerald-600" />
-                  <span>+{revenueData?.summary?.adrGrowthPct || 0}%</span>
-                </span>
-              </div>
-              <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-2xl sm:text-3xl font-black text-slate-900 group-hover:text-[#007F5F] transition-colors">
-                  ₹{Number(revenueData?.summary?.adr || 0).toLocaleString('en-IN')}
-                </span>
-                <span className="text-xs text-slate-400 font-semibold">/ room night</span>
-              </div>
-              <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                <span className="text-slate-500">Room Tariff ÷ Occupied Nights</span>
-                <span className="font-bold text-[#007F5F] group-hover:underline">Inspect →</span>
-              </div>
-            </div>
-
-            {/* RevPAR Card */}
-            <div
-              onClick={() => {
-                setActiveDrilldownTitle('RevPAR Yield Transactions');
-                setShowTransactionModal(true);
-              }}
-              className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-[#007F5F] hover:shadow-md transition-all cursor-pointer group"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-                  RevPAR (Per Available Room)
-                </span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  <ArrowUpRight className="w-3 h-3 text-emerald-600" />
-                  <span>+{revenueData?.summary?.revparGrowthPct || 0}%</span>
-                </span>
-              </div>
-              <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-2xl sm:text-3xl font-black text-slate-900 group-hover:text-[#007F5F] transition-colors">
-                  ₹{Number(revenueData?.summary?.revpar || 0).toLocaleString('en-IN')}
-                </span>
-                <span className="text-xs text-slate-400 font-semibold">/ room</span>
-              </div>
-              <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                <span className="text-slate-500">Gross Rev ÷ {revenueData?.summary?.totalRooms || 0} Total Rooms</span>
-                <span className="font-bold text-[#007F5F] group-hover:underline">Inspect →</span>
-              </div>
-            </div>
-
-            {/* Occupancy Card */}
-            <div
-              onClick={() => {
-                setActiveDrilldownTitle('Occupancy Active Bookings');
-                setShowTransactionModal(true);
-              }}
-              className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-[#007F5F] hover:shadow-md transition-all cursor-pointer group"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-                  Occupancy Rate
-                </span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  <ArrowUpRight className="w-3 h-3 text-emerald-600" />
-                  <span>+{revenueData?.summary?.occupancyGrowthPct || 0}%</span>
-                </span>
-              </div>
-              <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-2xl sm:text-3xl font-black text-slate-900 group-hover:text-[#007F5F] transition-colors">
-                  {revenueData?.summary?.occupancyRate || 0}%
-                </span>
-                <span className="text-xs text-slate-400 font-semibold">occupied</span>
-              </div>
-              <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                <span className="text-slate-500">{revenueData?.summary?.occupiedRooms || 0} of {revenueData?.summary?.totalRooms || 0} Rooms Occupied</span>
-                <span className="font-bold text-[#007F5F] group-hover:underline">Rooms →</span>
-              </div>
-            </div>
-          </div>
-
+          {limitedToWeek && <p className="hotel-revenue-period-note">Front Desk shows the latest seven days: {dateBounds.start} to {dateBounds.end}. Full history is available under Hotel Dashboard.</p>}
+          {unifiedRevenue && selectedRevenuePeriod.error && <p className="hotel-revenue-period-note" role="status">Choose both custom dates, then click Apply Range.</p>}
+          <HotelRevenueSummary data={unifiedRevenue ? revenueData : { ...revenueData, summary: { ...revenueData?.summary, selectedRevenue: currentGrossRevenue, previousRevenue: previousPeriodRevenue } }} loading={isRefreshingDashboard} onInspect={title => { setActiveDrilldownTitle(title); setShowTransactionModal(true); }} />
           {/* ── STEP 4: REVENUE CHARTS (TRENDS & CATEGORY YIELD) ── */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Chart 1: Daily Revenue Trend (Last 14 Days) */}
-            <div className="lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                <div>
-                  <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-                    <BarChart3 className="w-4 h-4 text-emerald-600" />
-                    <span>Daily Revenue Trend (Last 14 Days from Database)</span>
-                  </h3>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    Day-by-day room tariffs and service collections recorded in guest folios.
-                  </p>
-                </div>
-                <div className="flex items-center gap-3 text-[11px] font-semibold text-slate-500">
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-3 h-3 rounded bg-emerald-700" />
-                    <span>Room Tariff</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-3 h-3 rounded bg-emerald-400" />
-                    <span>Dining / Extras</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Bar Chart Visualization */}
-              <div className="pt-2">
-                {(() => {
-                  const trend = revenueData?.dailyTrend || [];
-                  const maxRev = Math.max(...trend.map((d) => d.revenue || 0), 10000);
-
-                  return (
-                    <div className="space-y-2">
-                      <div className="h-44 flex items-end gap-1.5 sm:gap-2 pt-4 px-1">
-                        {trend.map((day, idx) => {
-                          const heightPct = Math.max(8, Math.round((day.revenue / maxRev) * 100));
-                          const roomHeight = day.revenue > 0 ? Math.round(((day.roomRevenue || day.revenue * 0.9) / day.revenue) * heightPct) : 0;
-                          const otherHeight = heightPct - roomHeight;
-
-                          return (
-                            <div
-                              key={idx}
-                              className="flex-1 flex flex-col items-center h-full justify-end group relative"
-                            >
-                              {/* Hover Tooltip */}
-                              <div className="absolute bottom-full mb-2 hidden group-hover:flex flex-col items-center z-30 pointer-events-none">
-                                <div className="bg-slate-900 text-white text-[10px] py-1.5 px-2.5 rounded-xl shadow-lg whitespace-nowrap">
-                                  <span className="font-extrabold block">{day.dayLabel}</span>
-                                  <span className="text-emerald-300 font-bold">₹{Number(day.revenue).toLocaleString('en-IN')} Total</span>
-                                  {day.bookingsCount > 0 && (
-                                    <span className="text-slate-400 block">{day.bookingsCount} Booking(s)</span>
-                                  )}
-                                </div>
-                                <div className="w-2 h-2 bg-slate-900 rotate-45 -mt-1" />
-                              </div>
-
-                              {/* Stacked Bar */}
-                              <div className="w-full max-w-[28px] rounded-t-md overflow-hidden transition-all duration-300 group-hover:brightness-110 flex flex-col justify-end" style={{ height: `${heightPct}%` }}>
-                                {otherHeight > 0 && (
-                                  <div className="w-full bg-emerald-400" style={{ height: `${otherHeight}%` }} />
-                                )}
-                                <div className="w-full bg-[#007F5F]" style={{ height: `${roomHeight > 0 ? 100 : 100}%` }} />
-                              </div>
-
-                              {/* Day Label */}
-                              <span className="text-[10px] text-slate-400 font-mono mt-1 group-hover:text-slate-900 transition-colors">
-                                {day.shortDay}
-                              </span>
-                            </div>
-                          );
-                        })}
-                      </div>
-
-                      <div className="flex items-center justify-between text-[11px] text-slate-400 pt-2 border-t border-slate-100">
-                        <span>14 Days Ago</span>
-                        <span className="font-bold text-slate-700">Peak Day: ₹{Number(maxRev).toLocaleString('en-IN')}</span>
-                        <span>Today (Live)</span>
-                      </div>
-                    </div>
-                  );
-                })()}
-              </div>
-            </div>
-
+            <div className="lg:col-span-2 min-w-0"><HotelRevenueTrend data={revenueData} loading={isRefreshingDashboard} /></div>
             {/* Chart 2: Room Category Yield Distribution */}
             <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
               <div className="border-b border-slate-100 pb-3">
@@ -2202,7 +1968,7 @@ export default function PricingRevenueSuitePage({
                   <span>Room Category Yield</span>
                 </h3>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Revenue contribution by room category.
+                  Collections by room category. Shared payments are allocated across booked rooms.
                 </p>
               </div>
 
@@ -2268,7 +2034,7 @@ export default function PricingRevenueSuitePage({
                       <th className="py-2.5 px-3 text-center">Bookings</th>
                       <th className="py-2.5 px-3 text-center">Share (%)</th>
                       <th className="py-2.5 px-3">Avg Value</th>
-                      <th className="py-2.5 px-3 text-right">Total Revenue</th>
+                      <th className="py-2.5 px-3 text-right">{unifiedRevenue ? 'Collected' : 'Total Revenue'}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 text-slate-700">
@@ -2309,7 +2075,7 @@ export default function PricingRevenueSuitePage({
                               ₹{Number(src.avgBookingValue).toLocaleString('en-IN')}
                             </td>
                             <td className="py-3 px-3 text-right font-black text-slate-900 font-mono text-xs">
-                              ₹{Number(src.totalValue).toLocaleString('en-IN')}
+                              ₹{Number(unifiedRevenue ? src.collected : src.totalValue).toLocaleString('en-IN')}
                             </td>
                           </tr>
                         );
@@ -2334,7 +2100,7 @@ export default function PricingRevenueSuitePage({
                   <span>Financial Yield Summary</span>
                 </h3>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Audited income and operating results.
+                  Collections, billed charges and property expenses.
                 </p>
               </div>
 
@@ -2358,15 +2124,15 @@ export default function PricingRevenueSuitePage({
                   </span>
                 </div>
                 <div className="flex justify-between py-2 border-b border-slate-100">
-                  <span className="text-slate-600 font-medium">Property Expenses:</span>
+                  <span className="text-slate-600 font-medium">Property Expenses{unifiedRevenue && dashboardRoomTypeFilter !== 'ALL' ? ' (all categories only)' : ''}:</span>
                   <span className="font-extrabold text-slate-700 font-mono">
-                    -₹{Number(revenueData?.summary?.totalExpenses || 0).toLocaleString('en-IN')}
+                    {unifiedRevenue && dashboardRoomTypeFilter !== 'ALL' ? '\u2014' : `\u20B9${Number(revenueData?.summary?.totalExpenses || 0).toLocaleString('en-IN')}`}
                   </span>
                 </div>
                 <div className="flex justify-between py-3 rounded-xl bg-emerald-50 px-3 border border-emerald-200">
-                  <span className="font-black text-[#00382B]">Net Operating Result:</span>
+                  <span className="font-black text-[#00382B]">Net collections after expenses:</span>
                   <span className="font-black text-emerald-800 font-mono text-sm">
-                    ₹{Number(revenueData?.summary?.netOperatingResult || 0).toLocaleString('en-IN')}
+                    {unifiedRevenue && dashboardRoomTypeFilter !== 'ALL' ? '\u2014' : `\u20B9${Number(revenueData?.summary?.netOperatingResult || 0).toLocaleString('en-IN')}`}
                   </span>
                 </div>
               </div>
@@ -2386,6 +2152,7 @@ export default function PricingRevenueSuitePage({
           </div>
 
           {/* ── STEP 8: RECENT FOLIO TRANSACTIONS TABLE ── */}
+          {!unifiedRevenue && <>
           <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
               <div>
@@ -2405,7 +2172,7 @@ export default function PricingRevenueSuitePage({
                 }}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all"
               >
-                <span>View All ({dashboardFilteredTransactions.length})</span>
+                <span>View All {countSuffix(dashboardFilteredTransactions.length)}</span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -2463,12 +2230,14 @@ export default function PricingRevenueSuitePage({
               </table>
             </div>
           </div>
+          </>}
         </div>
       )}
 
       {/* ── SUBSECTION 3.6: REVENUE REPORTS ── */}
-      {activeTab === 'reports' && (
-        <div className="space-y-6">
+      {(activeTab === 'reports' || (unifiedRevenue && activeTab === 'dashboard')) && (
+        <div className="space-y-4" id="hotel-revenue-reports">
+          {unifiedRevenue && <div className="hotel-revenue-reports-heading"><div><h2>Revenue reports</h2><p>Statements for the date range and room category selected above.</p></div><span className="hotel-revenue-period-note">{selectedRevenuePeriod.start} to {selectedRevenuePeriod.end}</span></div>}
           {/* Printable Report Header (Optimized for PDF/Print) */}
           <div className="hidden print:block border-b-2 border-slate-800 pb-4 mb-6">
             <div className="flex justify-between items-start">
@@ -2477,7 +2246,7 @@ export default function PricingRevenueSuitePage({
                 <p className="text-xs text-slate-600 mt-1">
                   {activeProperty?.addressLine1 || 'Beach Road, Marine Drive'}, {activeProperty?.city || 'Puri'}, {activeProperty?.state || 'Odisha'} {activeProperty?.postalCode || '752001'}
                 </p>
-                <p className="text-[11px] text-slate-500 font-mono mt-0.5">Audited Financial Revenue Statement</p>
+                <p className="text-[11px] text-slate-500 font-mono mt-0.5">Revenue Statement</p>
               </div>
               <div className="text-right text-xs text-slate-600">
                 <p className="font-bold text-slate-800">Period: <span className="uppercase">{reportPeriod}</span></p>
@@ -2486,7 +2255,7 @@ export default function PricingRevenueSuitePage({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-2.5 print:hidden"><button
+          <div className="flex flex-wrap items-center justify-end gap-2.5 print:hidden">{!unifiedRevenue && <button
                 type="button"
                 onClick={handleRefreshRevenueDashboard}
                 disabled={isRefreshingDashboard}
@@ -2494,7 +2263,7 @@ export default function PricingRevenueSuitePage({
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingDashboard ? 'animate-spin text-[#007F5F]' : ''}`} />
                 <span>Refresh Data</span>
-              </button>
+              </button>}
 <button
                 type="button"
                 onClick={handleExportReportCsv}
@@ -2513,8 +2282,9 @@ export default function PricingRevenueSuitePage({
               </button></div>
 
           {/* Interactive Filters Bar */}
-          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3 text-xs print:hidden">
+          {(!unifiedRevenue || ['sources', 'ledger'].includes(reportSubTab)) && <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3 text-xs print:hidden">
             <div className="flex flex-wrap items-center gap-3">
+              {!unifiedRevenue && <>
               <div className="flex items-center gap-2">
                 <span className="font-bold text-slate-500 flex items-center gap-1">
                   <Calendar className="w-3.5 h-3.5 text-[#007F5F]" />
@@ -2530,7 +2300,7 @@ export default function PricingRevenueSuitePage({
                   <option value="this-week">Last 7 Days</option>
                   <option value="this-month">This Month</option>
                   <option value="last-month">Last Month</option>
-                  <option value="this-year">This Fiscal Year</option>
+                  <option value="this-year">This Year</option>
                   <option value="custom">Custom Date Range</option>
                 </select>
               </div>
@@ -2571,10 +2341,11 @@ export default function PricingRevenueSuitePage({
                 </select>
               </div>
 
+              </>}
               <div className="flex items-center gap-2">
                 <span className="font-bold text-slate-500 flex items-center gap-1">
                   <Layers className="w-3.5 h-3.5 text-[#007F5F]" />
-                  <span>Channel:</span>
+                  <span>{unifiedRevenue ? 'Report channel:' : 'Channel:'}</span>
                 </span>
                 <select
                   value={reportChannel}
@@ -2582,7 +2353,7 @@ export default function PricingRevenueSuitePage({
                   className="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 font-semibold text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#007F5F]"
                 >
                   <option value="ALL">All Booking Sources</option>
-                  <option value="DIRECT">Direct Walk-In</option>
+                  <option value="WALK_IN">Walk-in</option><option value="DIRECT">Direct</option><option value="APP">Mobile app</option><option value="FRONT_DESK">Front desk</option>
                   <option value="WEBSITE">Direct Website</option>
                   <option value="OTA">OTA / Marketplace</option>
                   <option value="PHONE">Phone / Desk</option>
@@ -2591,11 +2362,12 @@ export default function PricingRevenueSuitePage({
             </div>
 
             <div className="text-[11px] text-slate-400 font-medium">
-              Source: <span className="font-bold text-slate-600 font-mono">PostgreSQL Database</span>
+              Selected period: <span className="font-bold text-slate-600">{reportStartDate || reportPeriod}{reportEndDate ? ` to ${reportEndDate}` : ''}</span>
             </div>
-          </div>
+          </div>}
 
           {/* Audited Summary KPI Cards (Strict DB Metrics) */}
+          {!unifiedRevenue && <>
           <div className="grid grid-cols-2 lg:grid-cols-6 gap-3.5">
             <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
               <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Gross Revenue</span>
@@ -2658,13 +2430,14 @@ export default function PricingRevenueSuitePage({
             </div>
           </div>
 
+          </>}
           {/* Sub-View Navigation Tabs */}
           <div className="flex border-b border-slate-200 print:hidden overflow-x-auto gap-2">
             {[
               { id: 'categories', label: 'Category Yield Statement', icon: BedDouble },
               { id: 'daily', label: 'Time-Wise Daily Log', icon: CalendarDays },
               { id: 'sources', label: 'Booking Sources & Channels', icon: Layers },
-              { id: 'ledger', label: 'Audited Folio Ledger', icon: Receipt },
+              { id: 'ledger', label: 'Folio Ledger', icon: Receipt },
             ].map((tab) => {
               const Icon = tab.icon;
               const isActive = reportSubTab === tab.id;
@@ -2692,13 +2465,13 @@ export default function PricingRevenueSuitePage({
               <div className="p-4 border-b border-slate-100 flex items-center justify-between">
                 <div>
                   <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-800">
-                    Category-Wise Room Tariff & Yield Breakdown
+                    Category Collections & Yield Breakdown
                   </h3>
-                  <p className="text-[11px] text-slate-400">Inventory breakdown and realized revenue share by category</p>
+                  <p className="text-[11px] text-slate-400">Collections and room inventory for the selected period</p>
                 </div>
-                <span className="text-[11px] font-bold text-slate-500 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200 font-mono">
+                <CountBadge count={filteredReportRoomTypes.length} className="text-[11px] font-bold text-slate-500 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200 font-mono">
                   {filteredReportRoomTypes.length} Categories
-                </span>
+                </CountBadge>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs font-semibold">
@@ -2744,9 +2517,9 @@ export default function PricingRevenueSuitePage({
                   {filteredReportRoomTypes.length > 0 && (
                     <tfoot className="bg-slate-50 font-bold border-t border-slate-200 text-slate-900 text-xs">
                       <tr>
-                        <td className="py-3 px-4 font-extrabold uppercase">Total Audited Yield</td>
+                        <td className="py-3 px-4 font-extrabold uppercase">Total Collections</td>
                         <td className="py-3 px-4 text-center font-mono font-bold">
-                          {filteredReportRoomTypes.reduce((s, r) => s + Number(r.totalRooms || 1), 0)} Rooms
+                          {filteredReportRoomTypes.reduce((s, r) => s + Number(r.totalRooms || 0), 0)} Rooms
                         </td>
                         <td className="py-3 px-4 text-center">—</td>
                         <td className="py-3 px-4 text-center font-mono font-extrabold">
@@ -2774,9 +2547,9 @@ export default function PricingRevenueSuitePage({
                   </h3>
                   <p className="text-[11px] text-slate-400">Day-by-day revenue transactions realized in the selected timeframe</p>
                 </div>
-                <span className="text-[11px] font-bold text-slate-500 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200 font-mono">
+                <CountBadge count={filteredDailyTrend.length} className="text-[11px] font-bold text-slate-500 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200 font-mono">
                   {filteredDailyTrend.length} Days Logged
-                </span>
+                </CountBadge>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs font-semibold">
@@ -2855,9 +2628,9 @@ export default function PricingRevenueSuitePage({
                   </h3>
                   <p className="text-[11px] text-slate-400">Reservation acquisition channels and collection performance</p>
                 </div>
-                <span className="text-[11px] font-bold text-slate-500 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200 font-mono">
+                <CountBadge count={filteredReportSources.length} className="text-[11px] font-bold text-slate-500 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200 font-mono">
                   {filteredReportSources.length} Channels
-                </span>
+                </CountBadge>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs font-semibold">
@@ -2938,9 +2711,9 @@ export default function PricingRevenueSuitePage({
                   </h3>
                   <p className="text-[11px] text-slate-400">Chronological transaction record of all guest payments and checkout receipts</p>
                 </div>
-                <span className="text-[11px] font-bold text-slate-500 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200 font-mono">
+                <CountBadge count={filteredReportLedger.length} className="text-[11px] font-bold text-slate-500 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200 font-mono">
                   {filteredReportLedger.length} Transactions
-                </span>
+                </CountBadge>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs font-semibold">

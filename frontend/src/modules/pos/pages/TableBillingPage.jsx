@@ -1,3 +1,8 @@
+import { countSuffix } from '@/shared/utils/countDisplay';
+import { useBusinessGst } from '../utils/useBusinessGst';
+import { calculateBusinessGst } from '../utils/businessGst';
+import BusinessGstSummary from '../components/BusinessGstSummary';
+import PageBreadcrumbTrail from '@/shared/components/layout/PageBreadcrumbTrail';
 import { tenantStorageKey } from '@/shared/api/tenantStorage';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -258,23 +263,9 @@ export default function TableBillingPage() {
   const [toastMessage, setToastMessage] = useState(null);
   const [viewInvoice, setViewInvoice] = useState(null);
 
-  // Manual GST % Rate state (Cashier can set any percentage)
-  const [gstRate, setGstRate] = useState(() => {
-    try {
-      const saved = localStorage.getItem('heylane_pos_default_gst');
-      return saved !== null ? Number(saved) : 5;
-    } catch {
-      return 5;
-    }
-  });
-
-  const handleGstRateChange = (val) => {
-    const rate = Math.max(0, Number(val) || 0);
-    setGstRate(rate);
-    try {
-      localStorage.setItem('heylane_pos_default_gst', String(rate));
-    } catch {}
-  };
+  // GST comes from the saved business profile.
+  const businessGst = useBusinessGst();
+  const { gstRate } = businessGst;
 
   const showToast = (msg) => {
     setToastMessage(msg);
@@ -370,17 +361,13 @@ export default function TableBillingPage() {
     }
   }, [tables]);
 
-  // Cashier clicks "Confirm Bill & Free Table"
+  // Cashier clicks "Confirm Bill"
   const handleConfirmBill = async (table) => {
-    if (!table.activeOrder) {
-      navigate(`/pos/bill?tableId=${encodeURIComponent(table.id)}&tableName=${encodeURIComponent(table.name)}`);
-      return;
-    }
+    if (!businessGst.ready || !table?.activeOrder?.items?.length) return;
 
     const subtotal = Number(table.activeOrder.subtotal) ||
       (table.activeOrder.items || []).reduce((sum, it) => sum + (Number(it.price) || 0) * (Number(it.qty) || 1), 0);
-    const tax = Math.round((subtotal * (Number(gstRate) || 0)) / 100);
-    const total = subtotal + tax;
+    const { tax, total } = calculateBusinessGst(subtotal, businessGst);
 
     // Prepare bill payload for Subsection: "Bill"
     const pendingBillPayload = {
@@ -396,32 +383,18 @@ export default function TableBillingPage() {
       customerPhone: table.activeOrder.customerPhone || '',
       items: table.activeOrder.items || [],
       subtotal,
-      gstRate: Number(gstRate) || 0,
+      gstRate,
+      priceIncludesTax: businessGst.priceIncludesTax,
       tax,
       total,
-      notes: table.activeOrder.notes || ''
+      notes: table.activeOrder.notes || '',
+      source: 'TABLES',
+      checkoutId: crypto.randomUUID()
     };
 
     localStorage.setItem(tenantStorageKey('heylane_pending_bill'), JSON.stringify(pendingBillPayload));
 
-    // ── TABLE BECOMES AVAILABLE IMMEDIATELY UPON CONFIRMING BILL ──
-    const updatedTables = tables.map((t) =>
-      t.id === table.id
-        ? { ...t, status: 'AVAILABLE', activeOrder: null }
-        : t
-    );
-    setTables(updatedTables);
-    localStorage.setItem(tenantStorageKey('heylane_cafe_tables'), JSON.stringify(updatedTables));
-    localStorage.setItem(tenantStorageKey('heylane_restaurant_tables'), JSON.stringify(updatedTables));
-
-    try {
-      await restaurantApi.updateTableStatus(table.id, 'AVAILABLE');
-    } catch {}
-
-    try {
-      window.dispatchEvent(new Event('heylane_table_updated'));
-      window.dispatchEvent(new Event('storage'));
-    } catch {}
+    // Keep the table and its order active until checkout confirms payment.
 
     navigate(`/pos/bill?tableId=${encodeURIComponent(table.id)}`);
   };
@@ -451,10 +424,10 @@ export default function TableBillingPage() {
   const totalCollectedToday = recentInvoices.reduce((sum, inv) => sum + (Number(inv.grandTotal) || 0), 0);
 
   return (
-    <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-12 text-[#2B1409] font-sans select-none space-y-4">
+    <div className="owner-page-container w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-12 text-[#2B1409] font-sans select-none space-y-4">
       {/* ── BREADCRUMB & HEADER ── */}
       <div className="space-y-2.5">
-        <div className="flex items-center gap-1.5 text-xs font-medium text-[#7D6252]">
+        <PageBreadcrumbTrail className="flex items-center gap-1.5 text-xs font-medium text-[#7D6252]">
           <button
             type="button"
             onClick={() => navigate('/restaurant/dashboard')}
@@ -467,7 +440,7 @@ export default function TableBillingPage() {
           <span className="font-bold text-[#6F5444]">POS & Billing System</span>
           <ChevronRight className="w-3.5 h-3.5 text-[#B49B8A]" />
           <span className="font-extrabold text-[#2B1409]">Cashier Table Billing Desk</span>
-        </div>
+        </PageBreadcrumbTrail>
 
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
           <div className="flex items-start sm:items-center gap-3.5">
@@ -485,7 +458,7 @@ export default function TableBillingPage() {
                 </span>
               </div>
               <p className="text-xs sm:text-[13px] text-[#6F5444] font-medium mt-0.5">
-                Select a dining table to preview items and click <strong>Confirm Bill</strong> to free the table and proceed to checkout.
+                Select a dining table to preview items and click <strong>Confirm Bill</strong> to proceed to checkout.
               </p>
             </div>
           </div>
@@ -493,7 +466,6 @@ export default function TableBillingPage() {
           <PosHeaderMenu
             items={[
               { label: 'Counter Items Bill', to: '/pos/items', icon: ShoppingBag },
-              { label: 'Open Bill Checkout', to: '/pos/bill', icon: CreditCard, highlight: true },
               { label: 'Bill History', to: '/pos/history', icon: FileText },
             ]}
           />
@@ -590,7 +562,7 @@ export default function TableBillingPage() {
                     : 'bg-[#FAF3EB] hover:bg-[#F3E3D2] text-[#4A200D] border border-[#EAD7C4]'
                 }`}
               >
-                All ({tables.length})
+                All {countSuffix(tables.length)}
               </button>
 
               <button
@@ -603,7 +575,7 @@ export default function TableBillingPage() {
                 }`}
               >
                 <span className="w-2 h-2 rounded-full bg-[#F59E0B]" />
-                <span>Needs Bill ({occupiedList.length})</span>
+                <span>Needs Bill {countSuffix(occupiedList.length)}</span>
               </button>
 
               <button
@@ -616,7 +588,7 @@ export default function TableBillingPage() {
                 }`}
               >
                 <span className="w-2 h-2 rounded-full bg-[#16A34A]" />
-                <span>Available ({tables.length - occupiedList.length})</span>
+                <span>Available {countSuffix(tables.length - occupiedList.length)}</span>
               </button>
 
               <div className="inline-flex items-center p-0.5 rounded-xl bg-[#F5ECE2] border border-[#E5D3C1] h-8">
@@ -687,8 +659,7 @@ export default function TableBillingPage() {
                     const hasOrder = isOccupied && table.activeOrder;
                     const isSelected = selectedTable?.id === table.id;
                     const billTotal = hasOrder
-                      ? (Number(table.activeOrder.subtotal) || 0) +
-                        Math.round(((Number(table.activeOrder.subtotal) || 0) * (Number(gstRate) || 0)) / 100)
+                      ? calculateBusinessGst(Number(table.activeOrder.subtotal) || 0, businessGst).total
                       : 0;
                     return (
                       <tr
@@ -730,8 +701,7 @@ export default function TableBillingPage() {
                 const isSelected = selectedTable?.id === table.id;
                 const displayCode = table.code || table.name.replace(/[^0-9]/g, '') || 'T';
                 const billTotal = hasOrder
-                  ? (Number(table.activeOrder.subtotal) || 0) +
-                    Math.round(((Number(table.activeOrder.subtotal) || 0) * (Number(gstRate) || 0)) / 100)
+                  ? calculateBusinessGst(Number(table.activeOrder.subtotal) || 0, businessGst).total
                   : 0;
 
                 return (
@@ -877,59 +847,13 @@ export default function TableBillingPage() {
                   ))}
                 </div>
 
-                {/* Manual GST Rate Configuration */}
-                <div className="pt-3 border-t border-slate-200">
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
-                      <span>GST Rate:</span>
-                      <span className="text-[11px] font-extrabold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-                        {gstRate}%
-                      </span>
-                    </label>
-                    <span className="text-[10px] text-slate-400 font-medium">Select or enter manual %</span>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {[0, 5, 12, 18, 28].map((rate) => (
-                      <button
-                        key={rate}
-                        type="button"
-                        onClick={() => handleGstRateChange(rate)}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
-                          Number(gstRate) === rate
-                            ? 'bg-emerald-800 text-white shadow-xs'
-                            : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-                        }`}
-                      >
-                        {rate === 0 ? '0%' : `${rate}%`}
-                      </button>
-                    ))}
-
-                    {/* Manual GST Input */}
-                    <div className="flex items-center gap-1 ml-auto">
-                      <span className="text-[11px] font-bold text-slate-500">Manual %:</span>
-                      <div className="relative w-18">
-                        <input
-                          type="number"
-                          min="0"
-                          max="100"
-                          step="0.5"
-                          value={gstRate}
-                          onChange={(e) => handleGstRateChange(e.target.value)}
-                          className="w-full pr-5 pl-2 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-bold text-slate-900 text-center focus:outline-none focus:border-emerald-600 focus:bg-white transition-colors"
-                        />
-                        <span className="absolute right-1.5 top-1 text-[11px] font-bold text-slate-400">%</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                <BusinessGstSummary settings={businessGst} />
 
                 {/* Subtotal & Dynamic GST */}
                 {(() => {
                   const previewSubtotal = Number(selectedTable.activeOrder.subtotal) ||
                     (selectedTable.activeOrder.items || []).reduce((sum, it) => sum + (Number(it.price) || 0) * (Number(it.qty) || 1), 0);
-                  const previewTax = Math.round((previewSubtotal * (Number(gstRate) || 0)) / 100);
-                  const previewTotal = previewSubtotal + previewTax;
+                  const { tax: previewTax, total: previewTotal } = calculateBusinessGst(previewSubtotal, businessGst);
 
                   return (
                     <div className="pt-3 border-t border-slate-200 space-y-1.5 text-xs">
@@ -940,7 +864,7 @@ export default function TableBillingPage() {
                         </span>
                       </div>
                       <div className="flex justify-between text-slate-500">
-                        <span>GST ({gstRate}%):</span>
+                        <span>GST ({gstRate}%{businessGst.priceIncludesTax ? ", included" : ""}):</span>
                         <span className="font-bold text-slate-800 font-mono">
                           ₹{previewTax}
                         </span>
@@ -955,13 +879,14 @@ export default function TableBillingPage() {
                   );
                 })()}
 
-                {/* ── BIG BUTTON: CONFIRM BILL & FREE TABLE ── */}
+                {/* ── BIG BUTTON: CONFIRM BILL ── */}
                 <button
+                  disabled={!businessGst.ready}
                   onClick={() => handleConfirmBill(selectedTable)}
                   className="w-full py-3.5 bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white font-black text-sm rounded-2xl shadow-sm flex items-center justify-center gap-2 transition-all transform active:scale-98 tracking-wide uppercase"
                 >
                   <Receipt className="w-4 h-4 stroke-[2.5]" />
-                  <span>Confirm Bill & Free Table →</span>
+                  <span>Confirm Bill →</span>
                 </button>
               </div>
             ) : (
@@ -981,7 +906,7 @@ export default function TableBillingPage() {
 
                 <div className="pt-3 flex flex-col gap-2">
                   <button
-                    onClick={() => navigate('/pos/bill?tableId=COUNTER')}
+                    onClick={() => navigate('/pos/items')}
                     className="w-full py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold rounded-xl shadow-xs transition-colors"
                   >
                     + Direct Counter Sale
@@ -1008,7 +933,7 @@ export default function TableBillingPage() {
             <div className="flex items-center gap-2">
               <CheckCircle2 className="w-5 h-5 text-emerald-700" />
               <h3 className="text-sm font-extrabold text-slate-900">
-                Recently Settled Invoices Today ({recentInvoices.length})
+                Recently Settled Invoices Today {countSuffix(recentInvoices.length)}
               </h3>
             </div>
             <span className="text-xs text-slate-400">Past customer receipts</span>

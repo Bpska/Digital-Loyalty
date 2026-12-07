@@ -1,3 +1,4 @@
+import { countSuffix } from '@/shared/utils/countDisplay';
 import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import { useNavigate, Link, useOutletContext } from 'react-router-dom';
 import {
@@ -2991,7 +2992,7 @@ export default function KiranaDashboardPage() {
                     monthReportTab === 'DAYS' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'
                   }`}
                 >
-                  Day-by-Day ({monthlyDayWiseBreakdown.length})
+                  Day-by-Day {countSuffix(monthlyDayWiseBreakdown.length)}
                 </button>
                 <button
                   type="button"
@@ -3000,7 +3001,7 @@ export default function KiranaDashboardPage() {
                     monthReportTab === 'BILLS' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'
                   }`}
                 >
-                  All Invoices ({monthsBills.length})
+                  All Invoices {countSuffix(monthsBills.length)}
                 </button>
               </div>
 
@@ -3088,7 +3089,7 @@ export default function KiranaDashboardPage() {
           <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95">
             <div className="p-5 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800">
               <div>
-                <h3 className="text-base font-black">Store Customer Khata & Directory ({totalCustomersCount})</h3>
+                <h3 className="text-base font-black">Store Customer Khata & Directory {countSuffix(totalCustomersCount)}</h3>
                 <p className="text-xs text-slate-400">
                   {repeatCustomersCount} repeat buyers • {newCustomersThisMonthCount} new this month • Avg spend {formatINR(avgCustomerSpend)}
                 </p>
@@ -3186,7 +3187,7 @@ export default function KiranaDashboardPage() {
           <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95">
             <div className="p-5 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800">
               <div>
-                <h3 className="text-base font-black">Suppliers & Vendors Directory ({suppliersList.length})</h3>
+                <h3 className="text-base font-black">Suppliers & Vendors Directory {countSuffix(suppliersList.length)}</h3>
                 <p className="text-xs text-slate-400">
                   Purchases {formatINR(totalSuppliersPurchases)} • Paid {formatINR(totalSuppliersPaid)} • Due {formatINR(totalSuppliersOutstandingDue)}
                 </p>

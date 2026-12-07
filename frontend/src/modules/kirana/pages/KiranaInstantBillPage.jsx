@@ -1,3 +1,4 @@
+import CountBadge from '@/shared/components/ui/CountBadge';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -776,9 +777,9 @@ export default function KiranaInstantBillPage() {
                   </div>
 
                   <div className="flex items-center gap-2 text-xs font-bold text-slate-500 shrink-0">
-                    <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">
+                    <CountBadge count={filteredProducts.length} className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">
                       {filteredProducts.length} {filteredProducts.length === 1 ? 'Product' : 'Products'} Available
-                    </span>
+                    </CountBadge>
                   </div>
                 </div>
 

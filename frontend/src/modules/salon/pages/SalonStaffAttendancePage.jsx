@@ -1,5 +1,7 @@
+import { useWorkforce } from '@/modules/workforce/useWorkforce';
+import { StaffLink as Link } from '@/shared/components/navigation/StaffLink';
 import React, { useState, useEffect, useMemo } from 'react';
-import { useSearchParams, Link } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import {
   CalendarCheck,
   ChevronLeft,
@@ -63,6 +65,7 @@ const STATUS_CONFIG = {
 };
 
 export default function SalonStaffAttendancePage() {
+  const workforce = useWorkforce();
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedStaffId = searchParams.get('staffId');
 
@@ -91,7 +94,7 @@ export default function SalonStaffAttendancePage() {
         }
       }
     };
-    load();
+    workforce.run(load);
   }, [requestedStaffId]);
 
   // Load attendance when staff or month changes
@@ -102,7 +105,7 @@ export default function SalonStaffAttendancePage() {
   };
 
   useEffect(() => {
-    refreshAttendance();
+    workforce.run(async () => { await salonStaffService.fetchLiveAttendance(currentMonthKey); refreshAttendance(); });
   }, [selectedStaffId, currentMonthKey]);
 
   // Parse month
@@ -153,12 +156,12 @@ export default function SalonStaffAttendancePage() {
   }, [selectedStaffId, currentMonthKey, attendanceMap, daysInMonth]);
 
   // Change day attendance
-  const handleMarkDay = (dayNum, newStatus) => {
+  const handleMarkDay = (dayNum, newStatus) => workforce.run(async () => {
     if (!selectedStaffId) return;
-    salonStaffService.setDayAttendance(selectedStaffId, currentMonthKey, dayNum, newStatus);
+    await salonStaffService.setDayAttendance(selectedStaffId, currentMonthKey, dayNum, newStatus);
     refreshAttendance();
     setEditingDay(null);
-  };
+  });
 
   // Toggle day attendance on quick click
   const handleToggleDay = (dayNum) => {
@@ -174,18 +177,17 @@ export default function SalonStaffAttendancePage() {
   };
 
   // Quick actions
-  const handleMarkAllWeekdaysPresent = () => {
+  const [weeklyOffDay, setWeeklyOffDay] = useState('');
+  const handleMarkAllWeekdaysPresent = () => workforce.run(async () => {
     if (!selectedStaffId) return;
+    const days = {};
     for (let day = 1; day <= daysInMonth; day++) {
-      const d = new Date(monthInfo.year, monthInfo.monthIndex, day);
-      if (d.getDay() !== 2) { // Skip salon off day (Tuesday)
-        salonStaffService.setDayAttendance(selectedStaffId, currentMonthKey, day, 'PRESENT');
-      } else {
-        salonStaffService.setDayAttendance(selectedStaffId, currentMonthKey, day, 'OFF');
-      }
+      const weekday = new Date(monthInfo.year, monthInfo.monthIndex, day).getDay();
+      days[day] = weeklyOffDay !== '' && weekday === Number(weeklyOffDay) ? 'OFF' : 'PRESENT';
     }
+    await salonStaffService.saveAttendance(selectedStaffId, currentMonthKey, days);
     refreshAttendance();
-  };
+  });
 
   const handleMarkTodayPresent = () => {
     if (!selectedStaffId) return;
@@ -211,7 +213,7 @@ export default function SalonStaffAttendancePage() {
             Staff Monthly Attendance
           </h1>
           <p className="text-xs text-slate-500">
-            Track and mark daily attendance for all salon staff with monthly calendar grids and leave tracking.
+            Track and mark daily attendance for all staff with monthly calendar grids and leave tracking.
           </p>
         </div>
 
@@ -313,7 +315,7 @@ export default function SalonStaffAttendancePage() {
                 </p>
               </div>
               <Link
-                to={`/salon/staff/salary/${activeStaff.id}?month=${currentMonthKey}`}
+                to={`${workforce.basePath}/salary/${activeStaff.id}?month=${currentMonthKey}`}
                 className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold transition-all"
               >
                 <span>View Salary</span>
@@ -334,7 +336,10 @@ export default function SalonStaffAttendancePage() {
                 </p>
               </div>
               <div className="flex items-center gap-1.5">
-                <button
+                <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600">Weekly off
+              <select aria-label="Weekly off day" value={weeklyOffDay} onChange={event => setWeeklyOffDay(event.target.value)} className="rounded-lg border border-slate-200 bg-white p-2"><option value="">No fixed day</option>{['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'].map((day,index) => <option key={day} value={index}>{day}</option>)}</select>
+            </label>
+            <button
                   onClick={handleMarkAllWeekdaysPresent}
                   className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[11px] font-bold transition-colors"
                 >
@@ -546,7 +551,7 @@ export default function SalonStaffAttendancePage() {
             </p>
           </div>
           <Link
-            to="/salon/staff/salary"
+            to={workforce.basePath + "/salary"}
             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all"
           >
             <IndianRupee className="w-3.5 h-3.5 text-blue-600" />

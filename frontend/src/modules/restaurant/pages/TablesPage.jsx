@@ -1,3 +1,5 @@
+import CountBadge from '@/shared/components/ui/CountBadge';
+import PageBreadcrumbTrail from '@/shared/components/layout/PageBreadcrumbTrail';
 import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import QRCode from 'qrcode';
@@ -1044,7 +1046,7 @@ function ScopedTableManagementHub() {
     >
       {/* ── ROW 1: BREADCRUMB & HERO ACTION HEADER ── */}
       <div className="space-y-2.5">
-        <div className="flex items-center gap-1.5 text-xs font-medium text-[#7D6252]">
+        <PageBreadcrumbTrail className="flex items-center gap-1.5 text-xs font-medium text-[#7D6252]">
           <Link
             to="/restaurant/dashboard"
             className="inline-flex items-center gap-1.5 font-bold text-[#4A200D] hover:text-[#B84A14] transition-colors"
@@ -1054,7 +1056,7 @@ function ScopedTableManagementHub() {
           </Link>
           <ChevronRight className="w-3.5 h-3.5 text-[#B49B8A]" />
           <span className="font-extrabold text-[#2B1409]">Table Management</span>
-        </div>
+        </PageBreadcrumbTrail>
 
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
           {/* Left Title + Outlet Badge */}
@@ -1352,13 +1354,11 @@ function ScopedTableManagementHub() {
                   <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
                   <span className="truncate">All Tables</span>
                 </span>
-                <span
+                <CountBadge count={stats.total}
                   className={`text-xs font-black ${
                     selectedArea === 'ALL' ? 'text-white' : 'text-[#5A2912]'
                   }`}
-                >
-                  {stats.total}
-                </span>
+                 />
               </button>
 
               {/* Scrollable Dynamic Area Buttons (Stays compact even with many areas) */}
@@ -1388,13 +1388,11 @@ function ScopedTableManagementHub() {
                         />
                         <span className="truncate">{area.name}</span>
                       </span>
-                      <span
+                      <CountBadge count={area.count}
                         className={`text-xs font-black shrink-0 ${
                           isSelected ? 'text-white' : 'text-[#3B1A0B]'
                         }`}
-                      >
-                        {area.count}
-                      </span>
+                       />
                     </button>
                   );
                 })}
@@ -1427,7 +1425,7 @@ function ScopedTableManagementHub() {
                       <span className={`w-2.5 h-2.5 rounded-full ${st.dot}`} />
                       <span>{st.label}</span>
                     </span>
-                    <span className="font-black text-[#2B1409]">{st.count}</span>
+                    <CountBadge count={st.count} className="font-black text-[#2B1409]" />
                   </button>
                 );
               })}
@@ -1464,13 +1462,11 @@ function ScopedTableManagementHub() {
               >
                 <Layers className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Dining Areas</span>
-                <span
+                <CountBadge count={stats.areasCount}
                   className={`px-1.5 py-0.2 rounded-md text-[10px] font-black ${
                     showAreasSidebar ? 'bg-white/20 text-white' : 'bg-[#FAF1E6] text-[#8B3E12]'
                   }`}
-                >
-                  {stats.areasCount}
-                </span>
+                 />
               </button>
 
               <div className="relative flex-1 min-w-[150px] max-w-md">
@@ -1592,15 +1588,13 @@ function ScopedTableManagementHub() {
             >
               <LayoutGrid className="w-3 h-3" />
               <span>All Areas</span>
-              <span
+              <CountBadge count={stats.total}
                 className={`px-1.5 py-0.2 rounded-md text-[10px] font-black ${
                   selectedArea === 'ALL'
                     ? 'bg-white/20 text-white'
                     : 'bg-white text-[#6E391B]'
                 }`}
-              >
-                {stats.total}
-              </span>
+               />
             </button>
 
             {allDiningAreas.map((area) => {
@@ -1619,13 +1613,11 @@ function ScopedTableManagementHub() {
                 >
                   <AreaIcon className="w-3 h-3" />
                   <span>{area.name}</span>
-                  <span
+                  <CountBadge count={area.count}
                     className={`px-1.5 py-0.2 rounded-md text-[10px] font-black ${
                       active ? 'bg-white/20 text-white' : 'bg-white text-[#6E391B]'
                     }`}
-                  >
-                    {area.count}
-                  </span>
+                   />
                 </button>
               );
             })}
@@ -2686,9 +2678,9 @@ function ScopedTableManagementHub() {
                 >
                   <span className="font-extrabold text-[#3B1A0B]">{area.name}</span>
                   <div className="flex items-center gap-2.5">
-                    <span className="px-2 py-0.5 rounded-md bg-white border border-[#E5D2C0] font-bold text-[#6E391B]">
+                    <CountBadge count={area.count} className="px-2 py-0.5 rounded-md bg-white border border-[#E5D2C0] font-bold text-[#6E391B]">
                       {area.count} Table{area.count === 1 ? '' : 's'}
-                    </span>
+                    </CountBadge>
                     {area.count === 0 && (
                       <button
                         type="button"

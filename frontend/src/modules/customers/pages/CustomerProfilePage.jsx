@@ -1,3 +1,5 @@
+import { countSuffix } from '@/shared/utils/countDisplay';
+import PageBreadcrumbTrail from '@/shared/components/layout/PageBreadcrumbTrail';
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
@@ -149,7 +151,7 @@ export default function CustomerProfilePage() {
 
       {/* Top Breadcrumb & Live Sync */}
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+        <PageBreadcrumbTrail className="flex items-center gap-3">
           <Link
             to="/customers"
             className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors shadow-xs"
@@ -162,7 +164,7 @@ export default function CustomerProfilePage() {
           <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-bold text-slate-600">
             {customer.id}
           </span>
-        </div>
+        </PageBreadcrumbTrail>
 
         <div className="flex items-center gap-2">
           <span className="flex items-center gap-1.5 rounded-full bg-teal-50 border border-teal-200 px-3 py-1 text-[11px] font-bold text-teal-800">
@@ -267,7 +269,7 @@ export default function CustomerProfilePage() {
               }`}
             >
               <ShoppingBag className="h-4 w-4" />
-              <span>Invoices ({invoices.length})</span>
+              <span>Invoices {countSuffix(invoices.length)}</span>
             </button>
             <button
               onClick={() => setActiveTab('LEDGER')}

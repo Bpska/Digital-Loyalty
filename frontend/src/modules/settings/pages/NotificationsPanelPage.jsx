@@ -1,7 +1,24 @@
+import CountBadge from '@/shared/components/ui/CountBadge';
+import { useNavigate } from 'react-router-dom';
+import { useAuthStore } from '@/shared/store/authStore';
+import { useMockSessionStore } from '@/shared/store/mockSessionStore';
+import { notificationOwnerKey, useBusinessNotificationStore } from '@/shared/notifications/businessNotificationStore';
+import { BusinessNotificationList } from '@/shared/notifications/BusinessNotificationsPanel';
 import React, { useState, useEffect } from 'react';
 import { notificationsApi } from '@/modules/settings/api/settingsApi';
 
 export default function NotificationsPanelPage() {
+  const user = useAuthStore(state => state.user);
+  const category = useMockSessionStore(state => state.businessCategory);
+  return notificationOwnerKey(user, category) ? <OwnerNotificationHistory /> : <LegacyNotificationsPanelPage />;
+}
+function OwnerNotificationHistory() {
+  const navigate = useNavigate();
+  const items = useBusinessNotificationStore(state => state.items);
+  useEffect(() => { void useBusinessNotificationStore.getState().markRead(); }, [items]);
+  return <section className="business-notification-history"><h1 className="text-2xl font-bold mb-2">Notifications</h1><p className="text-sm mb-5">Your app booking and order history.</p><div className="rounded-2xl border overflow-hidden"><BusinessNotificationList onNavigate={navigate} /></div></section>;
+}
+function LegacyNotificationsPanelPage() {
   const [notifications, setNotifications] = useState([]);
   const [filterType, setFilterType] = useState('all'); // 'all' | 'urgent' | 'warning' | 'info' | 'action'
   const [activeTab, setActiveTab] = useState('center'); // 'center' | 'settings'
@@ -64,7 +81,7 @@ export default function NotificationsPanelPage() {
 
   return (
     <div className="flex flex-col w-full min-h-screen bg-surface font-body-md text-on-surface antialiased">
-      <div className="p-6 lg:p-8 flex flex-col gap-6 max-w-[1500px] mx-auto w-full">
+      <div className="owner-page-container p-6 lg:p-8 flex flex-col gap-6 max-w-[1500px] mx-auto w-full">
         {/* Header Section */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-outline-variant/30">
           <div className="flex flex-col gap-1">
@@ -73,9 +90,9 @@ export default function NotificationsPanelPage() {
                 Operations Notifications &amp; Alerts
               </h1>
               {unreadCount > 0 && (
-                <span className="text-xs bg-tertiary-container/20 text-tertiary px-2.5 py-0.5 rounded-full font-bold">
+                <CountBadge count={unreadCount} className="text-xs bg-tertiary-container/20 text-tertiary px-2.5 py-0.5 rounded-full font-bold">
                   {unreadCount} Unread
-                </span>
+                </CountBadge>
               )}
             </div>
             <p className="text-body-sm text-on-surface-variant max-w-3xl">
@@ -114,7 +131,7 @@ export default function NotificationsPanelPage() {
                 }`}
               >
                 <span>All Alerts</span>
-                <span className="text-[10px] bg-white/20 px-1.5 py-0.2 rounded-full">{notifications.length}</span>
+                <CountBadge count={notifications.length} className="text-[10px] bg-white/20 px-1.5 py-0.2 rounded-full" />
               </button>
               <button
                 onClick={() => setFilterType('urgent')}

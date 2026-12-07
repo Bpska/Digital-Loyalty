@@ -1,3 +1,4 @@
+import PageBreadcrumbTrail from '@/shared/components/layout/PageBreadcrumbTrail';
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
@@ -103,14 +104,14 @@ export default function CheckOutFolioPage() {
       )}
 
       {/* Top Breadcrumb & Nav */}
-      <div className="flex items-center gap-2 text-xs font-bold text-slate-500">
+      <PageBreadcrumbTrail className="flex items-center gap-2 text-xs font-bold text-slate-500">
         <Link to={`/hotel/bookings/${booking.id}`} className="hover:text-slate-900 flex items-center gap-1">
           <ChevronLeft className="h-3.5 w-3.5" />
           <span>Back to Guest Dossier ({booking.id})</span>
         </Link>
         <span>/</span>
         <span className="text-slate-900 font-mono">Folio Settlement & Invoice</span>
-      </div>
+      </PageBreadcrumbTrail>
 
       {/* Main Folio Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200">

@@ -1,3 +1,7 @@
+import { useBusinessGst } from '../utils/useBusinessGst';
+import { calculateBusinessGst } from '../utils/businessGst';
+import BusinessGstSummary from '../components/BusinessGstSummary';
+import PageBreadcrumbTrail from '@/shared/components/layout/PageBreadcrumbTrail';
 import { tenantStorageKey } from '@/shared/api/tenantStorage';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -89,23 +93,9 @@ export default function ItemBillingPage() {
   const [specialInstruction, setSpecialInstruction] = useState('');
   const [toastMessage, setToastMessage] = useState(null);
 
-  // Manual GST % Rate (Cashier can set custom percentage)
-  const [gstRate, setGstRate] = useState(() => {
-    try {
-      const saved = localStorage.getItem('heylane_pos_default_gst');
-      return saved !== null ? Number(saved) : 5;
-    } catch {
-      return 5;
-    }
-  });
-
-  const handleGstRateChange = (val) => {
-    const rate = Math.max(0, Number(val) || 0);
-    setGstRate(rate);
-    try {
-      localStorage.setItem('heylane_pos_default_gst', String(rate));
-    } catch {}
-  };
+  // GST comes from the saved business profile.
+  const businessGst = useBusinessGst();
+  const { gstRate } = businessGst;
 
   const showToast = (msg) => {
     setToastMessage(msg);
@@ -205,11 +195,11 @@ export default function ItemBillingPage() {
 
   // Billing calculations
   const cartSubtotal = cartItems.reduce((sum, item) => sum + item.price * item.qty, 0);
-  const cartTax = Math.round((cartSubtotal * (Number(gstRate) || 0)) / 100);
-  const cartGrandTotal = cartSubtotal + cartTax;
+  const { tax: cartTax, total: cartGrandTotal } = calculateBusinessGst(cartSubtotal, businessGst);
 
   // Cashier clicks "Confirm Bill"
   const handleConfirmBill = () => {
+    if (!businessGst.ready) return;
     if (cartItems.length === 0) {
       alert('Cart is empty. Please select items first.');
       return;
@@ -227,11 +217,14 @@ export default function ItemBillingPage() {
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       items: cartItems,
       subtotal: cartSubtotal,
-      gstRate: Number(gstRate) || 0,
+      gstRate,
+      priceIncludesTax: businessGst.priceIncludesTax,
       tax: cartTax,
       total: cartGrandTotal,
       notes: specialInstruction || '',
-      customerPhone: customerPhone || ''
+      customerPhone: customerPhone || '',
+      source: 'ITEMS',
+      checkoutId: crypto.randomUUID()
     };
 
     // Store in localStorage for Subsection 3: "Bill"
@@ -259,10 +252,10 @@ export default function ItemBillingPage() {
   };
 
   return (
-    <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-12 text-[#2B1409] font-sans select-none space-y-4">
+    <div className="owner-page-container w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-12 text-[#2B1409] font-sans select-none space-y-4">
       {/* ── BREADCRUMB & HEADER ── */}
       <div className="space-y-2.5">
-        <div className="flex items-center gap-1.5 text-xs font-medium text-[#7D6252]">
+        <PageBreadcrumbTrail className="flex items-center gap-1.5 text-xs font-medium text-[#7D6252]">
           <button
             type="button"
             onClick={() => navigate('/restaurant/dashboard')}
@@ -275,7 +268,7 @@ export default function ItemBillingPage() {
           <span className="font-bold text-[#6F5444]">POS & Billing System</span>
           <ChevronRight className="w-3.5 h-3.5 text-[#B49B8A]" />
           <span className="font-extrabold text-[#2B1409]">Item Billing & Counter Menu</span>
-        </div>
+        </PageBreadcrumbTrail>
 
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
           <div className="flex items-start sm:items-center gap-3.5">
@@ -301,7 +294,6 @@ export default function ItemBillingPage() {
           {/* Navigation Menu */}
           <PosHeaderMenu
             items={[
-              { label: 'Bill Checkout', to: '/pos/bill', icon: Receipt, highlight: true },
               { label: 'Table Billing', to: '/pos/tables', icon: UtensilsCrossed },
               { label: 'Bill History', to: '/pos/history', icon: ArrowRight },
               { label: 'Add Dish to Inventory', to: '/inventory/items/new', icon: Plus },
@@ -639,52 +631,7 @@ export default function ItemBillingPage() {
                   />
                 </div>
 
-                {/* Manual GST Rate Configuration */}
-                <div className="pt-3 border-t border-[#F2E5D7]">
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-[11px] font-bold text-[#5A3419] flex items-center gap-1.5">
-                      <span>GST Rate:</span>
-                      <span className="text-[11px] font-extrabold text-[#6E2E0B] bg-[#FAF3EB] px-2 py-0.5 rounded-md border border-[#EAD7C4]">
-                        {gstRate}%
-                      </span>
-                    </label>
-                    <span className="text-[10px] text-[#8C6D5B] font-medium">Select or enter manual %</span>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {[0, 5, 12, 18, 28].map((rate) => (
-                      <button
-                        key={rate}
-                        type="button"
-                        onClick={() => handleGstRateChange(rate)}
-                        className={`px-3 py-1 rounded-lg text-xs font-extrabold transition-all cursor-pointer ${
-                          Number(gstRate) === rate
-                            ? 'bg-gradient-to-r from-[#8B3E12] to-[#6E2E0B] text-white shadow-xs'
-                            : 'bg-[#FAF3EB] hover:bg-[#F3E3D2] border border-[#EAD7C4] text-[#4A200D]'
-                        }`}
-                      >
-                        {rate === 0 ? '0%' : `${rate}%`}
-                      </button>
-                    ))}
-
-                    {/* Manual GST Input */}
-                    <div className="flex items-center gap-1 ml-auto">
-                      <span className="text-[11px] font-bold text-[#6F5444]">Manual %:</span>
-                      <div className="relative w-18">
-                        <input
-                          type="number"
-                          min="0"
-                          max="100"
-                          step="0.5"
-                          value={gstRate}
-                          onChange={(e) => handleGstRateChange(e.target.value)}
-                          className="w-full pr-5 pl-2 py-1 bg-[#FAF6F0] border border-[#E6D5C4] rounded-lg text-xs font-mono font-bold text-[#2B1409] text-center focus:outline-none focus:border-[#B85219] focus:bg-white transition-colors"
-                        />
-                        <span className="absolute right-1.5 top-1 text-[11px] font-bold text-[#8C6D5B]">%</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                <BusinessGstSummary settings={businessGst} />
 
                 {/* Subtotal, GST & Total */}
                 <div className="pt-3 border-t border-[#F2E5D7] space-y-1.5 text-xs">
@@ -693,7 +640,7 @@ export default function ItemBillingPage() {
                     <span className="font-mono font-bold text-[#2B1409]">₹{cartSubtotal}</span>
                   </div>
                   <div className="flex justify-between text-[#7D6252]">
-                    <span>GST ({gstRate}%):</span>
+                    <span>GST ({gstRate}%{businessGst.priceIncludesTax ? ", included" : ""}):</span>
                     <span className="font-mono font-bold text-[#2B1409]">₹{cartTax}</span>
                   </div>
                   <div className="flex justify-between text-lg font-black text-[#2B1409] pt-2 border-t border-[#F2E5D7]">
@@ -705,6 +652,7 @@ export default function ItemBillingPage() {
                 {/* ── CONFIRM BILL BUTTON ── */}
                 <button
                   type="button"
+                  disabled={!businessGst.ready || cartItems.length === 0}
                   onClick={handleConfirmBill}
                   className="w-full py-3.5 bg-gradient-to-r from-[#8B3E12] to-[#6E2E0B] hover:from-[#7A350E] hover:to-[#592306] active:scale-[0.99] text-white font-black text-sm rounded-2xl shadow-md flex items-center justify-center gap-2 transition-all tracking-wide uppercase cursor-pointer"
                 >

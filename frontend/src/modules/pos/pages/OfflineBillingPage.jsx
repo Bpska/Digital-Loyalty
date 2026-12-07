@@ -114,7 +114,7 @@ export default function OfflineBillingBannerPage() {
       </div>
 
       {/* Main Workspace Content */}
-      <div className="p-5 max-w-6xl w-full mx-auto space-y-4">
+      <div className="owner-page-container p-5 max-w-6xl w-full mx-auto space-y-4">
         {/* Offline Invoices Ledger Table */}
         <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
           <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">

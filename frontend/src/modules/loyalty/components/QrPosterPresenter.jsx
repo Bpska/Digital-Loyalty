@@ -1,3 +1,4 @@
+import CountBadge from '@/shared/components/ui/CountBadge';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -91,9 +92,7 @@ export default function QrPosterPresenter() {
       {/* Main Center Stage */}
       <div className="my-auto flex flex-col items-center text-center space-y-6 max-w-xl mx-auto">
         <div className="space-y-2">
-          <span className="rounded-full bg-teal-500/20 border border-teal-500/30 px-3.5 py-1 text-xs font-black uppercase tracking-wider text-teal-300 inline-block">
-            {SLIDES[activeSlide].badge}
-          </span>
+          <CountBadge count={SLIDES[activeSlide].badge} className="rounded-full bg-teal-500/20 border border-teal-500/30 px-3.5 py-1 text-xs font-black uppercase tracking-wider text-teal-300 inline-block" />
           <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white transition-all">
             {SLIDES[activeSlide].title}
           </h1>

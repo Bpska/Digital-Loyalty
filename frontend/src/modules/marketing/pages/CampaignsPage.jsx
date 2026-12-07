@@ -1,3 +1,4 @@
+import PageBreadcrumbTrail from '@/shared/components/layout/PageBreadcrumbTrail';
 import React from 'react';
 import { Send, BarChart3, Plus } from 'lucide-react';
 
@@ -8,10 +9,10 @@ export default function MarketingCampaignsPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-slate-200">
         <div>
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-800 mb-1">
-            <span>Customer & Loyalty</span>
+            <PageBreadcrumbTrail as="span" className="contents"><span>Customer & Loyalty</span>
             <span className="text-slate-300">/</span>
             <span className="text-emerald-700 font-bold">Marketing</span>
-            <span className="text-slate-400">•</span>
+            <span className="text-slate-400">•</span></PageBreadcrumbTrail>
             <span className="inline-flex items-center gap-1.5 text-xs text-slate-500 font-medium normal-case">
               Omnichannel Growth Engine
             </span>

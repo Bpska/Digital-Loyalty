@@ -1,4 +1,5 @@
 import { useTranslation } from '@/shared/lib/appLanguage';
+import { staffLanding } from '@/shared/auth/staffAccess';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/shared/store/authStore';
@@ -110,32 +111,6 @@ function formatSentPhone(raw) {
   }
   return `+91 ${trimmed}`;
 }
-
-// Preserved helpers for modules reading localStorage staff panels
-export const getStoredStaffPanels = () => {
-  if (typeof window === 'undefined') return [];
-  try {
-    const raw = localStorage.getItem('heylane_staff_panels');
-    return raw ? JSON.parse(raw) : [];
-  } catch {
-    return [];
-  }
-};
-
-export const getStaffPanelsForBusiness = (category, ownerEmail, businessId) => {
-  const panels = getStoredStaffPanels();
-  const normCat = String(category || '').trim().toUpperCase();
-  const normEmail = String(ownerEmail || '').trim().toLowerCase();
-
-  return panels.filter((p) => {
-    if (businessId && p.businessId && p.businessId === businessId) return true;
-    if (p.businessEmail && normEmail && p.businessEmail.toLowerCase().trim() === normEmail) {
-      if (!p.businessCategory || p.businessCategory.toUpperCase() === normCat) return true;
-    }
-    if (p.businessCategory && p.businessCategory.toUpperCase() === normCat) return true;
-    return false;
-  });
-};
 
 export default function LoginPage() {
   const { t, lang, setLang } = useTranslation();
@@ -288,9 +263,9 @@ export default function LoginPage() {
   }, []);
 
   const enterDestination = useCallback(
-    ({ businessName, category }) => {
+    ({ businessName, category, staffPanel }) => {
       const cat = String(category || 'CAFE').trim().toUpperCase();
-      const route = getCategoryLandingRoute(cat);
+      const route = staffPanel ? staffLanding(staffPanel) : getCategoryLandingRoute(cat);
       if (typeof window !== 'undefined') {
         localStorage.setItem('klyro_business_category', cat);
         localStorage.removeItem('heylane_active_staff_panel');
@@ -299,7 +274,7 @@ export default function LoginPage() {
         } catch (_) {}
         window.dispatchEvent(new Event('heylane_staff_panel_changed'));
       }
-      setRole('OWNER');
+      setRole(staffPanel ? 'STAFF' : 'OWNER');
       setBusinessCategory(cat);
 
       setDest({
@@ -344,6 +319,7 @@ export default function LoginPage() {
         'CAFE';
 
       enterDestination({
+        staffPanel: authUser?.staffPanel,
         businessName: single?.name || `${labelForCategory(cat)} Business`,
         category: cat,
       });

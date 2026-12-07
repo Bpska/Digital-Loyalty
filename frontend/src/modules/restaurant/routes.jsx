@@ -2,6 +2,8 @@ import React from 'react';
 import { Route, Navigate } from 'react-router-dom';
 
 const RestaurantDashboardPage = React.lazy(() => import('./pages/RestaurantDashboardPage.jsx'));
+const CafeFinancePage = React.lazy(() => import('./pages/CafeFinancePage.jsx'));
+const BusinessWeeklyReportPage = React.lazy(() => import('../../shared/pages/BusinessWeeklyReportPage.jsx'));
 const TablesPage = React.lazy(() => import('./pages/TablesPage.jsx'));
 const CreateTablePage = React.lazy(() => import('./pages/CreateTablePage.jsx'));
 const TableOrderTaking = React.lazy(() => import('./pages/TableOrderTaking.jsx'));
@@ -29,9 +31,25 @@ export function getRestaurantFullscreenRoutes() {
   );
 }
 
+const SalonAllStaffPage = React.lazy(() => import('../salon/pages/SalonAllStaffPage.jsx'));
+const SalonAddStaffPage = React.lazy(() => import('../salon/pages/SalonAddStaffPage.jsx'));
+const SalonStaffAttendancePage = React.lazy(() => import('../salon/pages/SalonStaffAttendancePage.jsx'));
+const SalonStaffSalaryPage = React.lazy(() => import('../salon/pages/SalonStaffSalaryPage.jsx'));
+const SalonStaffSalaryDetailsPage = React.lazy(() => import('../salon/pages/SalonStaffSalaryDetailsPage.jsx'));
+
 export function getRestaurantAppRoutes() {
   return (
     <>
+      <Route path="/restaurant/weekly-report" element={<BusinessWeeklyReportPage kind="CAFE" />} />
+      <Route path="/cafe/weekly-report" element={<Navigate to="/restaurant/weekly-report" replace />} />
+      <Route path="/restaurant/finance/revenue" element={<CafeFinancePage />} />
+      <Route path="/restaurant/finance/average-order-value" element={<CafeFinancePage metric="averageOrderValue" />} />
+      <Route path="/restaurant/finance" element={<Navigate to="/restaurant/finance/revenue" replace />} />
+      <Route path="/restaurant/staff" element={<SalonAllStaffPage />} />
+      <Route path="/restaurant/staff/new" element={<SalonAddStaffPage />} />
+      <Route path="/restaurant/staff/attendance" element={<SalonStaffAttendancePage />} />
+      <Route path="/restaurant/staff/salary" element={<SalonStaffSalaryPage />} />
+      <Route path="/restaurant/staff/salary/:staffId" element={<SalonStaffSalaryDetailsPage />} />
       <Route path="/restaurant" element={<Navigate to="/restaurant/dashboard" replace />} />
       <Route path="/restaurant/dashboard" element={<RestaurantDashboardPage />} />
       <Route path="/cafe" element={<Navigate to="/restaurant/dashboard" replace />} />

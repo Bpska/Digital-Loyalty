@@ -1,3 +1,4 @@
+import CountBadge from '@/shared/components/ui/CountBadge';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -628,9 +629,7 @@ export default function KiranaAvailableStockPage() {
               >
                 <span>{tab.label}</span>
                 {tab.count !== undefined && (
-                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${selectedStockStatus === tab.id ? 'bg-white/20 text-white' : tab.color}`}>
-                    {tab.count}
-                  </span>
+                  <CountBadge count={tab.count} className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${selectedStockStatus === tab.id ? 'bg-white/20 text-white' : tab.color}`} />
                 )}
               </button>
             ))}
@@ -649,9 +648,7 @@ export default function KiranaAvailableStockPage() {
               <Filter className="w-3.5 h-3.5 text-teal-600" />
               <span>Filters</span>
               {activeFiltersCount > 0 && (
-                <span className="w-5 h-5 rounded-full bg-teal-600 text-white font-black text-[10px] flex items-center justify-center">
-                  {activeFiltersCount}
-                </span>
+                <CountBadge count={activeFiltersCount} className="w-5 h-5 rounded-full bg-teal-600 text-white font-black text-[10px] flex items-center justify-center" />
               )}
             </button>
 

@@ -1,3 +1,4 @@
+import PageBreadcrumbTrail from '@/shared/components/layout/PageBreadcrumbTrail';
 import React from "react";
 import { ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -14,7 +15,7 @@ export function PageHeader({
   return (
     <div className={cn("space-y-2 mb-6", className)}>
       {breadcrumbs.length > 0 && (
-        <nav className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium" aria-label="Breadcrumb">
+        <PageBreadcrumbTrail as="nav" className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium" aria-label="Breadcrumb">
           {breadcrumbs.map((crumb, idx) => {
             const isLast = idx === breadcrumbs.length - 1;
             return (
@@ -32,7 +33,7 @@ export function PageHeader({
               </React.Fragment>
             );
           })}
-        </nav>
+        </PageBreadcrumbTrail>
       )}
 
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">

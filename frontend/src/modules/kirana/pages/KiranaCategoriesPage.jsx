@@ -1,3 +1,4 @@
+import { countSuffix } from '@/shared/utils/countDisplay';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
@@ -268,10 +269,10 @@ export default function KiranaCategoriesPage() {
               }`}
             >
               {st === 'ALL'
-                ? `All (${categories.length})`
+                ? `All ${countSuffix(categories.length)}`
                 : st === 'ACTIVE'
-                ? `Active (${activeCount})`
-                : `Inactive (${inactiveCount})`}
+                ? `Active ${countSuffix(activeCount)}`
+                : `Inactive ${countSuffix(inactiveCount)}`}
             </button>
           ))}
         </div>

@@ -1,3 +1,4 @@
+import { filterStaffMenus } from '@/shared/auth/staffAccess';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/store/authStore';
@@ -5,7 +6,7 @@ import { useMockSessionStore } from '@/store/mockSessionStore';
 import { useCafeThemeStore } from '@/shared/store/cafeThemeStore';
 import { setStoredNavbarPosition } from '@/shared/hooks/useNavbarPosition';
 import { getStaffPrimaryRoute } from '@/config/sidebarConfig';
-import httpClient from '@/core/api/httpClient';
+import httpClient, { getImageUrl } from '@/core/api/httpClient';
 import {
   Home,
   LayoutGrid,
@@ -39,7 +40,6 @@ import {
   Palette,
   Type,
   User,
-  SlidersHorizontal,
   LogOut,
   Building2,
   Check,
@@ -212,13 +212,6 @@ export const CAFE_NAV_MENUS = [
     illustration: 'discovery',
     items: [
       {
-        id: 'own-heylane-page',
-        label: 'My Store Profile',
-        description: 'Edit café cover photos, hours & public page',
-        path: '/settings/heylane-page',
-        icon: Smartphone,
-      },
-      {
         id: 'lane-map-global',
         label: 'Lane Map™ Explorer',
         description: 'View live neighbourhood map & discovery pin',
@@ -329,13 +322,7 @@ export const CAFE_NAV_MENUS = [
         path: '/pos/items',
         icon: ShoppingBag,
       },
-      {
-        id: 'billing-bill',
-        label: 'Active Bill Checkout',
-        description: 'Print thermal receipts & collect UPI/Cash',
-        path: '/pos/bill',
-        icon: Receipt,
-      },
+
       {
         id: 'billing-history',
         label: 'Bill History',
@@ -343,13 +330,14 @@ export const CAFE_NAV_MENUS = [
         path: '/pos/history',
         icon: History,
       },
-      {
-        id: 'invoices',
-        label: 'Tax & Invoices Ledger',
-        description: 'Official GST tax invoices & compliance export',
-        path: '/billing/invoices',
-        icon: FileText,
-      },
+    ],
+  },
+  {
+    id: 'cafe-finance', label: 'Finance', shortLabel: 'Finance',
+    subtitle: 'Revenue, order value and period comparisons', icon: IndianRupee, illustration: 'overview',
+    items: [
+      { id: 'cafe-finance-revenue', label: 'Revenue', path: '/restaurant/finance/revenue', icon: IndianRupee, description: 'Track revenue, sales mix and compare dates' },
+      { id: 'cafe-finance-aov', label: 'Average Order Value', path: '/restaurant/finance/average-order-value', icon: TrendingUp, description: 'Compare customer spending per order' },
     ],
   },
   {
@@ -397,44 +385,7 @@ export const CAFE_NAV_MENUS = [
       },
     ],
   },
-  {
-    id: 'staff-roles',
-    label: 'Staff & Roles Management',
-    shortLabel: 'Staff & Roles',
-    subtitle: 'Control barista, cashier & captain access',
-    icon: ShieldCheck,
-    illustration: 'staff',
-    items: [
-      {
-        id: 'create-staff-panel',
-        label: 'Create Staff Panel',
-        description: 'Generate dedicated login panels for staff',
-        path: '/settings/staff-panels',
-        icon: UserPlus,
-      },
-      {
-        id: 'settings-staff',
-        label: 'Staff & Roles Matrix',
-        description: 'Manage team members & role permissions',
-        path: '/settings/staff',
-        icon: Users,
-      },
-      {
-        id: 'settings-printers',
-        label: 'Printers & Terminals',
-        description: 'Configure KOT & receipt thermal printers',
-        path: '/settings/printers',
-        icon: Settings,
-      },
-      {
-        id: 'settings-audit',
-        label: 'Security Audit Log',
-        description: 'Track staff actions & billing activity',
-        path: '/settings/audit',
-        icon: FileText,
-      },
-    ],
-  },
+  { id: 'cafe-staff-payroll', label: 'Staff & Payroll', shortLabel: 'Staff & Payroll', subtitle: 'Team directory, attendance, payroll & staff access', illustration: 'staff', icon: ShieldCheck, items: [{ id: 'cafe-staff-add', label: 'Add Staff', path: '/restaurant/staff/new', icon: UserPlus, description: 'Register employee details, role & monthly salary' },{ id: 'cafe-staff-all', label: 'All Staff Directory', path: '/restaurant/staff', icon: Users, description: 'Manage your team and employee records' },{ id: 'cafe-staff-attendance', label: 'Staff Attendance Calendar', path: '/restaurant/staff/attendance', icon: CalendarDays, description: 'Mark daily attendance, leave & weekly off' },{ id: 'cafe-staff-salary', label: 'Staff Salary & Payslips', path: '/restaurant/staff/salary', icon: IndianRupee, description: 'Monthly salary, deductions, payouts & payslips' },{ id: 'create-staff-panel', label: 'Staff Login Panels', path: '/settings/staff-panels', icon: ShieldCheck, description: 'Create staff logins with selected feature access' }] },
 ];
 
 export const SALON_NAV_MENUS = [
@@ -445,13 +396,6 @@ export const SALON_NAV_MENUS = [
     icon: Home,
     illustration: 'discovery',
     items: [
-      {
-        id: 'own-heylane-page',
-        label: 'My Salon Profile',
-        description: 'Edit salon photos, hours, services & public page',
-        path: '/settings/heylane-page',
-        icon: Smartphone,
-      },
       {
         id: 'lane-map-global',
         label: 'Lane Map™ Explorer',
@@ -523,18 +467,18 @@ export const SALON_NAV_MENUS = [
     illustration: 'bookings',
     items: [
       {
-        id: 'salon-bookings-all',
-        label: 'All Bookings & Slots',
-        description: 'Approve, start & settle salon appointments',
-        path: '/salon/bookings',
-        icon: CalendarDays,
-      },
-      {
         id: 'salon-bookings-new',
         label: 'Walk-in / Client Booking',
         description: 'Book an appointment slot for walk-in clients',
         path: '/salon/book',
         icon: PlusCircle,
+      },
+      {
+        id: 'salon-bookings-all',
+        label: 'All Bookings & Slots',
+        description: 'Approve, start & settle salon appointments',
+        path: '/salon/bookings',
+        icon: CalendarDays,
       },
     ],
   },
@@ -558,13 +502,6 @@ export const SALON_NAV_MENUS = [
         description: 'Fast salon retail & counter checkout',
         path: '/pos/counter',
         icon: ShoppingBag,
-      },
-      {
-        id: 'invoices',
-        label: 'Tax & Invoices Ledger',
-        description: 'Official GST tax invoices & compliance export',
-        path: '/billing/invoices',
-        icon: FileText,
       },
     ],
   },
@@ -916,20 +853,6 @@ export const HOTEL_NAV_MENUS = [
     illustration: 'discovery',
     items: [
       {
-        id: 'hotel-storefront',
-        label: 'Hotel Storefront & Gallery',
-        description: 'Edit property photos, amenities, policies & score',
-        path: '/hotel/storefront',
-        icon: Smartphone,
-      },
-      {
-        id: 'own-heylane-page',
-        label: 'Public Business Page',
-        description: 'Preview public HeyLane listing & contact card',
-        path: '/settings/heylane-page',
-        icon: Building2,
-      },
-      {
         id: 'lane-map-global',
         label: 'Lane Map™ Explorer',
         description: 'View live neighbourhood map & hotel discovery pin',
@@ -958,7 +881,6 @@ export const HOTEL_NAV_MENUS = [
     subtitle: 'Live occupancy, RevPAR, ADR, arrivals & folio analytics',
     icon: LayoutGrid,
     illustration: 'dashboard',
-    directPath: '/hotel/dashboard',
     items: [
       {
         id: 'hotel-dashboard',
@@ -967,12 +889,19 @@ export const HOTEL_NAV_MENUS = [
         path: '/hotel/dashboard',
         icon: LayoutGrid,
       },
+      {
+        id: 'hotel-revenue-dashboard',
+        label: 'Revenue Dashboard',
+        description: 'Full revenue history, date ranges and detailed reports',
+        path: '/hotel/dashboard/revenue',
+        icon: TrendingUp,
+      },
     ],
   },
   {
     id: 'front-office',
     label: 'Front Desk',
-    subtitle: 'Reservations, guest check-in/out, allocation & police register',
+    subtitle: 'Reservations, check-in/out, housekeeping, maintenance & guest records',
     icon: Hotel,
     illustration: 'bookings',
     items: [
@@ -985,18 +914,12 @@ export const HOTEL_NAV_MENUS = [
       },
       {
         id: 'hotel-frontdesk-bookings',
-        label: 'Bookings & Reservations',
-        description: 'Master booking ledger, OTA channels & walk-ins',
+        label: 'Bookings & Guests',
+        description: 'Reservations, guest profiles, arrivals & check-in',
         path: '/hotel/front-desk/bookings',
         icon: BedDouble,
       },
-      {
-        id: 'hotel-frontdesk-checkin',
-        label: 'Guest Check-in',
-        description: 'Fast arrival verification, keycard & room assignment',
-        path: '/hotel/front-desk/check-in',
-        icon: LogIn,
-      },
+
       {
         id: 'hotel-frontdesk-checkout',
         label: 'Guest Check-out',
@@ -1018,12 +941,20 @@ export const HOTEL_NAV_MENUS = [
         path: '/hotel/front-desk/calendar',
         icon: CalendarDays,
       },
+
       {
-        id: 'hotel-frontdesk-guests',
-        label: 'Guest Directory',
-        description: 'In-house & past guest profiles, stay history & VIPs',
-        path: '/hotel/front-desk/guests',
-        icon: Users,
+        id: 'hotel-housekeeping',
+        label: 'Housekeeping & Cleaning',
+        description: 'Clean/dirty status board & attendant room tasks',
+        path: '/hotel/housekeeping',
+        icon: Sparkles,
+      },
+      {
+        id: 'hotel-maintenance',
+        label: 'Room Maintenance',
+        description: 'Out-of-order rooms, AC/plumbing tickets & repairs',
+        path: '/hotel/room-maintenance',
+        icon: Wrench,
       },
       {
         id: 'hotel-frontdesk-police',
@@ -1034,24 +965,18 @@ export const HOTEL_NAV_MENUS = [
       },
       {
         id: 'hotel-frontdesk-revenue-dash',
-        label: 'Revenue Analytics',
-        description: 'ADR, RevPAR, channel mix & occupancy performance',
+        label: 'Revenue Dashboard',
+        description: 'Today, this week and custom dates within the latest seven days',
         path: '/hotel/front-desk/revenue-dashboard',
         icon: TrendingUp,
       },
-      {
-        id: 'hotel-frontdesk-revenue-reports',
-        label: 'Revenue Reports',
-        description: 'Exportable daily, weekly & monthly PMS revenue statements',
-        path: '/hotel/front-desk/revenue-reports',
-        icon: FileText,
-      },
+
     ],
   },
   {
     id: 'rooms-inventory',
     label: 'Room Management',
-    subtitle: 'Rooms, categories, ARI rates, housekeeping & maintenance',
+    subtitle: 'Rooms, categories, availability, rates & inspection',
     icon: BedDouble,
     illustration: 'hotel-rooms',
     items: [
@@ -1082,20 +1007,6 @@ export const HOTEL_NAV_MENUS = [
         description: 'Visual Gantt timeline across rooms & dates',
         path: '/hotel/tape-chart',
         icon: Sliders,
-      },
-      {
-        id: 'hotel-housekeeping',
-        label: 'Housekeeping & Cleaning',
-        description: 'Clean/dirty status board & attendant room tasks',
-        path: '/hotel/housekeeping',
-        icon: Sparkles,
-      },
-      {
-        id: 'hotel-maintenance',
-        label: 'Room Maintenance',
-        description: 'Out-of-order rooms, AC/plumbing tickets & repairs',
-        path: '/hotel/room-maintenance',
-        icon: Wrench,
       },
       {
         id: 'hotel-inspection',
@@ -1130,7 +1041,7 @@ export const HOTEL_NAV_MENUS = [
   {
     id: 'billing-backoffice',
     label: 'Finance & Accounts',
-    subtitle: 'Guest folios, checkout bills, night audit, payouts & expenses',
+    subtitle: 'Guest folios, checkout bills, payouts & expenses',
     icon: CreditCard,
     illustration: 'pos',
     items: [
@@ -1149,13 +1060,6 @@ export const HOTEL_NAV_MENUS = [
         icon: Scale,
       },
       {
-        id: 'finance-daily-closing',
-        label: 'Daily Closing & Night Audit',
-        description: 'End-of-day room posting, cash reconciliation & roll-over',
-        path: '/hotel/finance/daily-closing',
-        icon: Moon,
-      },
-      {
         id: 'hotel-payouts',
         label: 'Payouts & Settlement Ledger',
         description: 'Online booking settlements, gateway & commission ledger',
@@ -1168,13 +1072,6 @@ export const HOTEL_NAV_MENUS = [
         description: 'Track housekeeping supplies, utility & vendor expenses',
         path: '/hotel/operations/expenses',
         icon: FileSpreadsheet,
-      },
-      {
-        id: 'invoices',
-        label: 'GST Tax & Invoices Ledger',
-        description: 'Official GST hotel tax invoices & compliance export',
-        path: '/billing/invoices',
-        icon: FileText,
       },
     ],
   },
@@ -1236,50 +1133,7 @@ export const HOTEL_NAV_MENUS = [
       },
     ],
   },
-  {
-    id: 'hotel-config',
-    label: 'Staff & Roles',
-    subtitle: 'Front-desk receptionists, housekeepers, RBAC & property setup',
-    icon: ShieldCheck,
-    illustration: 'staff',
-    items: [
-      {
-        id: 'hotel-staff',
-        label: 'Hotel Staff Directory',
-        description: 'Register reception, housekeeping & concierge team',
-        path: '/hotel/staff',
-        icon: UserPlus,
-      },
-      {
-        id: 'hotel-manage-staff',
-        label: 'Manage Roles & Permissions',
-        description: 'Configure shift access, RBAC matrix & audit logs',
-        path: '/hotel/staff/manage',
-        icon: Users,
-      },
-      {
-        id: 'create-staff-panel',
-        label: 'Staff Login Panels',
-        description: 'Create dedicated login credentials for desk & staff',
-        path: '/settings/staff-panels',
-        icon: ShieldCheck,
-      },
-      {
-        id: 'hotel-profile',
-        label: 'Hotel & Admin Profile',
-        description: 'Property credentials, GSTIN, check-in times & contact',
-        path: '/hotel/profile',
-        icon: Building2,
-      },
-      {
-        id: 'hotel-settings',
-        label: 'Property Policies & Settings',
-        description: 'Cancellation rules, extra bed policies & tax config',
-        path: '/hotel/settings',
-        icon: Settings,
-      },
-    ],
-  },
+  { id: 'hotel-staff-payroll', label: 'Staff & Payroll', shortLabel: 'Staff & Payroll', subtitle: 'Team directory, attendance, payroll & staff access', illustration: 'staff', icon: ShieldCheck, items: [{ id: 'hotel-staff-add', label: 'Add Staff', path: '/hotel/staff/new', icon: UserPlus, description: 'Register employee details, role & monthly salary' },{ id: 'hotel-staff-all', label: 'All Staff Directory', path: '/hotel/staff', icon: Users, description: 'Manage your team and employee records' },{ id: 'hotel-staff-attendance', label: 'Staff Attendance Calendar', path: '/hotel/staff/attendance', icon: CalendarDays, description: 'Mark daily attendance, leave & weekly off' },{ id: 'hotel-staff-salary', label: 'Staff Salary & Payslips', path: '/hotel/staff/salary', icon: IndianRupee, description: 'Monthly salary, deductions, payouts & payslips' },{ id: 'create-staff-panel', label: 'Staff Login Panels', path: '/settings/staff-panels', icon: ShieldCheck, description: 'Create staff logins with selected feature access' }] },
 ];
 
 export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNotifications }) {
@@ -1294,29 +1148,7 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
   const navRef = useRef(null);
 
   // Respect staff panel section restrictions if active
-  const [activeStaffPanel, setActiveStaffPanel] = useState(() => {
-    try {
-      const saved = localStorage.getItem('heylane_active_staff_panel');
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  });
-
-  useEffect(() => {
-    const syncStaff = () => {
-      try {
-        const saved = localStorage.getItem('heylane_active_staff_panel');
-        setActiveStaffPanel(saved ? JSON.parse(saved) : null);
-      } catch { }
-    };
-    window.addEventListener('storage', syncStaff);
-    window.addEventListener('heylane_staff_panel_changed', syncStaff);
-    return () => {
-      window.removeEventListener('storage', syncStaff);
-      window.removeEventListener('heylane_staff_panel_changed', syncStaff);
-    };
-  }, []);
+  const activeStaffPanel = user?.staffPanel || null;
 
   const resolvedEarlyCat = String(
     propCategory ||
@@ -1372,51 +1204,23 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
         ? HOTEL_NAV_MENUS
         : CAFE_NAV_MENUS;
 
-  const visibleMenus = React.useMemo(() => {
-    if (!activeStaffPanel || !Array.isArray(activeStaffPanel.allowedSections) || activeStaffPanel.allowedSections.length === 0) {
-      return baseNavMenus;
-    }
-    const allowed = activeStaffPanel.allowedSections;
-    const HOTEL_STAFF_ALIASES = {
-      'hotel-frontdesk-dashboard': ['hotel-frontdesk', 'hotel-today'],
-      'hotel-frontdesk-bookings': ['hotel-bookings'],
-      'hotel-frontdesk-checkin': ['hotel-today', 'hotel-frontdesk'],
-      'hotel-frontdesk-checkout': ['hotel-today', 'hotel-frontdesk'],
-      'hotel-frontdesk-police': ['hotel-kyc-police'],
-      'hotel-availability': ['hotel-rates', 'hotel-bulk-rates'],
-      'hotel-room-pricing': ['hotel-rates', 'hotel-extra-pax'],
-      'finance-guest-bills': ['hotel-payments', 'hotel-frontdesk'],
-      'finance-refunds-damage': ['hotel-disputes'],
-      'finance-daily-closing': ['hotel-night-audit'],
-    };
-    return baseNavMenus.map((group) => {
-      if (
-        group.id === 'staff-roles' ||
-        group.id === 'salon-staff' ||
-        group.id === 'kirana-staff' ||
-        group.id === 'hotel-config'
-      ) {
-        return null;
-      }
-      const groupAllowed =
-        allowed.includes(group.id) ||
-        (group.id === 'hotel-loyalty' && allowed.includes('loyalty'));
-      const items = group.items.filter((it) => {
-        if (groupAllowed || allowed.includes(it.id)) return true;
-        const aliases = HOTEL_STAFF_ALIASES[it.id];
-        return Array.isArray(aliases) && aliases.some((a) => allowed.includes(a));
-      });
-      return items.length > 0 ? { ...group, items } : null;
-    }).filter(Boolean);
-  }, [activeStaffPanel, baseNavMenus]);
+  const visibleMenus = React.useMemo(() => filterStaffMenus(baseNavMenus, activeStaffPanel), [activeStaffPanel, baseNavMenus]);
+  const profileWorkforceMenu = !activeStaffPanel && !isKiranaEarly
+    ? visibleMenus.find(group => ['cafe-staff-payroll', 'hotel-staff-payroll', 'salon-staff'].includes(group.id))
+    : null;
+  const topNavMenus = profileWorkforceMenu
+    ? visibleMenus.filter(group => group.id !== profileWorkforceMenu.id)
+    : visibleMenus;
 
   // Close dropdown on outside click or route change
   const [settingsMenuOpen, setSettingsMenuOpen] = useState(false);
+  const [payrollMenuOpen, setPayrollMenuOpen] = useState(false);
   const cafeTheme = useCafeThemeStore((s) => s.theme);
 
   useEffect(() => {
     setOpenMenuId(null);
     setSettingsMenuOpen(false);
+    setPayrollMenuOpen(false);
     setMobileDrawerOpen(false);
   }, [pathname]);
 
@@ -1671,7 +1475,7 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
 
         {/* Desktop Horizontal Navigation Menus */}
         <nav className="hidden xl:flex items-center justify-center flex-1 min-w-0 gap-1 2xl:gap-1.5 px-1">
-          {visibleMenus.map((group) => {
+          {topNavMenus.map((group) => {
             const Icon = group.icon;
             const active = isGroupActive(group);
             const isOpen = openMenuId === group.id;
@@ -1869,8 +1673,8 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
         </nav>
 
         {/* Right: Notification Bell (Left of Profile) + Profile Avatar Button */}
-        {!activeStaffPanel && (
           <div className="relative z-20 flex items-center gap-2 shrink-0 pl-1">
+            {!activeStaffPanel && (
             <button
               type="button"
               onClick={() => {
@@ -1884,10 +1688,11 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
               aria-label="Notifications"
             >
               <Bell className="w-4 h-4" />
-              {(badges?.unreadNotifications ?? 1) > 0 && (
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#EF4444] ring-2 ring-black/30" />
+              {(badges?.unreadNotifications ?? 0) > 0 && (
+                <span className="business-notification-badge" aria-label={`${badges.unreadNotifications} unread notifications`}>{badges.unreadNotifications > 99 ? '99+' : badges.unreadNotifications}</span>
               )}
             </button>
+            )}
 
             <div className="relative shrink-0">
               {(() => {
@@ -1900,9 +1705,10 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
                     .slice(0, 2)
                     .map((n) => n[0]?.toUpperCase())
                     .join('') || 'BO';
-                const ownerAvatar = user?.avatarUrl || user?.profileImage || '';
+                const ownerAvatar = getImageUrl(user?.avatarUrl || user?.avatarKey || user?.profileImage || '');
                 const isProfileActive =
                   settingsMenuOpen ||
+                  (profileWorkforceMenu && isGroupActive(profileWorkforceMenu)) ||
                   pathname === '/settings/custom-theme' ||
                   pathname === '/settings/custom-font';
 
@@ -1912,6 +1718,8 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
                       type="button"
                       onClick={() => {
                         setOpenMenuId(null);
+                        setMobileDrawerOpen(false);
+                        setPayrollMenuOpen(Boolean(profileWorkforceMenu && isGroupActive(profileWorkforceMenu)));
                         setSettingsMenuOpen((prev) => !prev);
                       }}
                       style={
@@ -1928,8 +1736,9 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
                         ? 'shadow-md'
                         : 'bg-white/10 hover:bg-white/20 opacity-95 hover:opacity-100'
                         }`}
-                      title={`${ownerName} — Profile & Appearance`}
+                      title={activeStaffPanel ? `${ownerName} — Profile` : `${ownerName} — Profile & Appearance`}
                       aria-label="Profile Menu"
+                      aria-expanded={settingsMenuOpen}
                     >
                       <div
                         className="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-extrabold overflow-hidden shrink-0 border border-white/25"
@@ -1965,7 +1774,7 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
                           color: cafeTheme?.textColor || '#0D0D0D',
                           borderColor: cafeTheme?.borderColor || '#E4E4E7',
                         }}
-                        className="absolute right-0 top-[calc(100%+11px)] z-50 w-68 rounded-2xl shadow-2xl border p-2 animate-in fade-in zoom-in-95 duration-150"
+                        className="absolute right-0 top-[calc(100%+11px)] z-50 w-[min(20rem,calc(100vw-1.5rem))] max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain rounded-2xl shadow-2xl border p-2 animate-in fade-in zoom-in-95 duration-150"
                       >
                         <div
                           style={{
@@ -2014,7 +1823,7 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
                         </div>
 
                         {/* Optional Branch Switcher */}
-                        {branches?.length > 1 && (
+                        {!activeStaffPanel && branches?.length > 1 && (
                           <div
                             style={{ borderColor: cafeTheme?.borderColor || '#E4E4E7' }}
                             className="py-1 mb-1 border-b"
@@ -2056,11 +1865,12 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
 
                         {/* Account & Storefront Links */}
                         <div className="space-y-0.5">
+                          {!activeStaffPanel && (
                           <button
                             type="button"
                             onClick={() => {
                               setSettingsMenuOpen(false);
-                              navigate(isHotelPanel ? '/hotel/storefront' : '/settings/heylane-page');
+                              navigate('/settings/business');
                             }}
                             className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-black/[0.04] text-xs font-semibold text-left cursor-pointer"
                           >
@@ -2070,20 +1880,21 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
                             />
                             <span>
                               {isSalonPanel
-                                ? 'My Salon Storefront'
+                                ? 'My Salon Profile'
                                 : isKiranaPanel
                                   ? 'My Kirana Storefront'
                                   : isHotelPanel
-                                    ? 'My Hotel Storefront'
-                                    : 'My Café Storefront'}
+                                    ? 'My Hotel Profile'
+                                    : 'My Café Profile'}
                             </span>
                           </button>
+                          )}
 
                           <button
                             type="button"
                             onClick={() => {
                               setSettingsMenuOpen(false);
-                              navigate(isHotelPanel ? '/hotel/profile' : '/account/profile');
+                              navigate('/account/profile');
                             }}
                             className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-black/[0.04] text-xs font-semibold text-left cursor-pointer"
                           >
@@ -2091,25 +1902,53 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
                               className="w-4 h-4 shrink-0"
                               style={{ color: cafeTheme?.accentColor || '#111111' }}
                             />
-                            <span>{isHotelPanel ? 'Hotel & Admin Profile' : 'Profile & Business Details'}</span>
+                            <span>{activeStaffPanel ? 'Profile' : 'Owner Profile'}</span>
                           </button>
 
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSettingsMenuOpen(false);
-                              navigate('/settings/modules');
-                            }}
-                            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-black/[0.04] text-xs font-semibold text-left cursor-pointer"
-                          >
-                            <SlidersHorizontal
-                              className="w-4 h-4 shrink-0"
-                              style={{ color: cafeTheme?.accentColor || '#111111' }}
-                            />
-                            <span>Business Modules</span>
-                          </button>
                         </div>
 
+                        {(isHotelPanel || isSalonPanel || (!isKiranaPanel && /CAFE|COFFEE|RESTAURANT|BAKERY/.test(liveCategory))) && !activeStaffPanel && (
+                          <button type="button" onClick={() => { setSettingsMenuOpen(false); navigate(isHotelPanel ? '/hotel/weekly-report' : isSalonPanel ? '/salon/weekly-report' : '/restaurant/weekly-report'); }} className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-black/[0.04] text-xs font-semibold text-left cursor-pointer">
+                            <FileText className="w-4 h-4 shrink-0" style={{ color: cafeTheme?.accentColor || '#111111' }} />
+                            <span>Weekly Report</span>
+                          </button>
+                        )}
+
+                        {profileWorkforceMenu && (
+                          <div className="mt-1.5 border-t pt-1.5" style={{ borderColor: cafeTheme?.borderColor || '#E4E4E7' }}>
+                            <button
+                              type="button"
+                              aria-expanded={payrollMenuOpen}
+                              aria-controls="profile-staff-payroll"
+                              onClick={() => setPayrollMenuOpen(value => !value)}
+                              className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-semibold hover:bg-black/[0.04]"
+                              style={isGroupActive(profileWorkforceMenu) ? { backgroundColor: cafeTheme?.accentColor || '#111111', color: cafeTheme?.accentTextColor || '#FFFFFF' } : undefined}
+                            >
+                              <ShieldCheck className="h-4 w-4 shrink-0" />
+                              <span className="flex-1">Staff &amp; Payroll</span>
+                              <ChevronDown className={`h-3.5 w-3.5 transition-transform ${payrollMenuOpen ? 'rotate-180' : ''}`} />
+                            </button>
+                            {payrollMenuOpen && (
+                              <div id="profile-staff-payroll" className="ml-4 mt-1 space-y-0.5 border-l pl-2" style={{ borderColor: cafeTheme?.borderColor || '#E4E4E7' }}>
+                                {profileWorkforceMenu.items.map(item => {
+                                  const ItemIcon = item.icon;
+                                  return <button
+                                    key={item.id}
+                                    type="button"
+                                    onClick={() => { setSettingsMenuOpen(false); setPayrollMenuOpen(false); navigate(item.path); }}
+                                    aria-current={pathname === item.path ? 'page' : undefined}
+                                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs hover:bg-black/[0.04] aria-[current=page]:font-bold"
+                                  >
+                                    <ItemIcon className="h-4 w-4 shrink-0" style={{ color: cafeTheme?.accentColor || '#111111' }} />
+                                    <span>{item.label}</span>
+                                  </button>;
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        {!activeStaffPanel && (<>
                         <div
                           style={{ borderColor: cafeTheme?.borderColor || '#E4E4E7' }}
                           className="my-1.5 border-t"
@@ -2205,6 +2044,7 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
                           </div>
                           <ChevronRight className="w-4 h-4 shrink-0 opacity-70" />
                         </button>
+                        </>)}
 
                         <div
                           style={{ borderColor: cafeTheme?.borderColor || '#E4E4E7' }}
@@ -2221,7 +2061,7 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-rose-50 text-rose-600 text-xs font-bold text-left cursor-pointer transition-colors"
                         >
                           <LogOut className="w-4 h-4 shrink-0" />
-                          <span>Sign Out</span>
+                          <span>{activeStaffPanel ? 'Logout' : 'Sign Out'}</span>
                         </button>
                       </div>
                     )}
@@ -2230,12 +2070,11 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
               })()}
             </div >
           </div>
-        )}
 
         {/* Mobile / Tablet Hamburger Trigger */}
         <button
           type="button"
-          onClick={() => setMobileDrawerOpen((v) => !v)}
+          onClick={() => { setSettingsMenuOpen(false); setMobileDrawerOpen((v) => !v); }}
           className="xl:hidden p-2 rounded-xl bg-white/10 hover:bg-white/15 text-[#FFF8F2] transition-colors"
           aria-label="Toggle café navigation menu"
         >
@@ -2281,7 +2120,7 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
               </button>
             </div>
           )}
-          {visibleMenus.map((group) => {
+          {topNavMenus.map((group) => {
             const Icon = group.icon;
             const isOpen = openMenuId === group.id;
             return (

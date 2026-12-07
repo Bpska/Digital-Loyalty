@@ -1,3 +1,8 @@
+import CountBadge from '@/shared/components/ui/CountBadge';
+import '../components/hotelQuickActions.css';
+import DashboardDatePicker from '@/shared/components/ui/DashboardDatePicker';
+import { dashboardDayKey, dashboardCalendarDate, dashboardPeriodContains, formatDashboardDate } from '@/shared/utils/dashboardDate';
+import RecentActivityRow from '@/shared/components/ui/RecentActivityRow';
 import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import { useNavigate, Link, useOutletContext } from 'react-router-dom';
 import {
@@ -43,13 +48,13 @@ import {
   Wrench,
   LogIn,
   LogOut,
-  Moon,
   ShieldCheck,
   Sliders,
   IndianRupee,
   CreditCard,
   Clock,
   Crown,
+  Plus,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { getStaffPrimaryRoute } from '@/config/sidebarConfig';
@@ -243,18 +248,24 @@ function HotelDashboardContent() {
   const loadRequest = useRef(0);
 
   // Interactive Period Selectors per Widget (matching Café, Salon & Kirana Dashboards)
+  const [dashboardDate, setDashboardDate] = useState(dashboardDayKey);
+  const dayLabel = dashboardDate === dashboardDayKey() ? 'Today' : formatDashboardDate(dashboardDate);
   const [kpiScope, setKpiScope] = useState('today'); // 'today' | 'thisWeek' | 'allTime'
   const [dailyRevPeriod, setDailyRevPeriod] = useState('today'); // 'today' | 'yesterday' | 'allTime'
   const [channelPeriod, setChannelPeriod] = useState('today'); // 'today' | 'thisWeek' | 'allTime'
   const [weeklyTrendPeriod, setWeeklyTrendPeriod] = useState('thisWeek'); // 'thisWeek' | 'lastWeek' | 'last30Days'
-  const [userChangedScope, setUserChangedScope] = useState(false);
+
+
+  function changeDashboardDate(date, scope) {
+    setDashboardDate(date); setKpiScope(scope);
+    setDailyRevPeriod(scope === 'allTime' ? 'allTime' : scope === 'thisWeek' ? 'thisWeek' : 'today');
+    setChannelPeriod(scope); setWeeklyTrendPeriod('thisWeek');
+  }
 
   // Header Popover states
   const [propertyMenuOpen, setPropertyMenuOpen] = useState(false);
-  const [dateMenuOpen, setDateMenuOpen] = useState(false);
   const [quickActionsOpen, setQuickActionsOpen] = useState(false);
   const propertyMenuRef = useRef(null);
-  const dateMenuRef = useRef(null);
   const quickActionsRef = useRef(null);
 
   const loadPropertiesAndData = useCallback(
@@ -309,20 +320,7 @@ function HotelDashboardContent() {
           Array.isArray(expRes) ? expRes : Array.isArray(expRes?.expenses) ? expRes.expenses : [],
         );
 
-        // Smart initial scope: if 0 revenue today but historical reservations exist, surface chart data cleanly
-        if (!userChangedScope) {
-          const todayRev = Number(opsRes?.stats?.todayRevenue || 0);
-          const hasTodayBooking = rawBookings.some((b) =>
-            isSameDay(b.createdAt || b.checkInDate || b.checkIn, new Date()),
-          );
-          if (todayRev === 0 && !hasTodayBooking && rawBookings.length > 0) {
-            setDailyRevPeriod('allTime');
-            setChannelPeriod('allTime');
-          } else {
-            setDailyRevPeriod('today');
-            setChannelPeriod('today');
-          }
-        }
+
       } catch (err) {
         if (requestId !== loadRequest.current) return;
         console.warn('[HotelDashboardPage] Failed to sync hotel PMS data:', err);
@@ -339,7 +337,7 @@ function HotelDashboardContent() {
         }
       }
     },
-    [hasDashboardAccess, selectedPropertyId, userChangedScope],
+    [hasDashboardAccess, selectedPropertyId],
   );
 
   useEffect(() => {
@@ -352,7 +350,6 @@ function HotelDashboardContent() {
   useEffect(() => {
     const handleDocClick = (e) => {
       if (propertyMenuRef.current && !propertyMenuRef.current.contains(e.target)) setPropertyMenuOpen(false);
-      if (dateMenuRef.current && !dateMenuRef.current.contains(e.target)) setDateMenuOpen(false);
       if (quickActionsRef.current && !quickActionsRef.current.contains(e.target)) setQuickActionsOpen(false);
     };
     document.addEventListener('mousedown', handleDocClick);
@@ -367,27 +364,20 @@ function HotelDashboardContent() {
   const fullUserName = user?.name || activeProperty?.name || user?.business?.name || 'Hotelier';
   const firstName = fullUserName.trim().split(/\s+/)[0] || 'Owner';
 
-  const formattedToday = useMemo(() => {
-    return new Date().toLocaleDateString('en-GB', {
-      weekday: 'short',
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    });
-  }, []);
 
   // ── Core Hotel PMS Analytics & Metrics Computation ──
   const analytics = useMemo(() => {
-    const now = new Date();
+    const now = dashboardCalendarDate(dashboardDate);
+    const historical = dashboardDate !== dashboardDayKey();
     const yesterday = new Date(now);
     yesterday.setDate(now.getDate() - 1);
 
-    const stats = ops?.stats || {};
+    const stats = historical ? {} : ops?.stats || {};
     const rooms = Array.isArray(ops?.rooms) ? ops.rooms : [];
-    const arrivals = Array.isArray(ops?.arrivals) ? ops.arrivals : [];
-    const departures = Array.isArray(ops?.departures) ? ops.departures : [];
-    const inHouse = Array.isArray(ops?.inHouse) ? ops.inHouse : [];
-    const opsRevDays = Array.isArray(ops?.revenueDays) ? ops.revenueDays : [];
+    const arrivals = historical ? bookings.filter(b => dashboardPeriodContains(b.checkInDate || b.checkIn, dashboardDate)) : Array.isArray(ops?.arrivals) ? ops.arrivals : [];
+    const departures = historical ? bookings.filter(b => dashboardPeriodContains(b.checkOutDate || b.checkOut, dashboardDate)) : Array.isArray(ops?.departures) ? ops.departures : [];
+    const inHouse = !historical && Array.isArray(ops?.inHouse) ? ops.inHouse : [];
+    const opsRevDays = !historical && Array.isArray(ops?.revenueDays) ? ops.revenueDays : [];
 
     // Valid non-cancelled reservations
     const validBookings = bookings.filter(
@@ -402,15 +392,15 @@ function HotelDashboardContent() {
           b.advanceAmount ??
           (String(b.paymentStatus || '').toUpperCase() === 'PAID' ? getBookingAmount(b) : 0),
       );
-    const getBookingDate = (b) => b.createdAt || b.checkInDate || b.checkIn || b.updatedAt;
+    const getBookingDate = (b) => b.checkInDate || b.checkIn || b.createdAt || b.updatedAt;
 
     const todayBookingsList = validBookings.filter(
-      (b) => isSameDay(getBookingDate(b), now) || isSameDay(b.checkInDate || b.checkIn, now),
+      (b) => dashboardPeriodContains(getBookingDate(b), dashboardDate),
     );
     const yesterdayBookingsList = validBookings.filter(
       (b) => isSameDay(getBookingDate(b), yesterday) || isSameDay(b.checkInDate || b.checkIn, yesterday),
     );
-    const weekBookingsList = validBookings.filter((b) => isWithinDays(getBookingDate(b), 7));
+    const weekBookingsList = validBookings.filter((b) => dashboardPeriodContains(getBookingDate(b), dashboardDate, 'thisWeek'));
 
     const calcTodayRev = todayBookingsList.reduce((s, b) => s + getBookingAmount(b), 0);
     const todayRevenue = Math.max(Number(stats.todayRevenue || 0), calcTodayRev);
@@ -437,17 +427,18 @@ function HotelDashboardContent() {
       Number(stats.totalRooms) ||
       rooms.length ||
       roomTypes.reduce((s, rt) => s + Number(rt.totalRooms || rt.roomCount || rt.rooms?.length || 0), 0);
-    const occupiedRooms =
+    const historicalOccupied = validBookings.filter(b => ['CHECKED_IN', 'CHECKED_OUT'].includes(b.status) && dashboardDayKey(b.checkInDate || b.checkIn) <= dashboardDate && dashboardDayKey(b.checkOutDate || b.checkOut) > dashboardDate).reduce((sum, b) => sum + Math.max(1, b.rooms?.length || 0), 0);
+    const occupiedRooms = historical ? Math.min(totalRooms, historicalOccupied) :
       Number(stats.occupiedRooms) ||
       rooms.filter((r) => String(r.status || '').toUpperCase() === 'OCCUPIED').length ||
       inHouse.length;
-    const cleaningRooms =
+    const cleaningRooms = historical ? 0 :
       Number(stats.cleaningRooms) ||
       rooms.filter((r) => {
         const hk = String(r.housekeepingStatus || r.status || '').toUpperCase();
         return hk.includes('DIRTY') || hk.includes('CLEANING');
       }).length;
-    const maintenanceRooms =
+    const maintenanceRooms = historical ? 0 :
       Number(stats.maintenanceRooms) ||
       rooms.filter((r) => {
         const st = String(r.status || r.housekeepingStatus || '').toUpperCase();
@@ -466,8 +457,8 @@ function HotelDashboardContent() {
       Number(stats.adr) ||
       (occupiedRooms > 0
         ? Math.round(todayRevenue / occupiedRooms)
-        : validBookings.length > 0
-        ? Math.round(allTimeRevenue / validBookings.length)
+        : todayBookingsList.length > 0
+        ? Math.round(todayRevenue / todayBookingsList.length)
         : 0);
 
     const revPar =
@@ -504,6 +495,7 @@ function HotelDashboardContent() {
 
     const dailyRevSeries = {
       today: buildHourlySeries(todayBookingsList, todayRevenue),
+      thisWeek: buildHourlySeries(weekBookingsList, weekRevenue),
       yesterday: buildHourlySeries(yesterdayBookingsList, yesterdayRevenue),
       allTime: buildHourlySeries(validBookings, allTimeRevenue),
     };
@@ -534,7 +526,7 @@ function HotelDashboardContent() {
     };
 
     // 3. Glance Financials
-    const totalExpenses = expensesList.reduce((s, ex) => s + Number(ex.amount || 0), 0);
+    const expensesFor = scope => expensesList.filter(ex => dashboardPeriodContains(ex.expenseDate || ex.date || ex.createdAt, dashboardDate, scope)).reduce((sum, ex) => sum + Number(ex.amount || 0), 0);
     const buildGlance = (list, fallbackGross = 0) => {
       const gross = Math.max(
         fallbackGross,
@@ -547,7 +539,7 @@ function HotelDashboardContent() {
         grossRevenue: gross,
         settledPaid: settled > 0 ? settled : Math.max(0, gross - pending),
         pendingFolio: pending,
-        expenses: totalExpenses,
+        expenses: expensesFor(list === todayBookingsList ? 'today' : list === weekBookingsList ? 'thisWeek' : 'allTime'),
       };
     };
 
@@ -622,7 +614,7 @@ function HotelDashboardContent() {
       const series = [];
       for (let i = numDays - 1; i >= 0; i--) {
         const d = new Date(now);
-        d.setDate(now.getDate() - i - offsetDays);
+        d.setDate(numDays === 7 ? now.getDate() - (now.getDay() + 6) % 7 + (6 - i) - offsetDays : now.getDate() - i - offsetDays);
         const label =
           numDays <= 7
             ? d.toLocaleDateString('en-GB', { weekday: 'short' })
@@ -673,7 +665,7 @@ function HotelDashboardContent() {
     const combinedAlerts = [...openMaintAlerts, ...dirtyRoomAlerts].slice(0, 4);
 
     // 9. Recent Reservations & Arrivals (Sorted newest first)
-    const mergedReservations = [...validBookings]
+    const mergedReservations = validBookings.filter(b => dashboardPeriodContains(getBookingDate(b), dashboardDate, kpiScope))
       .sort((a, b) => new Date(getBookingDate(b) || 0) - new Date(getBookingDate(a) || 0))
       .slice(0, 9);
 
@@ -721,6 +713,7 @@ function HotelDashboardContent() {
       },
       peakHours: {
         today: buildPeakHours(todayBookingsList),
+        thisWeek: buildPeakHours(weekBookingsList),
         allTime: buildPeakHours(validBookings),
       },
       weeklyTrend: {
@@ -731,7 +724,7 @@ function HotelDashboardContent() {
       combinedAlerts,
       mergedReservations,
     };
-  }, [ops, bookings, roomTypes, maintenanceTickets, expensesList]);
+  }, [ops, bookings, roomTypes, maintenanceTickets, expensesList, dashboardDate, kpiScope]);
 
   // Scoped Display Values
   const displayedRevenue =
@@ -753,7 +746,7 @@ function HotelDashboardContent() {
       ? 'Total Revenue'
       : kpiScope === 'thisWeek'
       ? 'Week Revenue'
-      : "Today's Revenue";
+      : `${dayLabel} Revenue`;
 
   // 1. Daily Tariff Chart Data with Peak Bubble
   const dailyChartData = useMemo(() => {
@@ -775,8 +768,8 @@ function HotelDashboardContent() {
   // 2. Room Category Donut Breakdown
   const categoryBreakdown = useMemo(() => {
     const data = analytics.roomTypeSales[kpiScope];
-    return { ...data, mode: kpiScope === 'today' ? 'Today Tariff' : kpiScope === 'thisWeek' ? 'Week Tariff' : 'All-Time Tariff' };
-  }, [analytics, kpiScope]);
+    return { ...data, mode: kpiScope === 'today' ? `${dayLabel} Tariff` : kpiScope === 'thisWeek' ? 'Week Tariff' : 'All-Time Tariff' };
+  }, [analytics, kpiScope, dayLabel]);
 
   // 3. Glance Financials
   const activeGlance = useMemo(() => {
@@ -785,14 +778,14 @@ function HotelDashboardContent() {
     const gAll = analytics.glance.allTime;
     if (kpiScope === 'allTime') return { ...gAll, label: 'Overall at a Glance' };
     if (kpiScope === 'thisWeek') return { ...gWeek, label: 'This Week at a Glance' };
-    if (gToday.grossRevenue > 0) return { ...gToday, label: 'Today at a Glance' };
-    return { ...gToday, label: 'Today at a Glance' };
-  }, [analytics, kpiScope]);
+    if (gToday.grossRevenue > 0) return { ...gToday, label: `${dayLabel} at a Glance` };
+    return { ...gToday, label: `${dayLabel} at a Glance` };
+  }, [analytics, kpiScope, dayLabel]);
 
   // 4. Top Room Types
   const topRooms = useMemo(() => {
-    return { list: analytics.topRoomTypes[kpiScope], tag: kpiScope === 'today' ? 'Today' : kpiScope === 'thisWeek' ? 'This Week' : 'All Time', isCatalog: false };
-  }, [analytics, kpiScope]);
+    return { list: analytics.topRoomTypes[kpiScope], tag: kpiScope === 'today' ? dayLabel : kpiScope === 'thisWeek' ? 'This Week' : 'All Time', isCatalog: false };
+  }, [analytics, kpiScope, dayLabel]);
 
   // 5. Room Status Donut Data
   const roomStatusDonutData = useMemo(() => {
@@ -812,20 +805,14 @@ function HotelDashboardContent() {
   }, [analytics]);
 
   // 6. Bookings by Channel
-  const channelStats = useMemo(() => {
-    const todayMix = analytics.channelMix.today;
-    if (channelPeriod === 'today' && todayMix.total === 0 && analytics.channelMix.allTime.total > 0) {
-      return analytics.channelMix.allTime;
-    }
-    return analytics.channelMix[channelPeriod] || analytics.channelMix.allTime;
-  }, [analytics, channelPeriod]);
+  const channelStats = useMemo(() => analytics.channelMix[channelPeriod] || analytics.channelMix.today, [analytics, channelPeriod]);
 
   // 7. Peak Check-in Hours
   const peakHoursData = useMemo(() => {
     const todaySlots = analytics.peakHours.today;
     const allSlots = analytics.peakHours.allTime;
     const hasToday = todaySlots.some((s) => s.bookings > 0);
-    const chosen = kpiScope === 'today' && hasToday ? todaySlots : allSlots;
+    const chosen = kpiScope === 'allTime' ? allSlots : kpiScope === 'thisWeek' ? analytics.peakHours.thisWeek : todaySlots;
 
     let maxB = -1;
     let peakIdx = -1;
@@ -839,18 +826,11 @@ function HotelDashboardContent() {
       ...s,
       isPeak: maxB > 0 && i === peakIdx,
     }));
-  }, [analytics, kpiScope]);
+  }, [analytics, kpiScope, dayLabel]);
 
   // 8. Weekly Revenue Trend
   const weeklyTrendData = useMemo(() => {
     const series = analytics.weeklyTrend[weeklyTrendPeriod] || analytics.weeklyTrend.thisWeek;
-    if (
-      weeklyTrendPeriod === 'thisWeek' &&
-      series.every((d) => d.revenue === 0) &&
-      analytics.weeklyTrend.last30Days.some((d) => d.revenue > 0)
-    ) {
-      return analytics.weeklyTrend.last30Days;
-    }
     return series;
   }, [analytics, weeklyTrendPeriod]);
 
@@ -1086,86 +1066,7 @@ function HotelDashboardContent() {
           </button>
 
           {/* Date & Global Period Filter Pill */}
-          <div ref={dateMenuRef} className="relative">
-            <button
-              type="button"
-              onClick={() => setDateMenuOpen((v) => !v)}
-              className="h-10 px-3.5 rounded-xl bg-[#FFFDFB] border border-[#E8D7C6] hover:border-[#D4B499] flex items-center gap-2 text-xs font-bold text-[#3B1A0B] shadow-2xs transition-colors cursor-pointer"
-            >
-              <Calendar className="w-3.5 h-3.5 text-[#9A4A17]" />
-              <span>
-                {kpiScope === 'today'
-                  ? formattedToday
-                  : kpiScope === 'thisWeek'
-                  ? `This Week · ${formattedToday}`
-                  : `All Time · ${formattedToday}`}
-              </span>
-              <ChevronDown className="w-3.5 h-3.5 text-[#8C6D5B]" />
-            </button>
-
-            {dateMenuOpen && (
-              <div className="absolute right-0 mt-1.5 w-58 rounded-2xl bg-white border border-[#EAD8C7] shadow-xl p-1.5 z-30 text-xs">
-                <div className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#9A7B69]">
-                  Hotel PMS Data Scope
-                </div>
-                {[
-                  { key: 'today', label: `Today (${formattedToday})` },
-                  { key: 'thisWeek', label: 'This Week (7-Day Window)' },
-                  { key: 'allTime', label: 'All Time (Full PMS Ledger)' },
-                ].map((opt) => (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    onClick={() => {
-                      setUserChangedScope(true);
-                      setKpiScope(opt.key);
-                      if (opt.key === 'today') {
-                        setDailyRevPeriod('today');
-                        setChannelPeriod('today');
-                      } else if (opt.key === 'thisWeek') {
-                        setChannelPeriod('thisWeek');
-                      } else {
-                        setDailyRevPeriod('allTime');
-                        setChannelPeriod('allTime');
-                      }
-                      setDateMenuOpen(false);
-                    }}
-                    className={`w-full flex items-center justify-between px-3 py-2 rounded-xl font-semibold transition-colors cursor-pointer ${
-                      kpiScope === opt.key
-                        ? 'bg-[#FFF3E6] text-[#C25216]'
-                        : 'text-[#3B1A0B] hover:bg-[#FAF4EC]'
-                    }`}
-                  >
-                    <span>{opt.label}</span>
-                    {kpiScope === opt.key && <Check className="w-3.5 h-3.5 text-[#C25216]" />}
-                  </button>
-                ))}
-                <div className="border-t border-[#F2E6DA] my-1" />
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDateMenuOpen(false);
-                    navigate('/hotel/finance/daily-closing');
-                  }}
-                  className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-[#3B1A0B] hover:bg-[#FAF4EC] font-semibold cursor-pointer"
-                >
-                  <Moon className="w-3.5 h-3.5 text-[#C25216]" />
-                  <span>Daily Closing & Night Audit</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDateMenuOpen(false);
-                    loadPropertiesAndData(selectedPropertyId, true);
-                  }}
-                  className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-[#6E4E3A] hover:bg-[#FAF4EC] font-semibold cursor-pointer"
-                >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                  <span>Refresh Live PMS Data</span>
-                </button>
-              </div>
-            )}
-          </div>
+          <DashboardDatePicker date={dashboardDate} scope={kpiScope} onChange={changeDashboardDate} onRefresh={() => loadPropertiesAndData(undefined, true)} />
 
           {/* Quick Actions Popover Button */}
           <div ref={quickActionsRef} className="relative">
@@ -1175,6 +1076,8 @@ function HotelDashboardContent() {
               className="h-10 px-3 rounded-xl bg-[#FFFDFB] border border-[#E8D7C6] hover:border-[#D4B499] flex items-center gap-1.5 text-xs font-bold text-[#3B1A0B] shadow-2xs transition-colors cursor-pointer"
               title="Hotel Quick Actions"
               aria-label="Hotel Quick Actions"
+              aria-expanded={quickActionsOpen}
+              aria-controls="hotel-dashboard-quick-actions"
             >
               <Zap className="w-4 h-4 text-[#C25216]" />
               <span className="hidden sm:inline">Quick Actions</span>
@@ -1184,15 +1087,15 @@ function HotelDashboardContent() {
             </button>
 
             {quickActionsOpen && (
-              <div className="absolute right-0 mt-1.5 w-84 rounded-2xl bg-white border border-[#EAD8C7] shadow-xl p-3.5 z-40">
-                <div className="flex items-center justify-between mb-2.5">
+              <div id="hotel-dashboard-quick-actions" role="region" aria-label="Hotel quick action shortcuts" className="hotel-dashboard-quick-actions absolute right-0 mt-1.5 rounded-2xl bg-white border border-[#EAD8C7] shadow-xl p-3.5 z-40">
+                <div className="hotel-quick-actions-heading flex items-center justify-between mb-2.5">
                   <div className="text-xs font-extrabold text-[#3B1A0B] flex items-center gap-1.5">
                     <Zap className="w-3.5 h-3.5 text-[#C25216]" />
                     <span>Hotel PMS Quick Actions</span>
                   </div>
                   <span className="text-[10px] font-semibold text-[#7D6252]">Reception Shortcuts</span>
                 </div>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="hotel-quick-actions-primary grid grid-cols-3 gap-2">
                   {quickActions.map((act) => {
                     const Icon = act.icon;
                     return (
@@ -1219,7 +1122,7 @@ function HotelDashboardContent() {
                   <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#8C6D5B] px-1">
                     PMS Operations & Compliance
                   </div>
-                  <div className="grid grid-cols-2 gap-1.5 pt-0.5">
+                  <div className="hotel-quick-actions-secondary grid grid-cols-2 gap-1.5 pt-0.5">
                     <button
                       type="button"
                       onClick={() => {
@@ -1253,17 +1156,7 @@ function HotelDashboardContent() {
                       <ShieldCheck className="w-3.5 h-3.5 text-[#15803D]" />
                       <span>Police Register</span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setQuickActionsOpen(false);
-                        navigate('/hotel/finance/daily-closing');
-                      }}
-                      className="px-2.5 py-1.5 rounded-lg bg-[#FAF4EC] hover:bg-[#FFF3E6] text-[11px] font-bold text-[#3B1A0B] flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <Moon className="w-3.5 h-3.5 text-[#6D28D9]" />
-                      <span>Night Audit</span>
-                    </button>
+
                   </div>
                 </div>
               </div>
@@ -1305,7 +1198,7 @@ function HotelDashboardContent() {
                     {analytics.revGrowthPct >= 0
                       ? `+${analytics.revGrowthPct}%`
                       : `${analytics.revGrowthPct}%`}{' '}
-                    vs yesterday
+                    vs previous day
                   </span>
                 </>
               )}
@@ -1440,8 +1333,9 @@ function HotelDashboardContent() {
         </div>
       </div>
 
-      {/* ──────────────── ROW 3: DAILY ROOM REVENUE + REVENUE BY ROOM TYPE + TODAY AT A GLANCE ──────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      {/* Shared business dashboard arrangement: tall activity panel and lower-right financial summary. */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div className="lg:col-span-9 min-w-0 min-h-[420px] grid grid-cols-1 lg:grid-cols-9 gap-4 items-stretch">
         {/* Daily Room & Folio Revenue Smooth Area Chart (5 cols) */}
         <div className="lg:col-span-5 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2 mb-3">
@@ -1452,13 +1346,13 @@ function HotelDashboardContent() {
             <select
               value={dailyRevPeriod}
               onChange={(e) => {
-                setUserChangedScope(true);
+
                 setDailyRevPeriod(e.target.value);
               }}
               className="px-3 py-1 rounded-xl bg-[#FAF4EC] border border-[#E6D5C3] text-xs font-bold text-[#3B1A0B] focus:outline-none cursor-pointer"
             >
-              <option value="today">Today</option>
-              <option value="yesterday">Yesterday</option>
+              <option value="today">{dayLabel}</option>
+              <option value="yesterday">Previous day</option><option value="thisWeek">Selected week</option>
               <option value="allTime">All Time</option>
             </select>
           </div>
@@ -1524,9 +1418,10 @@ function HotelDashboardContent() {
               <p className="text-xs text-[#8C6D5B]">No room categories or reservations recorded yet.</p>
               <Link
                 to="/hotel/room-types"
-                className="mt-2 px-3 py-1.5 rounded-xl bg-[#FFF3E6] text-[#C25216] text-xs font-bold"
+                className="mt-2 inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#FFF3E6] px-3.5 py-2 text-center text-xs font-bold leading-5 text-[#C25216]"
               >
-                + Add Room Categories
+                <Plus aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                <span>Add Room Categories</span>
               </Link>
             </div>
           ) : (
@@ -1594,79 +1489,89 @@ function HotelDashboardContent() {
             </div>
           )}
         </div>
-
-        {/* Today at a Glance Financial Card (3 cols) */}
-        <div className="lg:col-span-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
-          <h2 className="text-[16px] font-extrabold text-[#3B1A0B] flex items-center gap-2 mb-3">
-            <Target className="w-4 h-4 text-[#C25216]" />
-            <span className="truncate">{activeGlance.label}</span>
-          </h2>
-
-          <div className="space-y-3 flex-1 flex flex-col justify-center">
-            <div className="flex items-center justify-between text-xs pb-2 border-b border-[#F5ECE2]">
-              <span className="flex items-center gap-2 text-[#6F5444] font-semibold">
-                <Receipt className="w-3.5 h-3.5 text-[#D97706]" />
-                Gross Room Tariff
-              </span>
-              <span className="font-black text-[13.5px] text-[#2B1409]">
-                {formatINR(activeGlance.grossRevenue)}
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between text-xs pb-2 border-b border-[#F5ECE2]">
-              <span className="flex items-center gap-2 text-[#6F5444] font-semibold">
-                <CreditCard className="w-3.5 h-3.5 text-[#16A34A]" />
-                Settled & Advance
-              </span>
-              <span className="font-black text-[13.5px] text-[#2B1409]">
-                {formatINR(activeGlance.settledPaid)}
-              </span>
-            </div>
-
-            <div
-              onClick={() => navigate('/hotel/finance/guest-bills')}
-              className="flex items-center justify-between text-xs pb-2 border-b border-[#F5ECE2] cursor-pointer hover:opacity-80"
-              title="Open Guest Bills & Folios"
-            >
-              <span className="flex items-center gap-2 text-[#6F5444] font-semibold">
-                <IndianRupee className="w-3.5 h-3.5 text-[#EA580C]" />
-                Pending Folio Due
-              </span>
-              <span className="font-black text-[13.5px] text-[#2B1409]">
-                {formatINR(activeGlance.pendingFolio)}
-              </span>
-            </div>
-
-            <div
-              onClick={() => navigate('/hotel/operations/expenses')}
-              className="flex items-center justify-between text-xs pb-1 cursor-pointer hover:opacity-80"
-              title="Open Property Expenses Ledger"
-            >
-              <span className="flex items-center gap-2 text-[#6F5444] font-semibold">
-                <Building2 className="w-3.5 h-3.5 text-[#6D28D9]" />
-                Property Expenses
-              </span>
-              <span className="font-black text-[13.5px] text-[#2B1409]">
-                {formatINR(activeGlance.expenses)}
-              </span>
-            </div>
-          </div>
-
-          <div className="mt-3 rounded-xl bg-[#E8F8EE] border border-[#BBEAD0] px-3.5 py-2.5 flex items-center justify-between">
-            <span className="flex items-center gap-2 text-xs font-extrabold text-[#15803D]">
-              <BedDouble className="w-3.5 h-3.5" />
-              <span>Occupancy Rate</span>
-            </span>
-            <span className="text-sm font-black text-[#15803D]">{analytics.occupancyPct}%</span>
-          </div>
         </div>
-      </div>
+        <aside aria-label="Recent business activity" className="lg:col-span-3 lg:col-start-10 lg:row-start-1 xl:row-span-2 xl:self-stretch min-h-0 min-w-0">
+        {/* ──────────────── RIGHT COLUMN (3 COLS): FULL-HEIGHT RECENT RESERVATIONS & ARRIVALS (NO SCROLLBAR) ──────────────── */}
+        <div className="min-w-0 min-h-0 h-[420px] xl:h-full overflow-hidden rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
+          <div className="min-h-0 flex-1 flex flex-col">
+            <div className="flex items-center justify-between gap-2 mb-3.5">
+              <h2 className="text-[16px] font-extrabold text-[#3B1A0B] flex items-center gap-2">
+                <CalendarCheck className="w-4 h-4 text-[#C25216]" />
+                <span>Recent Reservations</span>
+              </h2>
+              <Link
+                to="/hotel/front-desk/bookings"
+                className="text-xs font-bold text-[#C25216] hover:text-[#9A3B0B] flex items-center gap-0.5"
+              >
+                <span>All</span>
+                <ArrowRight className="w-3 h-3" />
+              </Link>
+            </div>
 
-      {/* ──────────────── ROW 4 & 5: 6 HOTEL PMS ANALYTICS CARDS (LEFT 9 COLS) + FULL-HEIGHT RECENT RESERVATIONS (RIGHT 3 COLS) ──────────────── */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
-        <div className="xl:col-span-9 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-9 gap-4">
+            {analytics.mergedReservations.length === 0 ? (
+              <div className="py-14 text-center space-y-2.5">
+                <div className="w-11 h-11 rounded-2xl bg-[#FAF4EC] border border-[#EAD8C7] flex items-center justify-center mx-auto text-[#9A4A17]">
+                  <BedDouble className="w-5 h-5" />
+                </div>
+                <div className="text-xs font-extrabold text-[#3B1A0B]">No Reservations Yet</div>
+                <p className="text-[11px] text-[#7D6252] max-w-[210px] mx-auto">
+                  Walk-in check-ins and online HeyLane room bookings appear live here.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => navigate('/hotel/front-desk/bookings')}
+                  className="mt-1 inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#6E2E0B] px-3.5 py-2 text-center text-xs font-bold leading-5 text-white cursor-pointer hover:opacity-95"
+                >
+                  <Plus aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                  <span>New Walk-in Booking</span>
+                </button>
+              </div>
+            ) : (
+              <div className="min-h-0 flex-1 space-y-3 no-scrollbar overflow-y-auto">
+                {analytics.mergedReservations.slice(0, 7).map((bk, idx) => {
+                  const guest =
+                    bk.guestName ||
+                    bk.primaryGuestName ||
+                    bk.customer?.name ||
+                    'Walk-in Guest';
+                  const ref =
+                    bk.bookingReference ||
+                    bk.bookingNumber ||
+                    `RES-${String(bk.id || idx + 101).slice(0, 5).toUpperCase()}`;
+                  const roomLabel = bk.roomNumber
+                    ? `Room ${bk.roomNumber}`
+                    : bk.roomTypeName || bk.roomType?.name || 'Room Stay';
+                  const amt = Number(
+                    bk.totalAmount ?? bk.grandTotal ?? bk.amount ?? bk.roomTariff ?? 0,
+                  );
+                  const badge = getReservationStatusBadge(bk.status);
+                  const checkInStr = bk.checkInDate || bk.checkIn;
+                  const formattedIn = checkInStr
+                    ? new Date(checkInStr).toLocaleDateString('en-GB', {
+                        day: '2-digit',
+                        month: 'short',
+                      })
+                    : 'Today';
+
+                  return <RecentActivityRow key={bk.id || `${ref}-${idx}`} title={guest} subtitle={`${ref} - ${formattedIn}`} detail={roomLabel} amount={formatINR(amt)} status={badge.label} statusClass={badge.cls} onOpen={() => navigate(bk.id ? `/hotel/bookings/${bk.id}` : '/hotel/front-desk/bookings')} />;
+                })}
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => navigate('/hotel/front-desk/bookings')}
+            className="mt-4 w-full py-2.5 rounded-xl bg-[#FAF4EC] hover:bg-[#FFF3E6] border border-[#E6D5C3] text-xs font-extrabold text-[#3B1A0B] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <span>Open Full Reservations Desk</span>
+            <ArrowRight className="w-3.5 h-3.5 text-[#C25216]" />
+          </button>
+        </div>
+        </aside>
+        <div className="lg:col-span-12 lg:col-start-1 lg:row-start-2 min-w-0 grid grid-cols-1 md:grid-cols-2 gap-4 xl:contents">
           {/* 1. Top Room Categories (3 cols) */}
-          <div className="xl:col-span-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
+          <div className="xl:self-stretch xl:col-span-3 xl:col-start-1 xl:row-start-2 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
             <div className="flex items-center justify-between gap-2 mb-3">
               <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-1.5 min-w-0">
                 <Trophy className="w-4 h-4 text-[#D97706] shrink-0" />
@@ -1688,9 +1593,10 @@ function HotelDashboardContent() {
                 <p className="text-xs text-[#8C6D5B]">No room categories configured yet.</p>
                 <Link
                   to="/hotel/room-types"
-                  className="mt-2 px-3 py-1.5 rounded-xl bg-[#FFF3E6] text-[#C25216] text-xs font-bold"
+                  className="mt-2 inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#FFF3E6] px-3.5 py-2 text-center text-xs font-bold leading-5 text-[#C25216]"
                 >
-                  + Add Room Type
+                  <Plus aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                <span>Add Room Type</span>
                 </Link>
               </div>
             ) : (
@@ -1720,7 +1626,7 @@ function HotelDashboardContent() {
           </div>
 
           {/* 2. Room Inventory Status Donut (3 cols) */}
-          <div className="xl:col-span-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
+          <div className="xl:self-stretch xl:col-span-3 xl:col-start-4 xl:row-start-2 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
             <div className="flex items-center justify-between gap-2 mb-3">
               <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-2">
                 <HotelSuiteIcon className="w-4 h-4" stroke="#C25216" />
@@ -1812,7 +1718,7 @@ function HotelDashboardContent() {
           </div>
 
           {/* 3. Bookings by Channel (3 cols) */}
-          <div className="xl:col-span-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
+          <div className="xl:self-stretch xl:col-span-3 xl:col-start-7 xl:row-start-2 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
             <div className="flex items-center justify-between gap-2 mb-3">
               <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-2">
                 <Hotel className="w-4 h-4 text-[#C25216]" />
@@ -1821,12 +1727,12 @@ function HotelDashboardContent() {
               <select
                 value={channelPeriod}
                 onChange={(e) => {
-                  setUserChangedScope(true);
+
                   setChannelPeriod(e.target.value);
                 }}
                 className="px-2.5 py-1 rounded-xl bg-[#FAF4EC] border border-[#E6D5C3] text-xs font-bold text-[#3B1A0B] focus:outline-none cursor-pointer"
               >
-                <option value="today">Today</option>
+                <option value="today">{dayLabel}</option>
                 <option value="thisWeek">This Week</option>
                 <option value="allTime">All Time</option>
               </select>
@@ -1908,7 +1814,7 @@ function HotelDashboardContent() {
           </div>
 
           {/* 4. Peak Check-in & Booking Hours BarChart (3 cols) */}
-          <div className="xl:col-span-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
+          <div className="xl:self-stretch xl:col-span-3 xl:col-start-1 xl:row-start-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
             <div className="flex items-center justify-between gap-2 mb-2">
               <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-2">
                 <Clock className="w-4 h-4 text-[#C25216]" />
@@ -1953,7 +1859,7 @@ function HotelDashboardContent() {
           </div>
 
           {/* 5. Weekly Revenue Trend AreaChart (3 cols) */}
-          <div className="xl:col-span-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
+          <div className="xl:self-stretch xl:col-span-3 xl:col-start-4 xl:row-start-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
             <div className="flex items-center justify-between gap-2 mb-2">
               <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-2">
                 <TrendingUp className="w-4 h-4 text-[#16A34A]" />
@@ -2014,7 +1920,7 @@ function HotelDashboardContent() {
           </div>
 
           {/* 6. Housekeeping & Maintenance Alerts (3 cols) */}
-          <div className="xl:col-span-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
+          <div className="xl:self-stretch xl:col-span-3 xl:col-start-7 xl:row-start-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
             <div className="flex items-center justify-between gap-2 mb-3">
               <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-[#C25216]" />
@@ -2053,124 +1959,83 @@ function HotelDashboardContent() {
                       <div className="text-xs font-extrabold text-[#2B1409] truncate">{al.title}</div>
                       <div className="text-[10.5px] text-[#7D6252] truncate">{al.subtitle}</div>
                     </div>
-                    <span
+                    <CountBadge count={al.badge}
                       className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 border ${
                         al.isUrgent
                           ? 'bg-[#FFE4E6] text-[#BE123C] border-[#FECDD3]'
                           : 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]'
                       }`}
-                    >
-                      {al.badge}
-                    </span>
+                     />
                   </div>
                 ))}
               </div>
             )}
           </div>
-        </div>
+        {/* Today at a Glance Financial Card (3 cols) */}
+        <div className="xl:col-span-3 xl:col-start-10 xl:row-start-3 self-start h-fit rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
+          <h2 className="text-[16px] font-extrabold text-[#3B1A0B] flex items-center gap-2 mb-3">
+            <Target className="w-4 h-4 text-[#C25216]" />
+            <span className="truncate">{activeGlance.label}</span>
+          </h2>
 
-        {/* ──────────────── RIGHT COLUMN (3 COLS): FULL-HEIGHT RECENT RESERVATIONS & ARRIVALS (NO SCROLLBAR) ──────────────── */}
-        <div className="xl:col-span-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between gap-2 mb-3.5">
-              <h2 className="text-[16px] font-extrabold text-[#3B1A0B] flex items-center gap-2">
-                <CalendarCheck className="w-4 h-4 text-[#C25216]" />
-                <span>Recent Reservations</span>
-              </h2>
-              <Link
-                to="/hotel/front-desk/bookings"
-                className="text-xs font-bold text-[#C25216] hover:text-[#9A3B0B] flex items-center gap-0.5"
-              >
-                <span>All</span>
-                <ArrowRight className="w-3 h-3" />
-              </Link>
+          <div className="space-y-2 flex flex-col">
+            <div className="flex items-center justify-between text-xs pb-2 border-b border-[#F5ECE2]">
+              <span className="flex items-center gap-2 text-[#6F5444] font-semibold">
+                <Receipt className="w-3.5 h-3.5 text-[#D97706]" />
+                Gross Room Tariff
+              </span>
+              <span className="font-black text-[13.5px] text-[#2B1409]">
+                {formatINR(activeGlance.grossRevenue)}
+              </span>
             </div>
 
-            {analytics.mergedReservations.length === 0 ? (
-              <div className="py-14 text-center space-y-2.5">
-                <div className="w-11 h-11 rounded-2xl bg-[#FAF4EC] border border-[#EAD8C7] flex items-center justify-center mx-auto text-[#9A4A17]">
-                  <BedDouble className="w-5 h-5" />
-                </div>
-                <div className="text-xs font-extrabold text-[#3B1A0B]">No Reservations Yet</div>
-                <p className="text-[11px] text-[#7D6252] max-w-[210px] mx-auto">
-                  Walk-in check-ins and online HeyLane room bookings appear live here.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => navigate('/hotel/front-desk/bookings')}
-                  className="mt-1 px-3.5 py-2 rounded-xl bg-[#6E2E0B] text-white text-xs font-bold cursor-pointer hover:opacity-95"
-                >
-                  + New Walk-in Booking
-                </button>
-              </div>
-            ) : (
-              <div className="space-y-2.5 no-scrollbar overflow-hidden">
-                {analytics.mergedReservations.slice(0, 7).map((bk, idx) => {
-                  const guest =
-                    bk.guestName ||
-                    bk.primaryGuestName ||
-                    bk.customer?.name ||
-                    'Walk-in Guest';
-                  const ref =
-                    bk.bookingReference ||
-                    bk.bookingNumber ||
-                    `RES-${String(bk.id || idx + 101).slice(0, 5).toUpperCase()}`;
-                  const roomLabel = bk.roomNumber
-                    ? `Room ${bk.roomNumber}`
-                    : bk.roomTypeName || bk.roomType?.name || 'Room Stay';
-                  const amt = Number(
-                    bk.totalAmount ?? bk.grandTotal ?? bk.amount ?? bk.roomTariff ?? 0,
-                  );
-                  const badge = getReservationStatusBadge(bk.status);
-                  const checkInStr = bk.checkInDate || bk.checkIn;
-                  const formattedIn = checkInStr
-                    ? new Date(checkInStr).toLocaleDateString('en-GB', {
-                        day: '2-digit',
-                        month: 'short',
-                      })
-                    : 'Today';
+            <div className="flex items-center justify-between text-xs pb-2 border-b border-[#F5ECE2]">
+              <span className="flex items-center gap-2 text-[#6F5444] font-semibold">
+                <CreditCard className="w-3.5 h-3.5 text-[#16A34A]" />
+                Settled & Advance
+              </span>
+              <span className="font-black text-[13.5px] text-[#2B1409]">
+                {formatINR(activeGlance.settledPaid)}
+              </span>
+            </div>
 
-                  return (
-                    <div
-                      key={bk.id || `${ref}-${idx}`}
-                      onClick={() =>
-                        navigate(bk.id ? `/hotel/bookings/${bk.id}` : '/hotel/front-desk/bookings')
-                      }
-                      className="p-2.5 rounded-xl bg-[#FAF6F0] hover:bg-[#FFF3E6] border border-[#EFE2D3] transition-colors cursor-pointer"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-extrabold text-[#2B1409] truncate">
-                          {guest}
-                        </span>
-                        <span className="text-xs font-black text-[#2B1409] shrink-0">
-                          {formatINR(amt)}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between gap-2 mt-1">
-                        <span className="text-[11px] font-semibold text-[#7D6252] truncate">
-                          {roomLabel} · {formattedIn}
-                        </span>
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-[9.5px] font-extrabold border shrink-0 ${badge.cls}`}
-                        >
-                          {badge.label}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+            <div
+              onClick={() => navigate('/hotel/finance/guest-bills')}
+              className="flex items-center justify-between text-xs pb-2 border-b border-[#F5ECE2] cursor-pointer hover:opacity-80"
+              title="Open Guest Bills & Folios"
+            >
+              <span className="flex items-center gap-2 text-[#6F5444] font-semibold">
+                <IndianRupee className="w-3.5 h-3.5 text-[#EA580C]" />
+                Pending Folio Due
+              </span>
+              <span className="font-black text-[13.5px] text-[#2B1409]">
+                {formatINR(activeGlance.pendingFolio)}
+              </span>
+            </div>
+
+            <div
+              onClick={() => navigate('/hotel/operations/expenses')}
+              className="flex items-center justify-between text-xs pb-1 cursor-pointer hover:opacity-80"
+              title="Open Property Expenses Ledger"
+            >
+              <span className="flex items-center gap-2 text-[#6F5444] font-semibold">
+                <Building2 className="w-3.5 h-3.5 text-[#6D28D9]" />
+                Property Expenses
+              </span>
+              <span className="font-black text-[13.5px] text-[#2B1409]">
+                {formatINR(activeGlance.expenses)}
+              </span>
+            </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => navigate('/hotel/front-desk/bookings')}
-            className="mt-4 w-full py-2.5 rounded-xl bg-[#FAF4EC] hover:bg-[#FFF3E6] border border-[#E6D5C3] text-xs font-extrabold text-[#3B1A0B] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-          >
-            <span>Open Full Reservations Desk</span>
-            <ArrowRight className="w-3.5 h-3.5 text-[#C25216]" />
-          </button>
+          <div className="mt-3 rounded-xl bg-[#E8F8EE] border border-[#BBEAD0] px-3.5 py-2.5 flex items-center justify-between">
+            <span className="flex items-center gap-2 text-xs font-extrabold text-[#15803D]">
+              <BedDouble className="w-3.5 h-3.5" />
+              <span>Occupancy Rate</span>
+            </span>
+            <span className="text-sm font-black text-[#15803D]">{analytics.occupancyPct}%</span>
+          </div>
+        </div>
         </div>
       </div>
     </div>

@@ -1,792 +1,129 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import {
-  Scissors,
-  Plus,
-  Search,
-  Filter,
-  Clock,
-  IndianRupee,
-  CheckCircle2,
-  XCircle,
-  Sparkles,
-  Edit2,
-  Trash2,
-  Eye,
-  Check,
-  Tag,
-  Users,
-  Layers,
-  ChevronRight,
-  TrendingUp,
-  SlidersHorizontal,
-  X
-} from 'lucide-react';
-import {
-  salonServiceService,
-  SALON_SERVICE_CATEGORIES,
-  SALON_GENDER_TARGETS
-} from '../services/salonServiceService';
+import { StaffLink as Link } from '@/shared/components/navigation/StaffLink';
+import React, { useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { httpClient } from '@/core/api/httpClient';
+import { Plus, MoreVertical, Pencil, Trash2, Search, Clock, Scissors, X, Loader2 } from 'lucide-react';
+import { salonServiceService, SALON_SERVICE_CATEGORIES, SALON_GENDER_TARGETS, servicePayablePrice } from '../services/salonServiceService';
+import { ServiceMediaEditor, ServiceMediaGallery } from '../components/ServiceMedia';
 
-export default function SalonAllServicesPage() {
-  const navigate = useNavigate();
+const money = value => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(value || 0);
+const inputClass = 'mt-2 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100';
 
-  const [services, setServices] = useState([]);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('ALL');
-  const [availabilityFilter, setAvailabilityFilter] = useState('ALL'); // ALL | AVAILABLE | UNAVAILABLE
-  const [genderFilter, setGenderFilter] = useState('ALL');
-  const [viewMode, setViewMode] = useState('MANAGEMENT'); // MANAGEMENT | CUSTOMER_PREVIEW
-
-  // Edit Modal State
-  const [editingService, setEditingService] = useState(null);
-  const [editPrice, setEditPrice] = useState('');
-  const [editOfferPrice, setEditOfferPrice] = useState('');
-  const [editDuration, setEditDuration] = useState('');
-  const [editStatus, setEditStatus] = useState('AVAILABLE');
-  const [editError, setEditError] = useState('');
-
-  // Toast State
-  const [toastMessage, setToastMessage] = useState('');
-
-  const showToast = (msg) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(''), 3000);
-  };
-
-  const loadServices = async () => {
-    setServices(salonServiceService.getServices());
-    const live = await salonServiceService.fetchLiveServices();
-    if (live && Array.isArray(live)) {
-      setServices(live);
-    }
-  };
-
+function ServiceMenu({ service, onEdit, onDelete, disabled }) {
+  const [open, setOpen] = useState(false);
+  const root = useRef(null);
+  const trigger = useRef(null);
   useEffect(() => {
-    loadServices();
-    const interval = setInterval(() => {
-      salonServiceService.fetchLiveServices().then(res => {
-        if (res && Array.isArray(res)) {
-          setServices((prev) => {
-            if (prev.length !== res.length || prev.some((s, i) => s.id !== res[i]?.id)) {
-              return res;
-            }
-            return prev;
-          });
-        }
-      });
-    }, 10000);
-
-    const handleDataChange = () => {
-      setServices(salonServiceService.getServices());
-    };
-    window.addEventListener('salon_services_changed', handleDataChange);
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener('salon_services_changed', handleDataChange);
-    };
-  }, []);
-
-  // ── TOGGLE AVAILABILITY HANDLER ──
-  const handleToggleAvailability = (service) => {
-    try {
-      const updated = salonServiceService.toggleAvailability(service.id);
-      loadServices();
-      const statusText = updated.status === 'AVAILABLE' ? 'Available (Active in App)' : 'Unavailable (Paused)';
-      showToast(`"${service.name}" is now ${statusText}!`);
-    } catch (err) {
-      showToast(err.message || 'Failed to update service availability.');
-    }
-  };
-
-  // ── CLEAR ALL SERVICES HANDLER ──
-  const handleClearAllServices = async () => {
-    if (window.confirm('Are you sure you want to remove ALL services from your salon business panel? This will clear all catalog items.')) {
-      await salonServiceService.clearAllServices();
-      loadServices();
-      showToast('All salon services removed successfully.');
-    }
-  };
-
-  // ── DELETE HANDLER ──
-  const handleDeleteService = (id, name) => {
-    if (window.confirm(`Are you sure you want to delete "${name}" from your salon services catalog?`)) {
-      salonServiceService.deleteService(id);
-      loadServices();
-      showToast(`"${name}" deleted from catalog.`);
-    }
-  };
-
-  // ── OPEN EDIT MODAL ──
-  const handleOpenEdit = (service) => {
-    setEditingService(service);
-    setEditPrice(String(service.price));
-    setEditOfferPrice(service.offerPrice ? String(service.offerPrice) : '');
-    setEditDuration(String(service.durationMinutes));
-    setEditStatus(service.status);
-    setEditError('');
-  };
-
-  // ── SAVE EDIT ──
-  const handleSaveEdit = (e) => {
-    e.preventDefault();
-    if (!editingService) return;
-
-    const p = parseFloat(editPrice);
-    if (!p || p <= 0) {
-      setEditError('Valid service price is required.');
-      return;
-    }
-
-    const op = editOfferPrice ? parseFloat(editOfferPrice) : null;
-    if (op !== null && op >= p) {
-      setEditError('Offer price must be less than regular price.');
-      return;
-    }
-
-    const d = parseInt(editDuration, 10);
-    if (!d || d <= 0) {
-      setEditError('Duration must be greater than zero.');
-      return;
-    }
-
-    try {
-      salonServiceService.updateService(editingService.id, {
-        price: p,
-        offerPrice: op,
-        durationMinutes: d,
-        status: editStatus
-      });
-      loadServices();
-      showToast(`Updated "${editingService.name}" successfully!`);
-      setEditingService(null);
-    } catch (err) {
-      setEditError(err.message || 'Failed to update service.');
-    }
-  };
-
-  // ── FILTERED SERVICES ──
-  const filteredServices = useMemo(() => {
-    return services.filter((s) => {
-      const matchSearch =
-        s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        s.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (s.description || '').toLowerCase().includes(searchQuery.toLowerCase());
-
-      const matchCategory = selectedCategory === 'ALL' || s.category === selectedCategory;
-      const matchStatus = availabilityFilter === 'ALL' || s.status === availabilityFilter;
-      const matchGender = genderFilter === 'ALL' || s.gender === genderFilter;
-
-      return matchSearch && matchCategory && matchStatus && matchGender;
-    });
-  }, [services, searchQuery, selectedCategory, availabilityFilter, genderFilter]);
-
-  // ── SUMMARY METRICS ──
-  const summary = useMemo(() => {
-    const total = services.length;
-    const available = services.filter((s) => s.status === 'AVAILABLE').length;
-    const unavailable = total - available;
-    const avgPrice =
-      total > 0
-        ? Math.round(
-            services.reduce((sum, s) => sum + (Number(s.offerPrice || s.price) || 0), 0) / total
-          )
-        : 0;
-    return { total, available, unavailable, avgPrice };
-  }, [services]);
-
-  return (
-    <div className="w-full space-y-6 pb-14 font-sans">
-      {/* ── Top Header ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
-        <div>
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FFF3E6] text-[#C25216] border border-[#F5D8BC] text-xs font-extrabold mb-1">
-            <Scissors className="w-3.5 h-3.5" />
-            <span>2. Services Subsection</span>
-          </div>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-            All Salon Services
-          </h1>
-          <p className="text-xs text-slate-500">
-            Manage your salon's service menu, set pricing & duration, and toggle instant live availability for customer booking.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {/* View Mode Toggle */}
-          <div className="inline-flex items-center p-1 bg-slate-100 rounded-xl text-xs font-bold border border-slate-200">
-            <button
-              onClick={() => setViewMode('MANAGEMENT')}
-              className={`px-3 py-1.5 rounded-lg transition-all ${
-                viewMode === 'MANAGEMENT'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Owner Controls
-            </button>
-            <button
-              onClick={() => setViewMode('CUSTOMER_PREVIEW')}
-              className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 ${
-                viewMode === 'CUSTOMER_PREVIEW'
-                  ? 'bg-[#007F5F] text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Eye className="w-3.5 h-3.5" />
-              <span>Customer Storefront</span>
-            </button>
-          </div>
-
-          {services.length > 0 && (
-            <button
-              onClick={handleClearAllServices}
-              className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold transition-all active:scale-95"
-              title="Remove all services from panel"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span>Remove All Services</span>
-            </button>
-          )}
-
-          <Link
-            to="/salon/services/new"
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#007F5F] hover:bg-[#005F47] text-white text-xs font-extrabold shadow-md shadow-emerald-900/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add Service</span>
-          </Link>
-        </div>
-      </div>
-
-      {/* Toast Notification */}
-      {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 p-4 rounded-2xl bg-slate-900 text-white text-xs font-bold shadow-2xl flex items-center gap-2.5 animate-bounce">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
-
-      {/* ── Quick KPI Metric Cards ── */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        {/* Metric 1: Total Services */}
-        <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-xs flex items-center justify-between">
-          <div>
-            <span className="text-[11px] font-bold uppercase text-slate-400">Total Services</span>
-            <p className="text-2xl font-black text-slate-900 mt-0.5">{summary.total}</p>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold">
-            <Scissors className="w-5 h-5" />
-          </div>
-        </div>
-
-        {/* Metric 2: Available Now */}
-        <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-xs flex items-center justify-between">
-          <div>
-            <span className="text-[11px] font-bold uppercase text-slate-400">Available Now</span>
-            <p className="text-2xl font-black text-emerald-600 mt-0.5 flex items-center gap-1.5">
-              <span>{summary.available}</span>
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            </p>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
-            <CheckCircle2 className="w-5 h-5" />
-          </div>
-        </div>
-
-        {/* Metric 3: Out of Service */}
-        <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-xs flex items-center justify-between">
-          <div>
-            <span className="text-[11px] font-bold uppercase text-slate-400">Paused / Off</span>
-            <p className="text-2xl font-black text-slate-500 mt-0.5">{summary.unavailable}</p>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center font-bold">
-            <XCircle className="w-5 h-5" />
-          </div>
-        </div>
-
-        {/* Metric 4: Average Price */}
-        <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-xs flex items-center justify-between">
-          <div>
-            <span className="text-[11px] font-bold uppercase text-slate-400">Avg Service Price</span>
-            <p className="text-2xl font-black text-slate-900 mt-0.5 font-mono">
-              ₹{summary.avgPrice.toLocaleString('en-IN')}
-            </p>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
-            <IndianRupee className="w-5 h-5" />
-          </div>
-        </div>
-      </div>
-
-      {/* ── Filters & Search Bar ── */}
-      <div className="p-4 rounded-2xl bg-white border border-slate-200 space-y-3 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          {/* Search Box */}
-          <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by service name, category, treatment steps..."
-              className="w-full pl-9 pr-3.5 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
-            />
-          </div>
-
-          {/* Quick Filters */}
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Availability Filter */}
-            <select
-              value={availabilityFilter}
-              onChange={(e) => setAvailabilityFilter(e.target.value)}
-              className="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
-            >
-              <option value="ALL">All Status</option>
-              <option value="AVAILABLE">Available Only</option>
-              <option value="UNAVAILABLE">Paused / Unavailable</option>
-            </select>
-
-            {/* Target Gender */}
-            <select
-              value={genderFilter}
-              onChange={(e) => setGenderFilter(e.target.value)}
-              className="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
-            >
-              <option value="ALL">All Genders</option>
-              {SALON_GENDER_TARGETS.map((g) => (
-                <option key={g} value={g}>
-                  {g}
-                </option>
-              ))}
-            </select>
-
-            {(searchQuery || selectedCategory !== 'ALL' || availabilityFilter !== 'ALL' || genderFilter !== 'ALL') && (
-              <button
-                onClick={() => {
-                  setSearchQuery('');
-                  setSelectedCategory('ALL');
-                  setAvailabilityFilter('ALL');
-                  setGenderFilter('ALL');
-                }}
-                className="px-3 py-2 rounded-xl border border-emerald-200 text-emerald-700 text-xs font-bold hover:bg-emerald-50 transition-colors"
-              >
-                Reset
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Category Filter Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 pt-1 no-scrollbar">
-          <button
-            onClick={() => setSelectedCategory('ALL')}
-            className={`px-3 py-1.5 rounded-full text-xs font-bold shrink-0 transition-all ${
-              selectedCategory === 'ALL'
-                ? 'bg-slate-900 text-white shadow-xs'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-            }`}
-          >
-            All Categories ({services.length})
-          </button>
-          {SALON_SERVICE_CATEGORIES.map((cat) => {
-            const count = services.filter((s) => s.category === cat).length;
-            return (
-              <button
-                key={cat}
-                onClick={() => setSelectedCategory(cat)}
-                className={`px-3 py-1.5 rounded-full text-xs font-bold shrink-0 transition-all ${
-                  selectedCategory === cat
-                    ? 'bg-[#007F5F] text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                {cat} ({count})
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* ── SERVICES LISTING ── */}
-      {filteredServices.length === 0 ? (
-        <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center space-y-3">
-          <Scissors className="w-12 h-12 text-slate-300 mx-auto" />
-          <h3 className="text-base font-extrabold text-slate-900">No salon services found</h3>
-          <p className="text-xs text-slate-500 max-w-sm mx-auto">
-            {searchQuery || selectedCategory !== 'ALL'
-              ? 'Try adjusting your search criteria or category filter.'
-              : 'Add your first salon service (e.g. Haircut, Keratin Spa, Facial) to get started.'}
-          </p>
-          <Link
-            to="/salon/services/new"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#007F5F] hover:bg-[#005F47] text-white text-xs font-extrabold shadow-md shadow-emerald-900/20 transition-all"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add New Service</span>
-          </Link>
-        </div>
-      ) : viewMode === 'MANAGEMENT' ? (
-        /* ── OWNER MANAGEMENT VIEW (Cards with live availability switches & edit actions) ── */
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {filteredServices.map((service) => {
-            const isAvail = service.status === 'AVAILABLE';
-            const regPrice = Number(service.price) || 0;
-            const offPrice = Number(service.offerPrice) || 0;
-            const hasDiscount = offPrice > 0 && regPrice > offPrice;
-            const discountPercent = hasDiscount ? Math.round(((regPrice - offPrice) / regPrice) * 100) : 0;
-
-            return (
-              <div
-                key={service.id}
-                className={`bg-white rounded-3xl border transition-all p-5 flex flex-col justify-between shadow-xs hover:shadow-md ${
-                  isAvail ? 'border-slate-200/90 hover:border-emerald-300' : 'border-slate-200 opacity-80 bg-slate-50/40'
-                }`}
-              >
-                <div className="space-y-3">
-                  {/* Top Bar: Category, Badge & Availability Toggle */}
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">
-                      {service.category}
-                    </span>
-
-                    {/* LIVE AVAILABILITY TOGGLE BUTTON */}
-                    <button
-                      type="button"
-                      onClick={() => handleToggleAvailability(service)}
-                      className={`px-3 py-1 rounded-full text-xs font-extrabold border transition-all flex items-center gap-1.5 active:scale-95 ${
-                        isAvail
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
-                          : 'bg-slate-100 text-slate-500 border-slate-300 hover:bg-slate-200'
-                      }`}
-                      title="Click to toggle Available vs Unavailable in app"
-                    >
-                      <span className={`w-2 h-2 rounded-full ${isAvail ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}`} />
-                      <span>{isAvail ? 'Available' : 'Paused'}</span>
-                    </button>
-                  </div>
-
-                  {/* Title & Description */}
-                  <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <h3 className="text-sm font-extrabold text-slate-900 leading-snug">
-                        {service.name}
-                      </h3>
-                      {service.popularityBadge && (
-                        <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-extrabold shrink-0">
-                          {service.popularityBadge}
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">
-                      {service.description || 'Professional salon grooming procedure performed by experienced specialists.'}
-                    </p>
-                  </div>
-
-                  {/* Meta Chips: Duration & Gender */}
-                  <div className="flex flex-wrap items-center gap-2 text-xs pt-1">
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold font-mono">
-                      <Clock className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>{service.durationMinutes} mins</span>
-                    </span>
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 font-medium">
-                      <Users className="w-3 h-3 text-slate-400" />
-                      <span>{service.gender}</span>
-                    </span>
-                  </div>
-
-                  {/* Included Items Checklist */}
-                  {service.includedItems && service.includedItems.length > 0 && (
-                    <div className="pt-2 border-t border-slate-100 space-y-1">
-                      <p className="text-[10px] font-bold uppercase text-slate-400">Steps Included</p>
-                      <div className="space-y-0.5">
-                        {service.includedItems.slice(0, 3).map((it, idx) => (
-                          <div key={idx} className="flex items-center gap-1.5 text-[11px] text-slate-600">
-                            <Check className="w-3 h-3 text-emerald-500 shrink-0" />
-                            <span className="truncate">{it}</span>
-                          </div>
-                        ))}
-                        {service.includedItems.length > 3 && (
-                          <span className="text-[10px] text-emerald-700 font-bold pl-4.5">
-                            +{service.includedItems.length - 3} more
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Bottom Row: Pricing & Actions */}
-                <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-2 mt-3">
-                  <div>
-                    <span className="text-[10px] font-bold uppercase text-slate-400">Price in App</span>
-                    <div className="flex items-baseline gap-1.5">
-                      <span className="text-lg font-black text-slate-900 font-mono">
-                        ₹{hasDiscount ? offPrice.toLocaleString('en-IN') : regPrice.toLocaleString('en-IN')}
-                      </span>
-                      {hasDiscount && (
-                        <>
-                          <span className="text-xs text-slate-400 line-through font-mono">
-                            ₹{regPrice.toLocaleString('en-IN')}
-                          </span>
-                          <span className="text-[10px] font-extrabold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">
-                            {discountPercent}% OFF
-                          </span>
-                        </>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => handleOpenEdit(service)}
-                      className="p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
-                      title="Quick Edit Price & Time"
-                    >
-                      <Edit2 className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteService(service.id, service.name)}
-                      className="p-2 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
-                      title="Delete Service"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      ) : (
-        /* ── CUSTOMER STOREFRONT PREVIEW (Exact customer-facing app menu experience) ── */
-        <div className="space-y-4">
-          <div className="p-4 rounded-2xl bg-gradient-to-r from-[#004D39] via-[#007F5F] to-[#004D39] text-white flex items-center justify-between shadow-md">
-            <div>
-              <h2 className="text-sm font-black flex items-center gap-1.5">
-                <Eye className="w-4 h-4" />
-                <span>Customer Storefront App Preview</span>
-              </h2>
-              <p className="text-xs text-emerald-100 mt-0.5">
-                This shows the exact service catalog customers see on their phone when visiting this salon.
-              </p>
-            </div>
-            <span className="text-xs font-bold px-3 py-1 rounded-full bg-white/20 backdrop-blur-md">
-              {filteredServices.filter((s) => s.status === 'AVAILABLE').length} Bookable Services
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {filteredServices.map((service) => {
-              const isAvail = service.status === 'AVAILABLE';
-              const regPrice = Number(service.price) || 0;
-              const offPrice = Number(service.offerPrice) || 0;
-              const hasDiscount = offPrice > 0 && regPrice > offPrice;
-
-              return (
-                <div
-                  key={service.id}
-                  className={`bg-white rounded-3xl border p-5 flex flex-col justify-between shadow-sm transition-all ${
-                    isAvail ? 'border-slate-200/90 hover:shadow-md' : 'border-slate-200 opacity-60 bg-slate-50'
-                  }`}
-                >
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">
-                        {service.category}
-                      </span>
-                      {service.popularityBadge && (
-                        <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-extrabold">
-                          {service.popularityBadge}
-                        </span>
-                      )}
-                    </div>
-
-                    <div>
-                      <h3 className="text-base font-extrabold text-slate-900">
-                        {service.name}
-                      </h3>
-                      <p className="text-xs text-slate-500 mt-1 line-clamp-2">
-                        {service.description}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-3 text-xs text-slate-600">
-                      <span className="inline-flex items-center gap-1 font-bold text-slate-800">
-                        <Clock className="w-3.5 h-3.5 text-emerald-600" />
-                        <span>{service.durationMinutes} mins</span>
-                      </span>
-                      <span>•</span>
-                      <span>{service.gender}</span>
-                    </div>
-
-                    {service.includedItems && service.includedItems.length > 0 && (
-                      <div className="space-y-1 pt-2 border-t border-slate-100">
-                        {service.includedItems.slice(0, 3).map((it, idx) => (
-                          <div key={idx} className="flex items-center gap-1.5 text-xs text-slate-700">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                            <span>{it}</span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="pt-4 border-t border-slate-100 flex items-center justify-between mt-3">
-                    <div>
-                      <span className="text-[10px] font-bold uppercase text-slate-400">Total Price</span>
-                      <div className="flex items-baseline gap-1.5">
-                        <span className="text-lg font-black text-slate-900 font-mono">
-                          ₹{hasDiscount ? offPrice.toLocaleString('en-IN') : regPrice.toLocaleString('en-IN')}
-                        </span>
-                        {hasDiscount && (
-                          <span className="text-xs text-slate-400 line-through font-mono">
-                            ₹{regPrice.toLocaleString('en-IN')}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    <button
-                      onClick={() => handleOpenEditModal(service)}
-                      className="px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-200 text-slate-700 hover:bg-slate-50 transition-all flex items-center gap-1.5 shadow-xs"
-                    >
-                      <Edit3 className="w-3.5 h-3.5 text-slate-500" />
-                      <span>Edit Service</span>
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* ── QUICK EDIT MODAL ── */}
-      {editingService && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full border border-slate-200 shadow-2xl p-6 space-y-4 animate-scaleUp">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div>
-                <h3 className="text-sm font-extrabold text-slate-900">Quick Edit Service Details</h3>
-                <p className="text-xs text-slate-500 mt-0.5 truncate max-w-[280px]">
-                  {editingService.name}
-                </p>
-              </div>
-              <button
-                onClick={() => setEditingService(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {editError && (
-              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">
-                {editError}
-              </div>
-            )}
-
-            <form onSubmit={handleSaveEdit} className="space-y-4 text-xs">
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Standard Price (₹)</label>
-                <div className="relative">
-                  <span className="absolute left-3 top-2.5 text-slate-400 font-bold">₹</span>
-                  <input
-                    type="number"
-                    min="0"
-                    step="any"
-                    value={editPrice}
-                    onChange={(e) => setEditPrice(e.target.value)}
-                    className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-300 font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
-                    required
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Special Offer Price (₹)</label>
-                <div className="relative">
-                  <span className="absolute left-3 top-2.5 text-emerald-600 font-bold">₹</span>
-                  <input
-                    type="number"
-                    min="0"
-                    step="any"
-                    value={editOfferPrice}
-                    onChange={(e) => setEditOfferPrice(e.target.value)}
-                    placeholder="Leave empty for no offer"
-                    className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-300 font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Duration (Minutes)</label>
-                <div className="relative">
-                  <Clock className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
-                  <input
-                    type="number"
-                    min="5"
-                    max="300"
-                    step="5"
-                    value={editDuration}
-                    onChange={(e) => setEditDuration(e.target.value)}
-                    className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-300 font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
-                    required
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Availability Status</label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setEditStatus('AVAILABLE')}
-                    className={`py-2 rounded-xl text-xs font-bold border transition-all ${
-                      editStatus === 'AVAILABLE'
-                        ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
-                        : 'bg-white text-slate-700 border-slate-200'
-                    }`}
-                  >
-                    Available Now
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setEditStatus('UNAVAILABLE')}
-                    className={`py-2 rounded-xl text-xs font-bold border transition-all ${
-                      editStatus === 'UNAVAILABLE'
-                        ? 'bg-slate-700 text-white border-slate-700 shadow-xs'
-                        : 'bg-white text-slate-700 border-slate-200'
-                    }`}
-                  >
-                    Paused / Off
-                  </button>
-                </div>
-              </div>
-
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setEditingService(null)}
-                  className="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-bold hover:bg-slate-50 transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#007F5F] hover:bg-[#005F47] text-white font-extrabold shadow-md shadow-emerald-900/20 transition-all"
-                >
-                  Save Changes
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-    </div>
-  );
+    if (!open) return;
+    const close = e => { if (!root.current?.contains(e.target)) setOpen(false); };
+    const escape = e => { if (e.key === 'Escape') { setOpen(false); trigger.current?.focus(); } };
+    document.addEventListener('pointerdown', close); document.addEventListener('keydown', escape);
+    root.current?.querySelector('[role="menuitem"]')?.focus();
+    return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', escape); };
+  }, [open]);
+  return <div ref={root} className="relative">
+    <button ref={trigger} type="button" aria-label={`Actions for ${service.name}`} aria-haspopup="menu" aria-expanded={open} disabled={disabled} onClick={() => setOpen(!open)} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-emerald-500"><MoreVertical className="h-5 w-5" /></button>
+    {open && <div role="menu" aria-label={`${service.name} actions`} onKeyDown={e => {
+      if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
+        e.preventDefault(); const items = Array.from(e.currentTarget.querySelectorAll('[role="menuitem"]')); const index = items.indexOf(document.activeElement);
+        items[e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : (index + (e.key === 'ArrowUp' ? -1 : 1) + items.length) % items.length]?.focus();
+      }
+      if (e.key === 'Tab') setOpen(false);
+    }} className="absolute right-0 top-11 z-20 w-40 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
+      <button role="menuitem" type="button" onClick={() => { setOpen(false); onEdit(service); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-slate-700 hover:bg-slate-50 focus:bg-slate-100"><Pencil className="h-4 w-4" />Edit service</button>
+      <button role="menuitem" type="button" onClick={() => { setOpen(false); onDelete(service); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-red-600 hover:bg-red-50 focus:bg-red-50"><Trash2 className="h-4 w-4" />Delete service</button>
+    </div>}
+  </div>;
 }
 
+function EditServiceDialog({ service, onClose, onSaved }) {
+  const [form, setForm] = useState({ name: service.name, price: service.price, durationMinutes: service.durationMinutes, description: service.description || '', status: service.status, media: service.media || [] });
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState('');
+  const dialog = useRef(null);
+  const field = (key, value) => setForm(current => ({ ...current, [key]: value }));
+  useEffect(() => { dialog.current?.showModal(); return () => dialog.current?.close(); }, []);
+  async function save(e) {
+    e.preventDefault(); if (saving || uploading) return;
+    const durationMinutes = Number(form.durationMinutes), price = Number(form.price);
+    if (!form.name.trim() || !Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 1440 || !Number.isFinite(price) || price <= 0) { setError('Enter a name, a positive price, and a duration of 1 to 1440 whole minutes.'); return; }
+    setSaving(true); setError('');
+    try { await salonServiceService.updateService(service.id, { ...form, name: form.name.trim(), price, durationMinutes }); onSaved(); }
+    catch (err) { setError(err.message || 'Unable to save changes.'); setSaving(false); }
+  }
+  return <dialog ref={dialog} aria-labelledby="edit-service-title" onCancel={e => { e.preventDefault(); if (!saving && !uploading) onClose(); }} className="max-h-[90vh] w-[min(640px,94vw)] overflow-y-auto rounded-2xl border-0 bg-white p-0 shadow-2xl backdrop:bg-slate-900/40">
+    <form onSubmit={save} className="space-y-5 p-6">
+      <div className="flex items-center justify-between"><h2 id="edit-service-title" className="text-xl font-bold text-slate-900">Edit service</h2><button type="button" disabled={saving || uploading} onClick={onClose} aria-label="Close edit service" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><X className="h-5 w-5" /></button></div>
+      <fieldset disabled={saving} className="space-y-5">
+        <label className="block text-sm font-semibold text-slate-700">Service name<input required maxLength={200} value={form.name} onChange={e => field('name', e.target.value)} className={inputClass} autoFocus /></label>
+        <div className="grid grid-cols-2 gap-4"><label className="text-sm font-semibold text-slate-700">Standard price (INR)<input type="number" min="0.01" step="0.01" required value={form.price} onChange={e => field('price', e.target.value)} className={inputClass} /></label><label className="text-sm font-semibold text-slate-700">Duration (minutes)<input type="number" min="1" max="1440" step="1" required value={form.durationMinutes} onChange={e => field('durationMinutes', e.target.value)} className={inputClass} /></label></div>
+        <label className="block text-sm font-semibold text-slate-700">Description<textarea rows={3} value={form.description} onChange={e => field('description', e.target.value)} className={inputClass} /></label>
+        <ServiceMediaEditor value={form.media} onChange={media => field('media', media)} onBusyChange={setUploading} disabled={saving} />
+        <label className="block text-sm font-semibold text-slate-700">Availability<select value={form.status} onChange={e => field('status', e.target.value)} className={inputClass}><option value="AVAILABLE">Available</option><option value="UNAVAILABLE">Unavailable</option></select></label>
+      </fieldset>
+      {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      <div className="flex justify-end gap-3 border-t border-slate-100 pt-4"><button type="button" disabled={saving || uploading} onClick={onClose} className="rounded-xl px-4 py-3 text-sm font-semibold text-slate-600">Cancel</button><button disabled={saving || uploading} className="rounded-xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">{saving ? 'Saving...' : 'Save changes'}</button></div>
+    </form>
+  </dialog>;
+}
+
+export default function SalonAllServicesPage() {
+  const location = useLocation();
+  const [services, setServices] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('ALL');
+  const [availability, setAvailability] = useState('ALL');
+  const [gender, setGender] = useState('ALL');
+  const [editing, setEditing] = useState(null);
+  const [pending, setPending] = useState(null);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState(location.state?.notice || '');
+  useEffect(() => {
+    let alive = true;
+    const fetch = async () => {
+      try {
+        const response = await httpClient.get('/business/salon/services');
+        const rows = response?.data ?? response;
+        if (!Array.isArray(rows)) throw new Error('Invalid service response.');
+        if (alive) { salonServiceService.replaceCache(rows); setServices(rows); setLoading(false); }
+      } catch { if (alive) { setError('Unable to refresh services. Check your connection and try again.'); setLoading(false); } }
+    };
+    const sync = () => setServices(salonServiceService.getServices());
+    fetch(); const timer = setInterval(fetch, 10000);
+    window.addEventListener('salon_services_changed', sync); window.addEventListener('business_tax_updated', fetch);
+    return () => { alive = false; clearInterval(timer); window.removeEventListener('salon_services_changed', sync); window.removeEventListener('business_tax_updated', fetch); };
+  }, []);
+  async function toggle(service) {
+    setPending(service.id); setError('');
+    try { await salonServiceService.toggleAvailability(service.id); setNotice('Availability updated.'); }
+    catch (err) { setError(err.message || 'Unable to update availability.'); }
+    finally { setPending(null); }
+  }
+  async function remove(service) {
+    if (!window.confirm(`Delete "${service.name}"? Existing appointments will keep their saved details.`)) return;
+    setPending(service.id); setError('');
+    try { await salonServiceService.deleteService(service.id); setNotice('Service deleted.'); }
+    catch (err) { setError(err.message || 'Unable to delete this service.'); }
+    finally { setPending(null); }
+  }
+  const visible = services.filter(s => (!search || `${s.name} ${s.description || ''}`.toLowerCase().includes(search.toLowerCase())) && (category === 'ALL' || s.category === category) && (availability === 'ALL' || s.status === availability) && (gender === 'ALL' || s.gender === gender));
+  const available = services.filter(s => s.status === 'AVAILABLE').length;
+  return <div className="owner-page-container mx-auto max-w-7xl space-y-6 p-4 sm:p-6">
+    <div className="flex flex-wrap items-center justify-between gap-4"><div><h1 className="text-2xl font-bold text-slate-900">All Services & Availability</h1><p className="mt-2 text-sm text-slate-500">Manage your services, media and availability in one place.</p></div><Link to="/salon/services/new" className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white"><Plus className="h-4 w-4" />Add service</Link></div>
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{[['Total services', services.length], ['Available', available], ['Unavailable', services.length - available], ['Average price', money(services.length ? services.reduce((sum, item) => sum + Number(item.price || 0), 0) / services.length : 0)]].map(([label, count]) => <div key={label} className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-medium text-slate-500">{label}</p><p className="mt-2 text-2xl font-bold text-slate-900">{count}</p></div>)}</div>
+    {error && <div role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}<button type="button" onClick={() => setError('')} aria-label="Dismiss error" className="float-right"><X className="h-4 w-4" /></button></div>}
+    {notice && <div role="status" className="flex justify-between rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{notice}<button onClick={() => setNotice('')} aria-label="Dismiss notification"><X className="h-4 w-4" /></button></div>}
+    <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4"><div className="relative min-w-48 flex-1"><Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" /><input aria-label="Search services" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search services..." className="w-full rounded-xl border border-slate-200 py-2.5 pl-10 pr-3 text-sm" /></div><select aria-label="Filter by category" value={category} onChange={e => setCategory(e.target.value)} className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm"><option value="ALL">All categories</option>{SALON_SERVICE_CATEGORIES.map(c => <option key={c}>{c}</option>)}</select><select aria-label="Filter by availability" value={availability} onChange={e => setAvailability(e.target.value)} className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm"><option value="ALL">All availability</option><option value="AVAILABLE">Available</option><option value="UNAVAILABLE">Unavailable</option></select><select aria-label="Filter by service audience" value={gender} onChange={e => setGender(e.target.value)} className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm"><option value="ALL">All audiences</option>{SALON_GENDER_TARGETS.map(g => <option key={g}>{g}</option>)}</select>{(search || category !== 'ALL' || availability !== 'ALL' || gender !== 'ALL') && <button type="button" onClick={() => { setSearch(''); setCategory('ALL'); setAvailability('ALL'); setGender('ALL'); }} className="rounded-xl px-3 py-2 text-sm font-semibold text-emerald-700">Clear filters</button>}</div>
+    {loading ? <div role="status" className="flex justify-center gap-2 py-20 text-slate-500"><Loader2 className="h-5 w-5 animate-spin" />Loading services...</div> : !visible.length ? <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center"><Scissors className="mx-auto mb-4 h-9 w-9 text-slate-300" /><h2 className="font-semibold text-slate-800">{services.length ? 'No matching services' : 'Add your first service'}</h2><p className="mt-2 text-sm text-slate-500">{services.length ? 'Try another search or filter.' : 'Show customers what you offer with photos, videos and clear pricing.'}</p></div> : <div className="grid items-stretch gap-5 md:grid-cols-2 xl:grid-cols-3">{visible.map(service => <article key={service.id} className="flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md">
+      <div className="mb-3 flex items-start justify-between gap-2"><div><p className="text-xs font-semibold text-emerald-700">{service.category}</p>{service.popularityBadge && <span className="mt-2 inline-block rounded-full bg-amber-50 px-2 py-1 text-[11px] font-semibold text-amber-700">{service.popularityBadge}</span>}</div><ServiceMenu service={service} onEdit={setEditing} onDelete={remove} disabled={pending === service.id} /></div>
+      <ServiceMediaGallery media={service.media || []} compact />
+      <h2 className="mt-2 text-lg font-bold text-slate-900">{service.name}</h2><p className="mt-2 line-clamp-3 text-sm leading-relaxed text-slate-500">{service.description}</p>
+      <div className="my-4 flex flex-wrap gap-3 text-xs text-slate-500"><span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" />{service.durationMinutes} min</span><span>{service.gender}</span></div>
+      {!!service.includedItems?.length && <div className="mb-4 flex flex-wrap gap-1.5">{service.includedItems.map((item, i) => <span key={i} className="rounded-md bg-slate-50 px-2 py-1 text-xs text-slate-500">{item}</span>)}</div>}
+      <div className="mt-auto flex items-end justify-between gap-3 border-t border-slate-100 pt-4"><div><p className="text-xs text-slate-400">Standard price</p><p className="mt-1 text-xl font-bold text-slate-900">{money(service.price)}</p>{servicePayablePrice(service) !== Number(service.price) && <p className="mt-1 text-xs text-slate-500">{money(servicePayablePrice(service))} incl. GST</p>}</div><button type="button" role="switch" aria-checked={service.status === 'AVAILABLE'} aria-label={`Availability for ${service.name}`} disabled={pending === service.id} onClick={() => toggle(service)} className="flex items-center gap-2 rounded-lg py-2 text-xs font-semibold text-slate-600 disabled:opacity-50"><span className={`flex h-5 w-9 items-center rounded-full p-0.5 transition-colors ${service.status === 'AVAILABLE' ? 'bg-emerald-500' : 'bg-slate-300'}`}><span className={`h-4 w-4 rounded-full bg-white shadow transition-transform ${service.status === 'AVAILABLE' ? 'translate-x-4' : ''}`} /></span>{service.status === 'AVAILABLE' ? 'Available' : 'Unavailable'}</button></div>
+    </article>)}</div>}
+    {editing && <EditServiceDialog key={editing.id} service={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); setNotice('Service updated successfully.'); }} />}
+  </div>;
+}

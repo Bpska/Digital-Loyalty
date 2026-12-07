@@ -109,7 +109,7 @@ export default function CafeTaxInvoiceReceipt({
         doc.text(addrLines, pageWidth / 2, y, { align: 'center' });
         y += addrLines.length * 3.5;
       }
-      doc.text(`Phone: ${receipt.phone || '+91 98765 43210'}  |  GSTIN: ${receipt.gstin || '29ABCDE1234F1Z5'}`, pageWidth / 2, y, { align: 'center' });
+      doc.text(`Phone: ${receipt.phone || '+91 98765 43210'}  |  GSTIN: ${receipt.gstin || 'Not registered'}`, pageWidth / 2, y, { align: 'center' });
       y += 5;
 
       // TAX INVOICE Pill
@@ -229,7 +229,7 @@ export default function CafeTaxInvoiceReceipt({
       if (receipt.cgstAmount !== undefined) {
         doc.setFont('helvetica', 'normal');
         doc.setTextColor(125, 98, 82);
-        doc.text(`CGST (${((receipt.gstRate || 5) / 2).toFixed(1)}%)`, 6, y);
+        doc.text(`CGST (${Number(((receipt.gstRate ?? 0) / 2).toFixed(3))}%)`, 6, y);
         doc.setFont('helvetica', 'bold');
         doc.setTextColor(43, 20, 9);
         doc.text(`Rs. ${Number(receipt.cgstAmount || 0).toFixed(2)}`, pageWidth - 6, y, { align: 'right' });
@@ -237,7 +237,7 @@ export default function CafeTaxInvoiceReceipt({
 
         doc.setFont('helvetica', 'normal');
         doc.setTextColor(125, 98, 82);
-        doc.text(`SGST (${((receipt.gstRate || 5) / 2).toFixed(1)}%)`, 6, y);
+        doc.text(`SGST (${Number(((receipt.gstRate ?? 0) / 2).toFixed(3))}%)`, 6, y);
         doc.setFont('helvetica', 'bold');
         doc.setTextColor(43, 20, 9);
         doc.text(`Rs. ${Number(receipt.sgstAmount || 0).toFixed(2)}`, pageWidth - 6, y, { align: 'right' });
@@ -351,7 +351,7 @@ export default function CafeTaxInvoiceReceipt({
                 </span>
                 <span className="text-[#CDB5A5]">|</span>
                 <span className="font-bold text-[#3E1A0A]">
-                  GSTIN: {receipt.gstin || '29ABCDE1234F1Z5'}
+                  GSTIN: {receipt.gstin || 'Not registered'}
                 </span>
               </div>
             </div>
@@ -474,11 +474,11 @@ export default function CafeTaxInvoiceReceipt({
             {receipt.cgstAmount !== undefined && (
               <>
                 <div className="flex justify-between text-[#7D6252]">
-                  <span>CGST ({((receipt.gstRate || 5) / 2).toFixed(1)}%)</span>
+                  <span>CGST ({Number(((receipt.gstRate ?? 0) / 2).toFixed(3))}%)</span>
                   <span className="font-semibold text-[#2B1409]">₹{Number(receipt.cgstAmount || 0).toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between text-[#7D6252]">
-                  <span>SGST ({((receipt.gstRate || 5) / 2).toFixed(1)}%)</span>
+                  <span>SGST ({Number(((receipt.gstRate ?? 0) / 2).toFixed(3))}%)</span>
                   <span className="font-semibold text-[#2B1409]">₹{Number(receipt.sgstAmount || 0).toFixed(2)}</span>
                 </div>
               </>

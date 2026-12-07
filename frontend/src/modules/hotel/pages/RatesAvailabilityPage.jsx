@@ -1,3 +1,4 @@
+import { countSuffix } from '@/shared/utils/countDisplay';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -430,7 +431,7 @@ export default function RatesAvailabilityMatrixPage() {
               onChange={(e) => setSelectedCategoryFilter(e.target.value)}
               className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 focus:border-teal-600 focus:bg-white focus:outline-none"
             >
-              <option value="ALL">All Categories ({roomTypes.length})</option>
+              <option value="ALL">All Categories {countSuffix(roomTypes.length)}</option>
               {roomTypes.map(rt => (
                 <option key={rt.id} value={rt.name}>{rt.name}</option>
               ))}

@@ -1,3 +1,4 @@
+import { countSuffix } from '@/shared/utils/countDisplay';
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CreditCard, RotateCcw } from 'lucide-react';
@@ -61,7 +62,7 @@ export default function HotelPayments() {
               value={status} 
               onChange={(e) => setStatus(e.target.value)}
             >
-              <option value="">All Transactions ({rawPayments.length})</option>
+              <option value="">All Transactions {countSuffix(rawPayments.length)}</option>
               {['CREATED', 'AUTHORIZED', 'CAPTURED', 'FAILED', 'PARTIALLY_REFUNDED', 'REFUNDED'].map((v) => (
                 <option key={v} value={v}>{v.replaceAll('_', ' ')}</option>
               ))}

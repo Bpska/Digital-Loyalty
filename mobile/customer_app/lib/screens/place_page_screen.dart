@@ -2,8 +2,10 @@ import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/features/vibes/vibe_photo.dart';
 import 'package:scanloyal_customer/features/nearby/presentation/circle_picks_provider.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
+import 'package:scanloyal_customer/features/salon/presentation/salon_service_suite.dart';
 import 'dart:async';
 import 'dart:ui' show ImageFilter;
+import 'package:scanloyal_customer/core/preview/owner_preview_runtime.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:scanloyal_customer/widgets/fixed_hero_sheet.dart';
@@ -55,6 +57,7 @@ class PlacePageScreen extends ConsumerStatefulWidget {
   final int points;
   final int pointsNeeded;
   final bool showMenuFlag; // Feature flag for "People order" section (default: false per spec)
+  final Map<String, dynamic>? previewProfile;
 
   const PlacePageScreen({
     super.key,
@@ -77,6 +80,7 @@ class PlacePageScreen extends ConsumerStatefulWidget {
     this.points = 0,
     this.pointsNeeded = 1000,
     this.showMenuFlag = false, // Proposed feature behind flag
+    this.previewProfile,
   });
 
   @override
@@ -255,7 +259,11 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
     super.initState();
     _photoPageController = PageController();
     _loadFavoriteState();
-    _loadPlaceProfile();
+    if (widget.previewProfile != null) {
+      _profileData = widget.previewProfile;
+    } else {
+      _loadPlaceProfile();
+    }
     if (isSalon) {
       _loadSalonServices();
     }
@@ -277,6 +285,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
   }
 
   Future<void> _loadFavoriteState() async {
+    if (OwnerPreviewRuntime.current != null) return;
     try {
       final prefs = await SharedPreferences.getInstance();
       final key = 'fav_place_${widget.businessId ?? widget.branchId ?? widget.placeName}';
@@ -285,7 +294,19 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
     } catch (_) {}
   }
 
+  @override
+  void didUpdateWidget(covariant PlacePageScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.previewProfile != null) _profileData = widget.previewProfile;
+  }
+
   Future<void> _toggleFavorite() async {
+    if (OwnerPreviewRuntime.current != null) {
+      final next = !_isSaved;
+      setState(() => _isSaved = next);
+      OwnerPreviewRuntime.current!.action('favorite', {'saved': next});
+      return;
+    }
     final bizId = widget.businessId ?? '';
     final brId = widget.branchId ?? '';
     final id = brId.isNotEmpty ? brId : (bizId.isNotEmpty ? bizId : widget.placeName);
@@ -314,6 +335,10 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
   }
 
   Future<void> _sharePlace() async {
+    if (OwnerPreviewRuntime.current != null) {
+      OwnerPreviewRuntime.current!.action('share', {'name': widget.placeName, 'address': _effectiveAddress});
+      return;
+    }
     final text = '${widget.placeName}\n$_effectiveAddress${_effectiveAbout.isNotEmpty ? '\n\n$_effectiveAbout' : ''}';
     await SharePlus.instance.share(ShareParams(text: text));
   }
@@ -324,6 +349,10 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
     final uri = (lat != null && lng != null)
         ? Uri.parse('https://www.google.com/maps/dir/?api=1&destination=$lat,$lng')
         : Uri.parse('https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent('${widget.placeName} $_effectiveAddress')}');
+    if (OwnerPreviewRuntime.current != null) {
+      OwnerPreviewRuntime.current!.action('directions', {'url': uri.toString()});
+      return;
+    }
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
@@ -506,6 +535,10 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                         _buildGroceryProductsSection(context),
                         const SizedBox(height: HeyLaneSpacing.sectionGapLarge),
                       ],
+                      if (isSalon) ...[
+                        SalonServiceSuite(businessId: widget.businessId ?? '', onEnquire: _openDirectChat),
+                        const SizedBox(height: HeyLaneSpacing.sectionGapLarge),
+                      ],
                       // c) ABOUT THE HOTEL / PLACE (from Admin Panel)
                       if (_effectiveAbout.isNotEmpty) ...[
                         _buildAboutSection(context),
@@ -654,7 +687,13 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
               children: [
                 _buildGlassCircleButton(
                   icon: HeyLaneIconName.uiBack,
-                  onTap: () => Navigator.of(context).maybePop(),
+                  onTap: () {
+                    if (OwnerPreviewRuntime.current != null && !Navigator.of(context).canPop()) {
+                      OwnerPreviewRuntime.current!.action('back');
+                    } else {
+                      Navigator.of(context).maybePop();
+                    }
+                  },
                 ),
                 const Spacer(),
                 _buildGlassCircleButton(

@@ -1,7 +1,10 @@
-import { IsArray, IsBoolean, IsIn, IsOptional, IsString, Length, Matches } from 'class-validator';
+import { IsArray, IsBoolean, IsIn, IsOptional, IsString, Length, Matches, ValidateNested } from 'class-validator';
+import { Type } from 'class-transformer';
+import { MenuNutritionDto } from './menu-nutrition.dto';
 
 // Stored with the existing variant attributes, without a separate menu catalogue.
 export class MenuDetailsDto {
+  @IsOptional() @ValidateNested() @Type(() => MenuNutritionDto) nutrition?: MenuNutritionDto;
   @IsOptional() @Matches(/^\d+(\.\d{1,2})?$/) sellingPrice?: string;
   @IsOptional() @Matches(/^\d+(\.\d{1,2})?$/) discountedPrice?: string;
   @IsOptional() @IsString() @Length(0, 2000) description?: string;

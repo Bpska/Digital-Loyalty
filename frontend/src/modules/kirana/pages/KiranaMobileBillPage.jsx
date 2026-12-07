@@ -1,3 +1,5 @@
+import { countSuffix } from '@/shared/utils/countDisplay';
+import CountBadge from '@/shared/components/ui/CountBadge';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -704,9 +706,7 @@ export default function KiranaMobileBillPage() {
                 >
                   <span>Pending Bills</span>
                   {pendingCount > 0 && (
-                    <span className="px-1.5 py-0.2 rounded-full bg-amber-500 text-white text-[10px] font-black">
-                      {pendingCount}
-                    </span>
+                    <CountBadge count={pendingCount} className="px-1.5 py-0.2 rounded-full bg-amber-500 text-white text-[10px] font-black" />
                   )}
                 </button>
 
@@ -731,7 +731,7 @@ export default function KiranaMobileBillPage() {
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  All Orders ({orders.length})
+                  All Orders {countSuffix(orders.length)}
                 </button>
               </div>
 
@@ -973,9 +973,9 @@ export default function KiranaMobileBillPage() {
                     Verify items chosen by customer in mobile app. Adjust quantity if necessary.
                   </p>
                 </div>
-                <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">
+                <CountBadge count={billItems.length} className="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">
                   {billItems.length} items
-                </span>
+                </CountBadge>
               </div>
 
               {/* Items List */}

@@ -1,4 +1,5 @@
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
+import 'package:scanloyal_customer/features/ordering/presentation/menu_nutrition_section.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/features/switch_compare/domain/switch_models.dart';
@@ -634,6 +635,7 @@ class _ProductSwitchDetailScreenState extends ConsumerState<ProductSwitchDetailS
                                 style: HeyLaneType.body(color: context.heyLane.secondaryText),
                               ),
                             ],
+                            MenuNutritionSection(nutrition: data.product.nutrition, servingSize: data.product.servingSize),
                             const SizedBox(height: 24),
                           ],
                         ),

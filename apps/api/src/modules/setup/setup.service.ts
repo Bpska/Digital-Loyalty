@@ -7,6 +7,7 @@ import { ErrorCode } from '../../common/errors/error-codes';
 import { TenantPrismaService } from '../../database/tenant-prisma.service';
 import type { CompleteSetupDto } from './dto/complete-setup.dto';
 import { packForCategory } from './industry-pack';
+import type { BusinessTaxDto } from './dto/business-tax.dto';
 
 const MAIN_BRANCH_CODE = 'MAIN';
 const MAIN_LOCATION = 'Main Store';
@@ -17,6 +18,46 @@ const isFoodService = (pack: IndustryPack) => pack === 'RESTAURANT' || pack === 
 @Injectable()
 export class SetupService {
   constructor(private readonly db: TenantPrismaService) {}
+
+  taxSettings(businessId: string) {
+    return this.db.forTenant(businessId, async (tx) => {
+      const business = await tx.business.findFirst({ where: { id: businessId }, select: { category: true } });
+      if (!business) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Business not found', HttpStatus.NOT_FOUND);
+      const pack = await tx.businessIndustryPack.findUnique({ where: { businessId_pack: { businessId, pack: packForCategory(business.category) } } });
+      const settings = (pack?.settings || {}) as Record<string, any>;
+      const profile = await this.currentTaxProfile(tx, businessId);
+      return { ...profile, configured: Boolean(profile), registration: profile?.registration ?? 'UNREGISTERED', stateCode: profile?.stateCode ?? '', gstin: profile?.gstin ?? '', defaultGstRate: Number(settings.serviceTax?.defaultGstRate ?? 0), priceIncludesTax: settings.serviceTax?.priceIncludesTax ?? false };
+    });
+  }
+
+  async saveTaxSettings(businessId: string, dto: BusinessTaxDto) {
+    const gstin = dto.registration === 'UNREGISTERED' ? null : dto.gstin?.trim().toUpperCase() || null;
+    const states = new Set(['01','02','03','04','05','06','07','08','09','10','11','12','13','14','15','16','17','18','19','20','21','22','23','24','26','27','29','30','31','32','33','34','35','36','37','38','97','99']);
+    if (!states.has(dto.stateCode)) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Choose a valid GST state code', HttpStatus.BAD_REQUEST);
+    if (dto.registration !== 'UNREGISTERED' && (!gstin || !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gstin))) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Enter a valid 15-character GSTIN', HttpStatus.BAD_REQUEST);
+    }
+    if (gstin && gstin.slice(0, 2) !== dto.stateCode) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'GSTIN state code must match the selected state', HttpStatus.BAD_REQUEST);
+    await this.db.forTenant(businessId, async (tx) => {
+      const { pack } = await this.ensureDefaults(tx, businessId);
+      const existing = await this.currentTaxProfile(tx, businessId);
+      const data = { gstin, registration: dto.registration, stateCode: dto.stateCode, defaultPlaceOfSupply: dto.stateCode };
+      if (existing) await tx.businessTaxProfile.update({ where: { id: existing.id }, data });
+      else await tx.businessTaxProfile.create({ data: { id: uuidv7(), businessId, ...data, effectiveFrom: new Date() } });
+      await tx.business.update({ where: { id: businessId }, data: { gstin } });
+      const currentPack = await tx.businessIndustryPack.findUniqueOrThrow({ where: { businessId_pack: { businessId, pack } } });
+      const currentSettings = (currentPack.settings || {}) as Prisma.JsonObject;
+      const rate = dto.registration === 'REGULAR' ? dto.defaultGstRate : 0;
+      const taxRate = await tx.taxRate.create({ data: { id: uuidv7(), businessId, name: 'Business service GST', rate, isExempt: dto.registration !== 'REGULAR', effectiveFrom: new Date() } });
+      const serviceTax = { defaultGstRate: rate, priceIncludesTax: dto.priceIncludesTax, taxRateId: taxRate.id };
+      await tx.businessIndustryPack.update({ where: { businessId_pack: { businessId, pack } }, data: { settings: { ...currentSettings, serviceTax } } });
+      // New sales use the business defaults; saved invoice lines retain their tax snapshots.
+      const kind: Prisma.ItemWhereInput['kind'] = isFoodService(pack) ? { in: ['GOODS', 'RECIPE', 'COMBO', 'SERVICE'] } : pack === 'HOTEL' ? { in: ['SERVICE', 'ROOM_CHARGE'] } : 'SERVICE';
+      await tx.item.updateMany({ where: { businessId, kind }, data: { taxRateId: taxRate.id, priceIncludesTax: dto.priceIncludesTax } });
+      if (pack === 'HOTEL') await tx.hotelProperty.updateMany({ where: { businessId }, data: { gstin } });
+    });
+    return this.taxSettings(businessId);
+  }
 
   /**
    * Idempotently creates what every module needs before it can work: primary branch,

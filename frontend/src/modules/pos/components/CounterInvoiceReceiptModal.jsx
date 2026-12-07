@@ -21,7 +21,7 @@ export function CounterInvoiceReceiptModal({
               <CheckCircle2 className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-black text-slate-900">Payment Succeeded & Invoiced</h3>
+              <h3 className="text-sm font-black text-slate-900">{lastInvoice.receiptTitle ? 'Payment receipt' : 'Payment Succeeded & Invoiced'}</h3>
               <p className="text-[11px] text-slate-500 font-mono">{lastInvoice.docNo} • {lastInvoice.time}</p>
             </div>
           </div>
@@ -50,7 +50,7 @@ export function CounterInvoiceReceiptModal({
               {/* Invoice Meta */}
               <div className="py-2 border-b border-dashed border-black/50 space-y-0.5 text-[10px]">
                 <div className="flex justify-between font-bold">
-                  <span>TAX INVOICE / CASH MEMO</span>
+                  <span>{lastInvoice.receiptTitle || 'TAX INVOICE / CASH MEMO'}</span>
                   <span className="font-black">{lastInvoice.docNo}</span>
                 </div>
                 <div className="flex justify-between">
@@ -63,6 +63,13 @@ export function CounterInvoiceReceiptModal({
                 </div>
               </div>
 
+              {lastInvoice.bookingNumber && <div className="space-y-1 border-b border-dashed border-black/50 py-2 text-[10px]">
+                <p>Appointment: {lastInvoice.bookingNumber}</p>
+                <p>Date: {lastInvoice.appointmentDate} · {lastInvoice.appointmentTime}</p>
+                {lastInvoice.customerPhone && <p>Phone: {lastInvoice.customerPhone}</p>}
+                {lastInvoice.staffName && <p>Stylist: {lastInvoice.staffName}</p>}
+              </div>}
+
               {/* Items */}
               <div className="py-2 border-b border-dashed border-black/50">
                 <div className="grid grid-cols-12 text-[10px] font-black border-b border-black/50 pb-1 mb-1">
@@ -74,7 +81,7 @@ export function CounterInvoiceReceiptModal({
                   <div key={idx} className="flex justify-between py-0.5 text-[10px]">
                     <span className="truncate max-w-[190px]">{it.name}</span>
                     <span className="text-slate-600">×{it.qty}</span>
-                    <span className="font-bold">₹{it.price * it.qty}.00</span>
+                    <span className="font-bold">₹{(Number(it.price) * Number(it.qty)).toFixed(2)}</span>
                   </div>
                 ))}
               </div>
@@ -83,7 +90,7 @@ export function CounterInvoiceReceiptModal({
               <div className="py-2 border-b border-dashed border-black/50 text-[10px] space-y-1">
                 <div className="flex justify-between font-black text-xs pt-1">
                   <span>NET AMOUNT PAID:</span>
-                  <span>₹{lastInvoice.grandTotal}.00</span>
+                  <span>₹{Number(lastInvoice.grandTotal).toFixed(2)}</span>
                 </div>
               </div>
 

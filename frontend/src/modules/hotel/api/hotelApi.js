@@ -37,6 +37,8 @@ export const hotelApi = {
   // ── 3. Bookings ────────────────────────────────────────────────────
   getBookings: (params) => safeApiCall(() => apiClient.get('/business/hotel/bookings', { params }), []),
   getBookingDetail: (id) => safeApiCall(() => apiClient.get(`/business/hotel/bookings/${id}`), null),
+  getExtensionQuote: (id, data) => safeApiCall(() => apiClient.post(`/business/hotel/bookings/${id}/extension-quote`, data)),
+  extendStay: (id, data) => apiClient.post(`/business/hotel/bookings/${id}/extend`, data),
   createBusinessBooking: (data) => apiClient.post('/business/hotel/bookings', data),
   updateBookingStatus: (id, payload) => apiClient.patch(`/business/hotel/bookings/${id}/status`, payload),
 
@@ -44,6 +46,10 @@ export const hotelApi = {
   createRoomType: (propertyId, data) => apiClient.post(`/business/hotel/properties/${propertyId}/room-types`, data),
   updateRoomType: (id, data) => apiClient.patch(`/business/hotel/room-types/${id}`, data),
   deleteRoomType: (id) => apiClient.delete(`/business/hotel/room-types/${id}`),
+  getRoomSetupOptions: () => safeApiCall(() => apiClient.get('/business/hotel/room-setup/options')),
+  saveCategorySetup: (propertyId, data, key) => apiClient.post(`/business/hotel/properties/${propertyId}/category-setup`, data, { headers: { 'Idempotency-Key': key } }),
+  copyRoom: (propertyId, data, key) => apiClient.post(`/business/hotel/properties/${propertyId}/copy-room`, data, { headers: { 'Idempotency-Key': key } }),
+  saveRoomSetup: (propertyId, data, key) => apiClient.post(`/business/hotel/properties/${propertyId}/room-setup`, data, { headers: { 'Idempotency-Key': key } }),
   createRoom: (propertyId, data) => apiClient.post(`/business/hotel/properties/${propertyId}/rooms`, data),
   updateRoom: (id, data) => apiClient.patch(`/business/hotel/rooms/${id}`, data),
   deleteRoom: (id) => apiClient.delete(`/business/hotel/rooms/${id}`),
@@ -147,8 +153,11 @@ export const hotelApi = {
   togglePackage: (id, isActive) =>
     apiClient.patch(`/business/hotel/packages/${id}/status`, { isActive }),
 
-  getRevenueAnalytics: (propertyId, startDate, endDate) =>
-    safeApiCall(() => apiClient.get('/business/hotel/revenue-analytics', { params: { propertyId, startDate, endDate } })),
+  getWeeklyReport: (propertyId, date) => apiClient.get('/business/hotel/weekly-report', { params: { propertyId, date } }),
+  getRevenueAnalytics: (propertyId, startDate, endDate, roomTypeId) =>
+    safeApiCall(() => apiClient.get('/business/hotel/revenue-analytics', { params: { propertyId, startDate, endDate, roomTypeId } })),
+  getFrontDeskRevenueAnalytics: (propertyId, startDate, endDate, roomTypeId) =>
+    safeApiCall(() => apiClient.get('/business/hotel/front-desk/revenue-analytics', { params: { propertyId, startDate, endDate, roomTypeId } })),
 
   // ── Room Category Pricing & Add-on Charges (AC, TV, etc.) ─────────
   getRoomPricing: (propertyId) =>

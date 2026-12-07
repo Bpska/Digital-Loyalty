@@ -219,7 +219,7 @@ export default function HotelAdminProfilePage() {
         }
       />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+      <div className="owner-page-container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
         {/* Toast Alert */}
         {toast && (
           <div className="mb-6 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-semibold flex items-center justify-between shadow-xs animate-in fade-in duration-200">

@@ -1,3 +1,4 @@
+import CountBadge from '@/shared/components/ui/CountBadge';
 import React, { useState, useEffect } from 'react';
 import { Coffee, Sparkles } from 'lucide-react';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
@@ -53,9 +54,9 @@ export default function CustomerDisplayPage() {
         <div className="flex-1 p-8 overflow-y-auto border-r border-slate-800 space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-slate-800">
             <h2 className="text-sm font-bold text-slate-400 uppercase tracking-wider">Your Order Items</h2>
-            <span className="text-xs font-semibold px-3 py-1 rounded-full bg-slate-800 text-orange-400">
+            <CountBadge count={orderData.cart.length} className="text-xs font-semibold px-3 py-1 rounded-full bg-slate-800 text-orange-400">
               {orderData.cart.length} Items Selected
-            </span>
+            </CountBadge>
           </div>
 
           {orderData.cart.length === 0 ? (

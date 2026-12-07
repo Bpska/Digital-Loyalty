@@ -1,3 +1,5 @@
+import { countSuffix } from '@/shared/utils/countDisplay';
+import { useRightSlideExit } from '@/shared/hooks/useRightSlideExit';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -53,6 +55,7 @@ export default function KiranaStockOutPage() {
   // Modals & Drawers
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [viewTransaction, setViewTransaction] = useState(null);
+  const { panelRef: transactionPanelRef, close: closeTransactionPanel } = useRightSlideExit(() => setViewTransaction(null));
   const [confirmationData, setConfirmationData] = useState(null); // Step 2 confirmation preview
 
   // Notifications
@@ -649,7 +652,7 @@ export default function KiranaStockOutPage() {
               }}
               className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 font-bold text-slate-800 focus:outline-none focus:ring-1 focus:ring-rose-500"
             >
-              <option value="ALL">All Categories ({categories.length})</option>
+              <option value="ALL">All Categories {countSuffix(categories.length)}</option>
               {categories.map((c) => (
                 <option key={c.id} value={c.name}>
                   {c.name}
@@ -1252,7 +1255,7 @@ export default function KiranaStockOutPage() {
       {/* ── 9. VIEW TRANSACTION DETAILS DRAWER ── */}
       {viewTransaction && (
         <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/60 backdrop-blur-xs animate-in fade-in">
-          <div className="w-full max-w-xl bg-white h-full shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-right duration-200">
+          <div ref={transactionPanelRef} className="w-full max-w-xl bg-white h-full shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-right duration-200">
             {/* Drawer Header */}
             <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/80">
               <div className="flex items-center gap-3">
@@ -1266,7 +1269,7 @@ export default function KiranaStockOutPage() {
               </div>
               <button
                 type="button"
-                onClick={() => setViewTransaction(null)}
+                onClick={closeTransactionPanel}
                 className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors"
               >
                 <X className="w-5 h-5" />
@@ -1413,7 +1416,7 @@ export default function KiranaStockOutPage() {
               </Link>
               <button
                 type="button"
-                onClick={() => setViewTransaction(null)}
+                onClick={closeTransactionPanel}
                 className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200"
               >
                 Close

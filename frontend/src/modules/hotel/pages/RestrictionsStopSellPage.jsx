@@ -114,7 +114,7 @@ export default function RestrictionsStopSellPage({ initialTab = 'stop-sell' }) {
   return (
     <div className="min-h-screen bg-slate-50">
 
-      <main className="max-w-7xl mx-auto p-4 md:p-6 space-y-5">
+      <main className="owner-page-container max-w-7xl mx-auto p-4 md:p-6 space-y-5">
         <div className="bg-white rounded-2xl border p-5">
           <h1 className="text-2xl font-bold">Restrictions & Stop Sell</h1>
           <p className="text-sm text-slate-600 mt-1">Changes are saved to the availability used by customer quotes.</p>

@@ -1,5 +1,7 @@
-import React, { useState, useMemo } from 'react';
-import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom';
+import { useWorkforce } from '@/modules/workforce/useWorkforce';
+import { StaffLink as Link } from '@/shared/components/navigation/StaffLink';
+import React, { useState, useMemo, useEffect } from 'react';
+import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import {
   IndianRupee,
   ArrowLeft,
@@ -28,6 +30,7 @@ import {
 } from '../services/salonStaffService';
 
 export default function SalonStaffSalaryDetailsPage() {
+  const workforce = useWorkforce();
   const { staffId } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -37,6 +40,14 @@ export default function SalonStaffSalaryDetailsPage() {
   const [paymentMode, setPaymentMode] = useState('UPI');
   const [paymentNotes, setPaymentNotes] = useState('');
   const [refreshTrigger, setRefreshTrigger] = useState(0);
+
+  useEffect(() => {
+    workforce.run(async () => {
+      await salonStaffService.fetchLiveStaff();
+      await Promise.all([salonStaffService.fetchLiveAttendance(currentMonthKey), salonStaffService.fetchLiveSalaryPayments()]);
+      setRefreshTrigger(value => value + 1);
+    });
+  }, [staffId, currentMonthKey]);
 
   const monthInfo = useMemo(() => parseMonthKey(currentMonthKey), [currentMonthKey]);
 
@@ -73,22 +84,22 @@ export default function SalonStaffSalaryDetailsPage() {
     setSearchParams({ month: newKey });
   };
 
-  const handleDisbursePayment = () => {
+  const handleDisbursePayment = () => workforce.run(async () => {
     if (!staffId) return;
-    salonStaffService.recordPayment(staffId, currentMonthKey, {
+    await salonStaffService.recordPayment(staffId, currentMonthKey, {
       paymentMethod: paymentMode,
       notes: paymentNotes || `Full salary disbursed for ${monthInfo.label}`
     });
     setRefreshTrigger((prev) => prev + 1);
-  };
+ });
 
-  const handleRevertPayment = () => {
+  const handleRevertPayment = () => workforce.run(async () => {
     if (!staffId) return;
     if (window.confirm('Revert salary status to Pending?')) {
-      salonStaffService.markSalaryPending(staffId, currentMonthKey);
+      await salonStaffService.markSalaryPending(staffId, currentMonthKey);
       setRefreshTrigger((prev) => prev + 1);
     }
-  };
+ });
 
   // ── GENERATE CLEAN SALARY SLIP PDF ────────────────────────
   const handleDownloadSlipPDF = () => {
@@ -119,13 +130,13 @@ export default function SalonStaffSalaryDetailsPage() {
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(16);
       doc.setTextColor(...primaryColor);
-      doc.text('LUXE SALON & SPA', 20, 24);
+      doc.text(workforce.businessName.slice(0, 45), 20, 24);
 
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(9);
       doc.setTextColor(...textMuted);
       doc.text('Official Monthly Staff Salary Statement & Pay Slip', 20, 29);
-      doc.text('Indiranagar 100ft Road, Bengaluru, Karnataka • Phone: +91 98765 43210', 20, 34);
+      doc.text(workforce.businessPhone, 20, 34);
 
       // Month Tag
       doc.setFont('helvetica', 'bold');
@@ -294,7 +305,7 @@ export default function SalonStaffSalaryDetailsPage() {
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(...textMuted);
       doc.text('Employee Signature', 28, y + 5);
-      doc.text('Salon Owner / Authorized Signatory', 130, y + 5);
+      doc.text('Owner / Authorized Signatory', 130, y + 5);
 
       // Download trigger
       doc.save(`Salary_Slip_${staff.name.replace(/\s+/g, '_')}_${monthInfo.monthName}_${monthInfo.year}.pdf`);
@@ -312,7 +323,7 @@ export default function SalonStaffSalaryDetailsPage() {
           The requested staff record does not exist or has been removed.
         </p>
         <Link
-          to="/salon/staff/salary"
+          to={workforce.basePath + "/salary"}
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold"
         >
           <ArrowLeft className="w-4 h-4" />
@@ -330,7 +341,7 @@ export default function SalonStaffSalaryDetailsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div className="flex items-center gap-3">
           <Link
-            to="/salon/staff/salary"
+            to={workforce.basePath + "/salary"}
             className="p-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-600 transition-colors"
             title="Back to Staff Salary"
           >
@@ -492,7 +503,7 @@ export default function SalonStaffSalaryDetailsPage() {
             </p>
           </div>
           <Link
-            to={`/salon/staff/attendance?staffId=${staff.id}`}
+            to={`${workforce.basePath}/attendance?staffId=${staff.id}`}
             className="text-xs font-bold text-rose-600 hover:underline"
           >
             Edit in Attendance Calendar →

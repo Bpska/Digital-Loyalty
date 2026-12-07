@@ -1,3 +1,5 @@
+import { countSuffix } from '@/shared/utils/countDisplay';
+import CountBadge from '@/shared/components/ui/CountBadge';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useAuthStore } from '@/shared/store/authStore';
@@ -831,13 +833,11 @@ export default function LaneVibePage() {
                         }`}
                       >
                         <span>{v.tag}</span>
-                        <span
+                        <CountBadge count={v.count}
                           className={`text-[10px] px-1.5 py-0.5 rounded-full font-extrabold ${
                             isActive ? 'bg-white/20 text-white' : 'bg-[#F5ECE2] text-[#6F5444]'
                           }`}
-                        >
-                          {v.count}
-                        </span>
+                         />
                       </button>
                     );
                   })
@@ -923,9 +923,9 @@ export default function LaneVibePage() {
               <span className="text-xs font-semibold text-[#7D6252]">needs owner action</span>
             </div>
           </div>
-          <span className="px-3 py-1 rounded-full bg-[#FFE4E6] text-[#9F1239] border border-[#FECDD3] text-xs font-extrabold">
+          <CountBadge count={negativeReviews.filter((r) => !r.reply).length} className="px-3 py-1 rounded-full bg-[#FFE4E6] text-[#9F1239] border border-[#FECDD3] text-xs font-extrabold">
             {negativeReviews.filter((r) => !r.reply).length} Unreplied
-          </span>
+          </CountBadge>
         </button>
       </div>
 
@@ -936,9 +936,9 @@ export default function LaneVibePage() {
           {/* Sentiment Filter Tabs */}
           <div className="flex items-center gap-1.5 overflow-x-auto w-full md:w-auto pb-1 md:pb-0 no-scrollbar">
             {[
-              { id: 'ALL', label: `All Vibe (${vibeData.reviews.length})` },
-              { id: 'POSITIVE', label: `⭐ Positive (${positiveReviews.length})` },
-              { id: 'NEGATIVE', label: `⚠️ Negative (${negativeReviews.length})` },
+              { id: 'ALL', label: `All Vibe ${countSuffix(vibeData.reviews.length)}` },
+              { id: 'POSITIVE', label: `⭐ Positive ${countSuffix(positiveReviews.length)}` },
+              { id: 'NEGATIVE', label: `⚠️ Negative ${countSuffix(negativeReviews.length)}` },
               { id: 'PHOTOS', label: '📷 With Photos' },
               { id: 'PENDING_REPLY', label: '💬 Awaiting Reply' },
             ].map((tab) => {

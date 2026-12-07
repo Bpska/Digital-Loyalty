@@ -203,22 +203,25 @@ export const useAuthStore = create((set, get) => {
         const userData = response.user || response.data?.user || response.data || response;
         if (userData && userData.id) {
           const user = normalizeNestUser(userData);
+          const serializedUser = JSON.stringify(user);
+          const userChanged = serializedUser !== JSON.stringify(get().user);
           if (typeof window !== "undefined") {
-            localStorage.setItem("user", JSON.stringify(user));
+            if (localStorage.getItem("user") !== serializedUser) localStorage.setItem("user", serializedUser);
           }
           try {
             const { useMockSessionStore } = await import("./mockSessionStore");
-            if (user.businessCategory) {
+            if (user.businessCategory && useMockSessionStore.getState().businessCategory !== user.businessCategory) {
               useMockSessionStore.getState().setBusinessCategory(user.businessCategory);
             }
           } catch (_) {}
-          setAuthAccessToken(token);
-          set({ user, accessToken: token, initialized: true });
+          const currentToken = getAuthAccessToken() || token;
+          setAuthAccessToken(currentToken);
+          set({ ...(userChanged ? { user } : {}), accessToken: currentToken, initialized: true });
           return user;
         }
       } catch (err) {
         console.warn("Could not refresh current user session:", err);
-        if (err?.response?.status === 401 || err?.status === 401) {
+        if (err?.response?.status === 401 || err?.status === 401 || err?.statusCode === 401) {
           if (typeof window !== "undefined") {
             localStorage.removeItem("user");
             localStorage.removeItem("accessToken");
@@ -297,7 +300,7 @@ export const useAuthStore = create((set, get) => {
 
         try {
           const { useMockSessionStore } = await import("./mockSessionStore");
-          useMockSessionStore.getState().setRole("OWNER");
+          useMockSessionStore.getState().setRole(user.staffPanel ? "STAFF" : (user.membershipRole || "OWNER"));
           if (user.businessCategory) {
             useMockSessionStore.getState().setBusinessCategory(user.businessCategory);
           }
@@ -346,7 +349,7 @@ export const useAuthStore = create((set, get) => {
 
           try {
             const { useMockSessionStore } = await import("./mockSessionStore");
-            useMockSessionStore.getState().setRole("OWNER");
+            useMockSessionStore.getState().setRole(user.staffPanel ? "STAFF" : (user.membershipRole || "OWNER"));
             if (user.businessCategory) {
               useMockSessionStore.getState().setBusinessCategory(user.businessCategory);
             }
@@ -375,7 +378,7 @@ export const useAuthStore = create((set, get) => {
           
           try {
             const { useMockSessionStore } = await import("./mockSessionStore");
-            useMockSessionStore.getState().setRole("OWNER");
+            useMockSessionStore.getState().setRole(user.staffPanel ? "STAFF" : (user.membershipRole || "OWNER"));
             if (user.businessCategory) {
               useMockSessionStore.getState().setBusinessCategory(user.businessCategory);
             }
@@ -478,7 +481,7 @@ export const useAuthStore = create((set, get) => {
 
           try {
             const { useMockSessionStore } = await import("./mockSessionStore");
-            useMockSessionStore.getState().setRole("OWNER");
+            useMockSessionStore.getState().setRole(user.staffPanel ? "STAFF" : (user.membershipRole || "OWNER"));
             if (user.businessCategory) {
               useMockSessionStore.getState().setBusinessCategory(user.businessCategory);
             }
@@ -542,7 +545,7 @@ export const useAuthStore = create((set, get) => {
 
         try {
           const { useMockSessionStore } = await import("./mockSessionStore");
-          useMockSessionStore.getState().setRole("OWNER");
+          useMockSessionStore.getState().setRole(user.staffPanel ? "STAFF" : (user.membershipRole || "OWNER"));
         } catch (_) {}
 
         set({ user: verifiedUser, accessToken, loading: false, error: null });
@@ -621,6 +624,7 @@ export const useAuthStore = create((set, get) => {
           localStorage.removeItem('refreshToken');
           localStorage.removeItem('heylane_active_staff_panel');
         }
+        setAuthAccessToken(null);
         set({ user: null, accessToken: null, otpSent: false, phoneForOtp: null, loading: false });
       }
     },

@@ -1,4 +1,6 @@
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
+import 'package:scanloyal_customer/features/ordering/domain/menu_nutrition.dart';
+import 'package:scanloyal_customer/features/ordering/presentation/menu_nutrition_section.dart';
 import 'dart:async';
 import 'dart:ui' show ImageFilter;
 import 'package:scanloyal_customer/features/ordering/presentation/menu_card_expansion.dart';
@@ -1282,7 +1284,7 @@ List<Widget> _ownerInfo(Map<String, dynamic> item) {
     'Customizations': _strings(item['customizations']).join(', '),
     'Available for': _strings(item['availableChannels']).join(', '),
   };
-  return rows.entries
+  final info = rows.entries
       .where((entry) => entry.value.trim().isNotEmpty)
       .map(
         (entry) => Padding(
@@ -1312,6 +1314,13 @@ List<Widget> _ownerInfo(Map<String, dynamic> item) {
         ),
       )
       .toList();
+  return [
+    ...info,
+    MenuNutritionSection(
+      nutrition: MenuNutrition.fromJson(item['nutrition']),
+      servingSize: (item['servingSize'] ?? item['unit'] ?? '').toString(),
+    ),
+  ];
 }
 
 class _MenuPhoto extends StatelessWidget {

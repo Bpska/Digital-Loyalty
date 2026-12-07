@@ -3,7 +3,7 @@ import { ApiBearerAuth,ApiHeader,ApiTags } from '@nestjs/swagger';
 import { CurrentPrincipal } from '../../common/auth/current-principal.decorator';
 import { RequirePermission } from '../../common/auth/require-permission.decorator';
 import type { AuthPrincipal } from '../../common/http/request-context';
-import { ConfirmHotelBookingDto,CreateHotelHoldDto,UpdateHotelBookingStatusDto,CreateBusinessHotelBookingDto } from './dto/hotel-booking.dto';
+import { HotelExtensionQuoteDto,ExtendHotelBookingDto,ConfirmHotelBookingDto,CreateHotelHoldDto,UpdateHotelBookingStatusDto,CreateBusinessHotelBookingDto } from './dto/hotel-booking.dto';
 import { HotelBookingService } from './hotel-booking.service';
 
 @ApiTags('customer-hotel-bookings') @ApiBearerAuth() @Controller('customer/hotel')
@@ -19,5 +19,7 @@ export class BusinessHotelBookingController { constructor(private readonly servi
  @Get() @RequirePermission('catalogue:manage') list(@CurrentPrincipal() p:AuthPrincipal,@Query('propertyId') propertyId?:string,@Query('status') status?:string){return this.service.businessBookings(p.businessId!,propertyId,status)}
  @Get(':id') @RequirePermission('catalogue:manage') get(@CurrentPrincipal() p:AuthPrincipal,@Param('id',ParseUUIDPipe) id:string){return this.service.businessBooking(p.businessId!,id)}
  @Post() @RequirePermission('catalogue:manage') @ApiHeader({name:'Idempotency-Key',required:false}) create(@CurrentPrincipal() p:AuthPrincipal,@Headers('idempotency-key') key:string,@Body() dto:CreateBusinessHotelBookingDto){return this.service.createBusinessBooking(p.businessId!,p.userId,key||`bk-pos-${Date.now()}`,dto)}
+ @Post(':id/extension-quote') @RequirePermission('catalogue:manage') extensionQuote(@CurrentPrincipal() p:AuthPrincipal,@Param('id',ParseUUIDPipe) id:string,@Body() dto:HotelExtensionQuoteDto){return this.service.extensionQuote(p.businessId!,id,dto.checkOut)}
+ @Post(':id/extend') @RequirePermission('catalogue:manage') @ApiHeader({name:'Idempotency-Key',required:true}) extend(@CurrentPrincipal() p:AuthPrincipal,@Headers('idempotency-key') key:string,@Param('id',ParseUUIDPipe) id:string,@Body() dto:ExtendHotelBookingDto){return this.service.extendStay(p.businessId!,p.userId,key,id,dto)}
  @Patch(':id/status') @RequirePermission('catalogue:manage') @ApiHeader({name:'Idempotency-Key',required:true}) status(@CurrentPrincipal() p:AuthPrincipal,@Headers('idempotency-key') key:string,@Param('id',ParseUUIDPipe) id:string,@Body() dto:UpdateHotelBookingStatusDto){return this.service.changeStatus(p.businessId!,p.userId,key,id,dto)}
 }

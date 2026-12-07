@@ -1,16 +1,29 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import { Body, Controller, Get, Patch, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentPrincipal } from '../../common/auth/current-principal.decorator';
 import { RequirePermission } from '../../common/auth/require-permission.decorator';
 import type { AuthPrincipal } from '../../common/http/request-context';
 import { CompleteSetupDto } from './dto/complete-setup.dto';
 import { SetupService } from './setup.service';
+import { BusinessTaxDto } from './dto/business-tax.dto';
 
 @ApiTags('business-setup')
 @ApiBearerAuth()
 @Controller('business/setup')
 export class SetupController {
   constructor(private readonly setup: SetupService) {}
+
+  @Get('tax')
+  @RequirePermission('settings:manage')
+  tax(@CurrentPrincipal() p: AuthPrincipal) {
+    return this.setup.taxSettings(p.businessId!);
+  }
+
+  @Patch('tax')
+  @RequirePermission('settings:manage')
+  saveTax(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: BusinessTaxDto) {
+    return this.setup.saveTaxSettings(p.businessId!, dto);
+  }
 
   @Get()
   @RequirePermission('catalogue:read')

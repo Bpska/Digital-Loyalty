@@ -17,6 +17,7 @@ export const settingsApi = {
   // ── Personal Account (owner login identity) ─────────────────────
   getMyAccount: () => safeApiCall(() => apiClient.get('/auth/me'), null),
   updateMyAccount: (data) => apiClient.patch('/auth/me', data),
+  uploadOwnerPhoto: (dataUrl) => apiClient.post('/auth/me/photo', { dataUrl }),
   changePassword: (currentPassword, newPassword) =>
     apiClient.post('/auth/change-password', { currentPassword, newPassword }),
   getSessions: () => safeApiCall(() => apiClient.get('/auth/sessions'), []),

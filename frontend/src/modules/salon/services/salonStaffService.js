@@ -1,12 +1,18 @@
-// ── Salon Staff & Attendance & Salary Management Service ──────────
-const STORAGE_KEY_STAFF = 'salon_staff_members';
-const STORAGE_KEY_ATTENDANCE = 'salon_staff_attendance';
-const STORAGE_KEY_PAYMENTS = 'salon_staff_salary_payments';
+import { httpClient } from '@/core/api/httpClient';
+import { useAuthStore } from '@/shared/store/authStore';
 
-// Zero hardcoded dummy staff - everything stored in PostgreSQL database
-const INITIAL_STAFF = [];
+// Caches support synchronous payroll calculations only. Every write requires database confirmation.
+const caches = new Map();
+const unwrap = response => response?.data ?? response;
+function cache() {
+  const user = useAuthStore.getState().user;
+  const key = `${user?.businessId || user?.business?.id || ''}:${user?.id || ''}:${JSON.stringify(user?.staffPanel?.allowedItems || [])}`;
+  if (!caches.has(key)) caches.set(key, { staff: [], attendance: {}, payments: {}, pendingAttendance: Promise.resolve() });
+  return caches.get(key);
+}
+const api = '/business/workforce';
+const notify = () => { if (typeof window !== 'undefined') window.dispatchEvent(new Event('salon_staff_changed')); };
 
-// Helper to get days in month
 export function getDaysInMonth(year, monthIndex) {
   // monthIndex: 0-11
   return new Date(year, monthIndex + 1, 0).getDate();
@@ -28,252 +34,88 @@ export function parseMonthKey(monthKey) {
   return { year, monthIndex: month - 1, monthName, label: `${monthName} ${year}` };
 }
 
-import { httpClient } from '@/core/api/httpClient';
-
-export async function callSalonApi(endpoint, options = {}) {
-  const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
-  try {
-    const method = (options.method || 'GET').toLowerCase();
-    const config = {
-      method,
-      url: cleanEndpoint,
-      headers: options.headers,
-    };
-    if (options.body) {
-      config.data = typeof options.body === 'string' ? JSON.parse(options.body) : options.body;
-    }
-    const response = await httpClient(config);
-    return {
-      ok: true,
-      status: 200,
-      json: async () => response?.data ?? response,
-    };
-  } catch (err) {
-    return null;
-  }
-}
 
 export const salonStaffService = {
-  // ── STAFF CRUD ──────────────────────────────────────────
-  getAllStaff() {
-    if (typeof window === 'undefined') return [];
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY_STAFF);
-      return raw ? JSON.parse(raw) : [];
-    } catch {
-      return [];
-    }
+  getAllStaff() { return cache().staff; },
+  getStaffList() { return this.getAllStaff(); },
+  getStaffById(id) { return this.getAllStaff().find(staff => String(staff.id) === String(id)) || null; },
+  async fetchCustomerStaff(businessId) {
+    const rows = unwrap(await httpClient.get('/customer/salon/staff', { params: { businessId } }));
+    return Array.isArray(rows) ? rows.filter(staff => staff.status === 'ACTIVE') : [];
   },
-
-  getStaffList() {
-    return this.getAllStaff();
-  },
-
   async fetchLiveStaff() {
-    try {
-      const res = await callSalonApi('/business/salon/staff');
-      if (res) {
-        const live = await res.json();
-        if (Array.isArray(live)) {
-          if (typeof window !== 'undefined') {
-            const oldRaw = localStorage.getItem(STORAGE_KEY_STAFF);
-            const newRaw = JSON.stringify(live);
-            if (oldRaw !== newRaw) {
-              localStorage.setItem(STORAGE_KEY_STAFF, newRaw);
-              window.dispatchEvent(new Event('salon_staff_changed'));
-            }
-          }
-          return live;
-        }
-      }
-    } catch (_) {}
-    return this.getAllStaff();
+    const target = cache();
+    const data = unwrap(await httpClient.get(`${api}/staff`));
+    if (!Array.isArray(data)) throw new Error('Could not load staff records.');
+    if (JSON.stringify(target.staff) !== JSON.stringify(data)) target.staff = data;
+    // Reads must not emit change events: dashboard listeners fetch this same data.
+    return target.staff;
   },
-
-  getStaffById(id) {
-    const list = this.getAllStaff();
-    return list.find((s) => String(s.id) === String(id)) || null;
-  },
-
   async addStaff(data) {
-    const list = this.getAllStaff();
-    const cleanPayload = {
-      businessId: 'b0000000-0000-4000-8000-000000000099',
-      name: (data.name || '').trim(),
-      gender: data.gender || 'Female',
-      age: parseInt(data.age, 10) || 25,
-      phone: (data.phone || '').trim(),
-      role: (data.role || 'Stylist').trim(),
-      baseSalary: parseFloat(data.baseSalary) || 20000,
-      joiningDate: data.joiningDate || new Date().toISOString().slice(0, 10),
-      status: data.status || 'ACTIVE',
-      specialties: Array.isArray(data.specialties) ? data.specialties : [],
-    };
-
-    let serverStaff = null;
-    try {
-      const res = await callSalonApi('/business/salon/staff', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(cleanPayload),
-      });
-      if (res) {
-        serverStaff = await res.json();
-      }
-    } catch (e) {
-      console.warn('Backend staff creation fallback:', e);
-    }
-
-    const newStaff = serverStaff && serverStaff.id
-      ? serverStaff
-      : {
-          ...cleanPayload,
-          id: `staff-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        };
-
-    const updated = [newStaff, ...list.filter((s) => s.id !== newStaff.id)];
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(STORAGE_KEY_STAFF, JSON.stringify(updated));
-      window.dispatchEvent(new Event('salon_staff_changed'));
-    }
-
-    return newStaff;
+    const target = cache();
+    const payload = { name: data.name.trim(), gender: data.gender, age: Number(data.age), phone: data.phone.trim(), role: data.role, baseSalary: Number(data.baseSalary), joiningDate: data.joiningDate, status: 'ACTIVE', specialties: data.specialties || [] };
+    const staff = unwrap(await httpClient.post(`${api}/staff`, payload));
+    if (!staff?.id) throw new Error('Staff creation was not confirmed.');
+    target.staff = [staff, ...target.staff.filter(item => item.id !== staff.id)]; notify(); return staff;
   },
-
-  updateStaff(id, updates) {
-    const list = this.getAllStaff();
-    const updated = list.map((s) => {
-      if (String(s.id) === String(id)) {
-        return {
-          ...s,
-          ...updates,
-          age: updates.age !== undefined ? parseInt(updates.age, 10) || s.age : s.age,
-          baseSalary: updates.baseSalary !== undefined ? parseFloat(updates.baseSalary) || s.baseSalary : s.baseSalary
-        };
-      }
-      return s;
+  async updateStaff(id, updates) {
+    const target = cache();
+    const staff = unwrap(await httpClient.patch(`${api}/staff/${encodeURIComponent(id)}`, updates));
+    if (!staff?.id) throw new Error('Staff update was not confirmed.');
+    target.staff = target.staff.map(item => item.id === id ? staff : item); notify(); return staff;
+  },
+  async deleteStaff(id) {
+    const target = cache();
+    await httpClient.delete(`${api}/staff/${encodeURIComponent(id)}`);
+    target.staff = target.staff.filter(item => item.id !== id); notify();
+  },
+  updateBaseSalary(id, amount) { return this.updateStaff(id, { baseSalary: Number(amount) }); },
+  getAllAttendance() { return cache().attendance; },
+  getStaffAttendance(staffId, monthKey) { return cache().attendance[`${staffId}_${monthKey}`] || {}; },
+  async fetchLiveAttendance(monthKey = formatMonthKey()) {
+    const target = cache();
+    const data = unwrap(await httpClient.get(`${api}/attendance`, { params: { monthKey } }));
+    for (const staff of target.staff) target.attendance[`${staff.id}_${monthKey}`] = {};
+    for (const [id, days] of Object.entries(data || {})) target.attendance[`${id}_${monthKey}`] = days;
+    return target.attendance;
+  },
+  saveAttendance(staffId, monthKey, change) {
+    const target = cache();
+    const task = target.pendingAttendance.catch(() => {}).then(async () => {
+      const key = `${staffId}_${monthKey}`;
+      const days = typeof change === 'function' ? change(target.attendance[key] || {}) : change;
+      await httpClient.post(`${api}/attendance`, { staffId, monthKey, daysData: days });
+      target.attendance[key] = days; return days;
     });
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(STORAGE_KEY_STAFF, JSON.stringify(updated));
-      window.dispatchEvent(new Event('salon_staff_changed'));
+    target.pendingAttendance = task;
+    return task;
+  },
+  setDayAttendance(staffId, monthKey, day, status) { return this.saveAttendance(staffId, monthKey, days => ({ ...days, [day]: status })); },
+  async fetchLiveSalaryPayments() {
+    const target = cache();
+    const rows = unwrap(await httpClient.get(`${api}/salaries`));
+    const payments = {};
+    for (const row of rows || []) {
+      const key = `${row.staffId}_${row.monthKey}`;
+      if (!payments[key]) payments[key] = { status: 'PAID', paidAt: row.paymentDate, paymentMethod: row.paymentMethod, notes: row.notes };
     }
-
-    // Persist updates to database asynchronously
-    try {
-      httpClient.patch(`/business/salon/staff/${id}`, updates).catch(() => {});
-    } catch (_) {}
-
-    return updated.find((s) => String(s.id) === String(id));
+    target.payments = payments;
+    return payments;
   },
-
-  deleteStaff(id) {
-    const list = this.getAllStaff();
-    const filtered = list.filter((s) => String(s.id) !== String(id));
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(STORAGE_KEY_STAFF, JSON.stringify(filtered));
-      window.dispatchEvent(new Event('salon_staff_changed'));
-    }
-
-    // Persist deletion to database asynchronously
-    try {
-      httpClient.delete(`/business/salon/staff/${id}`).catch(() => {});
-    } catch (_) {}
-
-    return true;
+  getAllSalaryPayments() { return cache().payments; },
+  async recordPayment(staffId, monthKey, details = {}) {
+    const target = cache();
+    const record = this.getSalaryRecord(staffId, monthKey);
+    if (!record) throw new Error('Staff member not found.');
+    const payment = unwrap(await httpClient.post(`${api}/salaries`, { staffId, monthKey, paidAmount: details.amount ?? record.netSalary, paymentMethod: details.paymentMethod || 'BANK_TRANSFER', notes: details.notes || '' }));
+    target.payments[`${staffId}_${monthKey}`] = { status: 'PAID', paidAt: payment.paymentDate, paymentMethod: payment.paymentMethod, notes: payment.notes };
+    return payment;
   },
-
-  updateBaseSalary(id, newBaseSalary) {
-    return this.updateStaff(id, { baseSalary: parseFloat(newBaseSalary) || 0 });
+  async markSalaryPending(staffId, monthKey) {
+    const target = cache();
+    await httpClient.delete(`${api}/salaries/${encodeURIComponent(staffId)}/${encodeURIComponent(monthKey)}`);
+    delete target.payments[`${staffId}_${monthKey}`];
   },
-
-  // ── ATTENDANCE ──────────────────────────────────────────
-  getAllAttendance() {
-    if (typeof window === 'undefined') return {};
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY_ATTENDANCE);
-      return raw ? JSON.parse(raw) : {};
-    } catch {
-      return {};
-    }
-  },
-
-  async fetchLiveAttendance(monthKey) {
-    const key = monthKey || formatMonthKey();
-    try {
-      const res = await httpClient.get(`/business/salon/attendance?monthKey=${key}`);
-      const live = res?.data ?? res;
-      if (live && typeof live === 'object') {
-        const all = this.getAllAttendance();
-        Object.entries(live).forEach(([staffId, days]) => {
-          all[`${staffId}_${key}`] = days;
-        });
-        if (typeof window !== 'undefined') {
-          localStorage.setItem(STORAGE_KEY_ATTENDANCE, JSON.stringify(all));
-        }
-        return all;
-      }
-    } catch (_) {}
-    return this.getAllAttendance();
-  },
-
-  getStaffAttendance(staffId, monthKey) {
-    const all = this.getAllAttendance();
-    const staffKey = `${staffId}_${monthKey}`;
-    return all[staffKey] || {};
-  },
-
-  setDayAttendance(staffId, monthKey, dayNumber, status) {
-    const all = this.getAllAttendance();
-    const staffKey = `${staffId}_${monthKey}`;
-    const current = all[staffKey] || {};
-    current[dayNumber] = status; // 'PRESENT' | 'ABSENT' | 'HALF_DAY' | 'OFF' | 'UNMARKED'
-    all[staffKey] = current;
-
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(STORAGE_KEY_ATTENDANCE, JSON.stringify(all));
-    }
-
-    // Persist to database asynchronously
-    try {
-      httpClient.post('/business/salon/attendance', {
-        staffId,
-        monthKey,
-        daysData: current,
-      }).catch(() => {});
-    } catch (_) {}
-
-    return current;
-  },
-
-  bulkMarkMonth(staffId, monthKey, status = 'PRESENT') {
-    const all = this.getAllAttendance();
-    const staffKey = `${staffId}_${monthKey}`;
-    const [yearStr, monthStr] = monthKey.split('-');
-    const daysCount = getDaysInMonth(parseInt(yearStr, 10), parseInt(monthStr, 10) - 1);
-
-    const days = {};
-    for (let day = 1; day <= daysCount; day++) {
-      days[day] = status;
-    }
-    all[staffKey] = days;
-
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(STORAGE_KEY_ATTENDANCE, JSON.stringify(all));
-    }
-
-    try {
-      httpClient.post('/business/salon/attendance', {
-        staffId,
-        monthKey,
-        daysData: days,
-      }).catch(() => {});
-    } catch (_) {}
-
-    return days;
-  },
-
   calculateAttendanceStats(staffId, monthKey) {
     const [yearStr, monthStr] = monthKey.split('-');
     const year = parseInt(yearStr, 10);
@@ -313,13 +155,12 @@ export const salonStaffService = {
     };
   },
 
-  // ── SALARY & DEDUCTIONS ─────────────────────────────────
   getSalaryRecord(staffId, monthKey) {
     const staff = this.getStaffById(staffId);
     if (!staff) return null;
 
     const stats = this.calculateAttendanceStats(staffId, monthKey);
-    const baseSalary = staff.baseSalary || 20000;
+    const baseSalary = Number(staff.baseSalary) || 0;
     const totalDays = stats.totalDaysInMonth;
 
     const perDayRate = totalDays > 0 ? baseSalary / totalDays : 0;
@@ -361,43 +202,6 @@ export const salonStaffService = {
       paymentMethod: payment.paymentMethod,
       notes: payment.notes
     };
-  },
-
-  getAllSalaryPayments() {
-    if (typeof window === 'undefined') return {};
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY_PAYMENTS);
-      return raw ? JSON.parse(raw) : {};
-    } catch {
-      return {};
-    }
-  },
-
-  recordPayment(staffId, monthKey, paymentDetails = {}) {
-    const payments = this.getAllSalaryPayments();
-    const paymentKey = `${staffId}_${monthKey}`;
-    const record = {
-      status: 'PAID',
-      paidAt: paymentDetails.paidAt || new Date().toISOString(),
-      paymentMethod: paymentDetails.paymentMethod || 'BANK_TRANSFER',
-      notes: paymentDetails.notes || 'Salary disbursed'
-    };
-    payments[paymentKey] = record;
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(STORAGE_KEY_PAYMENTS, JSON.stringify(payments));
-    }
-
-    try {
-      httpClient.post('/business/salon/salaries', {
-        staffId,
-        monthKey,
-        paidAmount: paymentDetails.amount || 0,
-        paymentMethod: record.paymentMethod,
-        notes: record.notes,
-      }).catch(() => {});
-    } catch (_) {}
-
-    return record;
   },
 
   getSalarySummary(monthKey) {

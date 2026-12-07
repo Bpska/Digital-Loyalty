@@ -1,3 +1,4 @@
+import { publishBusinessNotification } from '../business-notifications/publish-business-notification';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { Prisma } from '@prisma/client';
@@ -357,6 +358,7 @@ export class DiningService {
           },
         },
       });
+      await publishBusinessNotification(tx, {businessId:dto.businessId,sourceKey:`cafe-order:${document.id}`,kind:'CAFE',title:'New app order',message:`${resolvedCustomerName} placed order ${document.docNo} ? Table ${table.name} ? INR ${document.grandTotal.toFixed(2)}.`,actionPath:'/restaurant/live-orders'});
       return document;
     });
     return this.order(userId, result.id);

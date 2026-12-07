@@ -1,3 +1,5 @@
+import { dashboardDateRange, indiaDayKey, indiaHour } from './dashboard-date';
+import { financeAnalytics, financeRanges } from './finance-analytics';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { KitchenTicketStatus, Prisma, SalesDocumentStatus, SalesDocumentType } from '@prisma/client';
 import { v7 as uuidv7 } from 'uuid';
@@ -15,6 +17,24 @@ const zero = () => new Prisma.Decimal(0);
 @Injectable()
 export class RestaurantService {
   constructor(private readonly db: TenantPrismaService) { }
+
+  getFinanceAnalytics(businessId: string, branchId?: string, start?: string, end?: string, compareStart?: string, compareEnd?: string) {
+    const ranges = financeRanges(start, end, compareStart, compareEnd);
+    return this.db.forTenant(businessId, async tx => {
+      const bId = await this.resolveBranchId(tx, businessId, branchId);
+      const bills = await tx.salesDocument.findMany({
+        where: { businessId, branchId: bId, AND: [
+          { OR: [
+            { docType: 'INVOICE', status: { in: ['FINALIZED', 'PARTIALLY_PAID', 'PAID'] } },
+            { docType: 'ORDER', status: 'PAID' },
+          ] },
+          { OR: [ { createdAt: { gte: ranges.current.start, lt: ranges.current.end } }, { createdAt: { gte: ranges.previous.start, lt: ranges.previous.end } } ] },
+        ] },
+        select: { createdAt: true, grandTotal: true, channel: true },
+      });
+      return { branchId: bId, ...financeAnalytics(bills, ranges) };
+    });
+  }
 
   async resolveBranchId(tx: Prisma.TransactionClient, businessId: string, branchId?: string): Promise<string> {
     if (branchId) {
@@ -955,7 +975,10 @@ export class RestaurantService {
     };
   }
 
-  async getDashboardAnalytics(businessId: string, branchId?: string) {
+  async getDashboardAnalytics(businessId: string, branchId?: string, date?: string, scope = 'today') {
+    const range = dashboardDateRange(date);
+    const historical = range.key !== indiaDayKey(new Date());
+    const scopeKey = ['today', 'thisWeek', 'allTime'].includes(scope) ? scope : 'today';
     return this.db.forTenant(businessId, async (tx) => {
       const business = await tx.business.findUnique({
         where: { id: businessId },
@@ -983,7 +1006,7 @@ export class RestaurantService {
             : Promise.resolve([]),
           bId
             ? tx.tableSession.findMany({
-                where: { businessId, branchId: bId, status: 'OPEN' },
+                where: { businessId, branchId: bId, ...(historical ? { openedAt: { lt: range.end }, OR: [{ closedAt: null }, { closedAt: { gte: range.end } }] } : { status: 'OPEN' as const }) },
               })
             : Promise.resolve([]),
           tx.item.findMany({
@@ -1004,7 +1027,7 @@ export class RestaurantService {
             select: { id: true, name: true },
           }),
           tx.loyaltyWallet.findMany({
-            where: { businessId },
+            where: { businessId, createdAt: { lt: range.end } },
             select: { customerId: true, createdAt: true },
           }),
           tx.salesDocument.findMany({
@@ -1012,9 +1035,9 @@ export class RestaurantService {
               businessId,
               ...(bId ? { branchId: bId } : {}),
               status: { notIn: ['VOID', 'CANCELLED', 'DRAFT'] },
+              createdAt: { lt: range.end },
             },
             orderBy: { createdAt: 'desc' },
-            take: 1000,
             include: {
               lines: {
                 include: {
@@ -1041,34 +1064,31 @@ export class RestaurantService {
               businessId,
               ...(bId ? { branchId: bId } : {}),
               status: { not: 'CANCELLED' },
+              createdAt: { lt: range.end },
             },
             select: { grandTotal: true, createdAt: true },
-            take: 500,
           }),
           tx.supplierPayment.findMany({
-            where: { businessId },
+            where: { businessId, paidAt: { lt: range.end } },
             select: { amount: true, paidAt: true },
-            take: 500,
           }),
           tx.stockLedger.findMany({
             where: {
               businessId,
               movementType: { in: ['SALE', 'RECIPE_CONSUMPTION', 'WASTAGE'] },
+              createdAt: { lt: range.end },
             },
             select: { qtyDelta: true, unitCost: true, createdAt: true },
             orderBy: { createdAt: 'desc' },
-            take: 2000,
           }),
         ]);
 
-      // 1. Date boundaries (Local day boundaries)
-      const now = new Date();
-      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
-      const yesterdayStart = new Date(todayStart.getTime() - 86_400_000);
-      const dayOfWeek = (now.getDay() + 6) % 7; // Mon = 0 .. Sun = 6
-      const thisWeekStart = new Date(todayStart.getTime() - dayOfWeek * 86_400_000);
-      const lastWeekStart = new Date(thisWeekStart.getTime() - 7 * 86_400_000);
-      const thirtyDaysStart = new Date(todayStart.getTime() - 29 * 86_400_000);
+      const todayStart = range.start;
+      const tomorrowStart = range.end;
+      const yesterdayStart = range.yesterday;
+      const thisWeekStart = range.weekStart;
+      const lastWeekStart = range.lastWeek;
+      const thirtyDaysStart = range.thirtyDays;
 
       // 2. Table Occupancy & Status Breakdown
       const openSessionTableIds = new Set(openSessions.map((s) => s.tableId));
@@ -1079,9 +1099,9 @@ export class RestaurantService {
       let reservedTables = 0;
       let availableTables = 0;
       for (const t of tables) {
-        const isOcc = t.status === 'OCCUPIED' || openSessionTableIds.has(t.id) || openDocTableIds.has(t.id);
+        const isOcc = historical ? openSessionTableIds.has(t.id) : t.status === 'OCCUPIED' || openSessionTableIds.has(t.id) || openDocTableIds.has(t.id);
         if (isOcc) occupiedTables++;
-        else if (t.status === 'RESERVED') reservedTables++;
+        else if (!historical && t.status === 'RESERVED') reservedTables++;
         else if (t.status !== 'OUT_OF_SERVICE') availableTables++;
       }
       const totalTables = tables.length;
@@ -1204,7 +1224,7 @@ export class RestaurantService {
         const buckets = new Map<number, { sales: number; orders: number }>();
         hours.forEach((h) => buckets.set(h, { sales: 0, orders: 0 }));
         for (const d of subset) {
-          const h = d.createdAt.getHours();
+          const h = indiaHour(d.createdAt);
           const clamped = h < 8 ? 8 : h > 22 ? 22 : h;
           const entry = buckets.get(clamped)!;
           entry.sales += Number(d.grandTotal || 0);
@@ -1324,7 +1344,7 @@ export class RestaurantService {
           { label: '8 PM - 10 PM', topLabel: '8 PM', botLabel: '10 PM', start: 20, end: 24, orders: 0 },
         ];
         for (const d of subset) {
-          const h = d.createdAt.getHours();
+          const h = indiaHour(d.createdAt);
           if (h < 8) {
             if (slots[0]) slots[0].orders++;
           } else {
@@ -1344,7 +1364,7 @@ export class RestaurantService {
           const dayDocs = subset.filter((d) => d.createdAt >= dStart && d.createdAt < dEnd);
           return {
             day,
-            date: dStart.toISOString().slice(0, 10),
+            date: indiaDayKey(dStart),
             sales: Math.round(sumGrand(dayDocs)),
             orders: dayDocs.length,
           };
@@ -1358,7 +1378,7 @@ export class RestaurantService {
       }
       const tableNameMap = new Map(tables.map((t) => [t.id, t.name || t.code]));
 
-      const recentOrders = docs.slice(0, 8).map((d, idx) => {
+      const recentOrders = (scopeKey === 'allTime' ? docs : scopeKey === 'thisWeek' ? thisWeekDocs : todayDocs).slice(0, 8).map((d, idx) => {
         const kotStatus = kotByDocId.get(d.id);
         let displayStatus = 'Completed';
         if (d.status === 'OPEN') {
@@ -1439,6 +1459,7 @@ export class RestaurantService {
         },
         dailySalesSeries: {
           today: buildHourlySeries(todayDocs),
+          thisWeek: buildHourlySeries(thisWeekDocs),
           yesterday: buildHourlySeries(yesterdayDocs),
           allTime: buildHourlySeries(docs),
         },
@@ -1449,7 +1470,7 @@ export class RestaurantService {
           menuShare: menuCategoryShare,
         },
         glance: {
-          today: buildGlance(todayDocs, todayStart),
+          today: buildGlance(todayDocs, todayStart, tomorrowStart),
           thisWeek: buildGlance(thisWeekDocs, thisWeekStart),
           allTime: buildGlance(docs),
         },
@@ -1475,6 +1496,7 @@ export class RestaurantService {
         },
         peakHours: {
           today: buildPeakHours(todayDocs),
+          thisWeek: buildPeakHours(thisWeekDocs),
           allTime: buildPeakHours(docs),
         },
         weeklySalesTrend: {
@@ -1486,7 +1508,7 @@ export class RestaurantService {
             const sub = thirtyDayDocs.filter((d) => d.createdAt >= bucketStart && d.createdAt < bucketEnd);
             return {
               day: bucketStart.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }),
-              date: bucketStart.toISOString().slice(0, 10),
+              date: indiaDayKey(bucketStart),
               sales: Math.round(sumGrand(sub)),
               orders: sub.length,
             };

@@ -1,3 +1,4 @@
+import { countSuffix } from '@/shared/utils/countDisplay';
 import React, { useState, useEffect } from 'react';
 import {
   Camera,
@@ -126,7 +127,7 @@ export default function StorefrontPage() {
     <div className="min-h-screen bg-slate-50 flex flex-col">
 
 
-      <main className="flex-1 p-4 md:p-6 max-w-7xl mx-auto w-full space-y-6">
+      <main className="owner-page-container flex-1 p-4 md:p-6 max-w-7xl mx-auto w-full space-y-6">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-5 rounded-3xl border border-slate-200 shadow-sm">
           <div>
@@ -195,7 +196,7 @@ export default function StorefrontPage() {
                     selectedTag === 'ALL' ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 border border-slate-200'
                   }`}
                 >
-                  All Photos ({data?.media?.length || 0})
+                  All Photos {countSuffix(data?.media?.length || 0)}
                 </button>
                 {tagsList.map(tag => (
                   <button

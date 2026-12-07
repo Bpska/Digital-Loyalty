@@ -1,3 +1,5 @@
+import { countSuffix } from '@/shared/utils/countDisplay';
+import { useRightSlideExit } from '@/shared/hooks/useRightSlideExit';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { settingsApi } from '@/modules/settings/api/settingsApi';
@@ -113,6 +115,7 @@ export default function StaffRolesPage() {
   const [roles, setRoles] = useState(staffRolesMatrix);
   const [activeTab, setActiveTab] = useState('directory'); // 'directory' | 'matrix'
   const [showInviteDrawer, setShowInviteDrawer] = useState(false);
+  const { panelRef: invitePanelRef, close: closeInvitePanel } = useRightSlideExit(() => setShowInviteDrawer(false));
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedBranch, setSelectedBranch] = useState('all');
   const [resetPinModal, setResetPinModal] = useState(null);
@@ -281,7 +284,7 @@ export default function StaffRolesPage() {
       {/* Invite Member Drawer Modal */}
       {showInviteDrawer && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex justify-end animate-in fade-in">
-          <div className="w-full max-w-md bg-white h-full shadow-2xl p-6 flex flex-col justify-between overflow-y-auto animate-in slide-in-from-right duration-200">
+          <div ref={invitePanelRef} className="w-full max-w-md bg-white h-full shadow-2xl p-6 flex flex-col justify-between overflow-y-auto animate-in slide-in-from-right duration-200">
             <div>
               <div className="flex items-center justify-between pb-4 border-b border-slate-200 mb-6">
                 <div className="flex items-center gap-3">
@@ -294,7 +297,7 @@ export default function StaffRolesPage() {
                   </div>
                 </div>
                 <button
-                  onClick={() => setShowInviteDrawer(false)}
+                  onClick={closeInvitePanel}
                   className="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500 hover:text-slate-900 transition-colors"
                 >
                   <X className="h-5 w-5" />
@@ -395,7 +398,7 @@ export default function StaffRolesPage() {
                 <div className="pt-4 flex items-center justify-end gap-2 border-t border-slate-100 mt-2">
                   <button
                     type="button"
-                    onClick={() => setShowInviteDrawer(false)}
+                    onClick={closeInvitePanel}
                     className="h-10 px-4 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 font-bold text-xs"
                   >
                     Cancel
@@ -469,7 +472,7 @@ export default function StaffRolesPage() {
       )}
 
       {/* Main Content Container */}
-      <div className="p-4 sm:p-6 lg:p-8 flex flex-col gap-6 max-w-7xl mx-auto w-full">
+      <div className="owner-page-container p-4 sm:p-6 lg:p-8 flex flex-col gap-6 max-w-7xl mx-auto w-full">
         {/* Header Section */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 rounded-3xl bg-white border border-slate-200/80 shadow-sm">
           <div className="space-y-1.5">
@@ -614,7 +617,7 @@ export default function StaffRolesPage() {
             }`}
           >
             <Users className="h-4 w-4" />
-            <span>Staff Directory ({staffList.length})</span>
+            <span>Staff Directory {countSuffix(staffList.length)}</span>
           </button>
           <button
             onClick={() => setActiveTab('matrix')}

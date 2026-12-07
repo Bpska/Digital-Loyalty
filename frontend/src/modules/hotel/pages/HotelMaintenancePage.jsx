@@ -1,3 +1,4 @@
+import { countSuffix } from '@/shared/utils/countDisplay';
 import React, { useState, useEffect } from 'react';
 import {
   Wrench, Plus, CheckCircle2, AlertTriangle, ShieldAlert,
@@ -161,7 +162,7 @@ export default function HotelMaintenancePage() {
   };
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
+    <div className="owner-page-container p-6 max-w-7xl mx-auto space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
         <div className="flex items-center gap-3">
@@ -212,7 +213,7 @@ export default function HotelMaintenancePage() {
               : 'border-transparent text-slate-500 hover:text-slate-700'
           }`}
         >
-          <Wrench className="w-4 h-4" /> Room Repair & OOO Tickets ({tickets.length})
+          <Wrench className="w-4 h-4" /> Room Repair & OOO Tickets {countSuffix(tickets.length)}
         </button>
         <button
           onClick={() => setActiveTab('lost_found')}
@@ -222,7 +223,7 @@ export default function HotelMaintenancePage() {
               : 'border-transparent text-slate-500 hover:text-slate-700'
           }`}
         >
-          <Package className="w-4 h-4" /> Lost & Found Register ({lostFoundItems.length})
+          <Package className="w-4 h-4" /> Lost & Found Register {countSuffix(lostFoundItems.length)}
         </button>
       </div>
 

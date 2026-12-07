@@ -1,3 +1,8 @@
+import CountBadge from '@/shared/components/ui/CountBadge';
+import { createPortal } from 'react-dom';
+import { useInventoryDialog } from '../components/useInventoryDialog';
+import '../components/categoryDialog.css';
+import PageBreadcrumbTrail from '@/shared/components/layout/PageBreadcrumbTrail';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 import { restaurantApi } from '@/modules/restaurant/api/restaurantApi';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
@@ -32,6 +37,8 @@ import {
   DollarSign
 } from 'lucide-react';
 import { inventoryApi } from '../api/inventoryApi';
+import MenuNutritionEditor from '../components/MenuNutritionEditor';
+import { emptyNutrition, editNutrition, saveNutrition } from '../utils/menuNutrition';
 import SwitchComparisonSection from '../components/SwitchComparisonSection';
 
 export default function AddItemPage() {
@@ -61,6 +68,7 @@ export default function AddItemPage() {
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const { panelRef: itemDialogRef, close: closeDialog } = useInventoryDialog(isModalOpen, setIsModalOpen);
   const [isEditing, setIsEditing] = useState(false);
   const [editingId, setEditingId] = useState(null);
 
@@ -77,6 +85,7 @@ export default function AddItemPage() {
   // Section 2: Pricing Details
   const [sellingPrice, setSellingPrice] = useState('');
   const [discountedPrice, setDiscountedPrice] = useState('');
+  const [nutrition, setNutrition] = useState(emptyNutrition);
 
   // Section 3: Ingredients & Customization
   const [ingredientInput, setIngredientInput] = useState('');
@@ -226,6 +235,7 @@ export default function AddItemPage() {
     setServingSize('180 ml');
     setSellingPrice('');
     setDiscountedPrice('');
+    setNutrition(emptyNutrition());
     setIngredientsList([]);
     setCustomizationsList([]);
     setItemStatus('Available');
@@ -255,6 +265,7 @@ export default function AddItemPage() {
     setServingSize(it.servingSize || '180 ml');
     setSellingPrice(String(it.sellingPrice || ''));
     setDiscountedPrice(it.discountedPrice ? String(it.discountedPrice) : '');
+    setNutrition(editNutrition(it.nutrition));
     setIngredientsList(it.ingredients || []);
     setCustomizationsList(it.customizations || []);
     setItemStatus(it.status || 'Available');
@@ -368,6 +379,10 @@ export default function AddItemPage() {
       return;
     }
 
+    let savedNutrition;
+    try { savedNutrition = saveNutrition(nutrition); }
+    catch (error) { setErrorMessage(error.message); itemDialogRef.current?.querySelector('.category-dialog-fields')?.scrollTo({ top: 0 }); return; }
+
     setIsSubmitting(true);
     setErrorMessage('');
 
@@ -388,6 +403,7 @@ export default function AddItemPage() {
       servingSize: servingSize.trim() || 'Standard Portion',
       sellingPrice: Number(sellingPrice),
       discountedPrice: discountedPrice ? Number(discountedPrice) : null,
+      nutrition: savedNutrition,
       ingredients: ingredientsList,
       customizations: customizationsList,
       status: itemStatus,
@@ -460,7 +476,7 @@ export default function AddItemPage() {
       await loadData();
       window.dispatchEvent(new Event('catalogue_items_changed'));
       showToast(toastText);
-      setIsModalOpen(false);
+      closeDialog();
     } catch (err) {
       setErrorMessage(err?.message || 'Could not save item.');
     } finally {
@@ -486,18 +502,18 @@ export default function AddItemPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FBF8F3] text-[#291F18] p-4 md:p-6 lg:p-8 font-sans">
-      <div className="max-w-7xl mx-auto space-y-6">
+    <div className="owner-page-container min-h-screen bg-[#FBF8F3] text-[#291F18] p-4 md:p-6 lg:p-8 font-sans">
+      <div className="owner-page-container max-w-7xl mx-auto space-y-6">
         {/* Header Breadcrumbs */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[#EAE1D5]">
           <div>
-            <div className="flex items-center gap-2 text-xs text-[#9B5123] font-semibold mb-1 uppercase tracking-wider">
+            <PageBreadcrumbTrail className="flex items-center gap-2 text-xs text-[#9B5123] font-semibold mb-1 uppercase tracking-wider">
               <span>☕ Café Panel</span>
               <span className="text-[#C5B7A8]">/</span>
               <span>1. Inventory System</span>
               <span className="text-[#C5B7A8]">/</span>
               <span className="text-[#645347]">Add Item</span>
-            </div>
+            </PageBreadcrumbTrail>
             <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-[#231812] flex items-center gap-2.5">
               <Coffee className="w-7 h-7 text-[#B45F28]" />
               <span>Café Menu Items</span>
@@ -887,9 +903,9 @@ export default function AddItemPage() {
                             </span>
                           ))}
                           {it.customizations.length > 3 && (
-                            <span className="px-1.5 py-0.5 rounded text-[9px] bg-[#F1EBE4] text-[#7A695C]">
+                            <CountBadge count={it.customizations.length - 3} className="px-1.5 py-0.5 rounded text-[9px] bg-[#F1EBE4] text-[#7A695C]">
                               +{it.customizations.length - 3} more
-                            </span>
+                            </CountBadge>
                           )}
                         </div>
                       )}
@@ -953,62 +969,63 @@ export default function AddItemPage() {
       </div>
 
       {/* ── ADD / EDIT ITEM MODAL (Creamy Light Theme, 4 Sections) ── */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-[#1A120D]/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-150">
-          <div className="w-full max-w-2xl bg-[#FCFAF7] border border-[#E2D5C3] rounded-3xl shadow-2xl overflow-hidden my-8">
+      {isModalOpen && createPortal(
+        <div className="category-dialog-overlay item-dialog-overlay" onClick={event => { if (event.target === event.currentTarget) closeDialog(); }}>
+          <div ref={itemDialogRef} role="dialog" aria-modal="true" aria-labelledby="item-dialog-title" className="category-dialog-panel">
             {/* Modal Header */}
-            <div className="p-5 border-b border-[#EAE0D2] bg-[#F7F1E7] flex items-center justify-between">
+            <div className="category-dialog-header">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-[#EFE3D3] border border-[#E2D2BE] flex items-center justify-center text-[#8D4B20]">
+                <div className="category-dialog-heading-icon">
                   <Coffee className="w-5 h-5" />
                 </div>
                 <div>
-                  <h2 className="text-base font-extrabold text-[#231812]">
-                    {isEditing ? 'Edit Menu Item' : `Add Item to "${activeCategory?.name}"`}
+                  <h2 id="item-dialog-title" className="text-base font-bold">
+                    {isEditing ? 'Edit Menu Item' : activeCategory ? `Add Item to "${activeCategory.name}"` : 'Add Menu Item'}
                   </h2>
-                  <p className="text-[11px] text-[#69584C]">
+                  <p className="text-[11px]">
                     Fill in item information, pricing, ingredients, and availability channels.
                   </p>
                 </div>
               </div>
 
               <button
-                onClick={() => setIsModalOpen(false)}
-                className="p-2 rounded-xl text-[#7A695C] hover:text-[#231812] hover:bg-[#EAE0D2] transition-colors"
+                onClick={() => closeDialog()}
+                type="button" aria-label="Close item dialog" className="category-dialog-close"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Modal Form with 4 Sections */}
-            <form onSubmit={handleSubmitItem} className="p-6 space-y-6 max-h-[75vh] overflow-y-auto scrollbar-thin scrollbar-thumb-[#D8C9B8]">
+            <form onSubmit={handleSubmitItem} className="category-dialog-form">
+              <div className="category-dialog-fields space-y-4">
               {errorMessage && (
-                <div className="p-3.5 rounded-xl bg-[#FDF0EE] border border-[#F8C8C1] text-[#9A2D23] text-xs font-semibold flex items-center gap-2">
+                <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>{errorMessage}</span>
                 </div>
               )}
 
               {/* ── 1. BASIC INFORMATION ── */}
-              <div className="space-y-4 p-4 rounded-2xl bg-[#F7F2EA]/60 border border-[#E8DEC8]">
-                <div className="flex items-center justify-between pb-2 border-b border-[#E8DEC8]">
-                  <span className="text-xs font-extrabold text-[#9B5123] uppercase tracking-wider">
+              <div className="item-dialog-section space-y-4 p-4 rounded-2xl border">
+                <div className="flex items-center justify-between pb-2 border-b">
+                  <span className="text-xs font-extrabold uppercase tracking-wider">
                     1. Basic Information
                   </span>
-                  <span className="text-[10px] text-[#7E6D62]">Core item details</span>
+                  <span className="text-[10px]">Core item details</span>
                 </div>
 
                 {/* Item Name */}
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-[#231812] uppercase tracking-wider">
+                  <label className="text-xs font-bold uppercase tracking-wider">
                     Item Name <span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="text"
-                    value={itemName}
+                    aria-label="Item name" value={itemName}
                     onChange={(e) => setItemName(e.target.value)}
                     placeholder="e.g. Cappuccino"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#D8CABA] text-xs font-semibold text-[#231812] placeholder-[#A49488] focus:outline-none focus:ring-2 focus:ring-[#A7541E]/30 focus:border-[#A7541E] shadow-2xs"
+                    className="w-full px-3.5 py-2.5 rounded-xl border text-xs font-semibold focus:outline-none shadow-2xs"
                     required
                   />
                 </div>
@@ -1016,13 +1033,13 @@ export default function AddItemPage() {
                 {/* Category & Item Type */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-[#231812] uppercase tracking-wider">
+                    <label className="text-xs font-bold uppercase tracking-wider">
                       Category <span className="text-rose-500">*</span>
                     </label>
                     <select
-                      value={itemCategory}
+                      aria-label="Item category" value={itemCategory}
                       onChange={(e) => setItemCategory(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#D8CABA] text-xs font-semibold text-[#231812] focus:outline-none focus:ring-2 focus:ring-[#A7541E]/30 focus:border-[#A7541E] shadow-2xs"
+                      className="w-full px-3.5 py-2.5 rounded-xl border text-xs font-semibold focus:outline-none shadow-2xs"
                       required
                     >
                       {categories.map((cat) => (
@@ -1034,13 +1051,13 @@ export default function AddItemPage() {
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-[#231812] uppercase tracking-wider">
+                    <label className="text-xs font-bold uppercase tracking-wider">
                       Item Type <span className="text-rose-500">*</span>
                     </label>
                     <select
-                      value={itemType}
+                      aria-label="Item type" value={itemType}
                       onChange={(e) => setItemType(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#D8CABA] text-xs font-semibold text-[#231812] focus:outline-none focus:ring-2 focus:ring-[#A7541E]/30 focus:border-[#A7541E] shadow-2xs"
+                      className="w-full px-3.5 py-2.5 rounded-xl border text-xs font-semibold focus:outline-none shadow-2xs"
                       required
                     >
                       <option value="Beverage">Beverage</option>
@@ -1054,18 +1071,18 @@ export default function AddItemPage() {
 
                 {/* Item Image Upload */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-[#231812] uppercase tracking-wider">
+                  <label className="text-xs font-bold uppercase tracking-wider">
                     Item Image <span className="text-rose-500">*</span>
                   </label>
                   <div className="flex items-center gap-3">
-                    <label className="cursor-pointer px-3.5 py-2 rounded-xl bg-white hover:bg-[#F7F2EA] border border-[#D8CABA] text-xs text-[#4A3B32] font-semibold flex items-center gap-2 transition-colors shadow-2xs">
-                      <Upload className="w-3.5 h-3.5 text-[#A7541E]" />
-                      <span>Upload Cappuccino Photo</span>
+                    <label className="cursor-pointer px-3.5 py-2 rounded-xl border text-xs font-semibold flex items-center gap-2 transition-colors shadow-2xs">
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>Upload Item Photo</span>
                       <input
-                        type="file"
+                        type="file" aria-label="Upload item photo"
                         accept="image/*"
                         onChange={handleImageFileChange}
-                        className="hidden"
+                        className="sr-only"
                       />
                     </label>
                     {itemImage ? (
@@ -1073,7 +1090,7 @@ export default function AddItemPage() {
                         <img
                           src={itemImage}
                           alt="Preview"
-                          className="w-9 h-9 rounded-lg object-cover border border-[#A7541E]/50"
+                          className="w-9 h-9 rounded-lg object-cover border"
                         />
                         <button
                           type="button"
@@ -1084,29 +1101,29 @@ export default function AddItemPage() {
                         </button>
                       </div>
                     ) : (
-                      <span className="text-[11px] text-[#8C7D72] italic">No file chosen (Category icon will represent this item)</span>
+                      <span className="text-[11px] italic">No file chosen (Category icon will represent this item)</span>
                     )}
                   </div>
                 </div>
 
                 {/* Item Description */}
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-[#231812] uppercase tracking-wider">
+                  <label className="text-xs font-bold uppercase tracking-wider">
                     Item Description
                   </label>
                   <textarea
                     rows={2}
-                    value={itemDescription}
+                    aria-label="Item description" value={itemDescription}
                     onChange={(e) => setItemDescription(e.target.value)}
                     placeholder="Freshly brewed espresso blended with steamed milk and creamy milk foam, served hot."
-                    className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#D8CABA] text-xs text-[#231812] placeholder-[#A49488] focus:outline-none focus:ring-2 focus:ring-[#A7541E]/30 focus:border-[#A7541E] resize-none font-normal shadow-2xs"
+                    className="w-full px-3.5 py-2 rounded-xl border text-xs focus:outline-none resize-none font-normal shadow-2xs"
                   />
                 </div>
 
                 {/* Food Preference & Serving Size */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-[#231812] uppercase tracking-wider">
+                    <label className="text-xs font-bold uppercase tracking-wider">
                       Food Preference
                     </label>
                     <div className="grid grid-cols-2 gap-1.5 pt-0.5">
@@ -1116,11 +1133,11 @@ export default function AddItemPage() {
                           <button
                             key={pref}
                             type="button"
-                            onClick={() => setFoodPreference(pref)}
+                            onClick={() => setFoodPreference(pref)} aria-pressed={isSel} data-item-choice
                             className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold border transition-all text-center ${
                               isSel
-                                ? 'bg-[#F6EDE2] border-2 border-[#A7541E] text-[#8D4B20] font-bold shadow-2xs'
-                                : 'bg-white border-[#D8CABA] text-[#69584C] hover:text-[#231812] hover:bg-[#FAF7F2]'
+                                ? ' border-2   font-bold shadow-2xs'
+                                : '    '
                             }`}
                           >
                             {pref === 'Vegetarian' && '🟢 '}
@@ -1136,25 +1153,25 @@ export default function AddItemPage() {
 
                   <div className="space-y-1">
                     <div className="flex items-center justify-between">
-                      <label className="text-xs font-bold text-[#231812] uppercase tracking-wider">
+                      <label className="text-xs font-bold uppercase tracking-wider">
                         Serving Size
                       </label>
-                      <span className="text-[10px] text-[#7E6D62]">e.g. 180 ml, 250 ml, 1 Pc</span>
+                      <span className="text-[10px]">e.g. 180 ml, 250 ml, 1 Pc</span>
                     </div>
                     <input
                       type="text"
-                      value={servingSize}
+                      aria-label="Serving size" value={servingSize}
                       onChange={(e) => setServingSize(e.target.value)}
                       placeholder="180 ml"
-                      className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#D8CABA] text-xs font-semibold text-[#231812] placeholder-[#A49488] focus:outline-none focus:ring-2 focus:ring-[#A7541E]/30 focus:border-[#A7541E] shadow-2xs"
+                      className="w-full px-3.5 py-2 rounded-xl border text-xs font-semibold focus:outline-none shadow-2xs"
                     />
-                    <div className="flex gap-1 pt-1">
+                    <div className="flex flex-wrap gap-1 pt-1">
                       {['180 ml', '240 ml', '300 ml', '1 Piece', 'Regular'].map((sz) => (
                         <button
                           key={sz}
                           type="button"
-                          onClick={() => setServingSize(sz)}
-                          className="px-1.5 py-0.5 rounded text-[10px] bg-white text-[#69584C] hover:text-[#231812] border border-[#D8CABA] hover:border-[#C4B4A4]"
+                          onClick={() => setServingSize(sz)} aria-pressed={servingSize === sz} data-item-choice
+                          className="px-1.5 py-0.5 rounded text-[10px] border"
                         >
                           {sz}
                         </button>
@@ -1165,29 +1182,29 @@ export default function AddItemPage() {
               </div>
 
               {/* ── 2. PRICING DETAILS ── */}
-              <div className="space-y-3 p-4 rounded-2xl bg-[#F7F2EA]/60 border border-[#E8DEC8]">
-                <div className="flex items-center justify-between pb-2 border-b border-[#E8DEC8]">
-                  <span className="text-xs font-extrabold text-[#9B5123] uppercase tracking-wider">
+              <div className="item-dialog-section space-y-3 p-4 rounded-2xl border">
+                <div className="flex items-center justify-between pb-2 border-b">
+                  <span className="text-xs font-extrabold uppercase tracking-wider">
                     2. Pricing Details
                   </span>
-                  <span className="text-[10px] text-[#7E6D62]">Customer tariff in INR (₹)</span>
+                  <span className="text-[10px]">Customer tariff in INR (₹)</span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-[#231812] uppercase tracking-wider">
+                    <label className="text-xs font-bold uppercase tracking-wider">
                       Selling Price (₹) <span className="text-rose-500">*</span>
                     </label>
                     <div className="relative">
-                      <span className="absolute left-3.5 top-2.5 text-xs text-[#7E6D62] font-bold">₹</span>
+                      <span className="absolute left-3.5 top-2.5 text-xs font-bold">₹</span>
                       <input
                         type="number"
                         min="0"
                         step="1"
-                        value={sellingPrice}
+                        aria-label="Selling price" value={sellingPrice}
                         onChange={(e) => setSellingPrice(e.target.value)}
                         placeholder="120"
-                        className="w-full pl-8 pr-3 py-2.5 rounded-xl bg-white border border-[#D8CABA] text-sm font-bold text-[#231812] focus:outline-none focus:ring-2 focus:ring-[#A7541E]/30 focus:border-[#A7541E] shadow-2xs"
+                        className="w-full pl-8 pr-3 py-2.5 rounded-xl border text-sm font-bold focus:outline-none shadow-2xs"
                         required
                       />
                     </div>
@@ -1195,45 +1212,47 @@ export default function AddItemPage() {
 
                   <div className="space-y-1">
                     <div className="flex items-center justify-between">
-                      <label className="text-xs font-bold text-[#231812] uppercase tracking-wider">
+                      <label className="text-xs font-bold uppercase tracking-wider">
                         Discounted Price (₹)
                       </label>
-                      <span className="text-[10px] text-[#7E6D62]">Optional promo rate</span>
+                      <span className="text-[10px]">Optional promo rate</span>
                     </div>
                     <div className="relative">
-                      <span className="absolute left-3.5 top-2.5 text-xs text-[#7E6D62] font-bold">₹</span>
+                      <span className="absolute left-3.5 top-2.5 text-xs font-bold">₹</span>
                       <input
                         type="number"
                         min="0"
                         step="1"
-                        value={discountedPrice}
+                        aria-label="Discounted price" value={discountedPrice}
                         onChange={(e) => setDiscountedPrice(e.target.value)}
                         placeholder="100"
-                        className="w-full pl-8 pr-3 py-2.5 rounded-xl bg-white border border-[#D8CABA] text-sm font-bold text-[#1E6B35] focus:outline-none focus:ring-2 focus:ring-[#A7541E]/30 focus:border-[#A7541E] shadow-2xs"
+                        className="w-full pl-8 pr-3 py-2.5 rounded-xl border text-sm font-bold focus:outline-none shadow-2xs"
                       />
                     </div>
                   </div>
                 </div>
               </div>
 
+              <MenuNutritionEditor value={nutrition} onChange={setNutrition} />
+
               {/* ── 3. INGREDIENTS (OPTIONAL) & CUSTOMIZATION OPTIONS ── */}
-              <div className="space-y-4 p-4 rounded-2xl bg-[#F7F2EA]/60 border border-[#E8DEC8]">
-                <div className="flex items-center justify-between pb-2 border-b border-[#E8DEC8]">
-                  <span className="text-xs font-extrabold text-[#9B5123] uppercase tracking-wider">
+              <div className="item-dialog-section space-y-4 p-4 rounded-2xl border">
+                <div className="flex items-center justify-between pb-2 border-b">
+                  <span className="text-xs font-extrabold uppercase tracking-wider">
                     3. Ingredients & Customization Options (Optional)
                   </span>
-                  <span className="text-[10px] text-[#7E6D62]">Recipe notes & barista modifiers</span>
+                  <span className="text-[10px]">Recipe notes & barista modifiers</span>
                 </div>
 
                 {/* Ingredients Tag Input */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-[#231812] uppercase tracking-wider">
+                  <label className="text-xs font-bold uppercase tracking-wider">
                     Ingredients
                   </label>
                   <div className="flex gap-2">
                     <input
                       type="text"
-                      value={ingredientInput}
+                      aria-label="Ingredient" value={ingredientInput}
                       onChange={(e) => setIngredientInput(e.target.value)}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') {
@@ -1242,12 +1261,12 @@ export default function AddItemPage() {
                         }
                       }}
                       placeholder="e.g. Coffee beans, Milk, Drinking water (Press Enter to add)"
-                      className="flex-1 px-3.5 py-2 rounded-xl bg-white border border-[#D8CABA] text-xs text-[#231812] placeholder-[#A49488] focus:outline-none focus:ring-2 focus:ring-[#A7541E]/30 focus:border-[#A7541E] shadow-2xs"
+                      className="min-w-0 flex-1 px-3.5 py-2 rounded-xl border text-xs focus:outline-none shadow-2xs"
                     />
                     <button
                       type="button"
                       onClick={handleAddIngredient}
-                      className="px-3.5 py-2 rounded-xl bg-[#EFE3D3] hover:bg-[#E5D7C4] text-[#8D4B20] text-xs font-bold border border-[#DFCFC0] transition-colors"
+                      className="px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors"
                     >
                       + Add
                     </button>
@@ -1257,13 +1276,13 @@ export default function AddItemPage() {
                     {ingredientsList.map((ing) => (
                       <span
                         key={ing}
-                        className="px-2.5 py-1 rounded-lg text-xs bg-white text-[#4A3B32] border border-[#D8CABA] flex items-center gap-1.5 shadow-2xs"
+                        className="px-2.5 py-1 rounded-lg text-xs border flex items-center gap-1.5 shadow-2xs"
                       >
                         <span>• {ing}</span>
                         <button
                           type="button"
                           onClick={() => handleRemoveIngredient(ing)}
-                          className="hover:text-rose-600 font-bold ml-1 text-[#8C7D72]"
+                          className="hover:text-rose-600 font-bold ml-1"
                         >
                           ×
                         </button>
@@ -1273,11 +1292,11 @@ export default function AddItemPage() {
                 </div>
 
                 {/* Customization Options */}
-                <div className="space-y-1.5 pt-2 border-t border-[#E8DEC8]">
-                  <label className="text-xs font-bold text-[#231812] uppercase tracking-wider block">
+                <div className="space-y-1.5 pt-2 border-t">
+                  <label className="text-xs font-bold uppercase tracking-wider block">
                     Customization Options
                   </label>
-                  <p className="text-[11px] text-[#69584C]">
+                  <p className="text-[11px]">
                     Modifiers offered on billing and dine-in tablet ordering:
                   </p>
 
@@ -1285,13 +1304,13 @@ export default function AddItemPage() {
                     {customizationsList.map((cust) => (
                       <span
                         key={cust}
-                        className="px-2.5 py-1 rounded-lg text-xs bg-[#F6EDE2] text-[#8D4B20] border border-[#E8DAC8] flex items-center gap-1.5 font-medium shadow-2xs"
+                        className="px-2.5 py-1 rounded-lg text-xs border flex items-center gap-1.5 font-medium shadow-2xs"
                       >
                         <span>{cust}</span>
                         <button
                           type="button"
                           onClick={() => handleRemoveCustomization(cust)}
-                          className="hover:text-rose-600 font-bold ml-1 text-[#8D4B20]"
+                          className="hover:text-rose-600 font-bold ml-1"
                         >
                           ×
                         </button>
@@ -1306,7 +1325,7 @@ export default function AddItemPage() {
                         key={c}
                         type="button"
                         onClick={() => handleAddCustomization(c)}
-                        className="px-2 py-0.5 rounded text-[10px] bg-white text-[#69584C] hover:text-[#231812] border border-[#D8CABA] hover:bg-[#FAF7F2] transition-colors"
+                        className="px-2 py-0.5 rounded text-[10px] border transition-colors"
                       >
                         + {c}
                       </button>
@@ -1316,27 +1335,27 @@ export default function AddItemPage() {
               </div>
 
               {/* ── 4. AVAILABILITY ── */}
-              <div className="space-y-4 p-4 rounded-2xl bg-[#F7F2EA]/60 border border-[#E8DEC8]">
-                <div className="flex items-center justify-between pb-2 border-b border-[#E8DEC8]">
-                  <span className="text-xs font-extrabold text-[#9B5123] uppercase tracking-wider">
+              <div className="item-dialog-section space-y-4 p-4 rounded-2xl border">
+                <div className="flex items-center justify-between pb-2 border-b">
+                  <span className="text-xs font-extrabold uppercase tracking-wider">
                     4. Availability
                   </span>
-                  <span className="text-[10px] text-[#7E6D62]">Stock status & sales channels</span>
+                  <span className="text-[10px]">Stock status & sales channels</span>
                 </div>
 
                 {/* Item Status */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-[#231812] uppercase tracking-wider">
+                  <label className="text-xs font-bold uppercase tracking-wider">
                     Item Status <span className="text-rose-500">*</span>
                   </label>
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
-                      onClick={() => setItemStatus('Available')}
+                      onClick={() => setItemStatus('Available')} aria-pressed={itemStatus === 'Available'} data-category-status
                       className={`py-2 rounded-xl text-xs font-bold border transition-all flex items-center justify-center gap-1.5 ${
                         itemStatus === 'Available'
-                          ? 'bg-[#1E6B35] text-white border-[#175429] shadow-sm'
-                          : 'bg-white border-[#D8CABA] text-[#69584C] hover:text-[#231812]'
+                          ? '   shadow-sm'
+                          : '   '
                       }`}
                     >
                       <Check className="w-3.5 h-3.5" />
@@ -1344,11 +1363,11 @@ export default function AddItemPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setItemStatus('Unavailable')}
+                      onClick={() => setItemStatus('Unavailable')} aria-pressed={itemStatus === 'Unavailable'} data-category-status
                       className={`py-2 rounded-xl text-xs font-bold border transition-all flex items-center justify-center gap-1.5 ${
                         itemStatus === 'Unavailable'
-                          ? 'bg-[#7A695C] text-white border-[#66574C] shadow-sm'
-                          : 'bg-white border-[#D8CABA] text-[#69584C] hover:text-[#231812]'
+                          ? '   shadow-sm'
+                          : '   '
                       }`}
                     >
                       <X className="w-3.5 h-3.5" />
@@ -1359,28 +1378,28 @@ export default function AddItemPage() {
 
                 {/* Available For (Channels) */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-[#231812] uppercase tracking-wider">
+                  <label className="text-xs font-bold uppercase tracking-wider">
                     Available For
                   </label>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-2">
                     {channelOptions.map((ch) => {
                       const isChecked = availableFor.includes(ch);
                       return (
                         <button
                           key={ch}
                           type="button"
-                          onClick={() => toggleAvailableChannel(ch)}
+                          onClick={() => toggleAvailableChannel(ch)} aria-pressed={isChecked} data-category-channel
                           className={`p-2.5 rounded-xl border text-xs font-semibold text-center transition-all flex items-center justify-center gap-1.5 ${
                             isChecked
-                              ? 'bg-[#F6EDE2] text-[#8D4B20] border-2 border-[#A7541E] font-bold shadow-xs'
-                              : 'bg-white border-[#D8CABA] text-[#69584C] hover:text-[#231812]'
+                              ? '  border-2  font-bold shadow-xs'
+                              : '   '
                           }`}
                         >
                           {ch === 'Dine-in' && '🍽️'}
                           {ch === 'Takeaway' && '🥡'}
                           {ch === 'Online Ordering' && '🌐'}
                           <span>{ch}</span>
-                          {isChecked && <Check className="w-3 h-3 text-[#A7541E] shrink-0 ml-1" />}
+                          {isChecked && <Check className="w-3 h-3 shrink-0 ml-1" />}
                         </button>
                       );
                     })}
@@ -1389,6 +1408,7 @@ export default function AddItemPage() {
               </div>
 
               {/* Section 5: Switch Comparison */}
+              <div className="item-dialog-switch">
               <SwitchComparisonSection
                 enabled={switchEnabled}
                 onToggleEnabled={setSwitchEnabled}
@@ -1409,19 +1429,21 @@ export default function AddItemPage() {
                 validationErrors={switchValidationErrors}
               />
 
+              </div>
+              </div>
               {/* Form Action Buttons */}
-              <div className="pt-3 border-t border-[#EAE0D2] flex items-center justify-end gap-3">
+              <div className="category-dialog-actions">
                 <button
                   type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2.5 rounded-xl border border-[#D8CABA] hover:bg-[#EFE3D3] text-[#5A4B40] text-xs font-semibold transition-colors"
+                  onClick={() => closeDialog()}
+                  className="px-4 py-2.5 rounded-xl border text-xs font-semibold transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#A7541E] to-[#C46D32] hover:from-[#924515] hover:to-[#AF5D26] text-white text-xs font-bold shadow-md shadow-[#924515]/20 flex items-center gap-2 transition-all hover:scale-[1.01] ring-1 ring-[#DE9463]/40"
+                  className="category-dialog-save"
                 >
                   <Check className="w-4 h-4 stroke-[2.5]" />
                   <span>{isSubmitting ? 'Saving Item...' : isEditing ? 'Update Item' : 'Save Item'}</span>
@@ -1429,7 +1451,7 @@ export default function AddItemPage() {
               </div>
             </form>
           </div>
-        </div>
+        </div>, document.body
       )}
     </div>
   );

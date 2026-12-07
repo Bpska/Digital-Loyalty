@@ -63,6 +63,21 @@ describe('CatalogueService', () => {
     expect(items[0]?.name).toBe('Coffee');
   });
 
+  it('automatically applies saved business GST to a newly added service', async () => {
+    const tx = {
+      business: { findFirst: jest.fn().mockResolvedValue({ category: 'SALON' }) },
+      businessIndustryPack: { findUnique: jest.fn().mockResolvedValue({ settings: { serviceTax: { taxRateId: 'business-gst', priceIncludesTax: true } } }) },
+      unit: { findFirst: jest.fn().mockResolvedValue({ id: 'unit-1' }) },
+      taxRate: { findFirst: jest.fn().mockResolvedValue({ id: 'business-gst' }) },
+      itemVariant: { findUnique: jest.fn().mockResolvedValue(null) },
+      item: { create: jest.fn().mockResolvedValue({ id: 'service-1' }) },
+      outboxEvent: { create: jest.fn() },
+    };
+    mockTenantPrisma.forTenant.mockImplementationOnce((_businessId: string, callback: any) => callback(tx));
+    await service.create('business-a', { name: 'Haircut', kind: ItemKind.SERVICE, baseUnitId: 'unit-1' } as any);
+    expect(tx.item.create.mock.calls[0][0].data).toMatchObject({ taxRateId: 'business-gst', priceIncludesTax: true, tracksStock: false });
+  });
+
 
   it('creates an item with opening stock and writes to stock ledger', async () => {
     const itemData = {

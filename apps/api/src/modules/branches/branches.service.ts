@@ -106,6 +106,7 @@ export class BranchesService {
           ...(dto.phone === undefined ? {} : { phone: dto.phone }),
           ...(dto.geofenceRadiusMeters === undefined ? {} : { geofenceRadiusMeters: dto.geofenceRadiusMeters }),
           ...(dto.isPrimary === undefined ? {} : { isPrimary: dto.isPrimary }),
+          ...(dto.metadata === undefined ? {} : { metadata: dto.metadata as Prisma.InputJsonObject }),
         },
         select: branchSelect,
       });
@@ -147,11 +148,37 @@ export class BranchesService {
           postalCode: true,
           isPrimary: true,
           isActive: true,
+          metadata: true,
         },
       });
       if (!exists) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Branch not found', HttpStatus.NOT_FOUND);
       if (dto.isPrimary) await tx.branch.updateMany({ where: { businessId, isPrimary: true, id: { not: branchId } }, data: { isPrimary: false } });
-      const branch = await tx.branch.update({ where: { id: branchId }, data: dto as Prisma.BranchUpdateInput, select: branchSelect });
+      const data = { ...dto, ...(dto.metadata === undefined ? {} : { metadata: { ...(exists.metadata as Prisma.JsonObject || {}), ...dto.metadata } }) } as Prisma.BranchUpdateInput;
+      const branch = await tx.branch.update({ where: { id: branchId }, data, select: branchSelect });
+      if (/HOTEL|STAY|RESORT|LODGE|HOSTEL/i.test(branch.business?.category || '')) {
+        const metadata = (dto.metadata || {}) as Record<string, unknown>;
+        if (metadata.hotelStarRating !== undefined && metadata.hotelStarRating !== '' && (!Number.isInteger(Number(metadata.hotelStarRating)) || Number(metadata.hotelStarRating) < 1 || Number(metadata.hotelStarRating) > 5)) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Hotel star category must be between 1 and 5', HttpStatus.BAD_REQUEST);
+        if (typeof metadata.hotelContactEmail === 'string' && metadata.hotelContactEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(metadata.hotelContactEmail.trim())) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Enter a valid hotel contact email', HttpStatus.BAD_REQUEST);
+        await tx.hotelProperty.updateMany({
+          where: { businessId, branchId },
+          data: {
+            ...(dto.addressLine1 === undefined ? {} : { addressLine1: dto.addressLine1 }),
+            ...(dto.addressLine2 === undefined ? {} : { addressLine2: dto.addressLine2 }),
+            ...(dto.city === undefined ? {} : { city: dto.city }),
+            ...(dto.state === undefined ? {} : { state: dto.state }),
+            ...(dto.postalCode === undefined ? {} : { postalCode: dto.postalCode }),
+            ...(dto.latitude === undefined ? {} : { latitude: dto.latitude }),
+            ...(dto.longitude === undefined ? {} : { longitude: dto.longitude }),
+            ...(dto.phone === undefined ? {} : { contactPhone: dto.phone }),
+            ...(typeof metadata.description === 'string' ? { description: metadata.description } : {}),
+            ...(metadata.hotelStarRating !== undefined ? { starRating: metadata.hotelStarRating === '' ? null : Number(metadata.hotelStarRating) } : {}),
+            ...(typeof metadata.hotelContactEmail === 'string' ? { contactEmail: metadata.hotelContactEmail.trim() || null } : {}),
+            ...(typeof metadata.houseRules === 'string' ? { houseRules: metadata.houseRules } : {}),
+            ...(typeof metadata.checkInTime === 'string' && /^\d{2}:\d{2}$/.test(metadata.checkInTime) ? { checkInTime: metadata.checkInTime } : {}),
+            ...(typeof metadata.checkOutTime === 'string' && /^\d{2}:\d{2}$/.test(metadata.checkOutTime) ? { checkOutTime: metadata.checkOutTime } : {}),
+          },
+        });
+      }
       await tx.outboxEvent.create({ data: { id: uuidv7(), eventType: 'branch.updated', businessId, branchId, aggregateId: branchId, payload: { branchId } } });
       await this.audit?.record(
         {

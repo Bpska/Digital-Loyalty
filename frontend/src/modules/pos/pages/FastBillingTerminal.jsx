@@ -1,3 +1,8 @@
+import { hasVisibleCount } from '@/shared/utils/countDisplay';
+import CountBadge from '@/shared/components/ui/CountBadge';
+import { useBusinessGst } from '../utils/useBusinessGst';
+import { calculateBusinessGst } from '../utils/businessGst';
+import BusinessGstSummary from '../components/BusinessGstSummary';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, NavLink } from 'react-router-dom';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
@@ -244,19 +249,21 @@ export default function FastBillingPosTerminal() {
     setTimeout(() => setKotSent(false), 3000);
   };
 
+  const businessGst = useBusinessGst();
+  const { gstRate } = businessGst;
+
   const calculateTotals = () => {
     const rawTotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
     const discountAmount = Math.round((rawTotal * discountPercent) / 100);
     const taxable = Math.max(0, rawTotal - discountAmount);
-    const gst = Math.round(taxable * 0.05); // 5% GST on Restaurant
-    const grandTotal = taxable + gst;
+    const { tax: gst, total: grandTotal } = calculateBusinessGst(taxable, businessGst);
     return { rawTotal, discountAmount, taxable, gst, grandTotal };
   };
 
   const totals = calculateTotals();
 
   const handleSettle = async () => {
-    if (cart.length === 0 || isSubmitting) return;
+    if (cart.length === 0 || isSubmitting || !businessGst.ready) return;
     setIsSubmitting(true);
     const docNo = `INV-${Math.floor(1000 + Math.random() * 9000)}`;
     const inv = {
@@ -265,6 +272,8 @@ export default function FastBillingPosTerminal() {
       table: tableNumber,
       total: totals.grandTotal,
       tax: totals.gst,
+      gstRate,
+      gstin: businessGst.gstin,
       discount: totals.discountAmount,
       paymentMethod,
       items: [...cart],
@@ -333,10 +342,8 @@ export default function FastBillingPosTerminal() {
                 >
                   <Icon className="w-3.5 h-3.5" />
                   <span>{mode.label}</span>
-                  {mode.badge && (
-                    <span className="px-1.5 py-0.2 rounded bg-emerald-950 text-[10px] font-mono text-white">
-                      {mode.badge}
-                    </span>
+                  {hasVisibleCount(mode.badge) && (
+                    <CountBadge count={mode.badge} className="px-1.5 py-0.2 rounded bg-emerald-950 text-[10px] font-mono text-white" />
                   )}
                 </button>
               );
@@ -684,8 +691,9 @@ export default function FastBillingPosTerminal() {
               </div>
             )}
 
+            <BusinessGstSummary settings={businessGst} />
             <div className="flex justify-between text-slate-600 font-semibold">
-              <span>GST (5% Restaurant)</span>
+              <span>GST ({gstRate}%{businessGst.priceIncludesTax ? ", included" : ""})</span>
               <span className="font-mono text-slate-900 font-bold">₹{totals.gst.toFixed(2)}</span>
             </div>
 
@@ -734,7 +742,7 @@ export default function FastBillingPosTerminal() {
 
             <button
               onClick={handleSettle}
-              disabled={cart.length === 0 || isSubmitting}
+              disabled={cart.length === 0 || isSubmitting || !businessGst.ready}
               className="py-3 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-40 text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-md shadow-emerald-700/20 transition-all"
             >
               <Printer className="w-4 h-4" />
@@ -778,7 +786,7 @@ export default function FastBillingPosTerminal() {
                       {branchName || 'LOGISAAR RESTAURANT & CAFE'}
                     </div>
                     <div className="text-[10px] text-slate-700">Café & Restaurant POS Terminal</div>
-                    <div className="text-[10px] text-slate-700">GSTIN: 21AABCS9821K1Z2 | FSSAI: 12022019000142</div>
+                    <div className="text-[10px] text-slate-700">GSTIN: {settledInvoice.gstin || "Not registered"}</div>
                   </div>
 
                   {/* Invoice Meta */}
@@ -822,12 +830,12 @@ export default function FastBillingPosTerminal() {
                   {/* Totals */}
                   <div className="py-2 border-b border-dashed border-black/50 text-[10px] space-y-1">
                     <div className="flex justify-between text-slate-700">
-                      <span>GST Tax (5%):</span>
-                      <span>₹{settledInvoice.tax}.00</span>
+                      <span>GST Tax ({settledInvoice.gstRate ?? 0}%):</span>
+                      <span>₹{Number(settledInvoice.tax).toFixed(2)}</span>
                     </div>
                     <div className="flex justify-between font-black text-xs pt-1 border-t border-black/50">
                       <span>NET AMOUNT PAID:</span>
-                      <span>₹{settledInvoice.total}.00</span>
+                      <span>₹{Number(settledInvoice.total).toFixed(2)}</span>
                     </div>
                   </div>
 

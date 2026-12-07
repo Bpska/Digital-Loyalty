@@ -1,3 +1,4 @@
+import { countSuffix } from '@/shared/utils/countDisplay';
 import React from 'react';
 import { Award, CheckCircle2, Pencil, Save, X } from 'lucide-react';
 
@@ -54,12 +55,12 @@ export default function SavedLoyaltyProgramCard({ program, editing, saving, onEd
           {stamp && <p className="mt-1.5 text-slate-600">{number(stamp.stampsRequired)} stamps required · Reward: {stamp.reward || 'Not configured'}</p>}
         </div>
         <div className="space-y-2 text-xs">
-          <h3 className="font-bold text-slate-900">Membership tiers ({tiers.length})</h3>
+          <h3 className="font-bold text-slate-900">Membership tiers {countSuffix(tiers.length)}</h3>
           {tiers.length ? tiers.map((tier, index) => <div key={index} className="rounded-xl border border-slate-200 p-3"><div className="flex flex-wrap justify-between gap-2 font-bold text-slate-800"><span>{tier.tier || tier.name}</span><span>{number(tier.threshold ?? tier.minPoints)} lifetime points · {number(tier.multiplier ?? 1)}× points</span></div>{tier.perks && <p className="mt-1 text-slate-500">{tier.perks}</p>}</div>) : <p className="text-slate-500">No membership tiers configured.</p>}
         </div>
         <div className="grid gap-3 text-xs sm:grid-cols-2">
-          <details className="rounded-xl border border-slate-200 p-3"><summary className="cursor-pointer font-bold text-slate-800">Rewards ({rewards.length})</summary><ul className="mt-2 space-y-2 text-slate-600">{rewards.length ? rewards.map((reward) => <li key={reward.id}>{reward.title} · {number(reward.points)} points{reward.desc && <p className="mt-0.5 text-slate-500">{reward.desc}</p>}</li>) : <li>No rewards published.</li>}</ul></details>
-          <details className="rounded-xl border border-slate-200 p-3"><summary className="cursor-pointer font-bold text-slate-800">Promo codes ({coupons.length})</summary><ul className="mt-2 space-y-2 text-slate-600">{coupons.length ? coupons.map((coupon) => <li key={coupon.id}><span className="font-bold">{coupon.code}</span> · {coupon.discountType === 'PERCENT' ? `${number(coupon.discountValue)}%` : `₹${number(coupon.discountValue)}`} off · {coupon.status === 'PAUSED' ? 'Paused' : 'Active'}<p className="mt-0.5 text-slate-500">Minimum spend ₹{number(coupon.minSpend)} · Expires {coupon.expiry || 'Never'}</p>{coupon.desc && <p className="mt-0.5 text-slate-500">{coupon.desc}</p>}</li>) : <li>No promo codes published.</li>}</ul></details>
+          <details className="rounded-xl border border-slate-200 p-3"><summary className="cursor-pointer font-bold text-slate-800">Rewards {countSuffix(rewards.length)}</summary><ul className="mt-2 space-y-2 text-slate-600">{rewards.length ? rewards.map((reward) => <li key={reward.id}>{reward.title} · {number(reward.points)} points{reward.desc && <p className="mt-0.5 text-slate-500">{reward.desc}</p>}</li>) : <li>No rewards published.</li>}</ul></details>
+          <details className="rounded-xl border border-slate-200 p-3"><summary className="cursor-pointer font-bold text-slate-800">Promo codes {countSuffix(coupons.length)}</summary><ul className="mt-2 space-y-2 text-slate-600">{coupons.length ? coupons.map((coupon) => <li key={coupon.id}><span className="font-bold">{coupon.code}</span> · {coupon.discountType === 'PERCENT' ? `${number(coupon.discountValue)}%` : `₹${number(coupon.discountValue)}`} off · {coupon.status === 'PAUSED' ? 'Paused' : 'Active'}<p className="mt-0.5 text-slate-500">Minimum spend ₹{number(coupon.minSpend)} · Expires {coupon.expiry || 'Never'}</p>{coupon.desc && <p className="mt-0.5 text-slate-500">{coupon.desc}</p>}</li>) : <li>No promo codes published.</li>}</ul></details>
         </div>
       </div>
     </section>

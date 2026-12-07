@@ -1,3 +1,5 @@
+import { countSuffix } from '@/shared/utils/countDisplay';
+import PageBreadcrumbTrail from '@/shared/components/layout/PageBreadcrumbTrail';
 import React, { useEffect, useState, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -241,7 +243,7 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders', is
     >
       {/* ── ROW 1: BREADCRUMB & HERO ACTION HEADER ── */}
       <div className="space-y-2.5">
-        <div className="flex items-center gap-1.5 text-xs font-medium text-[#7D6252]">
+        <PageBreadcrumbTrail className="flex items-center gap-1.5 text-xs font-medium text-[#7D6252]">
           <Link
             to="/restaurant/dashboard"
             className="inline-flex items-center gap-1.5 font-bold text-[#4A200D] hover:text-[#B84A14] transition-colors"
@@ -260,7 +262,7 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders', is
           <span className="font-extrabold text-[#2B1409]">
             {isKds ? 'Kitchen Display (KDS)' : 'Live Orders'}
           </span>
-        </div>
+        </PageBreadcrumbTrail>
 
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
           {/* Left Title + Outlet Badge */}
@@ -513,10 +515,10 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders', is
             {/* Status Tabs */}
             <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
               {[
-                { id: 'ALL', label: `All Active (${activeTickets.length})` },
-                { id: 'NEW', label: `New (${newTickets.length})` },
-                { id: 'PREPARING', label: `Cooking (${prepTickets.length})` },
-                { id: 'READY', label: `Ready (${readyTickets.length})` }
+                { id: 'ALL', label: `All Active ${countSuffix(activeTickets.length)}` },
+                { id: 'NEW', label: `New ${countSuffix(newTickets.length)}` },
+                { id: 'PREPARING', label: `Cooking ${countSuffix(prepTickets.length)}` },
+                { id: 'READY', label: `Ready ${countSuffix(readyTickets.length)}` }
               ].map((tab) => (
                 <button
                   key={tab.id}

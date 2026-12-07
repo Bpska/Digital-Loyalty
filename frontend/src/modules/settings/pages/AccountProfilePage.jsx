@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   User,
@@ -16,10 +16,15 @@ import {
   Monitor,
   Calendar,
   ArrowRight,
+  Upload,
+  Loader2,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { useAuthStore } from '@/shared/store/authStore';
 import { settingsApi } from '@/modules/settings/api/settingsApi';
 import NavbarPositionCard from '@/modules/settings/components/NavbarPositionCard';
+import { getImageUrl, safeErrorMessage } from '@/core/api/httpClient';
 
 const unwrap = (res) => (res && typeof res === 'object' && 'data' in res && !Array.isArray(res) ? res.data : res);
 
@@ -59,11 +64,15 @@ const inputCls =
 export default function AccountProfilePage() {
   const navigate = useNavigate();
   const { user, logout, fetchCurrentUser } = useAuthStore();
+  const isStaffPanel = Boolean(user?.staffPanel);
 
   const [account, setAccount] = useState(null);
   const [name, setName] = useState(user?.name || '');
   const [phone, setPhone] = useState(user?.phone || '');
   const [savingProfile, setSavingProfile] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [photoUrl, setPhotoUrl] = useState(user?.avatarUrl || user?.avatarKey || '');
+  const photoInputRef = useRef(null);
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -72,6 +81,7 @@ export default function AccountProfilePage() {
   const [savingPw, setSavingPw] = useState(false);
 
   const [sessions, setSessions] = useState([]);
+  const [showAllSessions, setShowAllSessions] = useState(false);
   const [toast, setToast] = useState(null);
 
   const flash = (type, message) => {
@@ -86,6 +96,7 @@ export default function AccountProfilePage() {
       setAccount(data);
       setName(data.name || '');
       setPhone(data.phone || '');
+      setPhotoUrl(data.avatarUrl || data.avatarKey || '');
     }
     const list = unwrap(sess);
     setSessions(Array.isArray(list) ? list : []);
@@ -94,6 +105,8 @@ export default function AccountProfilePage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => { setShowAllSessions(false); }, [user?.id]);
 
   const membership = account?.memberships?.[0];
   const businessName = membership?.business?.name || user?.business?.name || 'Your Business';
@@ -126,6 +139,33 @@ export default function AccountProfilePage() {
     }
   };
 
+  const handlePhotoUpload = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      flash('error', 'Choose a PNG, JPG or WebP photo up to 5 MB.'); return;
+    }
+    setUploadingPhoto(true);
+    try {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('Could not read the selected photo.'));
+        reader.readAsDataURL(file);
+      });
+      const updated = unwrap(await settingsApi.uploadOwnerPhoto(dataUrl));
+      if (!updated?.avatarUrl) throw new Error('The server did not confirm the saved photo.');
+      setPhotoUrl(updated.avatarUrl);
+      setAccount((current) => current ? { ...current, avatarUrl: updated.avatarUrl, avatarKey: updated.avatarUrl } : current);
+      useAuthStore.setState((state) => ({ user: { ...state.user, avatarUrl: updated.avatarUrl, avatarKey: updated.avatarUrl } }));
+      await fetchCurrentUser?.();
+      flash('success', 'Profile photo saved.');
+    } catch (error) {
+      flash('error', safeErrorMessage(error, 'Could not save your profile photo.'));
+    } finally { setUploadingPhoto(false); }
+  };
+
   const handleChangePassword = async (e) => {
     e.preventDefault();
     if (newPassword.length < 8) return flash('error', 'New password must be at least 8 characters.');
@@ -153,7 +193,7 @@ export default function AccountProfilePage() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto w-full space-y-6 pb-16">
+    <div className="owner-page-container max-w-5xl mx-auto w-full space-y-6 pb-16">
       {toast && (
         <div
           className={`fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl shadow-2xl border text-sm font-semibold flex items-center gap-2 ${
@@ -167,11 +207,11 @@ export default function AccountProfilePage() {
 
       {/* Header */}
       <div className="rounded-2xl bg-white border border-slate-200/80 shadow-xs p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-5">
-        <div className="w-16 h-16 rounded-2xl bg-emerald-600 text-white text-xl font-black flex items-center justify-center shrink-0">
-          {initials}
+        <div className="w-16 h-16 overflow-hidden rounded-2xl bg-emerald-600 text-white text-xl font-black flex items-center justify-center shrink-0">
+          {photoUrl ? <img src={getImageUrl(photoUrl)} alt="Profile" className="h-full w-full object-cover" /> : initials}
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">My Account</p>
+          <p className="text-sm font-bold uppercase tracking-wider text-emerald-700">{isStaffPanel ? 'Profile' : 'Owner Profile'}</p>
           <h1 className="text-xl sm:text-2xl font-black text-slate-900 truncate">{name || 'Account Owner'}</h1>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
             <span className="inline-flex items-center gap-1.5"><Mail className="w-3.5 h-3.5" />{email}</span>
@@ -179,7 +219,7 @@ export default function AccountProfilePage() {
             {memberSince && <span className="inline-flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5" />Member since {memberSince}</span>}
           </div>
         </div>
-        <button
+        {!isStaffPanel && <button
           type="button"
           onClick={() => navigate('/settings/business')}
           className="h-10 px-4 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 inline-flex items-center gap-2 self-start sm:self-center"
@@ -187,19 +227,19 @@ export default function AccountProfilePage() {
           <Building2 className="w-4 h-4 text-slate-500" />
           {businessName}
           <ArrowRight className="w-3.5 h-3.5" />
-        </button>
+        </button>}
       </div>
 
       {/* Personal details */}
       <Section
         icon={User}
         title="Personal Details"
-        description="Your login identity and owner contact information. This is separate from your business profile."
+        description={isStaffPanel ? 'Your personal details and login information.' : 'Your login identity and owner contact information. This is separate from your business profile.'}
         action={
           <button
             type="button"
             onClick={handleSaveProfile}
-            disabled={!dirty || savingProfile}
+            disabled={!dirty || savingProfile || uploadingPhoto}
             className="h-9 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50"
           >
             <Save className="w-3.5 h-3.5" />
@@ -207,8 +247,21 @@ export default function AccountProfilePage() {
           </button>
         }
       >
+        <div className="mb-6 flex flex-col gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:flex-row sm:items-center">
+          <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-emerald-100 bg-emerald-50 text-2xl font-bold text-emerald-700">
+            {photoUrl ? <img src={getImageUrl(photoUrl)} alt="Saved profile photo" className="h-full w-full object-cover" /> : initials}
+          </div>
+          <div className="space-y-2">
+            <h3 className="text-sm font-semibold text-slate-900">Set profile photo</h3>
+            <p className="text-sm text-slate-500">Upload a PNG, JPG or WebP from your device, up to 5 MB. Your photo is saved to your account immediately.</p>
+            <input ref={photoInputRef} type="file" accept="image/png,image/jpeg,image/webp" aria-label="Upload profile photo" className="hidden" onChange={handlePhotoUpload} />
+            <button type="button" onClick={() => photoInputRef.current?.click()} disabled={uploadingPhoto || savingProfile} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50">
+              {uploadingPhoto ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}{uploadingPhoto ? 'Saving photo…' : photoUrl ? 'Change photo' : 'Upload photo'}
+            </button>
+          </div>
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <Field label="Owner Full Name">
+          <Field label={isStaffPanel ? 'Full Name' : 'Owner Full Name'}>
             <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} placeholder="Your full name" />
           </Field>
           <Field label="Mobile Number" hint="Used for OTP login and account recovery.">
@@ -230,8 +283,8 @@ export default function AccountProfilePage() {
       </Section>
 
       {/* Password */}
-      <Section icon={KeyRound} title="Password & Security" description="Change the password you use to sign in.">
-        <form onSubmit={handleChangePassword} className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+      {!isStaffPanel && <Section icon={KeyRound} title="Password & Security" description="Change the password you use to sign in.">
+        <form onSubmit={handleChangePassword} className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
           <Field label="Current Password">
             <input type={showPw ? 'text' : 'password'} className={inputCls} value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} required />
           </Field>
@@ -241,7 +294,7 @@ export default function AccountProfilePage() {
           <Field label="Confirm New Password">
             <input type={showPw ? 'text' : 'password'} className={inputCls} value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required />
           </Field>
-          <div className="md:col-span-3 flex items-center justify-between gap-3">
+          <div className="md:col-span-3 flex flex-wrap items-center justify-between gap-3">
             <button type="button" onClick={() => setShowPw((v) => !v)} className="text-xs font-semibold text-slate-500 hover:text-slate-800 inline-flex items-center gap-1.5">
               {showPw ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
               {showPw ? 'Hide passwords' : 'Show passwords'}
@@ -256,7 +309,7 @@ export default function AccountProfilePage() {
             </button>
           </div>
         </form>
-      </Section>
+      </Section>}
 
       {/* Sessions */}
       <Section
@@ -277,8 +330,9 @@ export default function AccountProfilePage() {
         {sessions.length === 0 ? (
           <p className="text-xs text-slate-400">No active sessions found.</p>
         ) : (
-          <ul className="divide-y divide-slate-100">
-            {sessions.map((s) => (
+          <>
+          <ul id="owner-active-sessions" className="divide-y divide-slate-100">
+            {(showAllSessions ? sessions : sessions.slice(0, 4)).map((s) => (
               <li key={s.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
                 <div className="min-w-0">
                   <p className="font-semibold text-slate-800 truncate">{s.platform || 'WEB'} · {s.userAgent ? s.userAgent.slice(0, 60) : s.deviceId}</p>
@@ -289,11 +343,26 @@ export default function AccountProfilePage() {
               </li>
             ))}
           </ul>
+          {sessions.length > 4 && (
+            <div className="mt-3 flex justify-center border-t border-slate-100 pt-3">
+              <button
+                type="button"
+                aria-expanded={showAllSessions}
+                aria-controls="owner-active-sessions"
+                onClick={() => setShowAllSessions((value) => !value)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+              >
+                {showAllSessions ? 'Show less' : `Show more (${sessions.length - 4})`}
+                {showAllSessions ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+              </button>
+            </div>
+          )}
+          </>
         )}
       </Section>
 
       {/* Preferences */}
-      <NavbarPositionCard />
+      {!isStaffPanel && <NavbarPositionCard />}
     </div>
   );
 }

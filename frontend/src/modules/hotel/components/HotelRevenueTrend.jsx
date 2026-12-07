@@ -1,0 +1,14 @@
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { BarChart3 } from 'lucide-react';
+const currency = value => `₹${Number(value || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+
+export default function HotelRevenueTrend({ data, loading }) {
+  const hourly = data?.period?.dayCount === 1;
+  const rows = (hourly ? data.hourlyTrend || [] : data?.dailyTrend || []).map(row => ({ ...row, label: row.label || row.dayLabel || row.date }));
+  const peak = Math.max(0, ...rows.map(row => Number(row.revenue || 0)));
+  const peakIndex = peak ? rows.findIndex(row => Number(row.revenue) === peak) : -1;
+  const dot = ({ cx, cy, index }) => index === peakIndex ? <g key={`peak-${index}`}><rect x={Math.max(0, cx - 40)} y={cy - 33} width={80} height={23} rx={11} fill="#C25216" /><text x={Math.max(40, cx)} y={cy - 18} textAnchor="middle" fill="white" fontSize={10} fontWeight={700}>{currency(peak)}</text><circle cx={cx} cy={cy} r={5} fill="#EA6C1E" stroke="#fff" strokeWidth={2} /></g> : <g key={`point-${index}`} />;
+  return <section className="hotel-revenue-panel hotel-revenue-trend"><div className="hotel-revenue-panel-heading"><h3><BarChart3 size={18} />Daily Revenue Trend</h3><span>{hourly ? 'Hourly collections' : 'Daily collections'}</span></div><p>Payments collected during the selected period.</p>
+    <div className="hotel-revenue-chart" role="img" aria-label={hourly ? 'Hourly revenue chart' : 'Daily revenue chart'}>{loading ? <div className="hotel-revenue-loading" role="status">Loading revenue…</div> : <ResponsiveContainer width="100%" height="100%"><AreaChart data={rows} margin={{ top: 40, right: 45, left: 0, bottom: 5 }}><defs><linearGradient id="hotelRevenueOrange" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#EA6C1E" stopOpacity={0.42} /><stop offset="95%" stopColor="#EA6C1E" stopOpacity={0.02} /></linearGradient></defs><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F2E7DC" /><XAxis dataKey="label" axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={25} tick={{ fontSize: 10.5, fill: '#7D6252', fontWeight: 600 }} /><YAxis axisLine={false} tickLine={false} width={54} tick={{ fontSize: 10.5, fill: '#7D6252', fontWeight: 600 }} tickFormatter={value => value >= 1000 ? `₹${(value / 1000).toFixed(value % 1000 ? 1 : 0)}k` : `₹${value}`} /><Tooltip formatter={value => [currency(value), 'Revenue']} contentStyle={{ borderRadius: 12, border: '1px solid #EAD8C7', backgroundColor: 'var(--cafe-section-bg, #FFFDFB)', color: 'var(--cafe-text, #111)', fontSize: 12 }} /><Area type="monotone" dataKey="revenue" stroke="#DF6318" strokeWidth={2.6} fill="url(#hotelRevenueOrange)" dot={dot} activeDot={{ r: 5, fill: '#C25216', stroke: '#fff', strokeWidth: 2 }} isAnimationActive={!window.matchMedia('(prefers-reduced-motion: reduce)').matches} animationDuration={650} /></AreaChart></ResponsiveContainer>}</div>
+  </section>;
+}

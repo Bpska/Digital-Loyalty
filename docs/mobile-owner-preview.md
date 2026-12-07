@@ -1,0 +1,13 @@
+# Business customer-app preview
+
+Hotel, café and salon profile previews embed a Flutter web build of `mobile/customer_app/lib/main_owner_preview.dart`. That entry point uses the same `PlacePageScreen`, café dining and menu widgets, salon service widgets, hotel booking widgets, floating tab bar, theme, icons and assets as the customer app. The business category selects the actual mobile UI; there is no separate React copy for these three previews. The surrounding profile editor, cover/highlight uploads and Preview/Hide controls are shared across all three panels.
+
+Run `flutter pub get` in `mobile/customer_app` once and ensure Flutter is on PATH. `npm run dev` in `frontend` builds the preview when it is first opened. Changes in the customer app's `lib`, `assets`, `web` or pubspec files automatically rebuild and reload the embedded preview, without refreshing the owner panel. Draft profile edits use a same-origin message bridge and update immediately without rebuilding Flutter.
+
+`npm run build` in `frontend` builds the Flutter bundle when its source fingerprint changes and includes it in `dist/mobile-preview`. Build/deployment environments therefore need the Flutter SDK and the mobile pub dependencies. Deploy the resulting frontend normally; unpublished mobile source edits do not change an already deployed site until the frontend is rebuilt and deployed.
+
+The owner bridge allows only the current business's room, service, menu, table and offer reads, plus the calculation-only café coupon quote endpoint. Booking, café order, review and chat submissions run in memory and never create production customer records. Café menu prices, nutrition, media and salon service photos/videos use the same saved data as the app. Owner authentication tokens are never sent to the iframe. Share and directions use the current draft location. Café table entry and QR scanning open the actual mobile ordering screen; camera access depends on browser permission. Navigation to unrelated app tabs is outside the business profile preview.
+
+Generated bundles and build locks live in `frontend/.local`, which is ignored by Git. A source fingerprint avoids rebuilding unchanged widgets. Service-worker caching is disabled for this embedded bundle so it does not retain stale UI.
+
+CI installs Flutter for the business panel build and builds the current checkout's preview before publishing its Docker image. For a local Docker build, first run `node frontend/scripts/mobile-preview-build.mjs` from the repository root. The Node-only Docker builder explicitly uses that prebuilt bundle (`MOBILE_PREVIEW_PREBUILT=1`) and fails with an actionable error if it is missing; Flutter is not required in the final Nginx image.

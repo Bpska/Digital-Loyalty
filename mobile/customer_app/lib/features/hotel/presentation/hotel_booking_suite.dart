@@ -1,5 +1,6 @@
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:dio/dio.dart';
+import 'package:scanloyal_customer/core/preview/owner_preview_runtime.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/core/api/api_client.dart';
@@ -95,7 +96,7 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
 
   Future<void> _fetchPropertyAndRooms() async {
     setState(() => _isLoadingRooms = true);
-    final dio = Dio(
+    final dio = OwnerPreviewRuntime.current?.createDio() ?? Dio(
       BaseOptions(
         connectTimeout: const Duration(seconds: 2),
         receiveTimeout: const Duration(seconds: 4),
@@ -159,7 +160,9 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
               final rawMedia = rt['mediaAssets'] as List? ?? [];
               final images = rawMedia
                   .whereType<Map>()
-                  .where((m) => (m['mediaType']?.toString().toUpperCase() ?? 'IMAGE') != 'VIDEO')
+                  .where((m) =>
+                      m['tag']?.toString().toUpperCase() != 'VIDEO' &&
+                      (m['mediaType']?.toString().toUpperCase() ?? 'IMAGE') != 'VIDEO')
                   .map((m) => m['url']?.toString().trim() ?? '')
                   .where((u) => u.isNotEmpty)
                   .toList();
@@ -197,6 +200,10 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
       } catch (_) {}
     }
 
+    if (OwnerPreviewRuntime.current != null) {
+      if (mounted) setState(() { _roomOptions = []; _isLoadingRooms = false; });
+      return;
+    }
     // Default fallback room types if offline/connecting
     if (mounted) {
       setState(() {
@@ -321,7 +328,7 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
 
     setState(() => _isSubmitting = true);
 
-    final dio = Dio(
+    final dio = OwnerPreviewRuntime.current?.createDio() ?? Dio(
       BaseOptions(
         connectTimeout: const Duration(seconds: 2),
         receiveTimeout: const Duration(seconds: 6),
@@ -331,6 +338,7 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
     final propId = _propertyId ?? widget.businessId;
 
     final payload = {
+      if (OwnerPreviewRuntime.current != null) '_previewTotal': _totalAmount,
       'checkIn': _checkInDate.toIso8601String().sliceSafe(0, 10),
       'checkOut': _checkOutDate.toIso8601String().sliceSafe(0, 10),
       'guestName': guestName,
@@ -372,6 +380,11 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
     }
 
     if (!booked) {
+      if (OwnerPreviewRuntime.current != null) {
+        if (mounted) setState(() => _isSubmitting = false);
+        _showToast('Preview booking could not be completed. Please try again.');
+        return;
+      }
       // Local fallback confirmation so UX continues smoothly if network drops
       final generatedBookingId = 'HTL-${DateTime.now().year}-${DateTime.now().millisecondsSinceEpoch.toString().sliceSafe(-6, null).toUpperCase()}';
       setState(() {
@@ -390,7 +403,9 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
       });
     }
 
-    _showToast('🎉 Booking confirmed! The front desk has received your reservation.');
+    _showToast(OwnerPreviewRuntime.current != null
+        ? 'Preview booking complete. No real reservation was created.'
+        : '🎉 Booking confirmed! The front desk has received your reservation.');
   }
 
   void _showToast(String message) {

@@ -1,3 +1,4 @@
+import PageBreadcrumbTrail from '@/shared/components/layout/PageBreadcrumbTrail';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { 
@@ -106,11 +107,11 @@ export default function HotelNavHeader({ title, subtitle, children, actionSlot }
     <div className="space-y-4">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-3.5 border-b border-[#EFE2D3] print:hidden">
         <div className="min-w-0">
-          <div aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-[#6F5444] font-semibold mb-1 leading-none">
+          <PageBreadcrumbTrail aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-[#6F5444] font-semibold mb-1 leading-none">
             <Link to="/hotel/dashboard" className="inline-flex items-center hover:text-[#C25216] transition-colors">Hotel Business Panel</Link>
             <span aria-hidden="true" className="inline-flex items-center opacity-60">/</span>
             <span aria-current="page" className="inline-flex items-center text-[#3B1A0B] font-bold">{title || 'Hotel Management'}</span>
-          </div>
+          </PageBreadcrumbTrail>
           <h1 className="text-2xl sm:text-[26px] font-extrabold tracking-tight text-[#331507]">{title || 'Hotel Management'}</h1>
           {subtitle && <p className="text-[13px] text-[#6F5444] font-medium mt-0.5 max-w-2xl">{subtitle}</p>}
         </div>

@@ -177,15 +177,28 @@ export class HotelExtranetController {
   }
 
   // ── Revenue Analytics & Reports ───────────────────────────────────
+  @Get('weekly-report')
+  @RequirePermission('settings:manage')
+  weeklyReport(@CurrentPrincipal() p: AuthPrincipal, @Query('propertyId') propertyId?: string, @Query('date') date?: string) {
+    return this.service.getWeeklyReport(p.businessId!, propertyId, date);
+  }
+
   @Get('revenue-analytics')
   @RequirePermission('orders:read')
   getRevenueAnalytics(
     @CurrentPrincipal() p: AuthPrincipal,
     @Query('propertyId') propertyId?: string,
     @Query('startDate') startDate?: string,
-    @Query('endDate') endDate?: string
+    @Query('endDate') endDate?: string,
+    @Query('roomTypeId') roomTypeId?: string
   ) {
-    return this.service.getRevenueAnalytics(p.businessId!, propertyId, startDate, endDate);
+    return this.service.getRevenueAnalytics(p.businessId!, propertyId, startDate, endDate, roomTypeId);
+  }
+
+  @Get('front-desk/revenue-analytics')
+  @RequirePermission('orders:read')
+  frontDeskRevenueAnalytics(@CurrentPrincipal() p:AuthPrincipal,@Query('propertyId') propertyId?:string,@Query('startDate') startDate?:string,@Query('endDate') endDate?:string,@Query('roomTypeId') roomTypeId?:string){
+    return this.service.getFrontDeskRevenueAnalytics(p.businessId!,propertyId,startDate,endDate,roomTypeId);
   }
 
   // ── M10 Extra Guests & Hourly Stays ─────────────────────────────

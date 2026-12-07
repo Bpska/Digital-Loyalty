@@ -1,3 +1,4 @@
+import CountBadge from '@/shared/components/ui/CountBadge';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -147,7 +148,7 @@ export default function BusinessProfilePage() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto w-full space-y-6 pb-16">
+    <div className="owner-page-container max-w-6xl mx-auto w-full space-y-6 pb-16">
       {toast && (
         <div
           className={`fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl shadow-2xl border text-sm font-semibold flex items-center gap-2 ${
@@ -311,9 +312,7 @@ export default function BusinessProfilePage() {
                       <GIcon className="w-4 h-4 text-emerald-700 shrink-0" />
                       <h3 className="text-[13px] font-bold text-slate-900 truncate">{group.title}</h3>
                     </div>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-500">
-                      {group.items.length}
-                    </span>
+                    <CountBadge count={group.items.length} className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-500" />
                   </div>
                   <ul className="space-y-1">
                     {group.items.map((item) => {

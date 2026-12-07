@@ -1,3 +1,7 @@
+import CountBadge from '@/shared/components/ui/CountBadge';
+import BusinessNotificationsPanel from '@/shared/notifications/BusinessNotificationsPanel';
+import { notificationOwnerKey } from '@/shared/notifications/businessNotificationStore';
+import { useRightSlideExit } from '@/shared/hooks/useRightSlideExit';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
@@ -18,7 +22,14 @@ import { httpClient } from '@/core/api/httpClient';
 import { useAuthStore } from '@/store/authStore';
 import { useMockSessionStore } from '@/store/mockSessionStore';
 
-export default function NotificationsPanel({ isOpen, onClose }) {
+export default function NotificationsPanel(props) {
+  const user = useAuthStore(state => state.user);
+  const category = useMockSessionStore(state => state.businessCategory);
+  return notificationOwnerKey(user, category) ? <BusinessNotificationsPanel {...props} /> : <LegacyNotificationsPanel {...props} />;
+}
+
+function LegacyNotificationsPanel({ isOpen, onClose }) {
+  const { panelRef, close: closePanel } = useRightSlideExit(onClose);
   const [notifications, setNotifications] = useState([]);
   const [activeTab, setActiveTab] = useState('all');
   const [loading, setLoading] = useState(false);
@@ -157,10 +168,11 @@ export default function NotificationsPanel({ isOpen, onClose }) {
     if (n.isServer && n.id) {
       void httpClient.post(`/customer/notifications/${encodeURIComponent(n.id)}/read`).catch(() => {});
     }
-    onClose();
-    if (n.link) {
-      navigate(n.link);
-    }
+    closePanel(() => {
+      if (n.link) {
+        navigate(n.link);
+      }
+    });
   };
 
   const getCategoryIcon = (category) => {
@@ -181,9 +193,11 @@ export default function NotificationsPanel({ isOpen, onClose }) {
   return (
     <div
       className="fixed inset-0 z-50 flex items-start justify-end p-2 sm:p-4 bg-[#1E0C04]/45 backdrop-blur-xs animate-in fade-in duration-150 font-sans"
-      onClick={onClose}
+      onClick={closePanel}
     >
       <div
+        ref={panelRef}
+        role="dialog" aria-modal="true" aria-label="Notifications panel"
         className={`w-full max-w-md h-[90vh] max-h-[640px] rounded-3xl shadow-2xl border flex flex-col overflow-hidden animate-in slide-in-from-right-4 duration-200 ${
           isCafeMode
             ? 'bg-[#FFFDFB] border-[#E8D5C3] text-[#2B1409]'
@@ -213,13 +227,13 @@ export default function NotificationsPanel({ isOpen, onClose }) {
                   {isCafeMode ? 'Café Notifications' : 'Notifications'}
                 </h3>
                 {unreadCount > 0 && (
-                  <span
+                  <CountBadge count={unreadCount}
                     className={`px-2 py-0.5 rounded-full text-[10px] font-bold text-white shadow-xs ${
                       isCafeMode ? 'bg-[#D95D1E]' : 'bg-teal-600'
                     }`}
                   >
                     {unreadCount} active
-                  </span>
+                  </CountBadge>
                 )}
               </div>
               <p className="text-[11px] text-[#8C6D5B]">
@@ -244,7 +258,8 @@ export default function NotificationsPanel({ isOpen, onClose }) {
               <Trash2 className="w-4 h-4" />
             </button>
             <button
-              onClick={onClose}
+              onClick={closePanel}
+              aria-label="Close notifications"
               className="p-1.5 rounded-lg text-[#8C6D5B] hover:text-[#2B1409] hover:bg-black/5 transition-colors"
             >
               <X className="w-4 h-4" />

@@ -1,3 +1,4 @@
+import { countSuffix } from '@/shared/utils/countDisplay';
 import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import {
@@ -715,7 +716,7 @@ export default function KiranaAllSuppliersPage() {
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
           >
-            All Suppliers ({suppliers.length})
+            All Suppliers {countSuffix(suppliers.length)}
           </button>
 
           <button
@@ -754,7 +755,7 @@ export default function KiranaAllSuppliersPage() {
             }`}
           >
             <AlertTriangle className="w-3.5 h-3.5" />
-            <span>Has Outstanding Due ({summary.suppliersWithBalanceCount})</span>
+            <span>Has Outstanding Due {countSuffix(summary.suppliersWithBalanceCount)}</span>
           </button>
 
           <button
@@ -766,7 +767,7 @@ export default function KiranaAllSuppliersPage() {
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
           >
-            Zero Balance / Cleared ({suppliers.length - summary.suppliersWithBalanceCount})
+            Zero Balance / Cleared {countSuffix(suppliers.length - summary.suppliersWithBalanceCount)}
           </button>
         </div>
       </div>
@@ -1426,7 +1427,7 @@ export default function KiranaAllSuppliersPage() {
                 <div className="flex items-center justify-between mb-2.5">
                   <h4 className="font-black text-slate-900 text-sm flex items-center gap-2">
                     <Receipt className="w-4 h-4 text-emerald-700" />
-                    <span>Purchase History ({kiranaSupplierService.getPurchasesBySupplier(selectedSupplier.id).length} Records)</span>
+                    <span>Purchase History {countSuffix(kiranaSupplierService.getPurchasesBySupplier(selectedSupplier.id).length, "Records")}</span>
                   </h4>
                   <Link
                     to="/kirana/purchases"
@@ -1488,7 +1489,7 @@ export default function KiranaAllSuppliersPage() {
                 <div className="flex items-center justify-between mb-2.5">
                   <h4 className="font-black text-slate-900 text-sm flex items-center gap-2">
                     <CreditCard className="w-4 h-4 text-emerald-600" />
-                    <span>Payment History ({kiranaSupplierService.getPaymentsBySupplier(selectedSupplier.id).length} Records)</span>
+                    <span>Payment History {countSuffix(kiranaSupplierService.getPaymentsBySupplier(selectedSupplier.id).length, "Records")}</span>
                   </h4>
                   <Link
                     to="/kirana/payments"

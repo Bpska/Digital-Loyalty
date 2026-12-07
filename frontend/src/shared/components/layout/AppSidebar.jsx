@@ -1,7 +1,10 @@
+import CountBadge from '@/shared/components/ui/CountBadge';
+import { staffSidebarGroups } from '@/shared/auth/staffAccess';
 import React, { useState, useEffect, useRef } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useMockSessionStore, ROLES } from '@/store/mockSessionStore';
 import { useAuthStore } from '@/store/authStore';
+import { getImageUrl } from '@/core/api/httpClient';
 import { getSidebarGroupsForCategory, INDUSTRY_PANELS, SIDEBAR_GROUPS, getStaffPrimaryRoute } from '@/config/sidebarConfig';
 import {
   ChevronDown,
@@ -10,7 +13,6 @@ import {
   LogOut,
   Shield,
   Building2,
-  SlidersHorizontal,
   Pin,
   PinOff,
   Search,
@@ -118,56 +120,11 @@ export default function AppSidebar({
   const rawSidebarGroups = getSidebarGroupsForCategory(activeCategory, modules);
 
   // Active Staff Panel listener (Filters sidebar when logged in as cashier, kitchen chef, etc.)
-  const [activeStaffPanel, setActiveStaffPanel] = useState(() => {
-    try {
-      const saved = localStorage.getItem('heylane_active_staff_panel');
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  });
-
-  useEffect(() => {
-    const handlePanelChange = () => {
-      try {
-        const saved = localStorage.getItem('heylane_active_staff_panel');
-        setActiveStaffPanel(saved ? JSON.parse(saved) : null);
-      } catch {}
-    };
-    window.addEventListener('storage', handlePanelChange);
-    window.addEventListener('heylane_staff_panel_changed', handlePanelChange);
-    return () => {
-      window.removeEventListener('storage', handlePanelChange);
-      window.removeEventListener('heylane_staff_panel_changed', handlePanelChange);
-    };
-  }, []);
+  const activeStaffPanel = user?.staffPanel || null;
 
   // Filter sidebar groups based on active staff panel allowed sections!
   // Shows ONLY the exact sections explicitly assigned to this staff member
-  const sidebarGroups = React.useMemo(() => {
-    if (!activeStaffPanel || !Array.isArray(activeStaffPanel.allowedSections) || activeStaffPanel.allowedSections.length === 0) {
-      return rawSidebarGroups;
-    }
-    const allowed = activeStaffPanel.allowedSections;
-    return rawSidebarGroups
-      .map((group) => {
-        // Staff members NEVER have access to Staff & Role Management or system configuration
-        if (group.id === 'hotel-config' || group.id === 'settings') {
-          return null;
-        }
-
-        // ONLY keep items whose exact ID or group ID is explicitly granted to this staff member
-        const isGroupAllowed = allowed.includes(group.id);
-        const filteredItems = (group.items || []).filter(
-          (item) => isGroupAllowed || allowed.includes(item.id)
-        );
-        if (filteredItems.length > 0) {
-          return { ...group, items: filteredItems };
-        }
-        return null;
-      })
-      .filter(Boolean);
-  }, [rawSidebarGroups, activeStaffPanel]);
+  const sidebarGroups = activeStaffPanel ? staffSidebarGroups(activeStaffPanel, Shield) : rawSidebarGroups;
 
   // Dynamic user & business details
   const userName = user?.name || user?.business?.name || 'Business Owner';
@@ -584,7 +541,7 @@ export default function AppSidebar({
                             {badgeValue !== null &&
                               badgeValue !== undefined &&
                               badgeValue > 0 && (
-                                <span
+                                <CountBadge count={badgeValue}
                                   className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold transition-transform duration-200 group-hover:scale-105 ${
                                     isActive
                                       ? 'bg-white/20 text-white border border-white/30'
@@ -595,9 +552,7 @@ export default function AppSidebar({
                                       ? 'bg-amber-950 text-amber-300 border border-amber-700/50'
                                       : 'bg-emerald-950 text-emerald-300 border border-emerald-700/60'
                                   }`}
-                                >
-                                  {badgeValue}
-                                </span>
+                                 />
                               )}
 
                             {!isAllowed && (
@@ -645,9 +600,10 @@ export default function AppSidebar({
               className="w-full flex items-center gap-2 px-3 py-2 text-emerald-200 hover:bg-emerald-800/60 hover:text-white transition-colors text-left"
             >
               <User className="w-3.5 h-3.5 text-emerald-400" />
-              <span>My Account</span>
+              <span>{activeStaffPanel ? 'Profile' : 'My Account'}</span>
             </button>
 
+            {!activeStaffPanel && (<>
             <button
               onClick={() => {
                 setProfileDropdownOpen(false);
@@ -670,16 +626,6 @@ export default function AppSidebar({
               <span>Set Business Location</span>
             </button>
 
-            <button
-              onClick={() => {
-                setProfileDropdownOpen(false);
-                navigate('/settings/modules');
-              }}
-              className="w-full flex items-center gap-2 px-3 py-2 text-emerald-200 hover:bg-emerald-800/60 hover:text-white transition-colors text-left"
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Business Modules</span>
-            </button>
 
             <button
               onClick={() => {
@@ -692,6 +638,7 @@ export default function AppSidebar({
               <span>Switch to Top Navbar</span>
             </button>
 
+            </>)}
             <div className="border-t border-emerald-800/80 my-1"></div>
 
             <button
@@ -703,7 +650,7 @@ export default function AppSidebar({
               className="w-full flex items-center gap-2 px-3 py-2 text-rose-300 hover:bg-rose-950/60 hover:text-rose-100 transition-colors text-left font-semibold"
             >
               <LogOut className="w-3.5 h-3.5" />
-              <span>Sign Out</span>
+              <span>{activeStaffPanel ? 'Logout' : 'Sign Out'}</span>
             </button>
           </div>
         )}
@@ -724,10 +671,10 @@ export default function AppSidebar({
                 navigate('/account/profile');
               }
             }}
-            title={`${userName} (Account Profile)`}
+            title={`${userName} (Owner Profile)`}
           >
-            <div className="h-8 w-8 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 text-white flex items-center justify-center font-extrabold text-xs shrink-0 ring-2 ring-emerald-400/40 shadow-md group-hover:scale-105 transition-transform duration-200">
-              {userInitials}
+            <div className="h-8 w-8 overflow-hidden rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 text-white flex items-center justify-center font-extrabold text-xs shrink-0 ring-2 ring-emerald-400/40 shadow-md group-hover:scale-105 transition-transform duration-200">
+              {user?.avatarUrl || user?.avatarKey ? <img src={getImageUrl(user.avatarUrl || user.avatarKey)} alt="Owner profile" className="h-full w-full object-cover" /> : userInitials}
             </div>
             {isExpanded && (
               <div className="truncate animate-in fade-in duration-150">
@@ -751,7 +698,7 @@ export default function AppSidebar({
                 title="Sign Out"
               >
                 <LogOut className="w-4 h-4" />
-                <span>Sign Out</span>
+                <span>{activeStaffPanel ? 'Logout' : 'Sign Out'}</span>
               </button>
             </div>
           )}

@@ -1,0 +1,38 @@
+.hotel-revenue-dashboard { --revenue-surface: var(--cafe-section-bg, #fff); --revenue-text: var(--cafe-text, #111); --revenue-muted: var(--cafe-muted-text, #52525b); --revenue-border: var(--cafe-border, #e4e4e7); }
+.hotel-revenue-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.hotel-revenue-kpi { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; align-items: start; gap: 8px 10px; padding: 14px; min-width: 0; min-height: 112px; border: 1px solid var(--tone-border); border-radius: 16px; background: linear-gradient(120deg, var(--tone-bg), color-mix(in srgb, var(--tone-bg) 65%, var(--revenue-surface))); color: var(--revenue-text); text-align: left; transition: transform 180ms ease, box-shadow 180ms ease; }
+.hotel-revenue-kpi:hover { transform: translateY(-2px); box-shadow: 0 5px 18px rgb(0 0 0 / 5%); }
+.hotel-revenue-kpi:focus-visible { outline: 2px solid var(--cafe-accent, #111); outline-offset: 3px; }
+.hotel-revenue-kpi.tone-orange { --tone-bg: #fff1e2; --tone-border: #fed7aa; --tone-ink: #b45309; }
+.hotel-revenue-kpi.tone-purple { --tone-bg: #f0eaff; --tone-border: #ddd0ff; --tone-ink: #7c3aed; }
+.hotel-revenue-kpi.tone-green { --tone-bg: #e1f7ec; --tone-border: #b5ebce; --tone-ink: #059669; }
+.hotel-revenue-kpi.tone-blue { --tone-bg: #eaf2ff; --tone-border: #cbdfff; --tone-ink: #2563eb; }
+.hotel-revenue-kpi-icon { width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--tone-border); border-radius: 13px; color: var(--tone-ink); background: var(--revenue-surface); }
+.hotel-revenue-kpi-main { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.hotel-revenue-kpi-main > span { font-size: 11px; font-weight: 650; line-height: 1.5; }
+.hotel-revenue-kpi-main strong { font-size: 24px; line-height: 1.2; font-weight: 800; overflow-wrap: anywhere; }
+.hotel-revenue-growth { display: inline-flex; align-items: center; gap: 2px; font-size: 10px; font-weight: 650; color: #059669; white-space: nowrap; }
+.hotel-revenue-growth.is-down { color: #e11d48; }
+.hotel-revenue-kpi small { grid-column: 1 / -1; font-size: 10px; line-height: 1.5; color: var(--revenue-muted); }
+.hotel-revenue-panel { min-width: 0; padding: 18px; background: var(--revenue-surface, #fff); border: 1px solid var(--revenue-border, #e4e4e7); border-radius: 18px; box-shadow: 0 4px 18px rgb(74 35 15 / 4%); }
+.hotel-revenue-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.hotel-revenue-panel h3 { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 750; color: var(--revenue-text, #111); }
+.hotel-revenue-panel h3 svg { color: #c25216; }
+.hotel-revenue-panel-heading > span, .hotel-revenue-panel > p { font-size: 11px; line-height: 1.6; color: var(--revenue-muted, #52525b); }
+.hotel-revenue-panel > p { margin-top: 5px; }
+.hotel-revenue-chart { width: 100%; height: 250px; margin-top: 12px; }
+.hotel-revenue-loading { height: 100%; display: flex; align-items: center; justify-content: center; color: var(--revenue-muted); font-size: 12px; }
+.hotel-revenue-dashboard .hotel-revenue-filters button { min-height: 36px; padding: 8px 12px; font-size: 11px; }
+.hotel-revenue-reports-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.hotel-revenue-reports-heading h2 { font-size: 18px; font-weight: 750; color: var(--cafe-text, #111); }
+.hotel-revenue-reports-heading p { margin-top: 4px; color: var(--cafe-muted-text, #52525b); font-size: 12px; }
+.hotel-revenue-period-note { font-size: 11px; color: var(--cafe-muted-text, #52525b); }
+@media (max-width: 1150px) { .hotel-revenue-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 550px) { .hotel-revenue-kpis { gap: 10px; } .hotel-revenue-kpi { grid-template-columns: minmax(0, 1fr) auto; padding: 12px; gap: 7px; } .hotel-revenue-kpi-icon { display: none; } .hotel-revenue-kpi-main strong { font-size: 21px; } .hotel-revenue-panel-heading { align-items: flex-start; flex-direction: column; gap: 4px; } .hotel-revenue-chart { height: 225px; } }
+@media (prefers-reduced-motion: reduce) { .hotel-revenue-kpi { transition: none; } .hotel-revenue-kpi:hover { transform: none; } }
+
+.hotel-revenue-date-select { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.hotel-revenue-date-select label { display: inline-flex; align-items: center; flex-shrink: 0; gap: 6px; font-size: 12px; font-weight: 650; color: var(--revenue-muted); }
+.hotel-revenue-date-select label svg { color: var(--cafe-accent, #007f5f); }
+.hotel-revenue-date-select select { width: 178px; max-width: 100%; min-height: 38px; padding: 8px 12px; border: 1px solid var(--revenue-border); border-radius: 11px; background: var(--revenue-surface); color: var(--revenue-text); font-size: 12px; font-weight: 600; cursor: pointer; }
+.hotel-revenue-date-select select:focus-visible { outline: 2px solid var(--cafe-accent, #007f5f); outline-offset: 2px; }

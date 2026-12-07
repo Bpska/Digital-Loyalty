@@ -1,0 +1,49 @@
+.hotel-dashboard-quick-actions {
+  width: min(376px, calc(100vw - 48px));
+  max-height: calc(100dvh - 180px);
+  overflow-y: auto;
+}
+.hotel-quick-actions-heading { gap: 12px; align-items: flex-start; }
+.hotel-quick-actions-heading > div { min-width: 0; line-height: 1.5; }
+.hotel-quick-actions-heading > span { max-width: 100px; text-align: right; line-height: 1.5; }
+.hotel-dashboard-quick-actions svg { flex-shrink: 0; }
+.hotel-quick-actions-primary { align-items: stretch; }
+.hotel-quick-actions-primary > button {
+  min-width: 0;
+  min-height: 82px;
+  padding: 10px 8px;
+  border-radius: 12px;
+  gap: 8px;
+}
+.hotel-quick-actions-primary > button > svg { width: 20px; height: 20px; }
+.hotel-quick-actions-primary > button > span {
+  display: block;
+  max-width: 100%;
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.hotel-quick-actions-secondary > button {
+  min-width: 0;
+  min-height: 44px;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 9px 10px;
+  gap: 8px;
+  line-height: 1.4;
+}
+.hotel-quick-actions-secondary > button > span { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .hotel-dashboard-quick-actions[role="region"] {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+}
+@media (max-width: 360px) {
+  .hotel-quick-actions-heading { flex-direction: column; gap: 3px; }
+  .hotel-quick-actions-heading > span { max-width: none; text-align: left; }
+  .hotel-quick-actions-primary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

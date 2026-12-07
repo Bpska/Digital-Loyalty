@@ -3,6 +3,7 @@ import { Route, Navigate } from 'react-router-dom';
 
 // Existing Module Pages (Preserved 100%)
 const HotelDashboardPage = React.lazy(() => import('./pages/HotelDashboardPage.jsx'));
+const HotelWeeklyReportPage = React.lazy(() => import('./pages/HotelWeeklyReportPage.jsx'));
 const RoomManagementPage = React.lazy(() => import('./pages/RoomManagementPage.jsx'));
 const FrontDeskSuitePage = React.lazy(() => import('./pages/FrontDeskSuitePage.jsx'));
 const PricingRevenueSuitePage = React.lazy(() => import('./pages/PricingRevenueSuitePage.jsx'));
@@ -22,7 +23,6 @@ const PropertySettingsPage = React.lazy(() => import('./pages/PropertySettingsPa
 const PerformanceReportPage = React.lazy(() => import('./pages/PerformanceReportPage.jsx'));
 
 // New Modules 8-17 Pages
-const StorefrontPage = React.lazy(() => import('./pages/StorefrontPage.jsx'));
 const PromotionsDealsPage = React.lazy(() => import('./pages/PromotionsDealsPage.jsx'));
 const ExtraPaxAddonsPage = React.lazy(() => import('./pages/ExtraPaxAddonsPage.jsx'));
 const RestrictionsStopSellPage = React.lazy(() => import('./pages/RestrictionsStopSellPage.jsx'));
@@ -36,15 +36,26 @@ const NightAuditPage = React.lazy(() => import('./pages/NightAuditPage.jsx'));
 const ShiftHandoverPage = React.lazy(() => import('./pages/ShiftHandoverPage.jsx'));
 const HotelExpensesPage = React.lazy(() => import('./pages/HotelExpensesPage.jsx'));
 const HotelMaintenancePage = React.lazy(() => import('./pages/HotelMaintenancePage.jsx'));
-const StaffRolesAuditPage = React.lazy(() => import('./pages/StaffRolesAuditPage.jsx'));
-const HotelAdminProfilePage = React.lazy(() => import('./pages/HotelAdminProfilePage.jsx'));
+
+const SalonAllStaffPage = React.lazy(() => import('../salon/pages/SalonAllStaffPage.jsx'));
+const SalonAddStaffPage = React.lazy(() => import('../salon/pages/SalonAddStaffPage.jsx'));
+const SalonStaffAttendancePage = React.lazy(() => import('../salon/pages/SalonStaffAttendancePage.jsx'));
+const SalonStaffSalaryPage = React.lazy(() => import('../salon/pages/SalonStaffSalaryPage.jsx'));
+const SalonStaffSalaryDetailsPage = React.lazy(() => import('../salon/pages/SalonStaffSalaryDetailsPage.jsx'));
 
 export function getHotelRoutes() {
   return (
     <>
+      <Route path="/hotel/staff" element={<SalonAllStaffPage />} />
+      <Route path="/hotel/weekly-report" element={<HotelWeeklyReportPage />} />
+      <Route path="/hotel/staff/new" element={<SalonAddStaffPage />} />
+      <Route path="/hotel/staff/attendance" element={<SalonStaffAttendancePage />} />
+      <Route path="/hotel/staff/salary" element={<SalonStaffSalaryPage />} />
+      <Route path="/hotel/staff/salary/:staffId" element={<SalonStaffSalaryDetailsPage />} />
       {/* ── Hotel PMS Home & Dashboard ── */}
       <Route path="/hotel" element={<Navigate to="/hotel/dashboard" replace />} />
       <Route path="/hotel/dashboard" element={<HotelDashboardPage />} />
+      <Route path="/hotel/dashboard/revenue" element={<PricingRevenueSuitePage unifiedRevenue defaultTab="dashboard" activeTabOverride="dashboard" />} />
 
       {/* ── 1. Front Desk (Subsections 1.1 to 1.10) ── */}
       <Route path="/hotel/front-desk/dashboard" element={<FrontDeskSuitePage defaultTab="dashboard" />} />
@@ -54,16 +65,16 @@ export function getHotelRoutes() {
       <Route path="/hotel/bookings/:id" element={<BookingDetailPage />} />
       <Route path="/hotel/bookings/:id/grc" element={<DigitalGrcPage />} />
       <Route path="/hotel/bookings/:id/folio" element={<CheckOutFolioPage />} />
-      <Route path="/hotel/front-desk/check-in" element={<FrontDeskSuitePage defaultTab="check-in" />} />
+      <Route path="/hotel/front-desk/check-in" element={<Navigate to="/hotel/front-desk/bookings#hotel-guest-check-in" replace />} />
       <Route path="/hotel/front-desk/check-out" element={<FrontDeskSuitePage defaultTab="check-out" />} />
       <Route path="/hotel/front-desk/room-allocation" element={<FrontDeskSuitePage defaultTab="allocation" />} />
       <Route path="/hotel/front-desk/allocation" element={<FrontDeskSuitePage defaultTab="allocation" />} />
       <Route path="/hotel/front-desk" element={<FrontDeskSuitePage defaultTab="allocation" />} />
       <Route path="/hotel/front-desk/calendar" element={<FrontDeskSuitePage defaultTab="calendar" />} />
-      <Route path="/hotel/front-desk/guests" element={<FrontDeskSuitePage defaultTab="guests" />} />
+      <Route path="/hotel/front-desk/guests" element={<Navigate to="/hotel/front-desk/bookings" replace />} />
       <Route path="/hotel/front-desk/police-register" element={<FrontDeskSuitePage defaultTab="police-register" />} />
       <Route path="/hotel/front-desk/revenue-dashboard" element={<FrontDeskSuitePage defaultTab="revenue-dashboard" />} />
-      <Route path="/hotel/front-desk/revenue-reports" element={<FrontDeskSuitePage defaultTab="revenue-reports" />} />
+      <Route path="/hotel/front-desk/revenue-reports" element={<Navigate to="/hotel/front-desk/revenue-dashboard#hotel-revenue-reports" replace />} />
       <Route path="/hotel/kyc-compliance" element={<FrontDeskSuitePage defaultTab="police-register" />} />
       <Route path="/hotel/operations" element={<Navigate to="/hotel/front-desk/dashboard" replace />} />
 
@@ -88,10 +99,10 @@ export function getHotelRoutes() {
       <Route path="/hotel/pricing/dynamic" element={<Navigate to="/hotel/room-pricing" replace />} />
       <Route path="/hotel/pricing/discounts" element={<Navigate to="/hotel/discounts-packages" replace />} />
       <Route path="/hotel/pricing/packages" element={<Navigate to="/hotel/discounts-packages" replace />} />
-      <Route path="/hotel/pricing/revenue-dashboard" element={<Navigate to="/hotel/front-desk/revenue-dashboard" replace />} />
-      <Route path="/hotel/pricing/booking-sources" element={<Navigate to="/hotel/front-desk/revenue-dashboard" replace />} />
-      <Route path="/hotel/pricing/reports" element={<Navigate to="/hotel/front-desk/revenue-reports" replace />} />
-      <Route path="/hotel/revenue" element={<Navigate to="/hotel/front-desk/revenue-dashboard" replace />} />
+      <Route path="/hotel/pricing/revenue-dashboard" element={<Navigate to="/hotel/dashboard/revenue" replace />} />
+      <Route path="/hotel/pricing/booking-sources" element={<Navigate to="/hotel/dashboard/revenue#hotel-revenue-reports" replace />} />
+      <Route path="/hotel/pricing/reports" element={<Navigate to="/hotel/dashboard/revenue#hotel-revenue-reports" replace />} />
+      <Route path="/hotel/revenue" element={<Navigate to="/hotel/dashboard/revenue" replace />} />
 
       {/* ── 3. Finance & Accounts (Subsections 3.1 to 3.3) ── */}
       <Route path="/hotel/finance" element={<FinanceAccountsSuitePage defaultTab="guest-bills" />} />
@@ -99,7 +110,7 @@ export function getHotelRoutes() {
       <Route path="/hotel/finance/pos-billing" element={<Navigate to="/hotel/finance/guest-bills" replace />} />
       <Route path="/hotel/finance/taxes-invoices" element={<Navigate to="/hotel/finance/guest-bills" replace />} />
       <Route path="/hotel/finance/refunds-damage" element={<FinanceAccountsSuitePage defaultTab="refunds-damage" />} />
-      <Route path="/hotel/finance/daily-closing" element={<FinanceAccountsSuitePage defaultTab="daily-closing" />} />
+      <Route path="/hotel/finance/daily-closing" element={<Navigate to="/hotel/finance/guest-bills" replace />} />
 
       {/* ── 4. Loyalty & Customers (Existing preserved) ── */}
       <Route path="/hotel/loyalty" element={<Navigate to="/customers/loyalty" replace />} />
@@ -126,10 +137,10 @@ export function getHotelRoutes() {
       <Route path="/reports/hotel" element={<PerformanceReportPage />} />
 
       {/* ── M8 Storefront (Gallery, Location, Profile Score) ── */}
-      <Route path="/hotel/storefront" element={<StorefrontPage initialTab="gallery" />} />
-      <Route path="/hotel/storefront/gallery" element={<StorefrontPage initialTab="gallery" />} />
-      <Route path="/hotel/storefront/location" element={<StorefrontPage initialTab="location" />} />
-      <Route path="/hotel/storefront/score" element={<StorefrontPage initialTab="score" />} />
+      <Route path="/hotel/storefront" element={<Navigate to="/settings/business" replace />} />
+      <Route path="/hotel/storefront/gallery" element={<Navigate to="/settings/business" replace />} />
+      <Route path="/hotel/storefront/location" element={<Navigate to="/settings/business" replace />} />
+      <Route path="/hotel/storefront/score" element={<Navigate to="/settings/business?section=preview" replace />} />
 
       {/* ── M9 Offers, Deals & Promotions ── */}
       <Route path="/hotel/promotions" element={<PromotionsDealsPage initialTab="deals" />} />
@@ -182,13 +193,12 @@ export function getHotelRoutes() {
       <Route path="/hotel/operations/expenses" element={<HotelExpensesPage />} />
       <Route path="/hotel/operations/maintenance" element={<HotelMaintenancePage />} />
       {/* ── 6. Staff & Role Management: Staff & Manage Staff ── */}
-      <Route path="/hotel/staff" element={<StaffRolesAuditPage initialTab="staff" />} />
-      <Route path="/hotel/staff/manage" element={<StaffRolesAuditPage initialTab="manage" />} />
-      <Route path="/hotel/settings/staff-roles" element={<StaffRolesAuditPage initialTab="staff" />} />
-      <Route path="/hotel/settings/create-staff-panel" element={<StaffRolesAuditPage initialTab="staff" />} />
+            <Route path="/hotel/staff/manage" element={<Navigate to="/hotel/staff" replace />} />
+      <Route path="/hotel/settings/staff-roles" element={<Navigate to="/hotel/staff" replace />} />
+      <Route path="/hotel/settings/create-staff-panel" element={<Navigate to="/settings/staff-panels" replace />} />
       {/* ── Hotel & Business Profile ── */}
-      <Route path="/hotel/profile" element={<HotelAdminProfilePage />} />
-      <Route path="/hotel/settings/profile" element={<HotelAdminProfilePage />} />
+      <Route path="/hotel/profile" element={<Navigate to="/account/profile" replace />} />
+      <Route path="/hotel/settings/profile" element={<Navigate to="/account/profile" replace />} />
     </>
   );
 }

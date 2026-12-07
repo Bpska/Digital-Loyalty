@@ -151,13 +151,7 @@ export const CAFE_SIDEBAR_GROUPS = [
         icon: ShoppingBag,
         permission: 'pos:access'
       },
-      {
-        id: 'billing-bill',
-        label: 'Bill',
-        path: '/pos/bill',
-        icon: Receipt,
-        permission: 'pos:access'
-      },
+
       {
         id: 'billing-history',
         label: 'Bill History',
@@ -173,6 +167,13 @@ export const CAFE_SIDEBAR_GROUPS = [
         permission: 'billing:invoices'
       }
     ]
+  },
+  {
+    id: 'cafe-finance', title: 'Finance', icon: IndianRupee,
+    items: [
+      { id: 'cafe-finance-revenue', label: 'Revenue', path: '/restaurant/finance/revenue', icon: IndianRupee, permission: 'orders:read' },
+      { id: 'cafe-finance-aov', label: 'Average Order Value', path: '/restaurant/finance/average-order-value', icon: TrendingUp, permission: 'orders:read' },
+    ],
   },
   {
     id: 'loyalty',
@@ -259,48 +260,7 @@ export const CAFE_SIDEBAR_GROUPS = [
       }
     ]
   },
-  {
-    id: 'staff-roles',
-    title: '5. Staff & Roles Management',
-    icon: Shield,
-    items: [
-      {
-        id: 'create-staff-panel',
-        label: 'Create Staff Panel',
-        path: '/settings/staff-panels',
-        icon: UserPlus,
-        permission: 'settings:manage'
-      },
-      {
-        id: 'settings-staff',
-        label: 'Staff & Roles Matrix',
-        path: '/settings/staff',
-        icon: Users,
-        permission: 'settings:manage'
-      },
-      {
-        id: 'settings-modules',
-        label: 'Business Modules',
-        path: '/settings/modules',
-        icon: Layers,
-        permission: 'settings:manage'
-      },
-      {
-        id: 'settings-printers',
-        label: 'Printers & Terminals',
-        path: '/settings/printers',
-        icon: Settings,
-        permission: 'settings:manage'
-      },
-      {
-        id: 'settings-audit',
-        label: 'Audit Log',
-        path: '/settings/audit',
-        icon: FileText,
-        permission: 'settings:audit'
-      }
-    ]
-  }
+  { id: 'cafe-staff-payroll', title: 'Staff & Payroll',  icon: ShieldCheck, items: [{ id: 'cafe-staff-add', label: 'Add Staff', path: '/restaurant/staff/new', icon: UserPlus, permission: 'settings:manage' },{ id: 'cafe-staff-all', label: 'All Staff Directory', path: '/restaurant/staff', icon: Users, permission: 'settings:manage' },{ id: 'cafe-staff-attendance', label: 'Staff Attendance Calendar', path: '/restaurant/staff/attendance', icon: Calendar, permission: 'settings:manage' },{ id: 'cafe-staff-salary', label: 'Staff Salary & Payslips', path: '/restaurant/staff/salary', icon: IndianRupee, permission: 'settings:manage' },{ id: 'create-staff-panel', label: 'Staff Login Panels', path: '/settings/staff-panels', icon: ShieldCheck, permission: 'settings:manage' }] }
 ];
 
 // ── 2. RESTAURANT BUSINESS PANEL (Cafe + Restaurant Unified) ───────
@@ -319,6 +279,13 @@ export const HOTEL_SIDEBAR_GROUPS = [
         path: '/hotel/dashboard',
         icon: LayoutDashboard,
         permission: 'hotel:view'
+      },
+      {
+        id: 'hotel-revenue-dashboard',
+        label: 'Revenue Dashboard',
+        path: '/hotel/dashboard/revenue',
+        icon: TrendingUp,
+        permission: 'hotel:rates'
       }
     ]
   },
@@ -338,45 +305,47 @@ export const HOTEL_SIDEBAR_GROUPS = [
       },
       {
         id: 'hotel-frontdesk-bookings',
-        label: '1.2 Bookings & Reservations',
+        label: '1.2 Bookings & Guests',
         path: '/hotel/front-desk/bookings',
         icon: BedDouble,
         permission: 'hotel:bookings'
       },
-      {
-        id: 'hotel-frontdesk-checkin',
-        label: '1.3 Guest Check-in',
-        path: '/hotel/front-desk/check-in',
-        icon: LogIn,
-        permission: 'hotel:front-desk'
-      },
+
       {
         id: 'hotel-frontdesk-checkout',
-        label: '1.4 Guest Check-out',
+        label: '1.3 Guest Check-out',
         path: '/hotel/front-desk/check-out',
         icon: LogOut,
         permission: 'hotel:front-desk'
       },
       {
         id: 'hotel-frontdesk-allocation',
-        label: '1.5 Room Allocation',
+        label: '1.4 Room Allocation',
         path: '/hotel/front-desk/room-allocation',
         icon: DoorOpen,
         permission: 'hotel:front-desk'
       },
       {
         id: 'hotel-frontdesk-calendar',
-        label: '1.6 Booking Calendar',
+        label: '1.5 Booking Calendar',
         path: '/hotel/front-desk/calendar',
         icon: CalendarDays,
         permission: 'hotel:front-desk'
       },
+
       {
-        id: 'hotel-frontdesk-guests',
-        label: '1.7 Guest Management',
-        path: '/hotel/front-desk/guests',
-        icon: Users,
-        permission: 'hotel:front-desk'
+        id: 'hotel-housekeeping',
+        label: '1.6 Housekeeping & Cleaning',
+        path: '/hotel/housekeeping',
+        icon: Sparkles,
+        permission: 'hotel:housekeeping'
+      },
+      {
+        id: 'hotel-maintenance',
+        label: '1.7 Room Maintenance',
+        path: '/hotel/room-maintenance',
+        icon: Wrench,
+        permission: 'hotel:maintenance'
       },
       {
         id: 'hotel-frontdesk-police',
@@ -390,13 +359,6 @@ export const HOTEL_SIDEBAR_GROUPS = [
         label: '1.9 Revenue Dashboard',
         path: '/hotel/front-desk/revenue-dashboard',
         icon: TrendingUp,
-        permission: 'hotel:rates'
-      },
-      {
-        id: 'hotel-frontdesk-revenue-reports',
-        label: '1.10 Revenue Reports',
-        path: '/hotel/front-desk/revenue-reports',
-        icon: FileText,
         permission: 'hotel:rates'
       }
     ]
@@ -428,43 +390,29 @@ export const HOTEL_SIDEBAR_GROUPS = [
         permission: 'hotel:manage'
       },
       {
-        id: 'hotel-housekeeping',
-        label: '2.4 Housekeeping & Cleaning',
-        path: '/hotel/housekeeping',
-        icon: Sparkles,
-        permission: 'hotel:housekeeping'
-      },
-      {
-        id: 'hotel-maintenance',
-        label: '2.5 Room Maintenance',
-        path: '/hotel/room-maintenance',
-        icon: Wrench,
-        permission: 'hotel:maintenance'
-      },
-      {
         id: 'hotel-inspection',
-        label: '2.6 Room Inspection',
+        label: '2.4 Room Inspection',
         path: '/hotel/room-inspection',
         icon: ClipboardCheck,
         permission: 'hotel:manage'
       },
       {
         id: 'hotel-room-pricing',
-        label: '2.7 Room Pricing',
+        label: '2.5 Room Pricing',
         path: '/hotel/room-pricing',
         icon: DollarSign,
         permission: 'hotel:rates'
       },
       {
         id: 'hotel-seasonal-pricing',
-        label: '2.8 Seasonal Pricing',
+        label: '2.6 Seasonal Pricing',
         path: '/hotel/seasonal-pricing',
         icon: Calendar,
         permission: 'hotel:rates'
       },
       {
         id: 'hotel-discounts-packages',
-        label: '2.9 Discounts & Packages',
+        label: '2.7 Discounts & Packages',
         path: '/hotel/discounts-packages',
         icon: Tag,
         permission: 'hotel:rates'
@@ -489,27 +437,6 @@ export const HOTEL_SIDEBAR_GROUPS = [
         path: '/hotel/finance/refunds-damage',
         icon: Scale,
         permission: 'hotel:disputes'
-      },
-      {
-        id: 'finance-daily-closing',
-        label: '3.3 Daily Closing & Night Audit',
-        path: '/hotel/finance/daily-closing',
-        icon: Moon,
-        permission: 'hotel:night_audit'
-      }
-    ]
-  },
-  {
-    id: 'loyalty',
-    title: '4. Loyalty',
-    icon: Award,
-    items: [
-      {
-        id: 'loyalty-settings',
-        label: 'Loyalty Program & Points Config',
-        path: '/loyalty/settings',
-        icon: Sparkles,
-        permission: 'loyalty:manage'
       },
       {
         id: 'customers-loyalty',
@@ -562,34 +489,7 @@ export const HOTEL_SIDEBAR_GROUPS = [
       }
     ]
   },
-  {
-    id: 'hotel-config',
-    title: '5. Staff & Role Management',
-    icon: ShieldCheck,
-    items: [
-      {
-        id: 'hotel-staff',
-        label: 'Staff',
-        path: '/hotel/staff',
-        icon: UserPlus,
-        permission: 'settings:manage'
-      },
-      {
-        id: 'hotel-manage-staff',
-        label: 'Manage Staff',
-        path: '/hotel/staff/manage',
-        icon: Users,
-        permission: 'settings:manage'
-      },
-      {
-        id: 'hotel-profile',
-        label: 'Hotel & Business Profile',
-        path: '/hotel/profile',
-        icon: Building2,
-        permission: 'settings:manage'
-      }
-    ]
-  }
+  { id: 'hotel-staff-payroll', title: 'Staff & Payroll',  icon: ShieldCheck, items: [{ id: 'hotel-staff-add', label: 'Add Staff', path: '/hotel/staff/new', icon: UserPlus, permission: 'settings:manage' },{ id: 'hotel-staff-all', label: 'All Staff Directory', path: '/hotel/staff', icon: Users, permission: 'settings:manage' },{ id: 'hotel-staff-attendance', label: 'Staff Attendance Calendar', path: '/hotel/staff/attendance', icon: Calendar, permission: 'settings:manage' },{ id: 'hotel-staff-salary', label: 'Staff Salary & Payslips', path: '/hotel/staff/salary', icon: IndianRupee, permission: 'settings:manage' },{ id: 'create-staff-panel', label: 'Staff Login Panels', path: '/settings/staff-panels', icon: ShieldCheck, permission: 'settings:manage' }] }
 ];
 
 // ── 4. PHARMACY & CLINIC BUSINESS PANEL (6 Sections Requested) ──────────
@@ -1859,7 +1759,11 @@ export function getSidebarGroupsForCategory(category = 'CAFE', modules = {}) {
   }
 
   // Always promote Discovery & City Pulse at the top of the sidebar alongside primary modules
-  return [DISCOVERY_SIDEBAR_GROUP, ...categoryGroups];
+  const useUnifiedProfile = [SALON_SIDEBAR_GROUPS, CAFE_SIDEBAR_GROUPS, RESTAURANT_SIDEBAR_GROUPS, HOTEL_SIDEBAR_GROUPS].includes(categoryGroups);
+  const discovery = useUnifiedProfile
+    ? { ...DISCOVERY_SIDEBAR_GROUP, items: DISCOVERY_SIDEBAR_GROUP.items.filter((item) => item.id !== 'own-heylane-page') }
+    : DISCOVERY_SIDEBAR_GROUP;
+  return [discovery, ...categoryGroups.map((group) => useUnifiedProfile ? { ...group, items: group.items.filter((item) => item.path !== '/billing/invoices') } : group)];
 }
 
 /**
@@ -1901,6 +1805,7 @@ export function getCategoryLandingRoute(category = 'CAFE') {
  * Guarantees that staff NEVER land on the owner's executive dashboard unless explicitly permitted.
  */
 export function getStaffPrimaryRoute(staff, defaultFallback = '/pos/counter') {
+  if (staff?.allowedPaths?.length) return staff.allowedPaths[0];
   if (!staff || !Array.isArray(staff.allowedSections) || staff.allowedSections.length === 0) {
     return defaultFallback;
   }
@@ -1928,7 +1833,7 @@ export function getStaffPrimaryRoute(staff, defaultFallback = '/pos/counter') {
     'hotel-payouts': '/hotel/payouts',
     'hotel-disputes': '/hotel/disputes',
     'hotel-expenses': '/hotel/operations/expenses',
-    'hotel-storefront': '/hotel/profile',
+    'hotel-storefront': '/settings/business',
     'hotel-extra-pax': '/hotel/hourly-stays',
     'hotel-profile': '/hotel/profile',
     'customers-dir': '/customers',

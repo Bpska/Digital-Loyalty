@@ -1,4 +1,6 @@
-import { HttpStatus, Injectable, NotImplementedException } from '@nestjs/common';
+import { BadRequestException, HttpStatus, Injectable, NotImplementedException } from '@nestjs/common';
+import { frontDeskRevenueDates, hotelRevenuePeriod } from './hotel-revenue-period';
+import { buildHotelWeeklyReport, hotelReportWeek } from './hotel-weekly-report';
 import { Prisma } from '@prisma/client';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -124,6 +126,8 @@ export class HotelExtranetService {
       throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Invalid image or video data URL', HttpStatus.BAD_REQUEST);
     }
     const [, rawKind = 'image', rawExt = 'png', base64Data = ''] = match;
+    const allowed = rawKind === 'image' ? ['jpeg','jpg','png','webp','avif','gif'] : ['mp4','webm','quicktime'];
+    if (!allowed.includes(rawExt.toLowerCase())) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Unsupported hotel media format', HttpStatus.BAD_REQUEST);
     const mediaKind = rawKind.toUpperCase();
     let ext = rawExt.toLowerCase().replace(/[^a-z0-9]/g, '');
     if (ext.includes('svg')) {
@@ -138,6 +142,7 @@ export class HotelExtranetService {
     if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
     const fileName = `${uuidv7()}.${ext}`;
     const buffer = Buffer.from(base64Data, 'base64');
+    if (!buffer.length || buffer.length > (rawKind === 'image' ? 8 : 30) * 1024 * 1024) throw new DomainException(ErrorCode.VALIDATION_FAILED, rawKind === 'image' ? 'Photos must be between 1 byte and 8 MB' : 'Videos must be between 1 byte and 30 MB', HttpStatus.BAD_REQUEST);
     writeFileSync(join(dir, fileName), buffer);
     return { url: `/uploads/hotel/${fileName}`, kind: mediaKind };
   }
@@ -1389,7 +1394,33 @@ export class HotelExtranetService {
     });
   }
 
-  async getRevenueAnalytics(businessId: string, propertyId?: string, startDate?: string, endDate?: string) {
+  async getWeeklyReport(businessId: string, propertyId?: string, date?: string) {
+    const generatedAt = new Date();
+    const week = hotelReportWeek(date, generatedAt);
+    return this.db.forTenant(businessId, async tx => {
+      const propId = await this.getActivePropertyId(tx, businessId, propertyId);
+      const timestamps = { gte: week.start, lt: week.until };
+      const [property, bookings, payments, expenses, refunds, charges] = await Promise.all([
+        tx.hotelProperty.findFirstOrThrow({ where: { id: propId, businessId }, select: { id: true, name: true, addressLine1: true, city: true, state: true, gstin: true, business: { select: { name: true } } } }),
+        tx.hotelBooking.findMany({ where: { businessId, propertyId: propId, createdAt: timestamps }, include: { rooms: { select: { id: true } } }, orderBy: { createdAt: 'asc' } }),
+        tx.hotelFolioPayment.findMany({ where: { businessId, createdAt: timestamps, folio: { propertyId: propId } }, include: { folio: { select: { booking: { select: { bookingNumber: true, guestName: true } } } } }, orderBy: { createdAt: 'asc' } }),
+        tx.hotelPropertyExpense.findMany({ where: { propertyId: propId, expenseDate: { gte: new Date(`${week.startDate}T00:00:00Z`), lte: new Date(`${week.endDate}T00:00:00Z`) } }, orderBy: { expenseDate: 'asc' } }),
+        tx.hotelRefund.findMany({ where: { businessId, status: 'PROCESSED', processedAt: timestamps, booking: { propertyId: propId } }, include: { booking: { select: { bookingNumber: true } } }, orderBy: { processedAt: 'asc' } }),
+        tx.hotelFolioCharge.findMany({ where: { businessId, createdAt: timestamps, voidedAt: null, folio: { propertyId: propId } } }),
+      ]);
+      return { systemName: 'HeyLane', generatedAt: generatedAt.toISOString(), property: { id: property.id, name: property.name, businessName: property.business.name, address: [property.addressLine1, property.city, property.state].filter(Boolean).join(', '), gstin: property.gstin }, ...buildHotelWeeklyReport({ bookings, payments, expenses, refunds, charges }, week) };
+    });
+  }
+
+  async getFrontDeskRevenueAnalytics(businessId:string,propertyId?:string,startDate?:string,endDate?:string,roomTypeId?:string){
+    const range=frontDeskRevenueDates(startDate,endDate);
+    const data=await this.getRevenueAnalytics(businessId,propertyId,range.startDate,range.endDate,roomTypeId);
+    if(!('period' in data))throw new BadRequestException('Choose a revenue date range.');
+    const previousPeriodAvailable=data.period.previousStartDate>=range.earliestDate;
+    return {...data,period:{...data.period,earliestDate:range.earliestDate,latestDate:range.latestDate,previousStartDate:previousPeriodAvailable?data.period.previousStartDate:null,previousEndDate:previousPeriodAvailable?data.period.previousEndDate:null},summary:{...data.summary,previousPeriodAvailable,previousRevenue:previousPeriodAvailable?data.summary.previousRevenue:null,revGrowthPct:previousPeriodAvailable?data.summary.revGrowthPct:null,adrGrowthPct:previousPeriodAvailable?data.summary.adrGrowthPct:null,revparGrowthPct:previousPeriodAvailable?data.summary.revparGrowthPct:null,occupancyGrowthPct:previousPeriodAvailable?data.summary.occupancyGrowthPct:null}};
+  }
+
+  async getRevenueAnalytics(businessId: string, propertyId?: string, startDate?: string, endDate?: string, roomTypeId?: string) {
     return this.db.forTenant(businessId, async (tx) => {
       const propId = await this.getActivePropertyId(tx, businessId, propertyId);
       const now = new Date();
@@ -1432,6 +1463,10 @@ export class HotelExtranetService {
         }),
       ]);
 
+      if(startDate||endDate||roomTypeId){
+        if(!startDate||!endDate)throw new BadRequestException('Choose both the start and end date.');
+        return hotelRevenuePeriod({bookings,folios,charges,payments,expenses,rooms,roomTypes},startDate,endDate,roomTypeId);
+      }
       const totalRooms = rooms.length;
       const occupiedRooms = rooms.filter((r) => r.assignments && r.assignments.length > 0).length;
       const occupancyRate = totalRooms > 0 ? Number(((occupiedRooms / totalRooms) * 100).toFixed(1)) : 0;
