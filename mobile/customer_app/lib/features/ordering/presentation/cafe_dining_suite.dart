@@ -2,6 +2,7 @@ import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/widgets/heylane_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -222,13 +223,10 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
       future: _menuFuture,
       builder: (context, snapshot) {
         final data = snapshot.data ?? <String, dynamic>{};
-        final visits =
-            (data['visitingHistory'] as List?)?.cast<Map<String, dynamic>>() ??
-            [];
-        final totalVisits = data['totalVisits'] as int? ?? visits.length;
         final items =
             (data['items'] as List?)?.whereType<Map>() ?? const <Map>[];
         final branchId = data['branchId']?.toString();
+        final previewItems = items.take(4).toList();
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -248,34 +246,102 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
             if (snapshot.connectionState == ConnectionState.waiting)
               const Center(child: CircularProgressIndicator())
             else if (snapshot.hasError)
               const Text('Could not load the menu. Try opening it again.')
-            else if (items.isEmpty)
+            else if (previewItems.isEmpty)
               const Text('No menu items available yet.')
             else
-              ...items
-                  .take(4)
-                  .map(
-                    (item) => ListTile(
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(item['name']?.toString() ?? ''),
-                      subtitle: item['categoryName'] == null
-                          ? null
-                          : Text(item['categoryName'].toString()),
-                      trailing: item['price'] is num
-                          ? Text(
-                              '₹${(item['price'] as num).toStringAsFixed(0)}',
-                            )
-                          : null,
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: previewItems.length,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 12,
+                  childAspectRatio: 0.84,
+                ),
+                itemBuilder: (context, idx) {
+                  final item = previewItems[idx];
+                  final imgUrl = (item['imageUrl'] ?? item['image'] ?? item['photoUrl'] ?? '')
+                      .toString()
+                      .trim();
+                  final name = item['name']?.toString() ?? '';
+                  final cat = item['categoryName']?.toString() ?? '';
+                  final price = item['price'];
+                  return GestureDetector(
+                    onTap: () => _openMenu(order: false, branchId: branchId),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: context.heyLane.surface,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: context.heyLane.border),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: imgUrl.isNotEmpty
+                                ? HeyLaneNetworkImage(
+                                    url: imgUrl,
+                                    width: double.infinity,
+                                    fit: BoxFit.cover,
+                                  )
+                                : Container(
+                                    width: double.infinity,
+                                    color: context.heyLane.surfaceMuted,
+                                    alignment: Alignment.center,
+                                    child: Icon(
+                                      Icons.restaurant_menu_rounded,
+                                      size: 28,
+                                      color: context.heyLane.muted,
+                                    ),
+                                  ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: HeyLaneType.label(color: context.heyLane.text),
+                                ),
+                                const SizedBox(height: 2),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        cat,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: HeyLaneType.caption(color: context.heyLane.muted),
+                                      ),
+                                    ),
+                                    if (price is num)
+                                      Text(
+                                        '₹${price.toStringAsFixed(0)}',
+                                        style: HeyLaneType.label(color: HeyLaneColors.emerald),
+                                      ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+                  );
+                },
+              ),
             const SizedBox(height: 24),
             if (widget.reviewSection != null) widget.reviewSection!,
-            _buildVisitingHistorySection(context, data, visits, totalVisits),
             const SizedBox(height: 24),
           ],
         );

@@ -7,6 +7,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:scanloyal_customer/core/analytics/customer_activity_tracker.dart';
 import 'package:scanloyal_customer/core/l10n/locale_provider.dart';
+import 'package:scanloyal_customer/core/location/user_location_provider.dart';
+import 'package:scanloyal_customer/screens/category/cafe_location_sheet.dart';
 import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
 import 'package:scanloyal_customer/features/dashboard/presentation/dashboard_controller.dart';
 import 'package:scanloyal_customer/features/profile/data/nest_profile_repository.dart';
@@ -335,6 +337,40 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 Text(
                   context.tr('Under the DPDP Act 2023, optional analytics are off by default. Declining analytics never blocks bookings or core services.'),
                   style: HeyLaneType.caption(color: muted),
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: context.heyLane.background,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: context.heyLane.border),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        context.tr('Terms of Service'),
+                        style: HeyLaneType.label(color: text),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        context.tr('• Loyalty points, stamp passes, and coupon offers are issued and honored by each participating partner business under their active program rules.\n• Table orders, salon appointments, and stay reservations are subject to merchant availability and cancellation policies.'),
+                        style: HeyLaneType.caption(color: muted).copyWith(height: 1.4),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        context.tr('Privacy Policy (DPDP Compliance)'),
+                        style: HeyLaneType.label(color: text),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        context.tr('• We collect only your name, phone number, bookings, and saved places to deliver loyalty rewards and chat updates.\n• Location is used strictly to show nearby businesses and live distances while using the app.\n• You can withdraw optional analytics consents or erase your account & data below at any time.'),
+                        style: HeyLaneType.caption(color: muted).copyWith(height: 1.4),
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 12),
                 SwitchListTile.adaptive(
@@ -913,16 +949,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           icon: HeyLaneIconName.uiLocate,
           iconColor: HeyLaneColors.gold,
           title: _tr('location', lang),
-          value: context.tr('While using'),
+          value: (ref.watch(userLocationProvider).location?.shortLabel.isNotEmpty ?? false)
+              ? ref.watch(userLocationProvider).location!.shortLabel
+              : context.tr('Set location'),
           textColor: textColor,
           mutedColor: mutedColor,
           dividerColor: borderColor,
           iconBg: iconBg,
-          onTap: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-               SnackBar(content: Text(context.tr('Location permission is active while using'))),
-            );
-          },
+          onTap: () => showCafeLocationSheet(context),
         ),
         _ProfileRow(
           icon: HeyLaneIconName.uiPhone,

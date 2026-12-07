@@ -6,6 +6,8 @@ import 'package:scanloyal_customer/features/salon/presentation/salon_service_sui
 import 'dart:async';
 import 'dart:ui' show ImageFilter;
 import 'package:scanloyal_customer/core/preview/owner_preview_runtime.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:scanloyal_customer/widgets/fixed_hero_sheet.dart';
@@ -2296,60 +2298,120 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
         Text(context.tr('Getting there'), style: HeyLaneType.title2(color: context.heyLane.text)),
         const SizedBox(height: 14),
 
-        // Interactive OpenStreetMap or fallback route preview
-        GestureDetector(
-          onTap: _openDirections,
-          child: Container(
-            height: 184,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: context.heyLane.border),
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(24),
-              child: Stack(
-                children: [
-                  if (hasCoords)
-                    Positioned.fill(
-                      child: IgnorePointer(
-                        child: GoogleMap(
-                          initialCameraPosition: CameraPosition(
+        // Interactive Google Map + Full Map button
+        Container(
+          height: 220,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: context.heyLane.border),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(24),
+            child: Stack(
+              children: [
+                if (hasCoords)
+                  Positioned.fill(
+                    child: GoogleMap(
+                      initialCameraPosition: CameraPosition(
+                        target: LatLng(lat, lng),
+                        zoom: 15.2,
+                      ),
+                      liteModeEnabled: !kIsWeb && defaultTargetPlatform == TargetPlatform.android,
+                      gestureRecognizers: <Factory<OneSequenceGestureRecognizer>>{
+                        Factory<OneSequenceGestureRecognizer>(
+                          EagerGestureRecognizer.new,
+                        ),
+                      },
+                      zoomControlsEnabled: false,
+                      scrollGesturesEnabled: false,
+                      zoomGesturesEnabled: false,
+                      rotateGesturesEnabled: false,
+                      tiltGesturesEnabled: false,
+                      myLocationButtonEnabled: false,
+                      mapToolbarEnabled: false,
+                      onTap: (_) => Navigator.of(context, rootNavigator: true).push(
+                        MaterialPageRoute(
+                          builder: (_) => _FullPlaceMapScreen(
+                            placeName: widget.placeName,
+                            address: _effectiveAddress,
                             target: LatLng(lat, lng),
-                            zoom: 15.2,
+                            onDirections: _openDirections,
                           ),
-                          zoomControlsEnabled: false,
-                          scrollGesturesEnabled: false,
-                          zoomGesturesEnabled: false,
-                          rotateGesturesEnabled: false,
-                          tiltGesturesEnabled: false,
-                          myLocationButtonEnabled: false,
-                          mapToolbarEnabled: false,
-                          markers: {
-                            Marker(
-                              markerId: const MarkerId('place'),
-                              position: LatLng(lat, lng),
-                              icon: BitmapDescriptor.defaultMarkerWithHue(
-                                BitmapDescriptor.hueGreen,
-                              ),
-                            ),
-                          },
                         ),
                       ),
-                    )
-                  else ...[
-                    Positioned.fill(
+                      markers: {
+                        Marker(
+                          markerId: const MarkerId('place'),
+                          position: LatLng(lat, lng),
+                          infoWindow: InfoWindow(
+                            title: widget.placeName,
+                            snippet: _effectiveAddress,
+                          ),
+                          icon: BitmapDescriptor.defaultMarkerWithHue(
+                            BitmapDescriptor.hueGreen,
+                          ),
+                        ),
+                      },
+                    ),
+                  )
+                else ...[
+                  Positioned.fill(
+                    child: GestureDetector(
+                      onTap: _openDirections,
                       child: Container(color: const Color(0xFFEAECE6)),
                     ),
-                    CustomPaint(
-                      size: const Size(double.infinity, 184),
-                      painter: _RoutePreviewPainter(),
-                    ),
-                  ],
+                  ),
+                  CustomPaint(
+                    size: const Size(double.infinity, 220),
+                    painter: _RoutePreviewPainter(),
+                  ),
+                ],
 
-                  // Exact distance / directions pill
+                // Top-left Full Map button
+                if (hasCoords)
                   Positioned(
-                    right: 12,
-                    bottom: 12,
+                    left: 12,
+                    top: 12,
+                    child: GestureDetector(
+                      onTap: () => Navigator.of(context, rootNavigator: true).push(
+                        MaterialPageRoute(
+                          builder: (_) => _FullPlaceMapScreen(
+                            placeName: widget.placeName,
+                            address: _effectiveAddress,
+                            target: LatLng(lat, lng),
+                            onDirections: _openDirections,
+                          ),
+                        ),
+                      ),
+                      child: Container(
+                        height: 34,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(
+                          color: context.heyLane.surface.withValues(alpha: 0.94),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: context.heyLane.border),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.fullscreen_rounded, size: 17, color: HeyLaneColors.emerald),
+                            const SizedBox(width: 4),
+                            Text(
+                              context.tr('Full Map'),
+                              style: HeyLaneType.caption(color: context.heyLane.text).copyWith(fontWeight: FontWeight.w700),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+
+                // Exact distance / directions pill
+                Positioned(
+                  left: 12,
+                  bottom: 12,
+                  child: GestureDetector(
+                    onTap: _openDirections,
                     child: Container(
                       height: 34,
                       padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -2371,8 +2433,8 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                       ),
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -2915,4 +2977,66 @@ class _RoutePreviewPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _FullPlaceMapScreen extends StatelessWidget {
+  final String placeName;
+  final String address;
+  final LatLng target;
+  final VoidCallback onDirections;
+
+  const _FullPlaceMapScreen({
+    required this.placeName,
+    required this.address,
+    required this.target,
+    required this.onDirections,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: context.heyLane.surface,
+        elevation: 0,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(placeName, style: HeyLaneType.title3(color: context.heyLane.text)),
+            if (address.isNotEmpty)
+              Text(
+                address,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: HeyLaneType.caption(color: context.heyLane.muted),
+              ),
+          ],
+        ),
+        actions: [
+          TextButton.icon(
+            onPressed: onDirections,
+            icon: const Icon(Icons.directions_rounded, color: HeyLaneColors.emerald),
+            label: Text(
+              context.tr('Directions'),
+              style: HeyLaneType.label(color: HeyLaneColors.emerald),
+            ),
+          ),
+        ],
+      ),
+      body: GoogleMap(
+        initialCameraPosition: CameraPosition(target: target, zoom: 16),
+        myLocationEnabled: true,
+        myLocationButtonEnabled: true,
+        zoomControlsEnabled: true,
+        mapToolbarEnabled: true,
+        markers: {
+          Marker(
+            markerId: const MarkerId('place_full'),
+            position: target,
+            infoWindow: InfoWindow(title: placeName, snippet: address),
+            icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueGreen),
+          ),
+        },
+      ),
+    );
+  }
 }

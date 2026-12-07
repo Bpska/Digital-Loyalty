@@ -4,6 +4,9 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
 import 'package:scanloyal_customer/core/api/api_client.dart';
 import 'package:scanloyal_customer/core/config/app_environment.dart';
 import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
@@ -100,6 +103,107 @@ class _VisitingHistoryScreenState extends ConsumerState<VisitingHistoryScreen> {
     }
 
     if (mounted) setState(() => _loading = false);
+  }
+
+  Future<void> _downloadBillPdf(Map<String, dynamic> bill) async {
+    try {
+      final pdf = pw.Document();
+      final businessName = (bill['businessName'] ?? 'HeyLane Partner').toString().trim();
+      final docNo = (bill['docNo'] ?? bill['billNo'] ?? 'BILL').toString();
+      final createdAtRaw = (bill['createdAt'] ?? bill['occurredAt'] ?? '').toString();
+      final dt = DateTime.tryParse(createdAtRaw);
+      final dateStr = dt != null
+          ? DateFormat('dd MMM yyyy, hh:mm a').format(dt.toLocal())
+          : createdAtRaw;
+      final items = (bill['items'] is List) ? (bill['items'] as List) : const [];
+      final grandTotal = (bill['grandTotal'] ?? bill['total'] ?? bill['amount'] ?? 0) as num;
+      final tax = (bill['taxTotal'] is num) ? (bill['taxTotal'] as num) : 0;
+      final subtotal = grandTotal - tax;
+
+      pdf.addPage(
+        pw.Page(
+          pageFormat: PdfPageFormat.roll80,
+          margin: const pw.EdgeInsets.all(12),
+          build: (_) => pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+            children: [
+              pw.Text(
+                businessName,
+                textAlign: pw.TextAlign.center,
+                style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold),
+              ),
+              pw.SizedBox(height: 3),
+              pw.Text(
+                'DIGITAL BILL / RECEIPT',
+                textAlign: pw.TextAlign.center,
+                style: const pw.TextStyle(fontSize: 8),
+              ),
+              pw.Divider(thickness: 0.5),
+              pw.Text('Bill No: $docNo', style: const pw.TextStyle(fontSize: 8)),
+              if (dateStr.isNotEmpty)
+                pw.Text('Date: $dateStr', style: const pw.TextStyle(fontSize: 8)),
+              pw.Divider(thickness: 0.5, borderStyle: pw.BorderStyle.dashed),
+              ...items.map((raw) {
+                final m = raw is Map ? raw : const {};
+                final name = (m['name'] ?? m['itemName'] ?? 'Item').toString();
+                final qty = m['qty'] ?? m['quantity'] ?? 1;
+                final lineTotal = (m['total'] ?? m['price'] ?? m['amount'] ?? 0) as num;
+                return pw.Padding(
+                  padding: const pw.EdgeInsets.symmetric(vertical: 1.5),
+                  child: pw.Row(
+                    mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                    children: [
+                      pw.Expanded(child: pw.Text('$qty x $name', style: const pw.TextStyle(fontSize: 8))),
+                      pw.Text('Rs. ${lineTotal.toStringAsFixed(2)}', style: const pw.TextStyle(fontSize: 8)),
+                    ],
+                  ),
+                );
+              }),
+              pw.Divider(thickness: 0.5, borderStyle: pw.BorderStyle.dashed),
+              if (tax > 0) ...[
+                pw.Row(
+                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                  children: [
+                    pw.Text('Subtotal', style: const pw.TextStyle(fontSize: 8)),
+                    pw.Text('Rs. ${subtotal.toStringAsFixed(2)}', style: const pw.TextStyle(fontSize: 8)),
+                  ],
+                ),
+                pw.Row(
+                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                  children: [
+                    pw.Text('GST / Tax', style: const pw.TextStyle(fontSize: 8)),
+                    pw.Text('Rs. ${tax.toStringAsFixed(2)}', style: const pw.TextStyle(fontSize: 8)),
+                  ],
+                ),
+              ],
+              pw.Row(
+                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                children: [
+                  pw.Text('GRAND TOTAL', style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold)),
+                  pw.Text('Rs. ${grandTotal.toStringAsFixed(2)}', style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold)),
+                ],
+              ),
+              pw.SizedBox(height: 8),
+              pw.Text(
+                'Thank you for using HeyLane!',
+                textAlign: pw.TextAlign.center,
+                style: const pw.TextStyle(fontSize: 7.5),
+              ),
+            ],
+          ),
+        ),
+      );
+
+      await Printing.layoutPdf(
+        onLayout: (PdfPageFormat format) async => pdf.save(),
+        name: 'HeyLane_Bill_$docNo.pdf',
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.tr('Could not download bill PDF: {0}', {'0': '$e'}))),
+      );
+    }
   }
 
   @override
@@ -462,6 +566,25 @@ class _VisitingHistoryScreenState extends ConsumerState<VisitingHistoryScreen> {
               style: HeyLaneType.caption(color: mutedColor).copyWith(fontSize: 11),
             ),
           ],
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () => _downloadBillPdf(v),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: HeyLaneColors.emerald,
+                side: BorderSide(color: HeyLaneColors.emerald.withValues(alpha: 0.45)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                padding: const EdgeInsets.symmetric(vertical: 8),
+              ),
+              icon: const Icon(Icons.download_rounded, size: 16),
+              label: Text(
+                context.tr('Download Bill PDF'),
+                style: HeyLaneType.caption(color: HeyLaneColors.emerald)
+                    .copyWith(fontWeight: FontWeight.w700),
+              ),
+            ),
+          ),
         ],
       ),
     );
