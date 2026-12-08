@@ -1,5 +1,5 @@
 import { useCallback, useSyncExternalStore } from 'react';
-import odia from '../../../../packages/translations/odia.json';
+import odia from './odia.json';
 
 const storageKey = 'heylane_language';
 const listeners = new Set();
