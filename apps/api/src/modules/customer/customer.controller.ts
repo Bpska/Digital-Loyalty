@@ -66,6 +66,11 @@ export class CustomerController {
   @Post('chat/media') uploadChatImage(@Body() body: { image: string }) { return saveMediaImage(body.image || '', 'chat').then(imageUrl => ({ imageUrl })); }
 
   @Post('chat/threads/:id/seen') async markChatThreadSeen(@CurrentPrincipal() p: AuthPrincipal, @Param('id') id: string, @Body() body: { businessId?: string; reader?: 'BUSINESS' | 'CUSTOMER' }) { const { thread } = await this.customer.authorizeChatThread(id, p); return this.customer.markChatThreadSeen(id, { businessId: thread.businessId, reader: p.businessId === thread.businessId && body.reader !== 'CUSTOMER' ? 'BUSINESS' : 'CUSTOMER' }); }
+  @Post('chat/statuses/upload')
+  async uploadChatStatusImage(@Body() body: { image?: string; dataUrl?: string }) {
+    const mediaUrl = await saveMediaImage(body?.image || body?.dataUrl || '', 'statuses');
+    return { mediaUrl, url: mediaUrl };
+  }
   @Public()
   @Post('chat/statuses') createChatStatus(@Body() body: { businessId?: string; title: string; caption: string; mediaUrl?: string; bgColor?: string; category?: string }) { return this.customer.createChatStatus(body); }
   @Public()

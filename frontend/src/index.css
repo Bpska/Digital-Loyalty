@@ -927,15 +927,20 @@
   box-shadow: 0 24px 80px rgb(0 0 0 / 22%);
 }
 .business-command-palette:is([data-business="CAFE"], [data-business="SALON"], [data-business="HOTEL"]) {
-  align-items: center;
+  align-items: stretch;
+  justify-content: flex-end;
+  padding: 14px;
   overflow: hidden;
   animation: business-search-backdrop-enter 180ms ease-out both;
 }
 .business-command-palette:is([data-business="CAFE"], [data-business="SALON"], [data-business="HOTEL"]) .command-panel {
-  animation: business-search-panel-enter 460ms cubic-bezier(.22, 1, .36, 1) both;
+  height: calc(100dvh - 28px);
+  max-height: none;
+  margin: 0 0 0 auto;
+  animation: business-search-panel-enter 380ms cubic-bezier(.22, 1, .36, 1) both;
 }
 @keyframes business-search-panel-enter {
-  from { transform: translateX(calc(50vw + 50% + 16px)); opacity: 0; }
+  from { transform: translateX(100%); opacity: 0; }
   to { transform: translateX(0); opacity: 1; }
 }
 @keyframes business-panel-backdrop-exit {

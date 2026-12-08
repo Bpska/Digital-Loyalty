@@ -1,9 +1,9 @@
-import { httpClient } from '@/core/api/httpClient';
+import { httpClient, safeErrorMessage } from '@/core/api/httpClient';
 import { useAuthStore } from '@/shared/store/authStore';
 
 /**
  * Salon Booking & Payments Ledger Service
- * Manages appointment bookings, slot capacities (maximum 5 bookings per time interval),
+ * Manages multi-service appointment bookings, live slot seat capacities,
  * status lifecycle (PENDING -> CONFIRMED -> IN_PROGRESS -> COMPLETED / CANCELLED),
  * and the complete salon payments revenue ledger.
  */
@@ -43,7 +43,12 @@ export const SALON_TIME_SLOTS = [
   '08:00 PM'
 ];
 
-export const MAX_SLOT_CAPACITY = 5; // Exactly 5 concurrent bookings allowed per time slot
+export const MAX_SLOT_CAPACITY = 5; // Default 5 concurrent bookings allowed per time slot
+
+export function getStoredSlotCapacity() {
+  const saved = Number(safeStorage.getItem('klyro_salon_slot_capacity'));
+  return Number.isInteger(saved) && saved >= 1 ? saved : MAX_SLOT_CAPACITY;
+}
 
 const todayStr = new Date().toISOString().split('T')[0];
 
@@ -118,11 +123,10 @@ export const salonBookingService = {
   },
 
   /**
-   * Capacity Checker:
+   * Capacity Checker (local cache fallback):
    * Counts active bookings (PENDING, CONFIRMED, IN_PROGRESS) for a given date and timeSlot.
-   * Exactly 5 concurrent bookings are permitted per slot.
    */
-  getSlotCapacity: (bookingDate, bookingTime) => {
+  getSlotCapacity: (bookingDate, bookingTime, slotLimit = getStoredSlotCapacity()) => {
     const bookings = salonBookingService.getBookings();
     const activeBookings = bookings.filter((b) => {
       const matchDate = b.bookingDate === bookingDate;
@@ -132,17 +136,76 @@ export const salonBookingService = {
     });
 
     const bookedCount = activeBookings.length;
-    const remainingSlots = Math.max(0, MAX_SLOT_CAPACITY - bookedCount);
-    const isSlotFull = bookedCount >= MAX_SLOT_CAPACITY;
+    const remainingSeats = Math.max(0, slotLimit - bookedCount);
+    const isSlotFull = bookedCount >= slotLimit;
 
     return {
       date: bookingDate,
       time: bookingTime,
-      maxCapacity: MAX_SLOT_CAPACITY,
+      maxCapacity: slotLimit,
       bookedCount,
-      remainingSlots,
-      isSlotFull
+      remainingSeats,
+      remainingSlots: remainingSeats,
+      isSlotFull,
+      isFull: isSlotFull,
     };
+  },
+
+  fetchSlotAvailability: async (businessId, bookingDate) => {
+    const date = bookingDate || todayStr;
+    const ownerBizId = useAuthStore.getState().user?.businessId || useAuthStore.getState().user?.business?.id;
+    const targetBizId = businessId || ownerBizId;
+    try {
+      const url = ownerBizId ? '/business/salon/slots' : '/customer/salon/slots';
+      const response = await httpClient.get(url, {
+        params: {
+          ...(targetBizId ? { businessId: targetBizId } : {}),
+          date,
+        },
+      });
+      const payload = response?.data ?? response;
+      if (payload && Array.isArray(payload.slots)) {
+        const cap = Number(payload.slotCapacity) || MAX_SLOT_CAPACITY;
+        safeStorage.setItem('klyro_salon_slot_capacity', String(cap));
+        return {
+          slotCapacity: cap,
+          bookingDate: payload.bookingDate || date,
+          slots: payload.slots.map((s) => ({
+            slot: s.slot,
+            date,
+            time: s.slot,
+            maxCapacity: Number(s.maxCapacity) || cap,
+            bookedCount: Number(s.bookedCount) || 0,
+            remainingSeats: Math.max(0, Number(s.remainingSeats ?? (cap - (Number(s.bookedCount) || 0)))),
+            remainingSlots: Math.max(0, Number(s.remainingSeats ?? (cap - (Number(s.bookedCount) || 0)))),
+            isSlotFull: Boolean(s.isFull),
+            isFull: Boolean(s.isFull),
+          })),
+        };
+      }
+    } catch (_) {}
+
+    const fallbackCap = getStoredSlotCapacity();
+    return {
+      slotCapacity: fallbackCap,
+      bookingDate: date,
+      slots: SALON_TIME_SLOTS.map((slot) => ({
+        slot,
+        ...salonBookingService.getSlotCapacity(date, slot, fallbackCap),
+      })),
+    };
+  },
+
+  updateSlotCapacity: async (slotCapacity) => {
+    const cap = Math.max(1, Math.min(100, Math.trunc(Number(slotCapacity) || MAX_SLOT_CAPACITY)));
+    const response = await httpClient.patch('/business/salon/slots/settings', { slotCapacity: cap });
+    const data = response?.data ?? response;
+    const savedCap = Number(data?.slotCapacity) || cap;
+    safeStorage.setItem('klyro_salon_slot_capacity', String(savedCap));
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('salon_bookings_changed'));
+    }
+    return { slotCapacity: savedCap };
   },
 
   /**
@@ -160,7 +223,7 @@ export const salonBookingService = {
 
   /**
    * Create Booking (Customer or Owner Walk-in)
-   * Enforces 5 booking max capacity!
+   * Enforces live seat capacity on the server and supports multiple services!
    */
   createBooking: async (bookingData) => {
     const { date, time } = {
@@ -168,12 +231,9 @@ export const salonBookingService = {
       time: bookingData.bookingTime || '11:00 AM'
     };
 
-    const capacity = salonBookingService.getSlotCapacity(date, time);
-    if (capacity.isSlotFull) {
-      throw new Error(
-        `Time slot "${time}" on ${date} is already fully booked (${MAX_SLOT_CAPACITY}/${MAX_SLOT_CAPACITY} bookings taken). Please choose another time slot.`
-      );
-    }
+    const serviceIds = Array.isArray(bookingData.serviceIds)
+      ? Array.from(new Set(bookingData.serviceIds.map((id) => String(id).trim()).filter(Boolean)))
+      : [];
 
     const bookings = salonBookingService.getBookings();
     const nextNum = 1000 + bookings.length + 1;
@@ -184,7 +244,8 @@ export const salonBookingService = {
       bookingNumber: `SLN-BK-${nextNum}`,
       customerName: (bookingData.customerName || 'Walk-in Guest').trim(),
       customerPhone: (bookingData.customerPhone || '').trim(),
-      serviceId: bookingData.serviceId || 'srv-custom',
+      serviceId: serviceIds[0] || bookingData.serviceId || 'srv-custom',
+      serviceIds,
       serviceName: bookingData.serviceName || 'Custom Salon Service',
       serviceCategory: bookingData.serviceCategory || 'Hair Care & Styling',
       durationMinutes: parseInt(bookingData.durationMinutes, 10) || 30,
@@ -205,16 +266,33 @@ export const salonBookingService = {
     const businessId = bookingData.businessId || useAuthStore.getState().user?.businessId || useAuthStore.getState().user?.business?.id;
     const ownerBusinessId = useAuthStore.getState().user?.businessId || useAuthStore.getState().user?.business?.id;
     const bookingEndpoint = ownerBusinessId ? '/business/salon/bookings' : '/customer/salon/bookings';
-    const response = await httpClient.post(bookingEndpoint, {
-      ...(businessId ? { businessId } : {}),
-      customerName: newBooking.customerName, customerPhone: newBooking.customerPhone,
-      serviceId: newBooking.serviceId, serviceName: newBooking.serviceName,
-      serviceCategory: newBooking.serviceCategory, durationMinutes: newBooking.durationMinutes,
-      amount: newBooking.amount, bookingDate: newBooking.bookingDate, bookingTime: newBooking.bookingTime,
-      staffId: newBooking.staffId, staffName: newBooking.staffName,
-      paymentMethod: newBooking.paymentMethod, notes: newBooking.notes,
-    });
-    const saved = response?.data ?? response;
+    let saved;
+    try {
+      const response = await httpClient.post(bookingEndpoint, {
+        ...(businessId ? { businessId } : {}),
+        customerName: newBooking.customerName,
+        customerPhone: newBooking.customerPhone,
+        ...(serviceIds.length > 0 ? { serviceIds } : {}),
+        serviceId: newBooking.serviceId,
+        serviceName: newBooking.serviceName,
+        serviceCategory: newBooking.serviceCategory,
+        durationMinutes: newBooking.durationMinutes,
+        amount: newBooking.amount,
+        bookingDate: newBooking.bookingDate,
+        bookingTime: newBooking.bookingTime,
+        staffId: newBooking.staffId,
+        staffName: newBooking.staffName,
+        paymentMethod: newBooking.paymentMethod,
+        notes: newBooking.notes,
+      });
+      saved = response?.data ?? response;
+    } catch (err) {
+      await salonBookingService.fetchLiveBookings().catch(() => {});
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('salon_bookings_changed'));
+      }
+      throw new Error(safeErrorMessage(err, 'Could not complete booking. Please try again.'));
+    }
     if (!saved?.id) throw new Error('The server could not confirm this booking. Please try again.');
     Object.assign(newBooking, saved);
     safeStorage.setItem('klyro_salon_bookings', JSON.stringify([newBooking, ...bookings]));

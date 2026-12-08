@@ -51,7 +51,7 @@ export default function CafeFinancePage({ metric = 'revenue' }) {
   const title = isAov ? 'Average Order Value' : 'Revenue';
 
   return <div className="space-y-3 pb-6 text-slate-900 [&_button]:min-h-9 sm:[&_button]:min-h-8">
-    <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="sticky top-[var(--owner-sticky-top,0px)] z-20 -mx-1 px-1 pt-2 pb-3 bg-[var(--cafe-page-bg,#F6F7F8)]/95 backdrop-blur-sm border-b border-slate-200/80 flex flex-wrap items-start justify-between gap-3">
       <div><div className="mb-0.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Café finance</div><h1 className="text-xl font-bold sm:text-2xl">{title}</h1><p className="mt-1 text-xs text-slate-500">{isAov ? 'See how much each order brings in and how spending changes over time.' : 'Track billed revenue, understand your sales mix, and compare your performance.'}</p></div>
       <button type="button" disabled={query.isFetching || !valid || !branchId} onClick={() => query.refetch()} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold disabled:opacity-50"><RefreshCw className={`h-4 w-4 ${query.isFetching ? 'animate-spin' : ''}`} />Refresh</button>
     </div>

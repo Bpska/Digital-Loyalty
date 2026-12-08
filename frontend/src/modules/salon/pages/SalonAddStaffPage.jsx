@@ -16,6 +16,13 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { salonStaffService } from '../services/salonStaffService';
+import {
+  sanitizePersonNameInput,
+  validatePersonName,
+  sanitizeBasicPhoneInput,
+  validateBasicPhone,
+  validateNumberField,
+} from '@/shared/utils/validation';
 
 
 
@@ -38,24 +45,17 @@ export default function SalonAddStaffPage() {
 
   const validate = () => {
     const errs = {};
-    if (!name.trim() || name.trim().length < 2) {
-      errs.name = 'Staff name must be at least 2 characters';
-    }
+    const nameErr = validatePersonName(name, 'Staff name');
+    if (nameErr) errs.name = nameErr;
     if (!gender) {
       errs.gender = 'Please select gender';
     }
-    const parsedAge = parseInt(age, 10);
-    if (!age || isNaN(parsedAge) || parsedAge < 16 || parsedAge > 80) {
-      errs.age = 'Enter a valid age (16 - 80)';
-    }
-    const cleanPhone = phone.replace(/\D/g, '');
-    if (!cleanPhone || cleanPhone.length < 10) {
-      errs.phone = 'Enter a valid 10-digit mobile number';
-    }
-    const parsedSalary = parseFloat(baseSalary);
-    if (!baseSalary || isNaN(parsedSalary) || parsedSalary < 0) {
-      errs.baseSalary = 'Enter a valid monthly salary in Rs.';
-    }
+    const ageErr = validateNumberField(age, 'Age', { min: 16, max: 80, integer: true });
+    if (ageErr) errs.age = ageErr;
+    const phoneErr = validateBasicPhone(phone, 'Phone number');
+    if (phoneErr) errs.phone = phoneErr;
+    const salErr = validateNumberField(baseSalary, 'Monthly salary', { min: 0, max: 5000000 });
+    if (salErr) errs.baseSalary = salErr;
     return errs;
   };
 
@@ -93,7 +93,7 @@ export default function SalonAddStaffPage() {
   return (
     <div className="owner-page-container p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto space-y-6 font-sans">
       {/* ── Header ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+      <div className="sticky top-[var(--owner-sticky-top,0px)] z-20 -mx-1 px-1 pt-2 pb-4 bg-[var(--cafe-page-bg,#F6F7F8)]/95 backdrop-blur-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200">
         <div className="flex items-center gap-3">
           <Link
             to={workforce.basePath + ""}
@@ -160,8 +160,20 @@ export default function SalonAddStaffPage() {
                 <User className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
                 <input
                   type="text"
+                  maxLength={80}
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => {
+                    const cleaned = sanitizePersonNameInput(e.target.value, 80);
+                    setName(cleaned);
+                    setErrors((prev) => ({
+                      ...prev,
+                      name: /\d/.test(e.target.value)
+                        ? 'Staff name cannot contain numbers.'
+                        : cleaned.trim()
+                        ? validatePersonName(cleaned, 'Staff name')
+                        : '',
+                    }));
+                  }}
                   placeholder="e.g. Pooja Sharma"
                   className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all font-medium"
                   required
@@ -225,10 +237,18 @@ export default function SalonAddStaffPage() {
                 <span className="absolute left-3 top-2.5 text-xs font-bold text-slate-400 font-mono">+91</span>
                 <input
                   type="tel"
-                  maxLength="10"
+                  inputMode="numeric"
+                  maxLength={11}
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
-                  placeholder="9876543210"
+                  onChange={(e) => {
+                    const cleaned = sanitizeBasicPhoneInput(e.target.value, 11);
+                    setPhone(cleaned);
+                    setErrors((prev) => ({
+                      ...prev,
+                      phone: cleaned ? validateBasicPhone(cleaned, 'Phone number') : '',
+                    }));
+                  }}
+                  placeholder="10 or 11 digits"
                   className="w-full pl-11 pr-3 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all font-mono font-medium"
                   required
                 />

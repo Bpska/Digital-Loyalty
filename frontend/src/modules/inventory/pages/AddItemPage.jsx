@@ -34,12 +34,40 @@ import {
   ArrowRight,
   FolderPlus,
   Sliders,
-  DollarSign
+  DollarSign,
+  Loader2
 } from 'lucide-react';
 import { inventoryApi } from '../api/inventoryApi';
 import MenuNutritionEditor from '../components/MenuNutritionEditor';
 import { emptyNutrition, editNutrition, saveNutrition } from '../utils/menuNutrition';
 import SwitchComparisonSection from '../components/SwitchComparisonSection';
+import { fetchBranchHighlightPhotos, updateBranchHighlightPhotos } from '@/shared/utils/highlightsHelper';
+import { getImageUrl } from '@/core/api/httpClient';
+
+const PRESET_ITEM_TYPES = ['Beverage', 'Food / Prepared Dish', 'Bakery', 'Snacks', 'Dessert'];
+const CUSTOM_ITEM_TYPE_KEY = '__CUSTOM__';
+
+/** Official Indian FSSAI Veg (green circle in square) & Non-Veg (brown-red triangle in square) marks. */
+function FssaiMark({ isVeg = true, size = 16 }) {
+  const color = isVeg ? '#15803D' : '#B91C1C';
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 18 18"
+      fill="none"
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      <rect x="1.2" y="1.2" width="15.6" height="15.6" rx="2.4" stroke={color} strokeWidth="1.8" fill="#FFFFFF" />
+      {isVeg ? (
+        <circle cx="9" cy="9" r="4.3" fill={color} />
+      ) : (
+        <polygon points="9,4 14,13.4 4,13.4" fill={color} />
+      )}
+    </svg>
+  );
+}
 
 export default function AddItemPage() {
   const navigate = useNavigate();
@@ -78,12 +106,14 @@ export default function AddItemPage() {
   const [itemImage, setItemImage] = useState('');
   const [itemCategory, setItemCategory] = useState('');
   const [itemDescription, setItemDescription] = useState('');
-  const [itemType, setItemType] = useState('Beverage'); // 'Beverage' | 'Food' | 'Bakery' | 'Snacks' | 'Dessert'
-  const [foodPreference, setFoodPreference] = useState('Vegetarian'); // 'Vegetarian' | 'Non-Vegetarian' | 'Vegan' | 'Contains Egg'
+  const [itemType, setItemType] = useState('Beverage'); // Preset type or CUSTOM_ITEM_TYPE_KEY
+  const [customItemType, setCustomItemType] = useState('');
+  const [foodPreference, setFoodPreference] = useState('Vegetarian'); // 'Vegetarian' | 'Non-Vegetarian'
   const [servingSize, setServingSize] = useState('180 ml');
 
   // Section 2: Pricing Details
   const [sellingPrice, setSellingPrice] = useState('');
+  const [discountPercent, setDiscountPercent] = useState('');
   const [discountedPrice, setDiscountedPrice] = useState('');
   const [nutrition, setNutrition] = useState(emptyNutrition);
 
@@ -108,6 +138,9 @@ export default function AddItemPage() {
   const [editingSwitchMeta, setEditingSwitchMeta] = useState(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [addToHighlights, setAddToHighlights] = useState(false);
+  const [highlightPhotos, setHighlightPhotos] = useState([]);
+  const [highlightingItemId, setHighlightingItemId] = useState(null);
   const [toastMessage, setToastMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -126,6 +159,25 @@ export default function AddItemPage() {
   useEffect(() => {
     loadData();
   }, [searchParams]);
+
+  useEffect(() => {
+    let alive = true;
+    const branchId = useMockSessionStore.getState().getActiveBranch?.()?.id;
+    const loadHighlights = async () => {
+      const photos = await fetchBranchHighlightPhotos(branchId);
+      if (alive) setHighlightPhotos(photos);
+    };
+    const syncHighlights = (e) => {
+      if (Array.isArray(e?.detail?.highlightPhotos)) setHighlightPhotos(e.detail.highlightPhotos);
+      else loadHighlights();
+    };
+    loadHighlights();
+    window.addEventListener('branch_highlights_changed', syncHighlights);
+    return () => {
+      alive = false;
+      window.removeEventListener('branch_highlights_changed', syncHighlights);
+    };
+  }, []);
 
   const loadData = async () => {
     setLoading(true);
@@ -231,9 +283,11 @@ export default function AddItemPage() {
     setItemCategory(activeCategory?.name || (categories[0]?.name ?? 'Coffee & Hot Beverages'));
     setItemDescription('');
     setItemType('Beverage');
+    setCustomItemType('');
     setFoodPreference('Vegetarian');
     setServingSize('180 ml');
     setSellingPrice('');
+    setDiscountPercent('');
     setDiscountedPrice('');
     setNutrition(emptyNutrition());
     setIngredientsList([]);
@@ -248,6 +302,7 @@ export default function AddItemPage() {
     setSwitchAlternativeIds([]);
     setSwitchValidationErrors([]);
     setEditingSwitchMeta(null);
+    setAddToHighlights(false);
     setErrorMessage('');
     setIsModalOpen(true);
   };
@@ -258,13 +313,33 @@ export default function AddItemPage() {
     setEditingId(it.id);
     setItemName(it.name || '');
     setItemImage(it.image || '');
+    setAddToHighlights(Boolean(it.image && highlightPhotos.includes(it.image)));
     setItemCategory(it.categoryName || activeCategory?.name || '');
     setItemDescription(it.description || '');
-    setItemType(it.itemType || 'Beverage');
-    setFoodPreference(it.foodPreference || 'Vegetarian');
+    const loadedType = String(it.itemType || 'Beverage').trim();
+    if (PRESET_ITEM_TYPES.includes(loadedType)) {
+      setItemType(loadedType);
+      setCustomItemType('');
+    } else {
+      setItemType(CUSTOM_ITEM_TYPE_KEY);
+      setCustomItemType(loadedType);
+    }
+    const normalizedPref =
+      it.foodPreference === 'Non-Vegetarian' || it.foodPreference === 'Contains Egg'
+        ? 'Non-Vegetarian'
+        : 'Vegetarian';
+    setFoodPreference(normalizedPref);
     setServingSize(it.servingSize || '180 ml');
-    setSellingPrice(String(it.sellingPrice || ''));
+    const spNum = Number(it.sellingPrice || 0);
+    const dpNum = Number(it.discountedPrice || 0);
+    setSellingPrice(it.sellingPrice ? String(it.sellingPrice) : '');
     setDiscountedPrice(it.discountedPrice ? String(it.discountedPrice) : '');
+    if (spNum > 0 && dpNum > 0 && dpNum < spNum) {
+      const pct = Math.round(((spNum - dpNum) / spNum) * 1000) / 10;
+      setDiscountPercent(String(pct));
+    } else {
+      setDiscountPercent('');
+    }
     setNutrition(editNutrition(it.nutrition));
     setIngredientsList(it.ingredients || []);
     setCustomizationsList(it.customizations || []);
@@ -379,6 +454,24 @@ export default function AddItemPage() {
       return;
     }
 
+    const resolvedItemType = itemType === CUSTOM_ITEM_TYPE_KEY ? customItemType.trim() : itemType;
+    if (!resolvedItemType) {
+      setErrorMessage('Please enter a custom item type.');
+      return;
+    }
+
+    if (discountPercent !== '' && (Number(discountPercent) < 0 || Number(discountPercent) >= 100)) {
+      setErrorMessage('Discount percentage must be between 0% and 99.9%.');
+      return;
+    }
+
+    const resolvedDiscountedPrice =
+      discountPercent !== '' && Number(discountPercent) > 0
+        ? Math.max(1, Math.round(Number(sellingPrice) * (1 - Number(discountPercent) / 100) * 100) / 100)
+        : discountedPrice
+        ? Number(discountedPrice)
+        : null;
+
     let savedNutrition;
     try { savedNutrition = saveNutrition(nutrition); }
     catch (error) { setErrorMessage(error.message); itemDialogRef.current?.querySelector('.category-dialog-fields')?.scrollTo({ top: 0 }); return; }
@@ -398,11 +491,11 @@ export default function AddItemPage() {
       categoryId: targetCat?.id || undefined,
       categoryName: targetCat?.name || itemCategory,
       description: itemDescription.trim(),
-      itemType,
+      itemType: resolvedItemType,
       foodPreference,
       servingSize: servingSize.trim() || 'Standard Portion',
       sellingPrice: Number(sellingPrice),
-      discountedPrice: discountedPrice ? Number(discountedPrice) : null,
+      discountedPrice: resolvedDiscountedPrice,
       nutrition: savedNutrition,
       ingredients: ingredientsList,
       customizations: customizationsList,
@@ -412,7 +505,9 @@ export default function AddItemPage() {
     };
 
     try {
-      if (discountedPrice && (Number(discountedPrice) <= 0 || Number(discountedPrice) > Number(sellingPrice))) throw new Error('Discounted price must be positive and no higher than selling price.');
+      if (resolvedDiscountedPrice !== null && (resolvedDiscountedPrice <= 0 || resolvedDiscountedPrice > Number(sellingPrice))) {
+        throw new Error('Discounted price must be positive and no higher than selling price.');
+      }
       const branch = useMockSessionStore.getState().getActiveBranch();
       if (!branch?.id) throw new Error('Select an active branch first.');
       const floorResponse = await restaurantApi.getFloorPlan({ branchId: branch.id });
@@ -452,6 +547,23 @@ export default function AddItemPage() {
       }
 
       let toastText = 'Item saved.';
+      if (addToHighlights && itemImage) {
+        try {
+          const hlRes = await updateBranchHighlightPhotos({
+            urls: [itemImage],
+            action: 'add',
+            branchId: branch.id,
+          });
+          setHighlightPhotos(hlRes.highlightPhotos);
+          const resolvedUrl = hlRes.added[0] || hlRes.highlightPhotos.at(-1);
+          if (savedItemId && resolvedUrl && itemImage.startsWith('data:')) {
+            await inventoryApi.updateItem(savedItemId, { ...payload, image: resolvedUrl }).catch(() => {});
+          }
+          toastText = 'Item saved and photo added to Profile Highlights!';
+        } catch (hlErr) {
+          toastText = `Item saved, but Highlights failed: ${hlErr.message}`;
+        }
+      }
       if (savedItemId && (switchEnabled || switchWasEnabled)) {
         const swRes = await inventoryApi.updateProductSwitch(savedItemId, {
           enabled: switchEnabled,
@@ -481,6 +593,35 @@ export default function AddItemPage() {
       setErrorMessage(err?.message || 'Could not save item.');
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleToggleItemHighlights = async (it) => {
+    if (!it?.image || highlightingItemId) return;
+    const branchId = useMockSessionStore.getState().getActiveBranch?.()?.id;
+    const inHighlights = highlightPhotos.includes(it.image);
+    setHighlightingItemId(it.id);
+    setErrorMessage('');
+    try {
+      const res = await updateBranchHighlightPhotos({
+        urls: [it.image],
+        action: inHighlights ? 'remove' : 'add',
+        branchId,
+      });
+      setHighlightPhotos(res.highlightPhotos);
+      if (!inHighlights && it.image.startsWith('data:') && res.added[0]) {
+        await inventoryApi.updateItem(it.id, { image: res.added[0] }).catch(() => {});
+        setItems((prev) => prev.map((row) => (row.id === it.id ? { ...row, image: res.added[0] } : row)));
+      }
+      showToast(
+        inHighlights
+          ? `Removed "${it.name}" photo from Highlights.`
+          : `Added "${it.name}" photo to Profile Highlights!`,
+      );
+    } catch (err) {
+      setErrorMessage(err?.message || 'Could not update Highlights.');
+    } finally {
+      setHighlightingItemId(null);
     }
   };
 
@@ -800,26 +941,15 @@ export default function AddItemPage() {
                       {/* Top Bar: Food Preference & Status */}
                       <div className="flex items-center justify-between mb-2">
                         <div className="flex items-center gap-1.5">
-                          {it.foodPreference === 'Vegetarian' && (
-                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#EAF7ED] text-[#1E6B35] border border-[#BCE8C6] flex items-center gap-1">
-                              <span className="w-1.5 h-1.5 rounded-full bg-[#1E6B35]"></span>
-                              Veg
+                          {it.foodPreference === 'Non-Vegetarian' || it.foodPreference === 'Contains Egg' ? (
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#FDF0EE] text-[#9A2D23] border border-[#F8C8C1] inline-flex items-center gap-1">
+                              <FssaiMark isVeg={false} size={13} />
+                              <span>Non-Veg</span>
                             </span>
-                          )}
-                          {it.foodPreference === 'Non-Vegetarian' && (
-                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#FDF0EE] text-[#9A2D23] border border-[#F8C8C1] flex items-center gap-1">
-                              <span className="w-1.5 h-1.5 rounded-full bg-[#9A2D23]"></span>
-                              Non-Veg
-                            </span>
-                          )}
-                          {it.foodPreference === 'Vegan' && (
-                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#E8F5F2] text-[#0D6E6E] border border-[#B9E1DC] flex items-center gap-1">
-                              🌿 Vegan
-                            </span>
-                          )}
-                          {it.foodPreference === 'Contains Egg' && (
-                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#FFF6E9] text-[#975B10] border border-[#F4DCB6]">
-                              🥚 Egg
+                          ) : (
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#EAF7ED] text-[#1E6B35] border border-[#BCE8C6] inline-flex items-center gap-1">
+                              <FssaiMark isVeg={true} size={13} />
+                              <span>Veg</span>
                             </span>
                           )}
 
@@ -846,7 +976,7 @@ export default function AddItemPage() {
                       <div className="flex items-start gap-3">
                         {it.image ? (
                           <img
-                            src={it.image}
+                            src={it.image.startsWith('data:') ? it.image : getImageUrl(it.image)}
                             alt={it.name}
                             className="w-12 h-12 rounded-xl object-cover border border-[#DECFC0] shrink-0"
                           />
@@ -943,6 +1073,28 @@ export default function AddItemPage() {
                       </div>
 
                       <div className="flex items-center gap-1">
+                        {it.image && (
+                          <button
+                            type="button"
+                            disabled={highlightingItemId === it.id}
+                            onClick={() => handleToggleItemHighlights(it)}
+                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold border transition-colors ${
+                              highlightPhotos.includes(it.image)
+                                ? 'bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100'
+                                : 'bg-white border-[#DECFC0] text-[#7E6D62] hover:text-[#231812] hover:border-amber-400'
+                            }`}
+                            title={highlightPhotos.includes(it.image) ? 'In Highlights (click to remove)' : 'Add item photo to Highlights'}
+                          >
+                            {highlightingItemId === it.id ? (
+                              <Loader2 className="w-3 h-3 animate-spin" />
+                            ) : highlightPhotos.includes(it.image) ? (
+                              <Check className="w-3 h-3 text-amber-700" />
+                            ) : (
+                              <Sparkles className="w-3 h-3 text-amber-600" />
+                            )}
+                            <span>{highlightPhotos.includes(it.image) ? 'In Highlights' : 'Highlight'}</span>
+                          </button>
+                        )}
                         <button
                           onClick={() => handleOpenEditModal(it)}
                           className="p-1.5 rounded-lg text-[#7E6D62] hover:text-[#231812] hover:bg-[#F2EAE0] transition-colors"
@@ -1042,7 +1194,7 @@ export default function AddItemPage() {
                       className="w-full px-3.5 py-2.5 rounded-xl border text-xs font-semibold focus:outline-none shadow-2xs"
                       required
                     >
-                      {categories.map((cat) => (
+                      {((!isEditing && activeCategory) ? [activeCategory] : categories).map((cat) => (
                         <option key={cat.id} value={cat.name}>
                           {cat.name}
                         </option>
@@ -1056,16 +1208,30 @@ export default function AddItemPage() {
                     </label>
                     <select
                       aria-label="Item type" value={itemType}
-                      onChange={(e) => setItemType(e.target.value)}
+                      onChange={(e) => {
+                        const next = e.target.value;
+                        setItemType(next);
+                        if (next !== CUSTOM_ITEM_TYPE_KEY) setCustomItemType('');
+                      }}
                       className="w-full px-3.5 py-2.5 rounded-xl border text-xs font-semibold focus:outline-none shadow-2xs"
                       required
                     >
-                      <option value="Beverage">Beverage</option>
-                      <option value="Food / Prepared Dish">Food / Prepared Dish</option>
-                      <option value="Bakery">Bakery</option>
-                      <option value="Snacks">Snacks</option>
-                      <option value="Dessert">Dessert</option>
+                      {PRESET_ITEM_TYPES.map((typeName) => (
+                        <option key={typeName} value={typeName}>{typeName}</option>
+                      ))}
+                      <option value={CUSTOM_ITEM_TYPE_KEY}>Custom Item Type...</option>
                     </select>
+                    {itemType === CUSTOM_ITEM_TYPE_KEY && (
+                      <input
+                        type="text"
+                        aria-label="Custom item type"
+                        value={customItemType}
+                        onChange={(e) => setCustomItemType(e.target.value)}
+                        placeholder="Enter custom type (e.g. Cold Brew, Sandwich)"
+                        required
+                        className="mt-1.5 w-full px-3.5 py-2 rounded-xl border text-xs font-semibold focus:outline-none shadow-2xs"
+                      />
+                    )}
                   </div>
                 </div>
 
@@ -1088,7 +1254,7 @@ export default function AddItemPage() {
                     {itemImage ? (
                       <div className="flex items-center gap-2">
                         <img
-                          src={itemImage}
+                          src={itemImage.startsWith('data:') ? itemImage : getImageUrl(itemImage)}
                           alt="Preview"
                           className="w-9 h-9 rounded-lg object-cover border"
                         />
@@ -1104,6 +1270,20 @@ export default function AddItemPage() {
                       <span className="text-[11px] italic">No file chosen (Category icon will represent this item)</span>
                     )}
                   </div>
+                  {itemImage && (
+                    <label className="mt-2 flex items-center gap-2.5 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={addToHighlights}
+                        onChange={(e) => setAddToHighlights(e.target.checked)}
+                        className="h-4 w-4 rounded border-amber-400 accent-amber-600"
+                      />
+                      <span className="text-xs font-semibold text-[#231812] flex items-center gap-1.5">
+                        <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                        Add this item photo to Profile Highlights
+                      </span>
+                    </label>
+                  )}
                 </div>
 
                 {/* Item Description */}
@@ -1126,24 +1306,22 @@ export default function AddItemPage() {
                     <label className="text-xs font-bold uppercase tracking-wider">
                       Food Preference
                     </label>
-                    <div className="grid grid-cols-2 gap-1.5 pt-0.5">
-                      {['Vegetarian', 'Non-Vegetarian', 'Vegan', 'Contains Egg'].map((pref) => {
+                    <div className="grid grid-cols-2 gap-2 pt-0.5">
+                      {['Vegetarian', 'Non-Vegetarian'].map((pref) => {
                         const isSel = foodPreference === pref;
+                        const isVeg = pref === 'Vegetarian';
                         return (
                           <button
                             key={pref}
                             type="button"
                             onClick={() => setFoodPreference(pref)} aria-pressed={isSel} data-item-choice
-                            className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold border transition-all text-center ${
+                            className={`py-2 px-2.5 rounded-xl text-xs font-semibold border transition-all inline-flex items-center justify-center gap-2 ${
                               isSel
-                                ? ' border-2   font-bold shadow-2xs'
-                                : '    '
+                                ? 'border-2 font-bold shadow-2xs'
+                                : ''
                             }`}
                           >
-                            {pref === 'Vegetarian' && '🟢 '}
-                            {pref === 'Non-Vegetarian' && '🔴 '}
-                            {pref === 'Vegan' && '🌿 '}
-                            {pref === 'Contains Egg' && '🥚 '}
+                            <FssaiMark isVeg={isVeg} size={16} />
                             <span>{pref}</span>
                           </button>
                         );
@@ -1190,7 +1368,7 @@ export default function AddItemPage() {
                   <span className="text-[10px]">Customer tariff in INR (₹)</span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="space-y-1">
                     <label className="text-xs font-bold uppercase tracking-wider">
                       Selling Price (₹) <span className="text-rose-500">*</span>
@@ -1202,7 +1380,18 @@ export default function AddItemPage() {
                         min="0"
                         step="1"
                         aria-label="Selling price" value={sellingPrice}
-                        onChange={(e) => setSellingPrice(e.target.value)}
+                        onChange={(e) => {
+                          const nextSp = e.target.value;
+                          setSellingPrice(nextSp);
+                          const spVal = Number(nextSp);
+                          const pctVal = Number(discountPercent);
+                          if (spVal > 0 && discountPercent !== '' && pctVal > 0 && pctVal < 100) {
+                            const finalVal = Math.max(1, Math.round(spVal * (1 - pctVal / 100) * 100) / 100);
+                            setDiscountedPrice(String(finalVal));
+                          } else if (!nextSp) {
+                            setDiscountedPrice('');
+                          }
+                        }}
                         placeholder="120"
                         className="w-full pl-8 pr-3 py-2.5 rounded-xl border text-sm font-bold focus:outline-none shadow-2xs"
                         required
@@ -1213,24 +1402,74 @@ export default function AddItemPage() {
                   <div className="space-y-1">
                     <div className="flex items-center justify-between">
                       <label className="text-xs font-bold uppercase tracking-wider">
-                        Discounted Price (₹)
+                        Discount (%)
                       </label>
-                      <span className="text-[10px]">Optional promo rate</span>
+                      <span className="text-[10px]">0–99%</span>
+                    </div>
+                    <div className="relative">
+                      <input
+                        type="number"
+                        min="0"
+                        max="99"
+                        step="0.5"
+                        aria-label="Discount percentage"
+                        value={discountPercent}
+                        onChange={(e) => {
+                          const nextPct = e.target.value;
+                          setDiscountPercent(nextPct);
+                          const spVal = Number(sellingPrice);
+                          const pctVal = Number(nextPct);
+                          if (nextPct === '' || pctVal <= 0) {
+                            setDiscountedPrice('');
+                          } else if (spVal > 0 && pctVal > 0 && pctVal < 100) {
+                            const finalVal = Math.max(1, Math.round(spVal * (1 - pctVal / 100) * 100) / 100);
+                            setDiscountedPrice(String(finalVal));
+                          }
+                        }}
+                        placeholder="15"
+                        className="w-full pl-3.5 pr-8 py-2.5 rounded-xl border text-sm font-bold focus:outline-none shadow-2xs"
+                      />
+                      <span className="absolute right-3.5 top-2.5 text-xs font-bold">%</span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between">
+                      <label className="text-xs font-bold uppercase tracking-wider">
+                        Final Price (₹)
+                      </label>
+                      <span className="text-[10px]">After discount</span>
                     </div>
                     <div className="relative">
                       <span className="absolute left-3.5 top-2.5 text-xs font-bold">₹</span>
                       <input
                         type="number"
                         min="0"
-                        step="1"
+                        step="0.5"
                         aria-label="Discounted price" value={discountedPrice}
-                        onChange={(e) => setDiscountedPrice(e.target.value)}
-                        placeholder="100"
+                        onChange={(e) => {
+                          const nextDp = e.target.value;
+                          setDiscountedPrice(nextDp);
+                          const spVal = Number(sellingPrice);
+                          const dpVal = Number(nextDp);
+                          if (spVal > 0 && dpVal > 0 && dpVal < spVal) {
+                            const derivedPct = Math.round(((spVal - dpVal) / spVal) * 1000) / 10;
+                            setDiscountPercent(String(derivedPct));
+                          } else if (nextDp === '') {
+                            setDiscountPercent('');
+                          }
+                        }}
+                        placeholder="102"
                         className="w-full pl-8 pr-3 py-2.5 rounded-xl border text-sm font-bold focus:outline-none shadow-2xs"
                       />
                     </div>
                   </div>
                 </div>
+                {Number(sellingPrice) > 0 && Number(discountedPrice) > 0 && Number(discountedPrice) < Number(sellingPrice) && (
+                  <p className="text-[11px] font-semibold text-[#15803D]">
+                    Customer pays ₹{discountedPrice} ({discountPercent || Math.round(((Number(sellingPrice) - Number(discountedPrice)) / Number(sellingPrice)) * 100)}% off ₹{sellingPrice})
+                  </p>
+                )}
               </div>
 
               <MenuNutritionEditor value={nutrition} onChange={setNutrition} />

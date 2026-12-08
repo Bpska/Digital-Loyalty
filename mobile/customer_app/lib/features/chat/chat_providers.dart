@@ -150,9 +150,21 @@ final statusesStreamProvider =
       return ref.watch(chatFeedStreamProvider).whenData((feed) {
         final raw = feed['statuses'];
         if (raw is List) {
+          final now = DateTime.now();
           return raw
               .whereType<Map>()
               .map((e) => Map<String, dynamic>.from(e))
+              .where((st) {
+                final expStr = st['expiresAt']?.toString();
+                final exp = expStr != null ? DateTime.tryParse(expStr) : null;
+                if (exp != null) return exp.isAfter(now);
+                final createdStr = st['createdAt']?.toString();
+                final created = createdStr != null ? DateTime.tryParse(createdStr) : null;
+                if (created != null) {
+                  return created.add(const Duration(hours: 24)).isAfter(now);
+                }
+                return true;
+              })
               .toList();
         }
         return <Map<String, dynamic>>[];

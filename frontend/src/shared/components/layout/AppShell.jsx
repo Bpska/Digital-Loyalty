@@ -1,7 +1,7 @@
 import BusinessNotificationHost from '@/shared/notifications/BusinessNotificationHost';
 import { notificationOwnerKey } from '@/shared/notifications/businessNotificationStore';
 import { staffCanNavigate, staffLanding } from '@/shared/auth/staffAccess';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Outlet, useLocation, Navigate } from 'react-router-dom';
 import AppSidebar from './AppSidebar';
 import AppTopNav from './AppTopNav';
@@ -26,6 +26,8 @@ export default function AppShell() {
   const [commandOpen, setCommandOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [navbarPosition] = useNavbarPosition();
+  const shellRef = useRef(null);
+  const [topBarHeight, setTopBarHeight] = useState(59);
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { checkAccess, loadBranches, businessCategory, setBusinessCategory, setRole } = useMockSessionStore();
@@ -40,6 +42,33 @@ export default function AppShell() {
   useEffect(() => {
     applyCafeFontToDocument(cafeFont);
   }, [cafeFont]);
+
+  useEffect(() => {
+    if (navbarPosition !== 'top') {
+      setTopBarHeight(0);
+      return undefined;
+    }
+    const measure = () => {
+      const header = shellRef.current?.querySelector('header.sticky');
+      if (header) {
+        setTopBarHeight(Math.round(header.getBoundingClientRect().height));
+      }
+    };
+    measure();
+    let observer;
+    if (typeof ResizeObserver !== 'undefined') {
+      const header = shellRef.current?.querySelector('header.sticky');
+      if (header) {
+        observer = new ResizeObserver(measure);
+        observer.observe(header);
+      }
+    }
+    window.addEventListener('resize', measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [navbarPosition, pathname]);
 
   useEffect(() => {
     const isPreview = typeof window !== 'undefined' && window.location.search.includes('themePreview=1');
@@ -258,11 +287,13 @@ export default function AppShell() {
     const isFixedPosViewport = pathname === '/pos/terminal' || pathname === '/pos/counter';
     return (
       <div
+        ref={shellRef}
         className={`cafe-themed-shell font-sans antialiased flex flex-col ${isFixedPosViewport ? 'h-screen max-h-screen overflow-hidden' : 'min-h-screen'
           }`}
         style={{
           backgroundColor: 'var(--cafe-page-bg, #F6F7F8)',
           color: 'var(--cafe-text, #0D0D0D)',
+          '--owner-sticky-top': `${topBarHeight}px`,
         }}
       >
         <CafeOwnerTopBar
@@ -276,8 +307,8 @@ export default function AppShell() {
           className={`flex-1 flex flex-col min-w-0 min-h-0 ${isFixedPosViewport
               ? 'p-0 overflow-hidden'
               : pathname.startsWith('/pos/') || pathname.startsWith('/billing/')
-                ? 'p-0 overflow-y-auto overflow-x-hidden'
-                : 'px-3 sm:px-5 lg:px-6 py-4 md:py-5 overflow-y-auto overflow-x-hidden'
+                ? 'p-0 overflow-y-auto overflow-x-clip'
+                : 'px-3 sm:px-5 lg:px-6 py-4 md:py-5 overflow-x-clip'
             }`}
         >
           <div
@@ -312,14 +343,16 @@ export default function AppShell() {
 
   return (
     <div
+      ref={shellRef}
       className={`min-h-screen ${isCafeTopNavLayout ? 'cafe-themed-shell' : 'bg-canvas text-text-primary'} font-sans antialiased flex ${navbarPosition === 'top' ? 'flex-col' : ''}`}
       style={
         isCafeTopNavLayout
           ? {
             backgroundColor: 'var(--cafe-page-bg, #F6F7F8)',
             color: 'var(--cafe-text, #0D0D0D)',
+            '--owner-sticky-top': navbarPosition === 'top' ? `${topBarHeight}px` : '0px',
           }
-          : undefined
+          : { '--owner-sticky-top': navbarPosition === 'top' ? `${topBarHeight}px` : '0px' }
       }
     >
       {/* Mobile Backdrop */}
@@ -381,8 +414,8 @@ export default function AppShell() {
           className={`flex-1 flex flex-col min-w-0 ${pathname === '/pos/terminal' || pathname === '/pos/counter'
               ? 'p-0 overflow-hidden h-screen max-h-screen'
               : pathname.startsWith('/pos/') || pathname.startsWith('/billing/')
-                ? 'p-0 overflow-y-auto overflow-x-hidden flex-1 h-screen'
-                : 'p-4 md:p-6 overflow-y-auto overflow-x-hidden flex-1'
+                ? 'p-0 overflow-y-auto overflow-x-clip flex-1 h-screen'
+                : 'p-4 md:p-6 overflow-x-clip flex-1'
             }`}
         >
           {showBusinessBreadcrumbs && <BusinessBreadcrumbs category={activeCategory} className={pathname.startsWith('/pos/') || pathname.startsWith('/billing/') ? 'mx-4 mt-4 md:mx-6' : ''} />}

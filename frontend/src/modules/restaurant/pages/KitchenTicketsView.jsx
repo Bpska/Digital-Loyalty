@@ -242,7 +242,7 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders', is
       } text-[#2B1409] font-sans select-none space-y-4`}
     >
       {/* ── ROW 1: BREADCRUMB & HERO ACTION HEADER ── */}
-      <div className="space-y-2.5">
+      <div className="sticky top-[var(--owner-sticky-top,0px)] z-20 -mx-1 px-1 pt-2 pb-3 bg-[var(--cafe-page-bg,#F6F7F8)]/95 backdrop-blur-sm border-b border-[#EFE2D3]/80 space-y-2.5">
         <PageBreadcrumbTrail className="flex items-center gap-1.5 text-xs font-medium text-[#7D6252]">
           <Link
             to="/restaurant/dashboard"

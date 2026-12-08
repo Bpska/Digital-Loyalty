@@ -55,6 +55,7 @@ import { hotelApi } from '@/modules/hotel/api/hotelApi';
 import { safeErrorMessage } from '@/core/api/apiError';
 import { useAuthStore } from '@/shared/store/authStore';
 import PricingRevenueSuitePage from './PricingRevenueSuitePage';
+import { extractPhotoUrls, fetchBranchHighlightPhotos, updateBranchHighlightPhotos } from '@/shared/utils/highlightsHelper';
 
 export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -273,7 +274,50 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
   const [galleryRoomType, setGalleryRoomType] = useState(null);
   const [roomSetupEditId, setRoomSetupEditId] = useState(null);
   const [resumeRoomSetup, setResumeRoomSetup] = useState(false);
+  const [highlightPhotos, setHighlightPhotos] = useState([]);
+  const [highlightingTargetId, setHighlightingTargetId] = useState(null);
   const openRoomSetup = (categoryId = null) => { setRoomSetupEditId(categoryId); setShowAddRoomModal(true); };
+
+  useEffect(() => {
+    let alive = true;
+    const loadHighlights = async () => {
+      const photos = await fetchBranchHighlightPhotos();
+      if (alive) setHighlightPhotos(photos);
+    };
+    const syncHighlights = (e) => {
+      if (Array.isArray(e?.detail?.highlightPhotos)) setHighlightPhotos(e.detail.highlightPhotos);
+      else loadHighlights();
+    };
+    loadHighlights();
+    window.addEventListener('branch_highlights_changed', syncHighlights);
+    return () => {
+      alive = false;
+      window.removeEventListener('branch_highlights_changed', syncHighlights);
+    };
+  }, []);
+
+  const handleToggleRoomHighlights = async (targetId, mediaAssets, label) => {
+    const photoUrls = extractPhotoUrls(mediaAssets || []);
+    if (!photoUrls.length || highlightingTargetId) return;
+    const alreadyInHighlights = photoUrls.every((u) => highlightPhotos.includes(u));
+    setHighlightingTargetId(targetId);
+    try {
+      const res = await updateBranchHighlightPhotos({
+        urls: photoUrls,
+        action: alreadyInHighlights ? 'remove' : 'add',
+      });
+      setHighlightPhotos(res.highlightPhotos);
+      showNotice(
+        alreadyInHighlights
+          ? `Removed ${label} photo(s) from Highlights.`
+          : `Added ${label} photo(s) to Profile Highlights!`,
+      );
+    } catch (err) {
+      showNotice(safeErrorMessage(err, 'Could not update Highlights'), 'error');
+    } finally {
+      setHighlightingTargetId(null);
+    }
+  };
 
 
   // Edit Room Modal State
@@ -941,8 +985,30 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                     </div>
 
                     {/* Action Buttons */}
-                    <div className="flex items-center gap-1.5 pt-3 border-t border-slate-100 mt-2">
+                    <div className="flex flex-wrap items-center gap-1.5 pt-3 border-t border-slate-100 mt-2">
                       <button type="button" aria-label={`Copy room ${room.number}`} title="Copy room details without photos or video" onClick={() => setCopyRoomSourceId(room.id)} className="p-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50"><Copy size={14} /></button>
+                      {(() => {
+                        const roomPhotoUrls = extractPhotoUrls(room.mediaAssets || []);
+                        if (!roomPhotoUrls.length) return null;
+                        const inHighlights = roomPhotoUrls.every((u) => highlightPhotos.includes(u));
+                        const busyHl = highlightingTargetId === room.id;
+                        return (
+                          <button
+                            type="button"
+                            disabled={busyHl}
+                            onClick={() => handleToggleRoomHighlights(room.id, room.mediaAssets, `Room #${room.number}`)}
+                            className={`inline-flex items-center gap-1 py-1 px-2 rounded-lg text-[11px] font-bold border transition-all disabled:opacity-50 ${
+                              inHighlights
+                                ? 'bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100'
+                                : 'bg-white border-slate-200 text-slate-700 hover:border-amber-400 hover:bg-amber-50/50'
+                            }`}
+                            title={inHighlights ? 'In Profile Highlights (click to remove)' : 'Add room photo(s) to Highlights'}
+                          >
+                            {inHighlights ? <Check className="w-3 h-3 text-amber-700" /> : <Sparkles className="w-3 h-3 text-amber-600" />}
+                            <span>{inHighlights ? 'Highlighted' : 'Highlight'}</span>
+                          </button>
+                        );
+                      })()}
                       <button
                         type="button"
                         onClick={() => {
@@ -1099,7 +1165,7 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
 
                   </div>
 
-                  <div className="flex items-center gap-2 pt-3 border-t border-slate-100">
+                  <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
                     <button
                       type="button"
                       onClick={() => setCategoryGallery({ type: rt, summary })}
@@ -1108,6 +1174,28 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                       <Images className="w-3.5 h-3.5" />
                       <span>Media {countSuffix(summary.mediaAssets.length)}</span>
                     </button>
+
+                    {(() => {
+                      const catPhotoUrls = extractPhotoUrls(summary.mediaAssets || []);
+                      if (!catPhotoUrls.length) return null;
+                      const inHighlights = catPhotoUrls.every((u) => highlightPhotos.includes(u));
+                      const busyHl = highlightingTargetId === rt.id;
+                      return (
+                        <button
+                          type="button"
+                          disabled={busyHl}
+                          onClick={() => handleToggleRoomHighlights(rt.id, summary.mediaAssets, rt.name)}
+                          className={`py-1.5 px-3 rounded-xl border text-xs font-bold transition-all flex items-center gap-1.5 disabled:opacity-50 ${
+                            inHighlights
+                              ? 'bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100'
+                              : 'bg-white border-slate-200 text-slate-700 hover:border-amber-400 hover:bg-amber-50/50'
+                          }`}
+                        >
+                          {inHighlights ? <Check className="w-3.5 h-3.5 text-amber-700" /> : <Sparkles className="w-3.5 h-3.5 text-amber-600" />}
+                          <span>{inHighlights ? 'In Highlights' : 'Add to Highlights'}</span>
+                        </button>
+                      );
+                    })()}
 
                     <button
                       type="button"

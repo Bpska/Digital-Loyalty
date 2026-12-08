@@ -150,11 +150,17 @@ export default function RegisterBusinessPage() {
     }, 30);
   }, []);
 
-  // Validation helpers (note: NO phone format/length regex validation)
-  const validBn = (v) => v.trim().length >= 2;
-  const validNm = (v) => v.trim().length >= 2;
-  const validPh = (v) => v.trim().length > 0;
-  const validEm = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
+  // Validation helpers
+  const validBn = (v) => v.trim().length >= 2 && v.trim().length <= 120;
+  const validNm = (v) => {
+    const trimmed = v.trim();
+    return trimmed.length >= 2 && !/\d/.test(trimmed) && /^[\p{L}\s.'-]+$/u.test(trimmed);
+  };
+  const validPh = (v) => {
+    const digits = v.replace(/\D/g, '');
+    return digits.length >= 10 && digits.length <= 11 && !/^0+$/.test(digits);
+  };
+  const validEm = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
   const validPw = (v) => v.length >= 8;
   const validPw2 = (v) => v === password && v.length > 0;
 
@@ -542,23 +548,25 @@ export default function RegisterBusinessPage() {
                       <input
                         ref={nmRef}
                         id="nm"
+                        maxLength={80}
                         autoComplete="name"
-                        placeholder={t("Full name")}
+                        placeholder={t("Full name (letters only)")}
                         value={name}
                         onBlur={() => {
                           if (name || touched.nm) setNmErr(!validNm(name));
                         }}
                         onChange={(e) => {
+                          const cleaned = e.target.value.replace(/[0-9]/g, '').replace(/[^\p{L}\s.'-]/gu, '').slice(0, 80);
                           setTouched((t) => ({ ...t, nm: true }));
-                          setName(e.target.value);
-                          if (validNm(e.target.value)) setNmErr(false);
+                          setName(cleaned);
+                          if (validNm(cleaned)) setNmErr(false);
                         }}
                         aria-describedby="nm-e"
                       />
                     </div>
                     <p className={`msg${nmErr ? ' show' : ''}`} id="nm-e" role="alert">
                       <img src="/assets/icons/duotone/ui-info.svg" alt="" />
-                      <span>{t("Enter your name.")}</span>
+                      <span>{t("Enter your full name using letters only (no numbers).")}</span>
                     </p>
                   </div>
 
@@ -570,25 +578,26 @@ export default function RegisterBusinessPage() {
                         ref={phRef}
                         id="ph"
                         type="tel"
-                        inputMode="tel"
+                        inputMode="numeric"
                         autoComplete="tel-national"
-                        maxLength={20}
-                        placeholder="00000 00000"
+                        maxLength={11}
+                        placeholder="10 or 11-digit number"
                         value={phone}
                         onBlur={() => {
                           if (phone || touched.ph) setPhErr(!validPh(phone));
                         }}
                         onChange={(e) => {
+                          const cleaned = e.target.value.replace(/\D/g, '').slice(0, 11);
                           setTouched((t) => ({ ...t, ph: true }));
-                          setPhone(e.target.value);
-                          if (validPh(e.target.value)) setPhErr(false);
+                          setPhone(cleaned);
+                          if (validPh(cleaned)) setPhErr(false);
                         }}
                         aria-describedby="ph-h ph-e"
                       />
                     </div>
                     <p className={`msg${phErr ? ' show' : ''}`} id="ph-e" role="alert">
                       <img src="/assets/icons/duotone/ui-info.svg" alt="" />
-                      <span>{t("Enter your mobile number.")}</span>
+                      <span>{t("Enter a valid 10 or 11-digit mobile number.")}</span>
                     </p>
                     <p className="help" id="ph-h">{t("We'll check it with a code on WhatsApp. This is your sign-in number.")}</p>
                   </div>

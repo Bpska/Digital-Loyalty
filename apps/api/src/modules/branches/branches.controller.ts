@@ -1,6 +1,6 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { IsString } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsIn, IsOptional, IsString } from 'class-validator';
 import { CurrentPrincipal } from '../../common/auth/current-principal.decorator';
 import { RequirePermission } from '../../common/auth/require-permission.decorator';
 import { DomainException } from '../../common/errors/domain.exception';
@@ -15,6 +15,21 @@ class UploadBranchMediaDto {
   dataUrl!: string;
 }
 
+class UpdateBranchHighlightsDto {
+  @IsArray()
+  @ArrayMaxSize(30)
+  @IsString({ each: true })
+  urls!: string[];
+
+  @IsOptional()
+  @IsIn(['add', 'remove', 'toggle'])
+  action?: 'add' | 'remove' | 'toggle';
+
+  @IsOptional()
+  @IsString()
+  branchId?: string;
+}
+
 @ApiTags('branches')
 @ApiBearerAuth()
 @Controller('branches')
@@ -26,6 +41,19 @@ export class BranchesController {
   @ApiOperation({ summary: 'Upload an image or video data URL for branch profile/highlights' })
   uploadMedia(@CurrentPrincipal() principal: AuthPrincipal, @Body() dto: UploadBranchMediaDto) {
     return this.branches.uploadMedia(this.business(principal), dto.dataUrl);
+  }
+
+  @Get('highlights')
+  @ApiOperation({ summary: 'Get highlight photo URLs for the business storefront' })
+  getHighlights(@CurrentPrincipal() principal: AuthPrincipal, @Query('branchId') branchId?: string) {
+    return this.branches.getHighlights(this.business(principal), branchId);
+  }
+
+  @Post('highlights')
+  @RequirePermission('settings:manage')
+  @ApiOperation({ summary: 'Add, remove, or toggle photos in branch storefront highlights' })
+  updateHighlights(@CurrentPrincipal() principal: AuthPrincipal, @Body() dto: UpdateBranchHighlightsDto) {
+    return this.branches.updateHighlights(this.business(principal), dto);
   }
 
   @Get()

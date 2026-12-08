@@ -1044,6 +1044,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                   businessId: bizId,
                   businessName: widget.placeName,
                   service: srv,
+                  allServices: _salonServices,
                 ),
               ),
             ),

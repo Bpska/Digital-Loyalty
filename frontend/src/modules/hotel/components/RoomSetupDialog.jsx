@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bath, BedDouble, Camera, Check, CheckCircle2, ChevronDown, ImagePlus, Info, LoaderCircle, Search, ShieldCheck, Video, X } from 'lucide-react';
+import { Bath, BedDouble, Camera, Check, CheckCircle2, ChevronDown, ImagePlus, Info, LoaderCircle, Search, ShieldCheck, Sparkles, Video, X } from 'lucide-react';
 import { hotelApi } from '../api/hotelApi';
 import { getImageUrl } from '@/shared/api/client';
 import { safeErrorMessage } from '@/core/api/apiError';
@@ -7,6 +7,7 @@ import { useRightSlideExit } from '@/shared/hooks/useRightSlideExit';
 import { parseRoomNumbers, selectedAmenityCodes } from '../utils/roomSetup';
 import CategoryDetailsFields, { categoryDetailsDefaults, categoryDetailsPayload } from './CategoryDetailsFields';
 import CountBadge from '@/shared/components/ui/CountBadge';
+import { extractPhotoUrls, updateBranchHighlightPhotos } from '@/shared/utils/highlightsHelper';
 import '../../settings/components/staffPanelDialog.css';
 import './roomSetupDialog.css';
 
@@ -27,6 +28,7 @@ export default function RoomSetupDialog({ propertyId, roomTypes, existingRooms, 
   const [expandedAmenityGroups, setExpandedAmenityGroups] = useState({});
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [addToHighlights, setAddToHighlights] = useState(false);
   const [uploadProgress, setUploadProgress] = useState('');
   const blobs = useRef(new Set()); const uploaded = useRef(new Map()); const request = useRef({});
   const saved = useRef(null);
@@ -90,6 +92,10 @@ export default function RoomSetupDialog({ propertyId, roomTypes, existingRooms, 
       const hash = JSON.stringify(payload); if (request.current.hash !== hash) request.current = { hash, key: uid() };
       setUploadProgress('Saving room details…');
       const result = await (categoryEditor ? hotelApi.saveCategorySetup(propertyId, payload, request.current.key) : hotelApi.saveRoomSetup(propertyId, payload, request.current.key));
+      const roomPhotoUrls = extractPhotoUrls(files);
+      if (addToHighlights && roomPhotoUrls.length > 0) {
+        await updateBranchHighlightPhotos({ urls: roomPhotoUrls, action: 'add' }).catch(() => {});
+      }
       saved.current = result?.data || result; close();
     } catch (err) { setError(safeErrorMessage(err, err.message || 'Could not save this room. Please try again.')); }
     finally { setSaving(false); setUploadProgress(''); }
@@ -117,6 +123,20 @@ export default function RoomSetupDialog({ propertyId, roomTypes, existingRooms, 
               <div className="room-photo-previews">{media.filter(item => item.tag === category.tag || (category.tag === 'Room Photo' && item.tag !== 'VIDEO' && !options.photoCategories.some(option => option.tag === item.tag))).map(item => <figure key={item.clientId}><div><img src={preview(item)} alt={item.caption || category.label} /><button type="button" className="room-photo-remove" aria-label={`Remove ${item.name || item.caption || category.label}`} onClick={() => remove(item)}><X size={13} /></button><button type="button" className="room-photo-cover" aria-pressed={item.isCover} onClick={() => setMedia(previous => previous.map(value => ({ ...value, isCover: value.clientId === item.clientId })))}>{item.isCover ? <Check size={12} /> : null}{item.isCover ? 'Cover' : 'Set cover'}</button></div><input aria-label={`Caption for ${item.name || category.label}`} placeholder="Photo caption (optional)" maxLength={240} value={item.caption || ''} onChange={event => setMedia(previous => previous.map(value => value.clientId === item.clientId ? { ...value, caption: event.target.value } : value))} /></figure>)}</div>
               <label className="room-photo-upload"><ImagePlus size={17} /><span>Add {category.label.toLowerCase()} photos</span><input type="file" aria-label={`Upload ${category.label.toLowerCase()} photos`} accept="image/jpeg,image/png,image/webp,image/avif,image/gif" multiple onChange={event => addFiles(event, category.tag)} /></label>
             </div>)}</div>}<p className="room-setup-file-hint">JPG, PNG, WebP, AVIF or GIF · up to 8 MB per photo.</p>
+            {media.some(item => item.tag !== 'VIDEO') && (
+              <label className="mt-3 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/70 p-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={addToHighlights}
+                  onChange={(event) => setAddToHighlights(event.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-amber-400 accent-amber-600"
+                />
+                <span className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
+                  <Sparkles size={14} className="text-amber-600 shrink-0" />
+                  <span>Add uploaded photo(s) to Profile Highlights</span>
+                </span>
+              </label>
+            )}
           </section>
           <section className="room-setup-section"><h3><Video size={16} />Room walkthrough video <span>Optional</span></h3><p>Help guests understand the room layout before booking.</p><div className="room-setup-video-list">{media.filter(item => item.tag === 'VIDEO').map(item => <div key={item.clientId}><video src={preview(item)} controls preload="metadata" /><button type="button" aria-label="Remove room video" onClick={() => remove(item)}><X size={15} />Remove video</button></div>)}</div><label className="room-video-upload"><Video size={17} />Upload room video<input type="file" aria-label="Upload room video" accept="video/mp4,video/webm,video/quicktime" onChange={event => addFiles(event, 'VIDEO')} /></label><p className="room-setup-file-hint">MP4, WebM or MOV · up to 30 MB per video.</p></section>
         </div>

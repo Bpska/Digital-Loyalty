@@ -17,6 +17,12 @@ import {
 } from 'lucide-react';
 import { KeyHint } from '@/shared/components/ui/KeyHint';
 import { posApi, getItemUnitPrice } from '@/modules/pos/api/posApi';
+import {
+  sanitizePersonNameInput,
+  validatePersonName,
+  sanitizeBasicPhoneInput,
+  validateBasicPhone,
+} from '@/shared/utils/validation';
 
 const isConsultation = (item) => /consult|opd/i.test(item.category?.name || '') || /consult/i.test(item.name || '');
 
@@ -107,6 +113,18 @@ export default function ClinicBillingPage() {
 
   const handleGenerateToken = async () => {
     if (selectedServices.length === 0 || submitting) return;
+    if (patient.name.trim()) {
+      const nameErr = validatePersonName(patient.name, 'Patient name');
+      if (nameErr) { setSubmitError(nameErr); return; }
+    }
+    if (patient.phone.trim()) {
+      const phoneErr = validateBasicPhone(patient.phone, 'Patient phone number');
+      if (phoneErr) { setSubmitError(phoneErr); return; }
+    }
+    if (doctorName.trim()) {
+      const docErr = validatePersonName(doctorName, 'Doctor name');
+      if (docErr) { setSubmitError(docErr); return; }
+    }
     setSubmitting(true);
     setSubmitError('');
     try {
@@ -219,22 +237,26 @@ export default function ClinicBillingPage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <input
                 type="text"
+                maxLength={80}
                 value={patient.name}
-                onChange={(e) => setPatient((prev) => ({ ...prev, name: e.target.value }))}
+                onChange={(e) => setPatient((prev) => ({ ...prev, name: sanitizePersonNameInput(e.target.value, 80) }))}
                 placeholder="Patient name"
                 className="h-9 px-3 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-teal-600 focus:ring-1 focus:ring-teal-600 shadow-2xs font-medium"
               />
               <input
-                type="text"
+                type="tel"
+                inputMode="numeric"
+                maxLength={11}
                 value={patient.phone}
-                onChange={(e) => setPatient((prev) => ({ ...prev, phone: e.target.value }))}
-                placeholder="Phone"
+                onChange={(e) => setPatient((prev) => ({ ...prev, phone: sanitizeBasicPhoneInput(e.target.value, 11) }))}
+                placeholder="10 or 11-digit phone"
                 className="h-9 px-3 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-teal-600 focus:ring-1 focus:ring-teal-600 shadow-2xs font-mono"
               />
               <input
                 type="text"
+                maxLength={80}
                 value={doctorName}
-                onChange={(e) => setDoctorName(e.target.value)}
+                onChange={(e) => setDoctorName(sanitizePersonNameInput(e.target.value, 80))}
                 placeholder="Consulting doctor"
                 className="h-9 px-3 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-teal-600 focus:ring-1 focus:ring-teal-600 shadow-2xs font-medium"
               />

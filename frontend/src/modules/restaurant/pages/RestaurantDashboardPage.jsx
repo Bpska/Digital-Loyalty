@@ -1,5 +1,6 @@
 import DashboardDatePicker from '@/shared/components/ui/DashboardDatePicker';
-import { dashboardDayKey, dashboardCalendarDate, dashboardPeriodContains, formatDashboardDate } from '@/shared/utils/dashboardDate';
+import DashboardPeriodFilter from '@/shared/components/ui/DashboardPeriodFilter';
+import { dashboardDayKey, dashboardCalendarDate, dashboardPeriodContains, formatDashboardDate, formatDashboardPeriodLabel } from '@/shared/utils/dashboardDate';
 import RecentActivityRow from '@/shared/components/ui/RecentActivityRow';
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useNavigate, Link, useOutletContext } from 'react-router-dom';
@@ -184,20 +185,71 @@ export default function RestaurantDashboardPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
 
-  // Interactive Period Selectors per Widget
+  // Interactive Period Selectors per Widget (Graph, Pie Chart & Ledger)
   const [dashboardDate, setDashboardDate] = useState(dashboardDayKey);
   const dayLabel = dashboardDate === dashboardDayKey() ? 'Today' : formatDashboardDate(dashboardDate);
-  const [kpiScope, setKpiScope] = useState('today'); // 'today' | 'thisWeek' | 'allTime'
-  const [dailySalesPeriod, setDailySalesPeriod] = useState('today'); // 'today' | 'yesterday' | 'allTime'
-  const [ordersTypePeriod, setOrdersTypePeriod] = useState('today'); // 'today' | 'thisWeek' | 'allTime'
-  const [weeklyTrendPeriod, setWeeklyTrendPeriod] = useState('thisWeek'); // 'thisWeek' | 'lastWeek' | 'last30Days'
-
+  const [kpiScope, setKpiScope] = useState('today'); // 'today' | 'yesterday' | 'thisWeek' | 'thisMonth' | 'allTime'
+  const [dailySalesPeriod, setDailySalesPeriod] = useState('today');
+  const [dailySalesCustomDate, setDailySalesCustomDate] = useState(dashboardDayKey);
+  const [categoryPeriod, setCategoryPeriod] = useState('today');
+  const [categoryCustomDate, setCategoryCustomDate] = useState(dashboardDayKey);
+  const [ordersTypePeriod, setOrdersTypePeriod] = useState('today');
+  const [ordersTypeCustomDate, setOrdersTypeCustomDate] = useState(dashboardDayKey);
+  const [peakHoursPeriod, setPeakHoursPeriod] = useState('today');
+  const [peakHoursCustomDate, setPeakHoursCustomDate] = useState(dashboardDayKey);
+  const [weeklyTrendPeriod, setWeeklyTrendPeriod] = useState('thisWeek');
+  const [weeklyTrendCustomDate, setWeeklyTrendCustomDate] = useState(dashboardDayKey);
+  const [glancePeriod, setGlancePeriod] = useState('today');
+  const [glanceCustomDate, setGlanceCustomDate] = useState(dashboardDayKey);
+  const [customAnalyticsCache, setCustomAnalyticsCache] = useState({});
 
   function changeDashboardDate(date, scope) {
-    setDashboardDate(date); setKpiScope(scope);
-    setDailySalesPeriod(scope === 'allTime' ? 'allTime' : scope === 'thisWeek' ? 'thisWeek' : 'today');
-    setOrdersTypePeriod(scope); setWeeklyTrendPeriod('thisWeek');
+    setDashboardDate(date);
+    setKpiScope(scope);
+    setDailySalesPeriod(scope);
+    setCategoryPeriod(scope);
+    setOrdersTypePeriod(scope);
+    setPeakHoursPeriod(scope);
+    setGlancePeriod(scope);
+    setWeeklyTrendPeriod(scope === 'thisMonth' ? 'thisMonth' : 'thisWeek');
   }
+
+  useEffect(() => {
+    const needed = new Set();
+    if (dailySalesPeriod === 'custom' && dailySalesCustomDate) needed.add(dailySalesCustomDate);
+    if (categoryPeriod === 'custom' && categoryCustomDate) needed.add(categoryCustomDate);
+    if (ordersTypePeriod === 'custom' && ordersTypeCustomDate) needed.add(ordersTypeCustomDate);
+    if (peakHoursPeriod === 'custom' && peakHoursCustomDate) needed.add(peakHoursCustomDate);
+    if (weeklyTrendPeriod === 'custom' && weeklyTrendCustomDate) needed.add(weeklyTrendCustomDate);
+    if (glancePeriod === 'custom' && glanceCustomDate) needed.add(glanceCustomDate);
+    needed.forEach((dKey) => {
+      if (customAnalyticsCache[dKey]) return;
+      restaurantApi
+        .getDashboardAnalytics({ ...(activeBranch?.id ? { branchId: activeBranch.id } : {}), date: dKey, scope: 'today' })
+        .then((res) => {
+          const payload = res?.data ?? res;
+          if (payload) {
+            setCustomAnalyticsCache((prev) => ({ ...prev, [dKey]: payload }));
+          }
+        })
+        .catch(() => null);
+    });
+  }, [
+    activeBranch?.id,
+    dailySalesPeriod,
+    dailySalesCustomDate,
+    categoryPeriod,
+    categoryCustomDate,
+    ordersTypePeriod,
+    ordersTypeCustomDate,
+    peakHoursPeriod,
+    peakHoursCustomDate,
+    weeklyTrendPeriod,
+    weeklyTrendCustomDate,
+    glancePeriod,
+    glanceCustomDate,
+    customAnalyticsCache,
+  ]);
 
   // Header UI states
   const [searchQuery, setSearchQuery] = useState('');
@@ -291,29 +343,47 @@ export default function RestaurantDashboardPage() {
   const displayedSales =
     kpiScope === 'allTime'
       ? kpis.allTimeSales
-      : kpiScope === 'thisWeek'
-      ? kpis.thisWeekSales
-      : kpis.todaySales;
+      : kpiScope === 'thisMonth'
+        ? (kpis.thisMonthSales ?? kpis.allTimeSales)
+        : kpiScope === 'thisWeek'
+          ? kpis.thisWeekSales
+          : kpiScope === 'yesterday'
+            ? kpis.yesterdaySales
+            : kpis.todaySales;
   const displayedOrders =
     kpiScope === 'allTime'
       ? kpis.allTimeOrders
-      : kpiScope === 'thisWeek'
-      ? kpis.thisWeekOrders
-      : kpis.todayOrders;
+      : kpiScope === 'thisMonth'
+        ? (kpis.thisMonthOrders ?? kpis.allTimeOrders)
+        : kpiScope === 'thisWeek'
+          ? kpis.thisWeekOrders
+          : kpiScope === 'yesterday'
+            ? (kpis.yesterdayOrders ?? 0)
+            : kpis.todayOrders;
   const displayedAov =
     displayedOrders > 0
       ? Math.round(displayedSales / displayedOrders)
       : 0;
 
   const salesLabel =
-    kpiScope === 'allTime' ? 'Total Sales' : kpiScope === 'thisWeek' ? 'Week Sales' : `${dayLabel} Sales`;
+    kpiScope === 'allTime'
+      ? 'Total Sales'
+      : kpiScope === 'thisMonth'
+        ? 'Month Sales'
+        : kpiScope === 'thisWeek'
+          ? 'Week Sales'
+          : kpiScope === 'yesterday'
+            ? 'Previous Day Sales'
+            : `${dayLabel} Sales`;
 
   // 1. Daily Sales Chart Data & Peak Point
   const dailyChartData = useMemo(() => {
     const raw =
-      analytics?.dailySalesSeries?.[dailySalesPeriod] ||
-      analytics?.dailySalesSeries?.today ||
-      [];
+      dailySalesPeriod === 'custom'
+        ? customAnalyticsCache[dailySalesCustomDate]?.dailySalesSeries?.today || []
+        : analytics?.dailySalesSeries?.[dailySalesPeriod] ||
+        analytics?.dailySalesSeries?.today ||
+        [];
     // Focus cafe operating hours 10:00 AM .. 8:00 PM if outer hours are zero, else full series
     const trimmed = raw.filter((_, idx) => idx >= 2 && idx <= 12); // 10 AM .. 8 PM
     const hasOuterActivity = raw.some((pt, idx) => (idx < 2 || idx > 12) && pt.sales > 0);
@@ -331,22 +401,45 @@ export default function RestaurantDashboardPage() {
       ...pt,
       isPeak: maxVal > 0 && idx === peakIndex,
     }));
-  }, [analytics, dailySalesPeriod]);
+  }, [analytics, dailySalesPeriod, dailySalesCustomDate, customAnalyticsCache]);
 
-  // 2. Sales by Category Data (uses selected scope; falls back to allTime sales or menuShare if 0 sales today)
+  // 2. Sales by Category Data (Pie Chart filterable by Today, Yesterday, Week, Month, Custom Date)
   const categoryBreakdown = useMemo(() => {
-    const data = analytics?.categorySales?.[kpiScope] || { total: 0, items: [] };
-    return { ...data, items: data.items.slice(0, 5), mode: kpiScope === 'today' ? `${dayLabel} Sales` : kpiScope === 'thisWeek' ? 'Week Sales' : 'All-Time Sales' };
-  }, [analytics, kpiScope, dayLabel]);
+    const data =
+      categoryPeriod === 'custom'
+        ? customAnalyticsCache[categoryCustomDate]?.categorySales?.today || { total: 0, items: [] }
+        : analytics?.categorySales?.[categoryPeriod] || { total: 0, items: [] };
+    const modeLabel = formatDashboardPeriodLabel(categoryPeriod, categoryCustomDate, dayLabel);
+    return { ...data, items: (data.items || []).slice(0, 5), mode: `${modeLabel} Sales` };
+  }, [analytics, categoryPeriod, categoryCustomDate, customAnalyticsCache, dayLabel]);
 
-  // 3. Glance Financials
-  const activeGlance = useMemo(() => ({
-    grossSales: 0, netRevenue: 0, discountGiven: 0, totalExpenses: 0, grossProfit: 0, profitMarginPct: 0,
-    ...analytics?.glance?.[kpiScope], label: kpiScope === 'allTime' ? 'Overall at a Glance' : kpiScope === 'thisWeek' ? 'This Week at a Glance' : `${dayLabel} at a Glance`,
-  }), [analytics, kpiScope, dayLabel]);
+  // 3. Glance Financials (Ledger filterable by Today, Yesterday, Week, Month, Custom Date)
+  const activeGlance = useMemo(() => {
+    const block =
+      glancePeriod === 'custom'
+        ? customAnalyticsCache[glanceCustomDate]?.glance?.today
+        : analytics?.glance?.[glancePeriod];
+    const periodLabel =
+      glancePeriod === 'allTime'
+        ? 'Overall'
+        : formatDashboardPeriodLabel(glancePeriod, glanceCustomDate, dayLabel);
+    return {
+      grossSales: 0,
+      netRevenue: 0,
+      discountGiven: 0,
+      totalExpenses: 0,
+      grossProfit: 0,
+      profitMarginPct: 0,
+      ...block,
+      label: `${periodLabel} at a Glance`,
+    };
+  }, [analytics, glancePeriod, glanceCustomDate, customAnalyticsCache, dayLabel]);
 
   // 4. Top Selling Items
-  const topSelling = useMemo(() => ({ list: (analytics?.topSellingItems?.[kpiScope] || []).slice(0, 5), tag: kpiScope === 'today' ? dayLabel : kpiScope === 'thisWeek' ? 'This Week' : 'All Time' }), [analytics, kpiScope, dayLabel]);
+  const topSelling = useMemo(() => {
+    const list = (analytics?.topSellingItems?.[kpiScope] || analytics?.topSellingItems?.today || []).slice(0, 5);
+    return { list, tag: formatDashboardPeriodLabel(kpiScope, dashboardDate, dayLabel) };
+  }, [analytics, kpiScope, dashboardDate, dayLabel]);
 
   // 5. Table Donut Chart Data
   const tableDonutData = useMemo(() => {
@@ -365,23 +458,25 @@ export default function RestaurantDashboardPage() {
 
   // 6. Orders by Type
   const ordersTypeStats = useMemo(() => {
+    const fallback = {
+      total: 0,
+      dineIn: { count: 0, pct: 0 },
+      takeaway: { count: 0, pct: 0 },
+      delivery: { count: 0, pct: 0 },
+    };
     const block =
-      analytics?.ordersByType?.[ordersTypePeriod] ||
-      analytics?.ordersByType?.allTime || {
-        total: 0,
-        dineIn: { count: 0, pct: 0 },
-        takeaway: { count: 0, pct: 0 },
-        delivery: { count: 0, pct: 0 },
-      };
+      ordersTypePeriod === 'custom'
+        ? customAnalyticsCache[ordersTypeCustomDate]?.ordersByType?.today || fallback
+        : analytics?.ordersByType?.[ordersTypePeriod] || analytics?.ordersByType?.today || fallback;
     return block;
-  }, [analytics, ordersTypePeriod]);
+  }, [analytics, ordersTypePeriod, ordersTypeCustomDate, customAnalyticsCache]);
 
   // 7. Peak Hours Data
   const peakHoursData = useMemo(() => {
-    const todaySlots = analytics?.peakHours?.today || [];
-    const allSlots = analytics?.peakHours?.allTime || [];
-    const hasToday = todaySlots.some((s) => s.orders > 0);
-    const chosen = kpiScope === 'allTime' ? allSlots : kpiScope === 'thisWeek' ? analytics?.peakHours?.thisWeek || [] : todaySlots;
+    const chosen =
+      peakHoursPeriod === 'custom'
+        ? customAnalyticsCache[peakHoursCustomDate]?.peakHours?.today || []
+        : analytics?.peakHours?.[peakHoursPeriod] || analytics?.peakHours?.today || [];
 
     let maxOrders = -1;
     let peakIdx = -1;
@@ -395,16 +490,27 @@ export default function RestaurantDashboardPage() {
       ...s,
       isPeak: maxOrders > 0 && i === peakIdx,
     }));
-  }, [analytics, kpiScope]);
+  }, [analytics, peakHoursPeriod, peakHoursCustomDate, customAnalyticsCache]);
 
   // 8. Weekly Sales Trend
   const weeklyTrendData = useMemo(() => {
+    if (weeklyTrendPeriod === 'today' || weeklyTrendPeriod === 'yesterday' || weeklyTrendPeriod === 'custom') {
+      const hourly =
+        weeklyTrendPeriod === 'custom'
+          ? customAnalyticsCache[weeklyTrendCustomDate]?.dailySalesSeries?.today || []
+          : analytics?.dailySalesSeries?.[weeklyTrendPeriod] || [];
+      return hourly.map((pt) => ({
+        day: pt.shortHour || pt.hour,
+        sales: pt.sales,
+        orders: pt.orders,
+      }));
+    }
     const series =
       analytics?.weeklySalesTrend?.[weeklyTrendPeriod] ||
       analytics?.weeklySalesTrend?.thisWeek ||
       [];
     return series;
-  }, [analytics, weeklyTrendPeriod]);
+  }, [analytics, weeklyTrendPeriod, weeklyTrendCustomDate, customAnalyticsCache]);
 
   // Live Instant Search Results across Café Screens, Menu Items & Orders
   const searchMatches = useMemo(() => {
@@ -593,7 +699,7 @@ export default function RestaurantDashboardPage() {
       )}
 
       {/* ──────────────── ROW 1: GREETING & UTILITY HEADER ──────────────── */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 pt-0.5">
+      <div className="sticky top-[var(--owner-sticky-top,0px)] z-20 -mx-1 px-1 pt-2 pb-2.5 bg-[var(--cafe-page-bg,#F6F7F8)]/95 backdrop-blur-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 border-b border-[#EFE2D3]/70">
         <div>
           <h1 className="text-2xl sm:text-[26px] font-extrabold tracking-tight text-[#331507] flex items-center gap-2">
             <span>
@@ -636,7 +742,7 @@ export default function RestaurantDashboardPage() {
           </button>
 
           {/* Date & Global Period Filter Pill */}
-          <DashboardDatePicker date={dashboardDate} scope={kpiScope} onChange={changeDashboardDate} onRefresh={() => fetchDashboard(true)} />
+          <DashboardDatePicker date={dashboardDate} scope={kpiScope} onChange={changeDashboardDate} />
 
           {/* Quick Actions Popover Button (Next to Notification Bell) */}
           <div ref={quickActionsRef} className="relative ml-auto sm:ml-0">
@@ -708,9 +814,8 @@ export default function RestaurantDashboardPage() {
           </div>
           <div className="mt-1.5 flex items-center justify-between gap-1">
             <span
-              className={`text-[10px] font-bold flex items-center gap-0.5 ${
-                kpis.salesGrowthPct >= 0 ? 'text-[#15803D]' : 'text-[#DC2626]'
-              }`}
+              className={`text-[10px] font-bold flex items-center gap-0.5 ${kpis.salesGrowthPct >= 0 ? 'text-[#15803D]' : 'text-[#DC2626]'
+                }`}
             >
               {kpiScope === 'today' && kpis.todaySales === 0 && kpis.allTimeSales > 0 ? (
                 <span className="text-[#8C4A19]">All-time: {formatINR(kpis.allTimeSales)}</span>
@@ -839,8 +944,8 @@ export default function RestaurantDashboardPage() {
               {kpis.activeMenuItems === 0
                 ? 'Add First Dish'
                 : kpis.allMenuAvailable
-                ? 'All Available'
-                : `${kpis.availableMenuItems} Available`}
+                  ? 'All Available'
+                  : `${kpis.availableMenuItems} Available`}
             </span>
           </div>
         </div>
@@ -849,687 +954,725 @@ export default function RestaurantDashboardPage() {
       {/* Shared business dashboard arrangement: tall activity panel and lower-right financial summary. */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         <div className="lg:col-span-9 min-w-0 min-h-[420px] grid grid-cols-1 lg:grid-cols-9 gap-4 items-stretch">
-        {/* Daily Sales Smooth Area Chart (5 cols) */}
-        <div className="lg:col-span-5 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
-          <div className="flex items-center justify-between gap-2 mb-3">
-            <h2 className="text-[16px] font-extrabold text-[#3B1A0B] flex items-center gap-2">
-              <BarChart3 className="w-4 h-4 text-[#C25216]" />
-              <span>Daily Sales</span>
-            </h2>
-            <select
-              value={dailySalesPeriod}
-              onChange={(e) => {
-
-                setDailySalesPeriod(e.target.value);
-              }}
-              className="px-3 py-1 rounded-xl bg-[#FAF4EC] border border-[#E6D5C3] text-xs font-bold text-[#3B1A0B] focus:outline-none cursor-pointer"
-            >
-              <option value="today">{dayLabel}</option>
-              <option value="yesterday">Previous day</option><option value="thisWeek">Selected week</option>
-              <option value="allTime">All Time</option>
-            </select>
-          </div>
-
-          <div className="h-[220px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={dailyChartData} margin={{ top: 38, right: 14, left: -16, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="cafeDailyOrange" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#EA6C1E" stopOpacity={0.42} />
-                    <stop offset="95%" stopColor="#EA6C1E" stopOpacity={0.02} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F2E7DC" />
-                <XAxis
-                  dataKey="hour"
-                  tick={{ fontSize: 10.5, fill: '#7D6252', fontWeight: 600 }}
-                  axisLine={false}
-                  tickLine={false}
-                  interval="preserveStartEnd"
-                />
-                <YAxis
-                  tick={{ fontSize: 10.5, fill: '#7D6252', fontWeight: 600 }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <Tooltip
-                  formatter={(val) => [formatINR(val), 'Sales']}
-                  contentStyle={{
-                    borderRadius: '12px',
-                    border: '1px solid #EAD8C7',
-                    backgroundColor: '#FFFDFB',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                  }}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="sales"
-                  stroke="#DF6318"
-                  strokeWidth={2.6}
-                  fill="url(#cafeDailyOrange)"
-                  dot={renderDailyPeakDot}
-                  activeDot={{ r: 5, fill: '#C25216', stroke: '#fff', strokeWidth: 2 }}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        {/* Sales by Category Donut Chart (4 cols) */}
-        <div className="lg:col-span-4 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
-          <div className="flex items-center justify-between gap-2 mb-2">
-            <h2 className="text-[16px] font-extrabold text-[#3B1A0B] flex items-center gap-2">
-              <PieChartIcon className="w-4 h-4 text-[#C25216]" />
-              <span>Sales by Category</span>
-            </h2>
-            <span className="text-[11px] font-bold text-[#8C6D5B]">{categoryBreakdown.mode}</span>
-          </div>
-
-          {categoryBreakdown.items.length === 0 ? (
-            <div className="flex-1 flex flex-col items-center justify-center text-center py-8">
-              <p className="text-xs text-[#8C6D5B]">No categories or sales recorded yet.</p>
-              <Link
-                to="/inventory/categories"
-                className="mt-2 inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#FFF3E6] px-3.5 py-2 text-center text-xs font-bold leading-5 text-[#C25216]"
-              >
-                <Plus aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-                <span>Add Category</span>
-              </Link>
+          {/* Daily Sales Smooth Area Chart (5 cols) */}
+          <div className="lg:col-span-5 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h2 className="text-[16px] font-extrabold text-[#3B1A0B] flex items-center gap-2">
+                <BarChart3 className="w-4 h-4 text-[#C25216]" />
+                <span>Daily Sales</span>
+              </h2>
+              <DashboardPeriodFilter
+                value={dailySalesPeriod}
+                onChange={setDailySalesPeriod}
+                customDate={dailySalesCustomDate}
+                onCustomDateChange={setDailySalesCustomDate}
+                dayLabel={dayLabel}
+                includeAllTime
+              />
             </div>
-          ) : (
-            <div className="flex items-center justify-between gap-3 flex-1 min-h-[205px]">
-              <div className="relative w-[170px] h-[170px] shrink-0">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={categoryBreakdown.items}
-                      dataKey={(entry) => Math.max(entry.amount || entry.pct, 1)}
-                      nameKey="name"
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={52}
-                      outerRadius={78}
-                      paddingAngle={2.5}
-                      stroke="none"
-                    >
-                      {categoryBreakdown.items.map((_, idx) => (
-                        <Cell key={idx} fill={CATEGORY_COLORS[idx % CATEGORY_COLORS.length]} />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      formatter={(_, name, props) => [
-                        categoryBreakdown.mode === 'Menu Share'
-                          ? `${props.payload.pct}% (${props.payload.amount} items)`
-                          : `${formatINR(props.payload.amount)} (${props.payload.pct}%)`,
-                        name,
-                      ]}
-                      contentStyle={{
-                        borderRadius: '12px',
-                        border: '1px solid #EAD8C7',
-                        fontSize: '12px',
-                        fontWeight: 700,
-                      }}
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
-                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-2">
-                  <div className="text-[15px] font-black text-[#2B1409] leading-tight">
-                    {categoryBreakdown.mode === 'Menu Share'
-                      ? `${kpis.activeMenuItems} Items`
-                      : formatINR(categoryBreakdown.total)}
-                  </div>
-                  <div className="text-[10.5px] font-semibold text-[#7D6252] mt-0.5">
-                    {categoryBreakdown.mode}
+
+            <div className="h-[220px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={dailyChartData} margin={{ top: 38, right: 14, left: -16, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="cafeDailyOrange" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#EA6C1E" stopOpacity={0.42} />
+                      <stop offset="95%" stopColor="#EA6C1E" stopOpacity={0.02} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F2E7DC" />
+                  <XAxis
+                    dataKey="hour"
+                    tick={{ fontSize: 10.5, fill: '#7D6252', fontWeight: 600 }}
+                    axisLine={false}
+                    tickLine={false}
+                    interval="preserveStartEnd"
+                  />
+                  <YAxis
+                    tick={{ fontSize: 10.5, fill: '#7D6252', fontWeight: 600 }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <Tooltip
+                    formatter={(val) => [formatINR(val), 'Sales']}
+                    contentStyle={{
+                      borderRadius: '12px',
+                      border: '1px solid #EAD8C7',
+                      backgroundColor: '#FFFDFB',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                    }}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="sales"
+                    stroke="#DF6318"
+                    strokeWidth={2.6}
+                    fill="url(#cafeDailyOrange)"
+                    dot={renderDailyPeakDot}
+                    activeDot={{ r: 5, fill: '#C25216', stroke: '#fff', strokeWidth: 2 }}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          {/* Sales by Category Donut Chart (4 cols) */}
+          <div className="lg:col-span-4 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <h2 className="text-[16px] font-extrabold text-[#3B1A0B] flex items-center gap-2">
+                <PieChartIcon className="w-4 h-4 text-[#C25216]" />
+                <span>Sales by Category</span>
+              </h2>
+              <DashboardPeriodFilter
+                value={categoryPeriod}
+                onChange={setCategoryPeriod}
+                customDate={categoryCustomDate}
+                onCustomDateChange={setCategoryCustomDate}
+                dayLabel={dayLabel}
+                includeAllTime
+              />
+            </div>
+
+            {categoryBreakdown.items.length === 0 ? (
+              <div className="flex-1 flex flex-col items-center justify-center text-center py-8">
+                <p className="text-xs text-[#8C6D5B]">No categories or sales recorded yet.</p>
+                <Link
+                  to="/inventory/categories"
+                  className="mt-2 inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#FFF3E6] px-3.5 py-2 text-center text-xs font-bold leading-5 text-[#C25216]"
+                >
+                  <Plus aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                  <span>Add Category</span>
+                </Link>
+              </div>
+            ) : (
+              <div className="flex items-center justify-between gap-3 flex-1 min-h-[205px]">
+                <div className="relative w-[170px] h-[170px] shrink-0">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={categoryBreakdown.items}
+                        dataKey={(entry) => Math.max(entry.amount || entry.pct, 1)}
+                        nameKey="name"
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={52}
+                        outerRadius={78}
+                        paddingAngle={2.5}
+                        stroke="none"
+                      >
+                        {categoryBreakdown.items.map((_, idx) => (
+                          <Cell key={idx} fill={CATEGORY_COLORS[idx % CATEGORY_COLORS.length]} />
+                        ))}
+                      </Pie>
+                      <Tooltip
+                        formatter={(_, name, props) => [
+                          categoryBreakdown.mode === 'Menu Share'
+                            ? `${props.payload.pct}% (${props.payload.amount} items)`
+                            : `${formatINR(props.payload.amount)} (${props.payload.pct}%)`,
+                          name,
+                        ]}
+                        contentStyle={{
+                          borderRadius: '12px',
+                          border: '1px solid #EAD8C7',
+                          fontSize: '12px',
+                          fontWeight: 700,
+                        }}
+                      />
+                    </PieChart>
+                  </ResponsiveContainer>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-2">
+                    <div className="text-[15px] font-black text-[#2B1409] leading-tight">
+                      {categoryBreakdown.mode === 'Menu Share'
+                        ? `${kpis.activeMenuItems} Items`
+                        : formatINR(categoryBreakdown.total)}
+                    </div>
+                    <div className="text-[10.5px] font-semibold text-[#7D6252] mt-0.5">
+                      {categoryBreakdown.mode}
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <div className="flex-1 space-y-2.5 min-w-0">
-                {categoryBreakdown.items.map((cat, idx) => (
-                  <div key={cat.name} className="flex items-center justify-between gap-2 text-xs">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span
-                        className="w-2.5 h-2.5 rounded-full shrink-0"
-                        style={{ backgroundColor: CATEGORY_COLORS[idx % CATEGORY_COLORS.length] }}
-                      />
-                      <span className="font-bold text-[#3B1A0B] truncate">{cat.name}</span>
+                <div className="flex-1 space-y-2.5 min-w-0">
+                  {categoryBreakdown.items.map((cat, idx) => (
+                    <div key={cat.name} className="flex items-center justify-between gap-2 text-xs">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className="w-2.5 h-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: CATEGORY_COLORS[idx % CATEGORY_COLORS.length] }}
+                        />
+                        <span className="font-bold text-[#3B1A0B] truncate">{cat.name}</span>
+                      </div>
+                      <span className="font-extrabold text-[#2B1409] shrink-0">{cat.pct}%</span>
                     </div>
-                    <span className="font-extrabold text-[#2B1409] shrink-0">{cat.pct}%</span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+        <aside aria-label="Recent business activity" className="lg:col-span-3 lg:col-start-10 lg:row-start-1 xl:row-span-2 xl:self-stretch min-h-0 min-w-0">
+          {/* RIGHT FULL-HEIGHT COLUMN: Recent Orders (Spans both Row 4 & Row 5) */}
+          <div className="min-w-0 min-h-0 h-[420px] xl:h-full overflow-hidden rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col">
+            <div className="flex items-center justify-between gap-2 mb-3 shrink-0">
+              <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-1.5">
+                <ShoppingBag className="w-4 h-4 text-[#C25216]" />
+                <span>Recent Orders</span>
+              </h2>
+              <Link
+                to="/pos/history"
+                className="text-xs font-bold text-[#C25216] hover:text-[#9A3B0B] flex items-center gap-0.5"
+              >
+                <span>View All</span>
+                <ArrowRight className="w-3 h-3" />
+              </Link>
+            </div>
+
+            {(analytics?.recentOrders || []).length === 0 ? (
+              <div className="flex-1 flex flex-col items-center justify-center text-center py-6">
+                <p className="text-xs text-[#7D6252] font-medium">No café orders placed yet.</p>
+                <Link
+                  to="/pos/items"
+                  className="mt-2 inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#FFF3E6] px-3.5 py-2 text-center text-xs font-bold leading-5 text-[#C25216]"
+                >
+                  <Plus aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                  <span>Create First Order</span>
+                </Link>
+              </div>
+            ) : (
+              <div className="min-h-0 space-y-3 flex-1 overflow-y-auto overflow-x-hidden no-scrollbar">
+                {(analytics.recentOrders || []).slice(0, 10).map((ord) => {
+                  const typeStyle =
+                    ord.type === 'Dine-in'
+                      ? 'bg-[#F3E8FF] text-[#7E22CE]'
+                      : ord.type === 'Delivery'
+                        ? 'bg-[#DBEAFE] text-[#1D4ED8]'
+                        : 'bg-[#FFEDD5] text-[#C2410C]';
+
+                  const statusStyle =
+                    ord.status === 'Completed'
+                      ? 'bg-[#DCFCE7] text-[#15803D]'
+                      : ord.status === 'Ready'
+                        ? 'bg-[#DBEAFE] text-[#1D4ED8]'
+                        : 'bg-[#FEF3C7] text-[#B45309]';
+
+                  return <RecentActivityRow key={ord.id} title={ord.customerName || ord.orderNo} subtitle={ord.itemSummary || ord.orderNo} detail={ord.type} amount={formatINR(ord.amount)} status={ord.status} statusClass={statusStyle} onOpen={() => navigate(ord.status === 'Completed' ? '/pos/history' : '/restaurant/live-orders')} />;
+                })}
+              </div>
+            )}
+          </div>
+        </aside>
+        <div className="lg:col-span-12 lg:col-start-1 lg:row-start-2 min-w-0 grid grid-cols-1 md:grid-cols-2 gap-4 xl:contents">
+          {/* 1. Top Selling Items (3 cols) */}
+          <div className="xl:self-stretch xl:col-span-3 xl:col-start-1 xl:row-start-2 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-1.5 min-w-0">
+                <Trophy className="w-4 h-4 text-[#D97706] shrink-0" />
+                <span className="truncate">
+                  Top Selling Items <span className="text-xs font-semibold text-[#7D6252]">({topSelling.tag})</span>
+                </span>
+              </h2>
+              <Link
+                to="/inventory/items"
+                className="text-xs font-bold text-[#C25216] hover:text-[#9A3B0B] flex items-center gap-0.5 shrink-0"
+              >
+                <span>View All</span>
+                <ArrowRight className="w-3 h-3" />
+              </Link>
+            </div>
+
+            {topSelling.list.length === 0 ? (
+              <div className="flex-1 flex flex-col items-center justify-center text-center py-6">
+                <p className="text-xs text-[#8C6D5B]">No menu items added yet.</p>
+                <Link
+                  to="/inventory/items/new"
+                  className="mt-2 inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#FFF3E6] px-3.5 py-2 text-center text-xs font-bold leading-5 text-[#C25216]"
+                >
+                  <Plus aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                  <span>Add Menu Item</span>
+                </Link>
+              </div>
+            ) : (
+              <div className="space-y-2.5 flex-1">
+                {topSelling.list.map((item) => (
+                  <div
+                    key={item.id}
+                    onClick={() => navigate('/pos/items')}
+                    className="flex items-center justify-between gap-2.5 p-1.5 -mx-1.5 rounded-xl hover:bg-[#FAF4EC] transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <DishThumbnail name={item.name} category={item.category} imageUrl={item.imageUrl} />
+                      <span className="text-xs font-extrabold text-[#2B1409] truncate">{item.name}</span>
+                    </div>
+                    <div className="flex items-center gap-3 shrink-0 text-xs">
+                      <span className="text-[#7D6252] font-semibold">{item.qty} Orders</span>
+                      <span className="font-black text-[#2B1409] min-w-[58px] text-right">
+                        {formatINR(item.revenue)}
+                      </span>
+                    </div>
                   </div>
                 ))}
               </div>
-            </div>
-          )}
-        </div>
-        </div>
-        <aside aria-label="Recent business activity" className="lg:col-span-3 lg:col-start-10 lg:row-start-1 xl:row-span-2 xl:self-stretch min-h-0 min-w-0">
-        {/* RIGHT FULL-HEIGHT COLUMN: Recent Orders (Spans both Row 4 & Row 5) */}
-        <div className="min-w-0 min-h-0 h-[420px] xl:h-full overflow-hidden rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col">
-          <div className="flex items-center justify-between gap-2 mb-3 shrink-0">
-            <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-1.5">
-              <ShoppingBag className="w-4 h-4 text-[#C25216]" />
-              <span>Recent Orders</span>
-            </h2>
-            <Link
-              to="/pos/history"
-              className="text-xs font-bold text-[#C25216] hover:text-[#9A3B0B] flex items-center gap-0.5"
-            >
-              <span>View All</span>
-              <ArrowRight className="w-3 h-3" />
-            </Link>
+            )}
           </div>
 
-          {(analytics?.recentOrders || []).length === 0 ? (
-            <div className="flex-1 flex flex-col items-center justify-center text-center py-6">
-              <p className="text-xs text-[#7D6252] font-medium">No café orders placed yet.</p>
+          {/* 2. Table Status (3 cols) */}
+          <div className="xl:self-stretch xl:col-span-3 xl:col-start-4 xl:row-start-2 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-2">
+                <CafeTableIcon className="w-4 h-4" stroke="#C25216" />
+                <span>Table Status</span>
+              </h2>
               <Link
-                to="/pos/items"
-                className="mt-2 inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#FFF3E6] px-3.5 py-2 text-center text-xs font-bold leading-5 text-[#C25216]"
+                to="/restaurant/tables"
+                className="text-xs font-bold text-[#C25216] hover:text-[#9A3B0B] flex items-center gap-0.5"
               >
-                <Plus aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-                <span>Create First Order</span>
+                <span>View Plan</span>
+                <ArrowRight className="w-3 h-3" />
               </Link>
             </div>
-          ) : (
-            <div className="min-h-0 space-y-3 flex-1 overflow-y-auto overflow-x-hidden no-scrollbar">
-              {(analytics.recentOrders || []).slice(0, 10).map((ord) => {
-                const typeStyle =
-                  ord.type === 'Dine-in'
-                    ? 'bg-[#F3E8FF] text-[#7E22CE]'
-                    : ord.type === 'Delivery'
-                    ? 'bg-[#DBEAFE] text-[#1D4ED8]'
-                    : 'bg-[#FFEDD5] text-[#C2410C]';
 
-                const statusStyle =
-                  ord.status === 'Completed'
-                    ? 'bg-[#DCFCE7] text-[#15803D]'
-                    : ord.status === 'Ready'
-                    ? 'bg-[#DBEAFE] text-[#1D4ED8]'
-                    : 'bg-[#FEF3C7] text-[#B45309]';
+            <div className="flex items-center justify-between gap-3 flex-1">
+              <div className="relative w-[132px] h-[132px] shrink-0">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={tableDonutData}
+                      dataKey="value"
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={42}
+                      outerRadius={60}
+                      paddingAngle={2}
+                      stroke="none"
+                    >
+                      {tableDonutData.map((entry, idx) => (
+                        <Cell key={idx} fill={entry.color} />
+                      ))}
+                    </Pie>
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                  <div className="text-2xl font-black text-[#2B1409] leading-none">{kpis.totalTables}</div>
+                  <div className="text-[11px] font-semibold text-[#7D6252] mt-0.5">Tables</div>
+                </div>
+              </div>
 
-                return <RecentActivityRow key={ord.id} title={ord.customerName || ord.orderNo} subtitle={ord.itemSummary || ord.orderNo} detail={ord.type} amount={formatINR(ord.amount)} status={ord.status} statusClass={statusStyle} onOpen={() => navigate(ord.status === 'Completed' ? '/pos/history' : '/restaurant/live-orders')} />;
-              })}
-            </div>
-          )}
-        </div>
-        </aside>
-        <div className="lg:col-span-12 lg:col-start-1 lg:row-start-2 min-w-0 grid grid-cols-1 md:grid-cols-2 gap-4 xl:contents">
-        {/* 1. Top Selling Items (3 cols) */}
-        <div className="xl:self-stretch xl:col-span-3 xl:col-start-1 xl:row-start-2 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
-          <div className="flex items-center justify-between gap-2 mb-3">
-            <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-1.5 min-w-0">
-              <Trophy className="w-4 h-4 text-[#D97706] shrink-0" />
-              <span className="truncate">
-                Top Selling Items <span className="text-xs font-semibold text-[#7D6252]">({topSelling.tag})</span>
-              </span>
-            </h2>
-            <Link
-              to="/inventory/items"
-              className="text-xs font-bold text-[#C25216] hover:text-[#9A3B0B] flex items-center gap-0.5 shrink-0"
-            >
-              <span>View All</span>
-              <ArrowRight className="w-3 h-3" />
-            </Link>
-          </div>
-
-          {topSelling.list.length === 0 ? (
-            <div className="flex-1 flex flex-col items-center justify-center text-center py-6">
-              <p className="text-xs text-[#8C6D5B]">No menu items added yet.</p>
-              <Link
-                to="/inventory/items/new"
-                className="mt-2 inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#FFF3E6] px-3.5 py-2 text-center text-xs font-bold leading-5 text-[#C25216]"
-              >
-                <Plus aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-                <span>Add Menu Item</span>
-              </Link>
-            </div>
-          ) : (
-            <div className="space-y-2.5 flex-1">
-              {topSelling.list.map((item) => (
+              <div className="flex-1 space-y-2">
                 <div
-                  key={item.id}
-                  onClick={() => navigate('/pos/items')}
-                  className="flex items-center justify-between gap-2.5 p-1.5 -mx-1.5 rounded-xl hover:bg-[#FAF4EC] transition-colors cursor-pointer"
+                  onClick={() => navigate('/restaurant/tables')}
+                  className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#ECFDF3] border border-[#C6F6D5] cursor-pointer"
                 >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <DishThumbnail name={item.name} category={item.category} imageUrl={item.imageUrl} />
-                    <span className="text-xs font-extrabold text-[#2B1409] truncate">{item.name}</span>
-                  </div>
-                  <div className="flex items-center gap-3 shrink-0 text-xs">
-                    <span className="text-[#7D6252] font-semibold">{item.qty} Orders</span>
-                    <span className="font-black text-[#2B1409] min-w-[58px] text-right">
-                      {formatINR(item.revenue)}
-                    </span>
-                  </div>
+                  <span className="flex items-center gap-2 text-xs font-bold text-[#14532D]">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#22C55E]" />
+                    Occupied
+                  </span>
+                  <span className="text-xs font-black text-[#14532D]">{kpis.occupiedTables}</span>
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
 
-        {/* 2. Table Status (3 cols) */}
-        <div className="xl:self-stretch xl:col-span-3 xl:col-start-4 xl:row-start-2 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
-          <div className="flex items-center justify-between gap-2 mb-3">
-            <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-2">
-              <CafeTableIcon className="w-4 h-4" stroke="#C25216" />
-              <span>Table Status</span>
-            </h2>
-            <Link
-              to="/restaurant/tables"
-              className="text-xs font-bold text-[#C25216] hover:text-[#9A3B0B] flex items-center gap-0.5"
-            >
-              <span>View Plan</span>
-              <ArrowRight className="w-3 h-3" />
-            </Link>
+                <div
+                  onClick={() => navigate('/restaurant/tables')}
+                  className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#EFF6FF] border border-[#DBEAFE] cursor-pointer"
+                >
+                  <span className="flex items-center gap-2 text-xs font-bold text-[#1E3A8A]">
+                    <CheckCircle2 className="w-3.5 h-3.5 fill-[#3B82F6] text-white" />
+                    Available
+                  </span>
+                  <span className="text-xs font-black text-[#1E3A8A]">{kpis.availableTables}</span>
+                </div>
+
+                <div
+                  onClick={() => navigate('/restaurant/tables')}
+                  className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] cursor-pointer"
+                >
+                  <span className="flex items-center gap-2 text-xs font-bold text-[#78350F]">
+                    <Clock className="w-3.5 h-3.5 fill-[#F59E0B] text-white" />
+                    Reserved
+                  </span>
+                  <span className="text-xs font-black text-[#78350F]">{kpis.reservedTables}</span>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div className="flex items-center justify-between gap-3 flex-1">
-            <div className="relative w-[132px] h-[132px] shrink-0">
+          {/* 3. Orders by Type (3 cols) */}
+          <div className="xl:self-stretch xl:col-span-3 xl:col-start-7 xl:row-start-2 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-2">
+                <ShoppingBag className="w-4 h-4 text-[#C25216]" />
+                <span>Orders by Type</span>
+              </h2>
+              <DashboardPeriodFilter
+                value={ordersTypePeriod}
+                onChange={setOrdersTypePeriod}
+                customDate={ordersTypeCustomDate}
+                onCustomDateChange={setOrdersTypeCustomDate}
+                dayLabel={dayLabel}
+                includeAllTime
+              />
+            </div>
+
+            <div className="space-y-4 flex-1 flex flex-col justify-center">
+              {/* Dine-in */}
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-[#FFF4E8] border border-[#F2D5B8] flex items-center justify-center text-[#B45309] shrink-0">
+                  <UtensilsCrossed className="w-4 h-4" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between text-xs mb-1.5">
+                    <span className="font-bold text-[#2B1409]">Dine-in</span>
+                    <span className="text-[#7D6252] font-bold">{ordersTypeStats.dineIn.pct}%</span>
+                  </div>
+                  <div className="h-2 rounded-full bg-[#EFE7DF] overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-[#22C55E] to-[#16A34A] transition-all duration-500"
+                      style={{ width: `${ordersTypeStats.dineIn.pct}%` }}
+                    />
+                  </div>
+                </div>
+                <div className="text-sm font-black text-[#2B1409] w-9 text-right">
+                  {ordersTypeStats.dineIn.count}
+                </div>
+              </div>
+
+              {/* Takeaway */}
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-[#FFF3E6] border border-[#F5D6B8] flex items-center justify-center text-[#EA580C] shrink-0">
+                  <ShoppingBag className="w-4 h-4" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between text-xs mb-1.5">
+                    <span className="font-bold text-[#2B1409]">Takeaway</span>
+                    <span className="text-[#7D6252] font-bold">{ordersTypeStats.takeaway.pct}%</span>
+                  </div>
+                  <div className="h-2 rounded-full bg-[#EFE7DF] overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-[#FB923C] to-[#EA580C] transition-all duration-500"
+                      style={{ width: `${ordersTypeStats.takeaway.pct}%` }}
+                    />
+                  </div>
+                </div>
+                <div className="text-sm font-black text-[#2B1409] w-9 text-right">
+                  {ordersTypeStats.takeaway.count}
+                </div>
+              </div>
+
+              {/* Delivery */}
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-[#F4EEFF] border border-[#DDD0FF] flex items-center justify-center text-[#7C3AED] shrink-0">
+                  <Bike className="w-4 h-4" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between text-xs mb-1.5">
+                    <span className="font-bold text-[#2B1409]">Delivery</span>
+                    <span className="text-[#7D6252] font-bold">{ordersTypeStats.delivery.pct}%</span>
+                  </div>
+                  <div className="h-2 rounded-full bg-[#EFE7DF] overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-[#A855F7] to-[#7C3AED] transition-all duration-500"
+                      style={{ width: `${ordersTypeStats.delivery.pct}%` }}
+                    />
+                  </div>
+                </div>
+                <div className="text-sm font-black text-[#2B1409] w-9 text-right">
+                  {ordersTypeStats.delivery.count}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* 4. Peak Hours (Orders) Bar Chart (3 cols) */}
+          <div className="xl:self-stretch xl:col-span-3 xl:col-start-1 xl:row-start-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-1.5">
+                <BarChart3 className="w-4 h-4 text-[#C25216]" />
+                <span>
+                  Peak Hours <span className="text-xs font-semibold text-[#7D6252]">(Orders)</span>
+                </span>
+              </h2>
+              <DashboardPeriodFilter
+                value={peakHoursPeriod}
+                onChange={setPeakHoursPeriod}
+                customDate={peakHoursCustomDate}
+                onCustomDateChange={setPeakHoursCustomDate}
+                dayLabel={dayLabel}
+                includeAllTime
+              />
+            </div>
+
+            <div className="h-[195px] w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={tableDonutData}
-                    dataKey="value"
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={42}
-                    outerRadius={60}
-                    paddingAngle={2}
-                    stroke="none"
-                  >
-                    {tableDonutData.map((entry, idx) => (
-                      <Cell key={idx} fill={entry.color} />
-                    ))}
-                  </Pie>
-                </PieChart>
+                <BarChart data={peakHoursData} margin={{ top: 44, right: 4, left: -24, bottom: 8 }}>
+                  <defs>
+                    <linearGradient id="peakPurpleBar" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#9333EA" stopOpacity={0.95} />
+                      <stop offset="100%" stopColor="#C084FC" stopOpacity={0.65} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F2E7DC" />
+                  <XAxis
+                    dataKey="topLabel"
+                    axisLine={false}
+                    tickLine={false}
+                    interval={0}
+                    tick={({ x, y, index }) => {
+                      const slot = peakHoursData[index];
+                      return (
+                        <g transform={`translate(${x},${y + 8})`}>
+                          <text x={0} y={0} textAnchor="middle" fill="#5C4435" fontSize="9" fontWeight="700">
+                            {slot?.topLabel}
+                          </text>
+                          <text x={0} y={11} textAnchor="middle" fill="#8C6D5B" fontSize="8.5" fontWeight="600">
+                            {slot?.botLabel}
+                          </text>
+                        </g>
+                      );
+                    }}
+                  />
+                  <YAxis
+                    allowDecimals={false}
+                    tick={{ fontSize: 10, fill: '#7D6252', fontWeight: 600 }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <Tooltip
+                    formatter={(val) => [`${val} Orders`, 'Volume']}
+                    labelFormatter={(_, payload) => payload?.[0]?.payload?.label || ''}
+                    contentStyle={{
+                      borderRadius: '12px',
+                      border: '1px solid #EAD8C7',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                    }}
+                  />
+                  <Bar
+                    dataKey="orders"
+                    fill="url(#peakPurpleBar)"
+                    radius={[6, 6, 0, 0]}
+                    maxBarSize={24}
+                    label={renderPeakCrownLabel}
+                  />
+                </BarChart>
               </ResponsiveContainer>
-              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                <div className="text-2xl font-black text-[#2B1409] leading-none">{kpis.totalTables}</div>
-                <div className="text-[11px] font-semibold text-[#7D6252] mt-0.5">Tables</div>
-              </div>
-            </div>
-
-            <div className="flex-1 space-y-2">
-              <div
-                onClick={() => navigate('/restaurant/tables')}
-                className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#ECFDF3] border border-[#C6F6D5] cursor-pointer"
-              >
-                <span className="flex items-center gap-2 text-xs font-bold text-[#14532D]">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#22C55E]" />
-                  Occupied
-                </span>
-                <span className="text-xs font-black text-[#14532D]">{kpis.occupiedTables}</span>
-              </div>
-
-              <div
-                onClick={() => navigate('/restaurant/tables')}
-                className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#EFF6FF] border border-[#DBEAFE] cursor-pointer"
-              >
-                <span className="flex items-center gap-2 text-xs font-bold text-[#1E3A8A]">
-                  <CheckCircle2 className="w-3.5 h-3.5 fill-[#3B82F6] text-white" />
-                  Available
-                </span>
-                <span className="text-xs font-black text-[#1E3A8A]">{kpis.availableTables}</span>
-              </div>
-
-              <div
-                onClick={() => navigate('/restaurant/tables')}
-                className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] cursor-pointer"
-              >
-                <span className="flex items-center gap-2 text-xs font-bold text-[#78350F]">
-                  <Clock className="w-3.5 h-3.5 fill-[#F59E0B] text-white" />
-                  Reserved
-                </span>
-                <span className="text-xs font-black text-[#78350F]">{kpis.reservedTables}</span>
-              </div>
             </div>
           </div>
-        </div>
 
-        {/* 3. Orders by Type (3 cols) */}
-        <div className="xl:self-stretch xl:col-span-3 xl:col-start-7 xl:row-start-2 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
-          <div className="flex items-center justify-between gap-2 mb-3">
-            <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-2">
-              <ShoppingBag className="w-4 h-4 text-[#C25216]" />
-              <span>Orders by Type</span>
-            </h2>
-            <select
-              value={ordersTypePeriod}
-              onChange={(e) => {
-
-                setOrdersTypePeriod(e.target.value);
-              }}
-              className="px-2.5 py-1 rounded-xl bg-[#FAF4EC] border border-[#E6D5C3] text-xs font-bold text-[#3B1A0B] focus:outline-none cursor-pointer"
-            >
-              <option value="today">{dayLabel}</option>
-              <option value="thisWeek">This Week</option>
-              <option value="allTime">All Time</option>
-            </select>
-          </div>
-
-          <div className="space-y-4 flex-1 flex flex-col justify-center">
-            {/* Dine-in */}
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-[#FFF4E8] border border-[#F2D5B8] flex items-center justify-center text-[#B45309] shrink-0">
-                <UtensilsCrossed className="w-4 h-4" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between text-xs mb-1.5">
-                  <span className="font-bold text-[#2B1409]">Dine-in</span>
-                  <span className="text-[#7D6252] font-bold">{ordersTypeStats.dineIn.pct}%</span>
-                </div>
-                <div className="h-2 rounded-full bg-[#EFE7DF] overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#22C55E] to-[#16A34A] transition-all duration-500"
-                    style={{ width: `${ordersTypeStats.dineIn.pct}%` }}
-                  />
-                </div>
-              </div>
-              <div className="text-sm font-black text-[#2B1409] w-9 text-right">
-                {ordersTypeStats.dineIn.count}
-              </div>
-            </div>
-
-            {/* Takeaway */}
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-[#FFF3E6] border border-[#F5D6B8] flex items-center justify-center text-[#EA580C] shrink-0">
-                <ShoppingBag className="w-4 h-4" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between text-xs mb-1.5">
-                  <span className="font-bold text-[#2B1409]">Takeaway</span>
-                  <span className="text-[#7D6252] font-bold">{ordersTypeStats.takeaway.pct}%</span>
-                </div>
-                <div className="h-2 rounded-full bg-[#EFE7DF] overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#FB923C] to-[#EA580C] transition-all duration-500"
-                    style={{ width: `${ordersTypeStats.takeaway.pct}%` }}
-                  />
-                </div>
-              </div>
-              <div className="text-sm font-black text-[#2B1409] w-9 text-right">
-                {ordersTypeStats.takeaway.count}
-              </div>
-            </div>
-
-            {/* Delivery */}
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-[#F4EEFF] border border-[#DDD0FF] flex items-center justify-center text-[#7C3AED] shrink-0">
-                <Bike className="w-4 h-4" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between text-xs mb-1.5">
-                  <span className="font-bold text-[#2B1409]">Delivery</span>
-                  <span className="text-[#7D6252] font-bold">{ordersTypeStats.delivery.pct}%</span>
-                </div>
-                <div className="h-2 rounded-full bg-[#EFE7DF] overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#A855F7] to-[#7C3AED] transition-all duration-500"
-                    style={{ width: `${ordersTypeStats.delivery.pct}%` }}
-                  />
-                </div>
-              </div>
-              <div className="text-sm font-black text-[#2B1409] w-9 text-right">
-                {ordersTypeStats.delivery.count}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* 4. Peak Hours (Orders) Bar Chart (3 cols) */}
-        <div className="xl:self-stretch xl:col-span-3 xl:col-start-1 xl:row-start-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
-          <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-1.5 mb-2">
-            <BarChart3 className="w-4 h-4 text-[#C25216]" />
-            <span>
-              Peak Hours <span className="text-xs font-semibold text-[#7D6252]">(Orders)</span>
-            </span>
-          </h2>
-
-          <div className="h-[195px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={peakHoursData} margin={{ top: 44, right: 4, left: -24, bottom: 8 }}>
-                <defs>
-                  <linearGradient id="peakPurpleBar" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#9333EA" stopOpacity={0.95} />
-                    <stop offset="100%" stopColor="#C084FC" stopOpacity={0.65} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F2E7DC" />
-                <XAxis
-                  dataKey="topLabel"
-                  axisLine={false}
-                  tickLine={false}
-                  interval={0}
-                  tick={({ x, y, index }) => {
-                    const slot = peakHoursData[index];
-                    return (
-                      <g transform={`translate(${x},${y + 8})`}>
-                        <text x={0} y={0} textAnchor="middle" fill="#5C4435" fontSize="9" fontWeight="700">
-                          {slot?.topLabel}
-                        </text>
-                        <text x={0} y={11} textAnchor="middle" fill="#8C6D5B" fontSize="8.5" fontWeight="600">
-                          {slot?.botLabel}
-                        </text>
-                      </g>
-                    );
+          {/* 2. Weekly Sales Trend Line/Area Chart (3 cols) */}
+          <div className="xl:self-stretch xl:col-span-3 xl:col-start-4 xl:row-start-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-1.5">
+                <BarChart3 className="w-4 h-4 text-[#C25216]" />
+                <span>Sales Trend</span>
+              </h2>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <select
+                  value={weeklyTrendPeriod}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setWeeklyTrendPeriod(next);
+                    if (next === 'custom' && !weeklyTrendCustomDate) setWeeklyTrendCustomDate(dashboardDayKey());
                   }}
-                />
-                <YAxis
-                  allowDecimals={false}
-                  tick={{ fontSize: 10, fill: '#7D6252', fontWeight: 600 }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <Tooltip
-                  formatter={(val) => [`${val} Orders`, 'Volume']}
-                  labelFormatter={(_, payload) => payload?.[0]?.payload?.label || ''}
-                  contentStyle={{
-                    borderRadius: '12px',
-                    border: '1px solid #EAD8C7',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                  }}
-                />
-                <Bar
-                  dataKey="orders"
-                  fill="url(#peakPurpleBar)"
-                  radius={[6, 6, 0, 0]}
-                  maxBarSize={24}
-                  label={renderPeakCrownLabel}
-                />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
+                  className="px-2.5 py-1 rounded-xl bg-[#FAF4EC] border border-[#E6D5C3] text-[11px] font-bold text-[#3B1A0B] focus:outline-none cursor-pointer"
+                >
+                  <option value="today">{dayLabel}</option>
+                  <option value="yesterday">Previous Day</option>
+                  <option value="thisWeek">This Week</option>
+                  <option value="lastWeek">Last Week</option>
+                  <option value="thisMonth">This Month</option>
+                  <option value="custom">Custom Date</option>
+                </select>
+                {weeklyTrendPeriod === 'custom' && (
+                  <input
+                    type="date"
+                    max={dashboardDayKey()}
+                    value={weeklyTrendCustomDate}
+                    onChange={(e) => {
+                      if (e.target.value) setWeeklyTrendCustomDate(e.target.value);
+                    }}
+                    className="px-2 py-0.5 rounded-lg bg-[#FFFDFB] border border-[#E6D5C3] text-[11px] font-semibold text-[#3B1A0B] focus:outline-none"
+                  />
+                )}
+              </div>
+            </div>
 
-        {/* 2. Weekly Sales Trend Line/Area Chart (3 cols) */}
-        <div className="xl:self-stretch xl:col-span-3 xl:col-start-4 xl:row-start-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
-          <div className="flex items-center justify-between gap-2 mb-2">
-            <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-1.5">
-              <BarChart3 className="w-4 h-4 text-[#C25216]" />
-              <span>Weekly Sales Trend</span>
-            </h2>
-            <select
-              value={weeklyTrendPeriod}
-              onChange={(e) => setWeeklyTrendPeriod(e.target.value)}
-              className="px-2.5 py-1 rounded-xl bg-[#FAF4EC] border border-[#E6D5C3] text-xs font-bold text-[#3B1A0B] focus:outline-none cursor-pointer"
-            >
-              <option value="thisWeek">This Week</option>
-              <option value="lastWeek">Last Week</option>
-              <option value="last30Days">Last 30 Days</option>
-            </select>
-          </div>
-
-          <div className="h-[195px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={weeklyTrendData} margin={{ top: 14, right: 10, left: -12, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="weeklyEmerald" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#22C55E" stopOpacity={0.32} />
-                    <stop offset="95%" stopColor="#22C55E" stopOpacity={0.02} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F2E7DC" />
-                <XAxis
-                  dataKey="day"
-                  tick={{ fontSize: 10, fill: '#6F5444', fontWeight: 700 }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <YAxis
-                  tickFormatter={formatCompactAxis}
-                  tick={{ fontSize: 10, fill: '#7D6252', fontWeight: 600 }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <Tooltip
-                  formatter={(val) => [formatINR(val), 'Sales']}
-                  contentStyle={{
-                    borderRadius: '12px',
-                    border: '1px solid #EAD8C7',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                  }}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="sales"
-                  stroke="#16A34A"
-                  strokeWidth={2.5}
-                  fill="url(#weeklyEmerald)"
-                  dot={{ r: 3.5, fill: '#FFFFFF', stroke: '#16A34A', strokeWidth: 2.2 }}
-                  activeDot={{ r: 5, fill: '#16A34A', stroke: '#FFFFFF', strokeWidth: 2 }}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        {/* 3. Inventory Alerts (3 cols) */}
-        <div className="xl:self-stretch xl:col-span-3 xl:col-start-7 xl:row-start-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
-          <div className="flex items-center justify-between gap-2 mb-3">
-            <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-1.5">
-              <Layers className="w-4 h-4 text-[#C25216]" />
-              <span>Inventory Alerts</span>
-            </h2>
-            <Link
-              to="/inventory/items"
-              className="text-xs font-bold text-[#C25216] hover:text-[#9A3B0B] flex items-center gap-0.5"
-            >
-              <span>View All</span>
-              <ArrowRight className="w-3 h-3" />
-            </Link>
+            <div className="h-[195px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={weeklyTrendData} margin={{ top: 14, right: 10, left: -12, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="weeklyEmerald" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#22C55E" stopOpacity={0.32} />
+                      <stop offset="95%" stopColor="#22C55E" stopOpacity={0.02} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F2E7DC" />
+                  <XAxis
+                    dataKey="day"
+                    tick={{ fontSize: 10, fill: '#6F5444', fontWeight: 700 }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    tickFormatter={formatCompactAxis}
+                    tick={{ fontSize: 10, fill: '#7D6252', fontWeight: 600 }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <Tooltip
+                    formatter={(val) => [formatINR(val), 'Sales']}
+                    contentStyle={{
+                      borderRadius: '12px',
+                      border: '1px solid #EAD8C7',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                    }}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="sales"
+                    stroke="#16A34A"
+                    strokeWidth={2.5}
+                    fill="url(#weeklyEmerald)"
+                    dot={{ r: 3.5, fill: '#FFFFFF', stroke: '#16A34A', strokeWidth: 2.2 }}
+                    activeDot={{ r: 5, fill: '#16A34A', stroke: '#FFFFFF', strokeWidth: 2 }}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
           </div>
 
-          {(analytics?.inventoryAlerts || []).length === 0 ? (
-            <div className="flex-1 flex flex-col items-center justify-center text-center py-6">
-              <AlertCircle className="w-7 h-7 text-[#C25216]/50 mb-1.5" />
-              <p className="text-xs text-[#7D6252] font-medium">No stock-tracked items configured yet.</p>
+          {/* 3. Inventory Alerts (3 cols) */}
+          <div className="xl:self-stretch xl:col-span-3 xl:col-start-7 xl:row-start-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-1.5">
+                <Layers className="w-4 h-4 text-[#C25216]" />
+                <span>Inventory Alerts</span>
+              </h2>
               <Link
-                to="/inventory/stock"
-                className="mt-2 inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#FFF3E6] px-3.5 py-2 text-center text-xs font-bold leading-5 text-[#C25216]"
+                to="/inventory/items"
+                className="text-xs font-bold text-[#C25216] hover:text-[#9A3B0B] flex items-center gap-0.5"
               >
-                Manage Inventory
+                <span>View All</span>
+                <ArrowRight className="w-3 h-3" />
               </Link>
             </div>
-          ) : (
-            <div className="space-y-3 flex-1 flex flex-col justify-center">
-              {(analytics.inventoryAlerts || []).slice(0, 4).map((inv) => {
-                const isLow = inv.status === 'Low Stock';
-                const isMed = inv.status === 'Medium';
-                return (
-                  <div
-                    key={inv.id}
-                    onClick={() => navigate('/inventory/stock')}
-                    className="flex items-center justify-between gap-2 text-xs cursor-pointer hover:bg-[#FAF4EC] px-2 py-1.5 rounded-xl transition-colors"
-                  >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="w-7 h-7 rounded-lg bg-[#FFF4E8] border border-[#EED3B8] flex items-center justify-center text-[#9A4A17] shrink-0">
-                        <Package className="w-3.5 h-3.5" />
-                      </span>
-                      <span className="font-extrabold text-[#2B1409] truncate">{inv.name}</span>
-                    </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
-                      <span
-                        className={`px-2 py-0.5 rounded-md text-[10.5px] font-extrabold ${
-                          isLow
+            {(analytics?.inventoryAlerts || []).length === 0 ? (
+              <div className="flex-1 flex flex-col items-center justify-center text-center py-6">
+                <AlertCircle className="w-7 h-7 text-[#C25216]/50 mb-1.5" />
+                <p className="text-xs text-[#7D6252] font-medium">No stock-tracked items configured yet.</p>
+                <Link
+                  to="/inventory/stock"
+                  className="mt-2 inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#FFF3E6] px-3.5 py-2 text-center text-xs font-bold leading-5 text-[#C25216]"
+                >
+                  Manage Inventory
+                </Link>
+              </div>
+            ) : (
+              <div className="space-y-3 flex-1 flex flex-col justify-center">
+                {(analytics.inventoryAlerts || []).slice(0, 4).map((inv) => {
+                  const isLow = inv.status === 'Low Stock';
+                  const isMed = inv.status === 'Medium';
+                  return (
+                    <div
+                      key={inv.id}
+                      onClick={() => navigate('/inventory/stock')}
+                      className="flex items-center justify-between gap-2 text-xs cursor-pointer hover:bg-[#FAF4EC] px-2 py-1.5 rounded-xl transition-colors"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="w-7 h-7 rounded-lg bg-[#FFF4E8] border border-[#EED3B8] flex items-center justify-center text-[#9A4A17] shrink-0">
+                          <Package className="w-3.5 h-3.5" />
+                        </span>
+                        <span className="font-extrabold text-[#2B1409] truncate">{inv.name}</span>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span
+                          className={`px-2 py-0.5 rounded-md text-[10.5px] font-extrabold ${isLow
                             ? 'bg-[#FFE4E8] text-[#E11D48]'
                             : isMed
-                            ? 'bg-[#FEF3C7] text-[#B45309]'
-                            : 'bg-[#DCFCE7] text-[#15803D]'
-                        }`}
-                      >
-                        {inv.status}
-                      </span>
-                      <span className="font-bold text-[#5C4435] min-w-[74px] text-right">
-                        {isLow ? `Only ${inv.onHand} ${inv.unit} left` : `${inv.onHand} ${inv.unit} left`}
-                      </span>
+                              ? 'bg-[#FEF3C7] text-[#B45309]'
+                              : 'bg-[#DCFCE7] text-[#15803D]'
+                            }`}
+                        >
+                          {inv.status}
+                        </span>
+                        <span className="font-bold text-[#5C4435] min-w-[74px] text-right">
+                          {isLow ? `Only ${inv.onHand} ${inv.unit} left` : `${inv.onHand} ${inv.unit} left`}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-        {/* Today at a Glance Financial Card (3 cols) */}
-        <div className="xl:col-span-3 xl:col-start-10 xl:row-start-3 self-start h-fit rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
-          <h2 className="text-[16px] font-extrabold text-[#3B1A0B] flex items-center gap-2 mb-3">
-            <Target className="w-4 h-4 text-[#C25216]" />
-            <span className="truncate">{activeGlance.label}</span>
-          </h2>
-
-          <div className="space-y-2 flex flex-col">
-            <div className="flex items-center justify-between text-xs pb-2 border-b border-[#F5ECE2]">
-              <span className="flex items-center gap-2 text-[#6F5444] font-semibold">
-                <Calendar className="w-3.5 h-3.5 text-[#D97706]" />
-                Net Revenue
-              </span>
-              <span className="font-black text-[13.5px] text-[#2B1409]">
-                {formatINR(activeGlance.netRevenue)}
-              </span>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+          {/* Financial at a Glance Ledger Card (3 cols) */}
+          <div className="xl:col-span-3 xl:col-start-10 xl:row-start-3 self-start h-fit rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h2 className="text-[16px] font-extrabold text-[#3B1A0B] flex items-center gap-2 min-w-0">
+                <Target className="w-4 h-4 text-[#C25216] shrink-0" />
+                <span className="truncate">{activeGlance.label}</span>
+              </h2>
+              <DashboardPeriodFilter
+                value={glancePeriod}
+                onChange={setGlancePeriod}
+                customDate={glanceCustomDate}
+                onCustomDateChange={setGlanceCustomDate}
+                dayLabel={dayLabel}
+                includeAllTime
+              />
             </div>
 
-            <div className="flex items-center justify-between text-xs pb-2 border-b border-[#F5ECE2]">
-              <span className="flex items-center gap-2 text-[#6F5444] font-semibold">
-                <Tag className="w-3.5 h-3.5 text-[#EA580C]" />
-                Discount Given
-              </span>
-              <span className="font-black text-[13.5px] text-[#2B1409]">
-                {formatINR(activeGlance.discountGiven)}
-              </span>
+            <div className="space-y-2 flex flex-col">
+              <div className="flex items-center justify-between text-xs pb-2 border-b border-[#F5ECE2]">
+                <span className="flex items-center gap-2 text-[#6F5444] font-semibold">
+                  <Calendar className="w-3.5 h-3.5 text-[#D97706]" />
+                  Net Revenue
+                </span>
+                <span className="font-black text-[13.5px] text-[#2B1409]">
+                  {formatINR(activeGlance.netRevenue)}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between text-xs pb-2 border-b border-[#F5ECE2]">
+                <span className="flex items-center gap-2 text-[#6F5444] font-semibold">
+                  <Tag className="w-3.5 h-3.5 text-[#EA580C]" />
+                  Discount Given
+                </span>
+                <span className="font-black text-[13.5px] text-[#2B1409]">
+                  {formatINR(activeGlance.discountGiven)}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between text-xs pb-2 border-b border-[#F5ECE2]">
+                <span className="flex items-center gap-2 text-[#6F5444] font-semibold">
+                  <Layers className="w-3.5 h-3.5 text-[#B45309]" />
+                  Total Expenses
+                </span>
+                <span className="font-black text-[13.5px] text-[#2B1409]">
+                  {formatINR(activeGlance.totalExpenses)}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between text-xs pb-1">
+                <span className="flex items-center gap-2 text-[#6F5444] font-semibold">
+                  <TrendingUp className="w-3.5 h-3.5 text-[#16A34A]" />
+                  Gross Profit
+                </span>
+                <span className="font-black text-[13.5px] text-[#2B1409]">
+                  {formatINR(activeGlance.grossProfit)}
+                </span>
+              </div>
             </div>
 
-            <div className="flex items-center justify-between text-xs pb-2 border-b border-[#F5ECE2]">
-              <span className="flex items-center gap-2 text-[#6F5444] font-semibold">
-                <Layers className="w-3.5 h-3.5 text-[#B45309]" />
-                Total Expenses
+            <div className="mt-3 rounded-xl bg-[#E8F8EE] border border-[#BBEAD0] px-3.5 py-2.5 flex items-center justify-between">
+              <span className="flex items-center gap-2 text-xs font-extrabold text-[#15803D]">
+                <span className="font-black text-sm">%</span>
+                <span>Profit Margin</span>
               </span>
-              <span className="font-black text-[13.5px] text-[#2B1409]">
-                {formatINR(activeGlance.totalExpenses)}
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between text-xs pb-1">
-              <span className="flex items-center gap-2 text-[#6F5444] font-semibold">
-                <TrendingUp className="w-3.5 h-3.5 text-[#16A34A]" />
-                Gross Profit
-              </span>
-              <span className="font-black text-[13.5px] text-[#2B1409]">
-                {formatINR(activeGlance.grossProfit)}
-              </span>
+              <span className="text-sm font-black text-[#15803D]">{activeGlance.profitMarginPct}%</span>
             </div>
           </div>
-
-          <div className="mt-3 rounded-xl bg-[#E8F8EE] border border-[#BBEAD0] px-3.5 py-2.5 flex items-center justify-between">
-            <span className="flex items-center gap-2 text-xs font-extrabold text-[#15803D]">
-              <span className="font-black text-sm">%</span>
-              <span>Profit Margin</span>
-            </span>
-            <span className="text-sm font-black text-[#15803D]">{activeGlance.profitMarginPct}%</span>
-          </div>
-        </div>
         </div>
       </div>
     </div>

@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { HotelBookingStatus } from '@prisma/client';
-import { IsBoolean, IsEmail, IsEnum, IsNumber, IsOptional, IsPhoneNumber, IsString, IsUUID, Length, Matches } from 'class-validator';
+import { IsBoolean, IsEmail, IsEnum, IsNumber, IsOptional, IsPhoneNumber, IsString, IsUUID, Length, Matches, Min } from 'class-validator';
 
 export class CreateHotelHoldDto {
   @ApiProperty() @IsUUID() quoteId!: string;
@@ -8,7 +8,7 @@ export class CreateHotelHoldDto {
 }
 
 export class ConfirmHotelBookingDto {
-  @ApiProperty() @IsString() @Length(2, 160) guestName!: string;
+  @ApiProperty() @IsString() @Length(2, 160) @Matches(/^[\p{L}\s.'-]+$/u, { message: 'Guest name cannot contain numbers' }) guestName!: string;
   @ApiProperty() @IsPhoneNumber('IN') guestPhone!: string;
   @ApiPropertyOptional() @IsOptional() @IsEmail() guestEmail?: string;
   @ApiPropertyOptional() @IsOptional() @Matches(/^([01]\d|2[0-3]):[0-5]\d$/) arrivalTime?: string;
@@ -34,15 +34,15 @@ export class CreateBusinessHotelBookingDto {
   @ApiProperty() @IsUUID() propertyId!: string;
   @ApiProperty() @IsUUID() roomTypeId!: string;
   @ApiPropertyOptional() @IsOptional() @IsUUID() roomId?: string;
-  @ApiProperty() @IsString() @Length(2, 160) guestName!: string;
-  @ApiProperty() @IsString() guestPhone!: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() guestEmail?: string;
-  @ApiProperty() @IsString() checkIn!: string;
-  @ApiProperty() @IsString() checkOut!: string;
-  @ApiPropertyOptional() @IsOptional() @IsNumber() adults?: number;
-  @ApiPropertyOptional() @IsOptional() @IsNumber() children?: number;
-  @ApiProperty() @IsNumber() totalAmount!: number;
-  @ApiPropertyOptional() @IsOptional() @IsNumber() advanceAmount?: number;
+  @ApiProperty() @IsString() @Length(2, 160) @Matches(/^[\p{L}\s.'-]+$/u, { message: 'Guest name cannot contain numbers' }) guestName!: string;
+  @ApiProperty() @IsString() @Matches(/^(\+91[\s-]?)?[0-9]{10,11}$/, { message: 'Guest phone must be 10 or 11 digits' }) guestPhone!: string;
+  @ApiPropertyOptional() @IsOptional() @IsEmail() guestEmail?: string;
+  @ApiProperty() @IsString() @Matches(/^\d{4}-\d{2}-\d{2}$/) checkIn!: string;
+  @ApiProperty() @IsString() @Matches(/^\d{4}-\d{2}-\d{2}$/) checkOut!: string;
+  @ApiPropertyOptional() @IsOptional() @IsNumber() @Min(1) adults?: number;
+  @ApiPropertyOptional() @IsOptional() @IsNumber() @Min(0) children?: number;
+  @ApiProperty() @IsNumber() @Min(0) totalAmount!: number;
+  @ApiPropertyOptional() @IsOptional() @IsNumber() @Min(0) advanceAmount?: number;
   @ApiPropertyOptional() @IsOptional() @IsString() paymentMode?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() channel?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() specialRequests?: string;

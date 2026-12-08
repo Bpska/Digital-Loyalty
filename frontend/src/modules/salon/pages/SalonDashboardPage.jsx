@@ -1,6 +1,13 @@
 import CountBadge from '@/shared/components/ui/CountBadge';
 import DashboardDatePicker from '@/shared/components/ui/DashboardDatePicker';
-import { dashboardDayKey, dashboardCalendarDate, dashboardPeriodContains, formatDashboardDate } from '@/shared/utils/dashboardDate';
+import DashboardPeriodFilter from '@/shared/components/ui/DashboardPeriodFilter';
+import {
+  dashboardDayKey,
+  dashboardCalendarDate,
+  dashboardPeriodContains,
+  formatDashboardDate,
+  formatDashboardPeriodLabel,
+} from '@/shared/utils/dashboardDate';
 import { StaffLink as Link } from '@/shared/components/navigation/StaffLink';
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useNavigate, useOutletContext } from 'react-router-dom';
@@ -50,7 +57,7 @@ import {
 import { useAuthStore } from '@/shared/store/authStore';
 import { getImageUrl } from '@/core/api/httpClient';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
-import { salonStaffService } from '../services/salonStaffService';
+import { formatMonthKey, salonStaffService } from '../services/salonStaffService';
 import { salonServiceService } from '../services/salonServiceService';
 import { salonBookingService, SALON_TIME_SLOTS, MAX_SLOT_CAPACITY } from '../services/salonBookingService';
 import { salonLoyaltyService } from '../services/salonLoyaltyService';
@@ -199,6 +206,7 @@ export default function SalonDashboardPage() {
   const [payments, setPayments] = useState([]);
   const [services, setServices] = useState([]);
   const [staffList, setStaffList] = useState([]);
+  const [attendanceMap, setAttendanceMap] = useState({});
   const [loyaltySummary, setLoyaltySummary] = useState({
     totalMembers: 0,
     totalPointsEarned: 0,
@@ -210,19 +218,36 @@ export default function SalonDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Interactive Period Selectors per Widget (identical structure to Café Dashboard)
+  // Interactive Period Selectors per Widget (Graph, Pie Chart & Ledger)
   const [dashboardDate, setDashboardDate] = useState(dashboardDayKey);
   const dayLabel = dashboardDate === dashboardDayKey() ? 'Today' : formatDashboardDate(dashboardDate);
-  const [kpiScope, setKpiScope] = useState('today'); // 'today' | 'thisWeek' | 'allTime'
-  const [dailyRevPeriod, setDailyRevPeriod] = useState('today'); // 'today' | 'yesterday' | 'allTime'
-  const [bookingModePeriod, setBookingModePeriod] = useState('today'); // 'today' | 'thisWeek' | 'allTime'
-  const [weeklyTrendPeriod, setWeeklyTrendPeriod] = useState('thisWeek'); // 'thisWeek' | 'lastWeek' | 'last30Days'
-
+  const [kpiScope, setKpiScope] = useState('today'); // 'today' | 'yesterday' | 'thisWeek' | 'thisMonth' | 'allTime'
+  const [dailyRevPeriod, setDailyRevPeriod] = useState('today');
+  const [dailyRevCustomDate, setDailyRevCustomDate] = useState(dashboardDayKey);
+  const [categoryPeriod, setCategoryPeriod] = useState('today');
+  const [categoryCustomDate, setCategoryCustomDate] = useState(dashboardDayKey);
+  const [statusPeriod, setStatusPeriod] = useState('today');
+  const [statusCustomDate, setStatusCustomDate] = useState(dashboardDayKey);
+  const [bookingModePeriod, setBookingModePeriod] = useState('today');
+  const [bookingModeCustomDate, setBookingModeCustomDate] = useState(dashboardDayKey);
+  const [peakHoursPeriod, setPeakHoursPeriod] = useState('today');
+  const [peakHoursCustomDate, setPeakHoursCustomDate] = useState(dashboardDayKey);
+  const [weeklyTrendPeriod, setWeeklyTrendPeriod] = useState('thisWeek');
+  const [weeklyTrendCustomDate, setWeeklyTrendCustomDate] = useState(dashboardDayKey);
+  const [glancePeriod, setGlancePeriod] = useState('today');
+  const [glanceCustomDate, setGlanceCustomDate] = useState(dashboardDayKey);
 
   function changeDashboardDate(date, scope) {
-    setDashboardDate(date); setKpiScope(scope);
-    setDailyRevPeriod(scope === 'allTime' ? 'allTime' : scope === 'thisWeek' ? 'thisWeek' : 'today');
-    setBookingModePeriod(scope); setWeeklyTrendPeriod('thisWeek');
+    setDashboardDate(date);
+    setKpiScope(scope);
+    setDailyRevPeriod(scope);
+    setCategoryPeriod(scope);
+    setStatusPeriod(scope);
+    setBookingModePeriod(scope);
+    setPeakHoursPeriod(scope);
+    setGlancePeriod(scope);
+    if (scope === 'thisMonth') setWeeklyTrendPeriod('thisMonth');
+    else setWeeklyTrendPeriod('thisWeek');
   }
 
   // Header UI states
@@ -250,18 +275,21 @@ export default function SalonDashboardPage() {
           setPayments(localPayments);
           setServices(localServices);
           setStaffList(localStaff);
+          setAttendanceMap(salonStaffService.getAllAttendance());
           setMonthlyPayroll(localSal?.totalNetPayable || 0);
           setLoyaltySummary(localLoy);
         }
 
         // Fetch live updates from PostgreSQL API
-        const [liveBookings, liveServices, liveStaff, livePayments, liveMembers] = await Promise.all([
+        const currentMonthKey = formatMonthKey();
+        const [liveBookings, liveServices, liveStaff, livePayments, liveMembers, , liveAttendance] = await Promise.all([
           salonBookingService.fetchLiveBookings(),
           salonServiceService.fetchLiveServices(),
           salonStaffService.fetchLiveStaff(),
           salonBookingService.fetchLivePayments(),
           salonLoyaltyService.fetchLiveMembers(),
           salonLoyaltyService.fetchLiveCoupons(),
+          salonStaffService.fetchLiveAttendance(currentMonthKey).catch(() => null),
         ]);
 
         const resolvedBookings = Array.isArray(liveBookings) ? liveBookings : localBookings;
@@ -273,6 +301,9 @@ export default function SalonDashboardPage() {
         setPayments(resolvedPayments);
         setServices(resolvedServices);
         setStaffList(resolvedStaff);
+        if (liveAttendance && typeof liveAttendance === 'object') {
+          setAttendanceMap({ ...liveAttendance });
+        }
 
         const updatedSal = salonStaffService.getSalarySummary();
         setMonthlyPayroll(updatedSal?.totalNetPayable || 0);
@@ -441,6 +472,9 @@ export default function SalonDashboardPage() {
     const weekRev = unifiedRevenueRecords
       .filter((r) => dashboardPeriodContains(r.dateStr, dashboardDate, 'thisWeek'))
       .reduce((s, r) => s + r.amount, 0);
+    const monthRev = unifiedRevenueRecords
+      .filter((r) => dashboardPeriodContains(r.dateStr, dashboardDate, 'thisMonth'))
+      .reduce((s, r) => s + r.amount, 0);
     const allTimeRev = unifiedRevenueRecords.reduce((s, r) => s + r.amount, 0);
 
     const revGrowthPct =
@@ -467,6 +501,7 @@ export default function SalonDashboardPage() {
     const todayBookings = nonCancelled.filter((b) => b.bookingDate === todayStr);
     const yesterdayBookings = nonCancelled.filter((b) => b.bookingDate === yesterdayStr);
     const weekBookings = nonCancelled.filter((b) => dashboardPeriodContains(b.bookingDate || b.createdAt, dashboardDate, 'thisWeek'));
+    const monthBookings = nonCancelled.filter((b) => dashboardPeriodContains(b.bookingDate || b.createdAt, dashboardDate, 'thisMonth'));
 
     const bookingsGrowthPct =
       yesterdayBookings.length > 0
@@ -537,10 +572,19 @@ export default function SalonDashboardPage() {
       });
     };
 
+    const matchesPeriod = (dateVal, period, customDate) =>
+      dashboardPeriodContains(
+        dateVal,
+        period === 'custom' ? (customDate || dashboardDate) : dashboardDate,
+        period === 'custom' ? 'today' : period,
+      );
+
     const dailyRevenueSeries = {
       today: buildHourlySeries((r) => r.dateStr === todayStr),
-      thisWeek: buildHourlySeries(r => dashboardPeriodContains(r.dateStr, dashboardDate, 'thisWeek')),
       yesterday: buildHourlySeries((r) => r.dateStr === yesterdayStr),
+      thisWeek: buildHourlySeries((r) => dashboardPeriodContains(r.dateStr, dashboardDate, 'thisWeek')),
+      thisMonth: buildHourlySeries((r) => dashboardPeriodContains(r.dateStr, dashboardDate, 'thisMonth')),
+      custom: buildHourlySeries((r) => matchesPeriod(r.dateStr, 'custom', dailyRevCustomDate)),
       allTime: buildHourlySeries(() => true),
     };
 
@@ -720,15 +764,48 @@ export default function SalonDashboardPage() {
       last30Series.push({ day: label, sales });
     }
 
+    // Month grouped into weekly buckets for Weekly/Period Trend chart
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const thisMonthSeries = Array.from({ length: 5 }, (_, idx) => {
+      const startD = new Date(monthStart);
+      startD.setDate(1 + idx * 7);
+      const endD = new Date(monthStart);
+      endD.setDate(Math.min(new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate(), 7 + idx * 7));
+      const sKey = toIsoDateStr(startD);
+      const eKey = toIsoDateStr(endD);
+      const sales = startD.getMonth() === now.getMonth()
+        ? unifiedRevenueRecords.filter((r) => r.dateStr >= sKey && r.dateStr <= eKey).reduce((acc, r) => acc + r.amount, 0)
+        : 0;
+      return { day: `Wk ${idx + 1}`, sales };
+    });
+
+    const bookingCountsFor = (period, customDate) => {
+      const subset = bookings.filter((b) => matchesPeriod(b.bookingDate || b.createdAt, period, customDate));
+      return {
+        total: subset.filter((b) => b.status !== 'CANCELLED').length,
+        pendingCount: subset.filter((b) => b.status === 'PENDING').length,
+        confirmedCount: subset.filter((b) => b.status === 'CONFIRMED').length,
+        inProgressCount: subset.filter((b) => b.status === 'IN_PROGRESS').length,
+        completedCount: subset.filter((b) => b.status === 'COMPLETED').length,
+      };
+    };
+
+    const customBookingsFor = (period, customDate) =>
+      nonCancelled.filter((b) => matchesPeriod(b.bookingDate || b.createdAt, period, customDate));
+
     return {
       kpis: {
         todayRev,
+        yesterdayRev,
         weekRev,
+        monthRev,
         allTimeRev,
         revGrowthPct,
         sparkline7d,
         todayBookings: todayBookings.length,
+        yesterdayBookings: yesterdayBookings.length,
         weekBookings: weekBookings.length,
+        monthBookings: monthBookings.length,
         allTimeBookings: nonCancelled.length,
         bookingsGrowthPct,
         pendingCount,
@@ -747,39 +824,90 @@ export default function SalonDashboardPage() {
       dailyRevenueSeries,
       categorySales: {
         today: buildCategoryBreakdown((r) => r.dateStr === todayStr),
+        yesterday: buildCategoryBreakdown((r) => r.dateStr === yesterdayStr),
         thisWeek: buildCategoryBreakdown((r) => dashboardPeriodContains(r.dateStr, dashboardDate, 'thisWeek')),
+        thisMonth: buildCategoryBreakdown((r) => dashboardPeriodContains(r.dateStr, dashboardDate, 'thisMonth')),
+        custom: buildCategoryBreakdown((r) => matchesPeriod(r.dateStr, 'custom', categoryCustomDate)),
         allTime: buildCategoryBreakdown(() => true),
         catalogShare: serviceCatalogShare,
       },
+      statusBreakdown: bookingCountsFor(statusPeriod, statusCustomDate),
       glance: {
         today: buildGlance((r) => r.dateStr === todayStr, 1),
+        yesterday: buildGlance((r) => r.dateStr === yesterdayStr, 1),
         thisWeek: buildGlance((r) => dashboardPeriodContains(r.dateStr, dashboardDate, 'thisWeek'), 7),
+        thisMonth: buildGlance((r) => dashboardPeriodContains(r.dateStr, dashboardDate, 'thisMonth'), 30),
+        custom: buildGlance((r) => matchesPeriod(r.dateStr, 'custom', glanceCustomDate), 1),
         allTime: buildGlance(() => true, 30),
       },
       topServices: {
         today: buildTopServices(todayBookings),
+        yesterday: buildTopServices(yesterdayBookings),
         thisWeek: buildTopServices(weekBookings),
+        thisMonth: buildTopServices(monthBookings),
         allTime: buildTopServices(nonCancelled),
         catalogueFallback,
       },
       bookingsByMode: {
         today: buildBookingsByMode(todayBookings),
+        yesterday: buildBookingsByMode(yesterdayBookings),
         thisWeek: buildBookingsByMode(weekBookings),
+        thisMonth: buildBookingsByMode(monthBookings),
+        custom: buildBookingsByMode(customBookingsFor('custom', bookingModeCustomDate)),
         allTime: buildBookingsByMode(nonCancelled),
       },
       peakHours: {
         today: buildPeakSlots(todayBookings),
+        yesterday: buildPeakSlots(yesterdayBookings),
         thisWeek: buildPeakSlots(weekBookings),
+        thisMonth: buildPeakSlots(monthBookings),
+        custom: buildPeakSlots(customBookingsFor('custom', peakHoursCustomDate)),
         allTime: buildPeakSlots(nonCancelled),
       },
       weeklyTrend: {
+        today: salonHours.map((slot) => ({
+          day: slot.label.replace(':00 ', ' '),
+          sales: unifiedRevenueRecords
+            .filter((r) => r.dateStr === todayStr && (slot.hr === 9 ? r.hour <= 9 : slot.hr === 20 ? r.hour >= 20 : r.hour === slot.hr))
+            .reduce((acc, r) => acc + r.amount, 0),
+        })),
+        yesterday: salonHours.map((slot) => ({
+          day: slot.label.replace(':00 ', ' '),
+          sales: unifiedRevenueRecords
+            .filter((r) => r.dateStr === yesterdayStr && (slot.hr === 9 ? r.hour <= 9 : slot.hr === 20 ? r.hour >= 20 : r.hour === slot.hr))
+            .reduce((acc, r) => acc + r.amount, 0),
+        })),
         thisWeek: thisWeekSeries,
         lastWeek: lastWeekSeries,
+        thisMonth: thisMonthSeries,
+        custom: salonHours.map((slot) => ({
+          day: slot.label.replace(':00 ', ' '),
+          sales: unifiedRevenueRecords
+            .filter((r) => matchesPeriod(r.dateStr, 'custom', weeklyTrendCustomDate) && (slot.hr === 9 ? r.hour <= 9 : slot.hr === 20 ? r.hour >= 20 : r.hour === slot.hr))
+            .reduce((acc, r) => acc + r.amount, 0),
+        })),
         last30Days: last30Series,
       },
       lastWeekRange: { lastWeekStartStr, lastWeekEndStr },
     };
-  }, [unifiedRevenueRecords, bookings, services, staffList, loyaltySummary, monthlyPayroll, dashboardDate, kpiScope]);
+  }, [
+    unifiedRevenueRecords,
+    bookings,
+    services,
+    staffList,
+    loyaltySummary,
+    monthlyPayroll,
+    dashboardDate,
+    kpiScope,
+    dailyRevCustomDate,
+    categoryCustomDate,
+    statusPeriod,
+    statusCustomDate,
+    bookingModeCustomDate,
+    peakHoursCustomDate,
+    weeklyTrendCustomDate,
+    glanceCustomDate,
+  ]);
 
   const { kpis } = analytics;
 
@@ -787,17 +915,37 @@ export default function SalonDashboardPage() {
 
   // Scope-aware KPI display
   const displayedRev =
-    kpiScope === 'allTime' ? kpis.allTimeRev : kpiScope === 'thisWeek' ? kpis.weekRev : kpis.todayRev;
+    kpiScope === 'allTime'
+      ? kpis.allTimeRev
+      : kpiScope === 'thisMonth'
+      ? kpis.monthRev
+      : kpiScope === 'thisWeek'
+      ? kpis.weekRev
+      : kpiScope === 'yesterday'
+      ? kpis.yesterdayRev
+      : kpis.todayRev;
   const displayedBookings =
     kpiScope === 'allTime'
       ? kpis.allTimeBookings
+      : kpiScope === 'thisMonth'
+      ? kpis.monthBookings
       : kpiScope === 'thisWeek'
       ? kpis.weekBookings
+      : kpiScope === 'yesterday'
+      ? kpis.yesterdayBookings
       : kpis.todayBookings;
   const displayedAvgTicket = displayedBookings > 0 ? Math.round(displayedRev / displayedBookings) : 0;
 
   const revenueLabel =
-    kpiScope === 'allTime' ? 'Total Revenue' : kpiScope === 'thisWeek' ? 'Week Revenue' : `${dayLabel} Revenue`;
+    kpiScope === 'allTime'
+      ? 'Total Revenue'
+      : kpiScope === 'thisMonth'
+      ? 'Month Revenue'
+      : kpiScope === 'thisWeek'
+      ? 'Week Revenue'
+      : kpiScope === 'yesterday'
+      ? 'Previous Day Revenue'
+      : `${dayLabel} Revenue`;
 
   // 1. Daily Revenue Chart Data & Peak Point
   const dailyChartData = useMemo(() => {
@@ -817,20 +965,39 @@ export default function SalonDashboardPage() {
   }, [analytics, dailyRevPeriod]);
 
   // 2. Revenue by Service Category Donut
-  const categoryBreakdown = useMemo(() => ({ ...analytics.categorySales[kpiScope], mode: kpiScope === 'today' ? `${dayLabel} Revenue` : kpiScope === 'thisWeek' ? 'Week Revenue' : 'All-Time Revenue' }), [analytics, kpiScope, dayLabel]);
+  const categoryBreakdown = useMemo(() => {
+    const src = analytics.categorySales[categoryPeriod] || analytics.categorySales.today;
+    const modeLabel = formatDashboardPeriodLabel(categoryPeriod, categoryCustomDate, dayLabel);
+    return { ...src, mode: `${modeLabel} Revenue` };
+  }, [analytics, categoryPeriod, categoryCustomDate, dayLabel]);
 
-  // 3. Salon Glance Financials
-  const activeGlance = useMemo(() => ({ ...analytics.glance[kpiScope], label: kpiScope === 'allTime' ? 'Overall at a Glance' : kpiScope === 'thisWeek' ? 'This Week at a Glance' : `${dayLabel} at a Glance` }), [analytics, kpiScope, dayLabel]);
+  // 3. Salon Glance Financials (Ledger)
+  const activeGlance = useMemo(() => {
+    const src = analytics.glance[glancePeriod] || analytics.glance.today;
+    const periodLabel =
+      glancePeriod === 'allTime'
+        ? 'Overall'
+        : formatDashboardPeriodLabel(glancePeriod, glanceCustomDate, dayLabel);
+    return { ...src, label: `${periodLabel} at a Glance` };
+  }, [analytics, glancePeriod, glanceCustomDate, dayLabel]);
 
   // 4. Top Booked Services
-  const topBooked = useMemo(() => ({ list: analytics.topServices[kpiScope], tag: kpiScope === 'today' ? dayLabel : kpiScope === 'thisWeek' ? 'This Week' : 'All Time', isCatalog: false }), [analytics, kpiScope, dayLabel]);
+  const topBooked = useMemo(
+    () => ({
+      list: analytics.topServices[kpiScope] || analytics.topServices.today,
+      tag: formatDashboardPeriodLabel(kpiScope, dashboardDate, dayLabel),
+      isCatalog: false,
+    }),
+    [analytics, kpiScope, dashboardDate, dayLabel],
+  );
 
   // 5. Appointment Status Donut Data
+  const statusStats = analytics.statusBreakdown;
   const appointmentDonutData = useMemo(() => {
-    const inSrv = kpis.inProgressCount || 0;
-    const conf = kpis.confirmedCount || 0;
-    const pend = kpis.pendingCount || 0;
-    const comp = kpis.completedCount || 0;
+    const inSrv = statusStats.inProgressCount || 0;
+    const conf = statusStats.confirmedCount || 0;
+    const pend = statusStats.pendingCount || 0;
+    const comp = statusStats.completedCount || 0;
     if (inSrv + conf + pend + comp === 0) {
       return [{ name: 'Open Floor', value: 1, color: '#E5DDD5' }];
     }
@@ -840,20 +1007,16 @@ export default function SalonDashboardPage() {
       { name: 'Pending', value: pend, color: '#F59E0B' },
       { name: 'Completed', value: comp, color: '#8B5CF6' },
     ].filter((d) => d.value > 0);
-  }, [kpis.inProgressCount, kpis.confirmedCount, kpis.pendingCount, kpis.completedCount]);
+  }, [statusStats]);
 
   // 6. Bookings by Mode
   const bookingModeStats = useMemo(() => {
-    return analytics.bookingsByMode[bookingModePeriod] || analytics.bookingsByMode.allTime;
+    return analytics.bookingsByMode[bookingModePeriod] || analytics.bookingsByMode.today;
   }, [analytics, bookingModePeriod]);
 
   // 7. Peak Salon Hours
   const peakHoursData = useMemo(() => {
-    const todaySlots = analytics.peakHours.today;
-    const allSlots = analytics.peakHours.allTime;
-    const hasToday = todaySlots.some((s) => s.orders > 0);
-    const chosen = kpiScope === 'allTime' ? allSlots : kpiScope === 'thisWeek' ? analytics.peakHours.thisWeek : todaySlots;
-
+    const chosen = analytics.peakHours[peakHoursPeriod] || analytics.peakHours.today;
     let maxOrders = -1;
     let peakIdx = -1;
     chosen.forEach((s, i) => {
@@ -866,7 +1029,7 @@ export default function SalonDashboardPage() {
       ...s,
       isPeak: maxOrders > 0 && i === peakIdx,
     }));
-  }, [analytics, kpiScope]);
+  }, [analytics, peakHoursPeriod]);
 
   // 8. Weekly Revenue Trend
   const weeklyTrendData = useMemo(() => {
@@ -988,7 +1151,7 @@ export default function SalonDashboardPage() {
   return (
     <div className="space-y-4 pb-10 text-[#2B1409]">
       {/* ──────────────── ROW 1: GREETING & UTILITY HEADER ──────────────── */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 pt-0.5">
+      <div className="sticky top-[var(--owner-sticky-top,0px)] z-20 -mx-1 px-1 pt-2 pb-2.5 bg-[var(--cafe-page-bg,#F6F7F8)]/95 backdrop-blur-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 border-b border-[#EFE2D3]/70">
         <div>
           <h1 className="text-2xl sm:text-[26px] font-extrabold tracking-tight text-[#331507] flex items-center gap-2">
             <span>
@@ -1031,7 +1194,7 @@ export default function SalonDashboardPage() {
           </button>
 
           {/* Date & Global Period Filter Pill */}
-          <DashboardDatePicker date={dashboardDate} scope={kpiScope} onChange={changeDashboardDate} onRefresh={() => refreshAllData(true)} />
+          <DashboardDatePicker date={dashboardDate} scope={kpiScope} onChange={changeDashboardDate} />
 
           {/* Quick Actions Popover Button */}
           <div ref={quickActionsRef} className="relative">
@@ -1263,23 +1426,19 @@ export default function SalonDashboardPage() {
         <div className="lg:col-span-9 min-w-0 min-h-[420px] grid grid-cols-1 lg:grid-cols-9 gap-4 items-stretch">
         {/* Daily Salon Revenue Smooth Area Chart (5 cols) */}
         <div className="lg:col-span-5 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
-          <div className="flex items-center justify-between gap-2 mb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <h2 className="text-[16px] font-extrabold text-[#3B1A0B] flex items-center gap-2">
               <BarChart3 className="w-4 h-4 text-[#C25216]" />
               <span>Daily Salon Revenue</span>
             </h2>
-            <select
+            <DashboardPeriodFilter
               value={dailyRevPeriod}
-              onChange={(e) => {
-
-                setDailyRevPeriod(e.target.value);
-              }}
-              className="px-3 py-1 rounded-xl bg-[#FAF4EC] border border-[#E6D5C3] text-xs font-bold text-[#3B1A0B] focus:outline-none cursor-pointer"
-            >
-              <option value="today">{dayLabel}</option>
-              <option value="yesterday">Previous day</option><option value="thisWeek">Selected week</option>
-              <option value="allTime">All Time</option>
-            </select>
+              onChange={setDailyRevPeriod}
+              customDate={dailyRevCustomDate}
+              onCustomDateChange={setDailyRevCustomDate}
+              dayLabel={dayLabel}
+              includeAllTime
+            />
           </div>
 
           <div className="h-[220px] w-full">
@@ -1330,12 +1489,19 @@ export default function SalonDashboardPage() {
 
         {/* Revenue by Service Category Donut Chart (4 cols) */}
         <div className="lg:col-span-4 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
-          <div className="flex items-center justify-between gap-2 mb-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
             <h2 className="text-[16px] font-extrabold text-[#3B1A0B] flex items-center gap-2">
               <PieChartIcon className="w-4 h-4 text-[#C25216]" />
               <span>Revenue by Category</span>
             </h2>
-            <span className="text-[11px] font-bold text-[#8C6D5B]">{categoryBreakdown.mode}</span>
+            <DashboardPeriodFilter
+              value={categoryPeriod}
+              onChange={setCategoryPeriod}
+              customDate={categoryCustomDate}
+              onCustomDateChange={setCategoryCustomDate}
+              dayLabel={dayLabel}
+              includeAllTime
+            />
           </div>
 
           {categoryBreakdown.items.length === 0 ? (
@@ -1425,7 +1591,7 @@ export default function SalonDashboardPage() {
               <span>Recent Appointments</span>
             </h2>
             <Link
-              to="/salon/bookings"
+              to="/salon/bookings?status=ALL"
               className="text-xs font-bold text-[#C25216] hover:text-[#9A3B0B] flex items-center gap-0.5"
             >
               <span>View All</span>
@@ -1552,19 +1718,28 @@ export default function SalonDashboardPage() {
 
           {/* 2. Appointment Status (3 cols) */}
           <div className="xl:self-stretch xl:col-span-3 xl:col-start-4 xl:row-start-2 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
-            <div className="flex items-center justify-between gap-2 mb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
               <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-2">
                 <SalonChairIcon className="w-4 h-4" stroke="#C25216" />
                 <span>Appointment Status</span>
               </h2>
               <Link
-                to="/salon/bookings"
+                to="/salon/bookings?status=ALL"
                 className="text-xs font-bold text-[#C25216] hover:text-[#9A3B0B] flex items-center gap-0.5"
               >
                 <span>View All</span>
                 <ArrowRight className="w-3 h-3" />
               </Link>
             </div>
+            <DashboardPeriodFilter
+              value={statusPeriod}
+              onChange={setStatusPeriod}
+              customDate={statusCustomDate}
+              onCustomDateChange={setStatusCustomDate}
+              dayLabel={dayLabel}
+              includeAllTime
+              className="mb-2.5"
+            />
 
             <div className="flex items-center justify-between gap-3 flex-1">
               <div className="relative w-[132px] h-[132px] shrink-0">
@@ -1588,7 +1763,7 @@ export default function SalonDashboardPage() {
                 </ResponsiveContainer>
                 <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                   <div className="text-2xl font-black text-[#2B1409] leading-none">
-                    {kpis.allTimeBookings}
+                    {statusStats.total}
                   </div>
                   <div className="text-[11px] font-semibold text-[#7D6252] mt-0.5">Bookings</div>
                 </div>
@@ -1596,36 +1771,36 @@ export default function SalonDashboardPage() {
 
               <div className="flex-1 space-y-2">
                 <div
-                  onClick={() => navigate('/salon/bookings')}
+                  onClick={() => navigate('/salon/bookings?status=IN_PROGRESS')}
                   className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#ECFDF3] border border-[#C6F6D5] cursor-pointer"
                 >
                   <span className="flex items-center gap-2 text-xs font-bold text-[#14532D]">
                     <span className="w-2.5 h-2.5 rounded-full bg-[#22C55E]" />
                     In-Service
                   </span>
-                  <CountBadge count={kpis.inProgressCount} className="text-xs font-black text-[#14532D]" />
+                  <CountBadge count={statusStats.inProgressCount} className="text-xs font-black text-[#14532D]" />
                 </div>
 
                 <div
-                  onClick={() => navigate('/salon/bookings')}
+                  onClick={() => navigate('/salon/bookings?status=CONFIRMED')}
                   className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#EFF6FF] border border-[#DBEAFE] cursor-pointer"
                 >
                   <span className="flex items-center gap-2 text-xs font-bold text-[#1E3A8A]">
                     <CheckCircle2 className="w-3.5 h-3.5 fill-[#3B82F6] text-white" />
                     Confirmed
                   </span>
-                  <CountBadge count={kpis.confirmedCount} className="text-xs font-black text-[#1E3A8A]" />
+                  <CountBadge count={statusStats.confirmedCount} className="text-xs font-black text-[#1E3A8A]" />
                 </div>
 
                 <div
-                  onClick={() => navigate('/salon/bookings')}
+                  onClick={() => navigate('/salon/bookings?status=PENDING')}
                   className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] cursor-pointer"
                 >
                   <span className="flex items-center gap-2 text-xs font-bold text-[#78350F]">
                     <Clock className="w-3.5 h-3.5 fill-[#F59E0B] text-white" />
                     Pending
                   </span>
-                  <CountBadge count={kpis.pendingCount} className="text-xs font-black text-[#78350F]" />
+                  <CountBadge count={statusStats.pendingCount} className="text-xs font-black text-[#78350F]" />
                 </div>
               </div>
             </div>
@@ -1633,23 +1808,19 @@ export default function SalonDashboardPage() {
 
           {/* 3. Bookings by Mode (3 cols) */}
           <div className="xl:self-stretch xl:col-span-3 xl:col-start-7 xl:row-start-2 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
-            <div className="flex items-center justify-between gap-2 mb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-[#C25216]" />
                 <span>Bookings by Mode</span>
               </h2>
-              <select
+              <DashboardPeriodFilter
                 value={bookingModePeriod}
-                onChange={(e) => {
-
-                  setBookingModePeriod(e.target.value);
-                }}
-                className="px-2.5 py-1 rounded-xl bg-[#FAF4EC] border border-[#E6D5C3] text-xs font-bold text-[#3B1A0B] focus:outline-none cursor-pointer"
-              >
-                <option value="today">{dayLabel}</option>
-                <option value="thisWeek">This Week</option>
-                <option value="allTime">All Time</option>
-              </select>
+                onChange={setBookingModePeriod}
+                customDate={bookingModeCustomDate}
+                onCustomDateChange={setBookingModeCustomDate}
+                dayLabel={dayLabel}
+                includeAllTime
+              />
             </div>
 
             <div className="space-y-4 flex-1 flex flex-col justify-center">
@@ -1723,12 +1894,22 @@ export default function SalonDashboardPage() {
 
           {/* 4. Peak Hours (Bookings) Bar Chart (3 cols) */}
           <div className="xl:self-stretch xl:col-span-3 xl:col-start-1 xl:row-start-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
-            <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-1.5 mb-2">
-              <BarChart3 className="w-4 h-4 text-[#C25216]" />
-              <span>
-                Peak Hours <span className="text-xs font-semibold text-[#7D6252]">(Bookings)</span>
-              </span>
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-1.5">
+                <BarChart3 className="w-4 h-4 text-[#C25216]" />
+                <span>
+                  Peak Hours <span className="text-xs font-semibold text-[#7D6252]">(Bookings)</span>
+                </span>
+              </h2>
+              <DashboardPeriodFilter
+                value={peakHoursPeriod}
+                onChange={setPeakHoursPeriod}
+                customDate={peakHoursCustomDate}
+                onCustomDateChange={setPeakHoursCustomDate}
+                dayLabel={dayLabel}
+                includeAllTime
+              />
+            </div>
 
             <div className="h-[195px] w-full">
               <ResponsiveContainer width="100%" height="100%">
@@ -1789,20 +1970,40 @@ export default function SalonDashboardPage() {
 
           {/* 5. Weekly Revenue Trend Area Chart (3 cols) */}
           <div className="xl:self-stretch xl:col-span-3 xl:col-start-4 xl:row-start-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
-            <div className="flex items-center justify-between gap-2 mb-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
               <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-1.5">
                 <BarChart3 className="w-4 h-4 text-[#C25216]" />
-                <span>Weekly Revenue Trend</span>
+                <span>Revenue Trend</span>
               </h2>
-              <select
-                value={weeklyTrendPeriod}
-                onChange={(e) => setWeeklyTrendPeriod(e.target.value)}
-                className="px-2.5 py-1 rounded-xl bg-[#FAF4EC] border border-[#E6D5C3] text-xs font-bold text-[#3B1A0B] focus:outline-none cursor-pointer"
-              >
-                <option value="thisWeek">This Week</option>
-                <option value="lastWeek">Last Week</option>
-                <option value="last30Days">Last 30 Days</option>
-              </select>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <select
+                  value={weeklyTrendPeriod}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setWeeklyTrendPeriod(next);
+                    if (next === 'custom' && !weeklyTrendCustomDate) setWeeklyTrendCustomDate(dashboardDayKey());
+                  }}
+                  className="px-2.5 py-1 rounded-xl bg-[#FAF4EC] border border-[#E6D5C3] text-[11px] font-bold text-[#3B1A0B] focus:outline-none cursor-pointer"
+                >
+                  <option value="today">{dayLabel}</option>
+                  <option value="yesterday">Previous Day</option>
+                  <option value="thisWeek">This Week</option>
+                  <option value="lastWeek">Last Week</option>
+                  <option value="thisMonth">This Month</option>
+                  <option value="custom">Custom Date</option>
+                </select>
+                {weeklyTrendPeriod === 'custom' && (
+                  <input
+                    type="date"
+                    max={dashboardDayKey()}
+                    value={weeklyTrendCustomDate}
+                    onChange={(e) => {
+                      if (e.target.value) setWeeklyTrendCustomDate(e.target.value);
+                    }}
+                    className="px-2 py-0.5 rounded-lg bg-[#FFFDFB] border border-[#E6D5C3] text-[11px] font-semibold text-[#3B1A0B] focus:outline-none"
+                  />
+                )}
+              </div>
             </div>
 
             <div className="h-[195px] w-full">
@@ -1879,51 +2080,72 @@ export default function SalonDashboardPage() {
                 </Link>
               </div>
             ) : (
-              <div className="space-y-3 flex-1 flex flex-col justify-center">
+              <div className="space-y-2.5 flex-1 flex flex-col justify-center">
                 {staffList.slice(0, 4).map((stf) => {
-                  const isActive = stf.status !== 'INACTIVE';
+                  const mKey = formatMonthKey();
+                  const dayNum = new Date().getDate();
+                  const attCode = attendanceMap?.[`${stf.id}_${mKey}`]?.[dayNum];
+                  const isInactive = stf.status === 'INACTIVE';
+                  let statusText = isInactive ? 'Off Duty' : 'Present';
+                  let statusCls = isInactive
+                    ? 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]'
+                    : 'bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0]';
+                  if (attCode === 'ABSENT' || attCode === 'LEAVE') {
+                    statusText = 'On Leave';
+                    statusCls = 'bg-[#FFE4E6] text-[#BE123C] border-[#FECDD3]';
+                  } else if (attCode === 'HALF_DAY') {
+                    statusText = 'Half Day';
+                    statusCls = 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]';
+                  } else if (attCode === 'PRESENT') {
+                    statusText = 'Present';
+                    statusCls = 'bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0]';
+                  }
+                  const displayName = stf.name || stf.fullName || 'Salon Stylist';
                   return (
                     <div
                       key={stf.id}
                       onClick={() => navigate('/salon/staff/attendance')}
-                      className="flex items-center justify-between gap-2 text-xs cursor-pointer hover:bg-[#FAF4EC] px-2 py-1.5 rounded-xl transition-colors"
+                      className="flex items-center justify-between gap-3 text-xs cursor-pointer hover:bg-[#FAF4EC] px-2.5 py-2 rounded-xl border border-[#F5ECE2] transition-colors"
                     >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className="w-7 h-7 rounded-lg bg-[#FFF4E8] border border-[#EED3B8] flex items-center justify-center text-[#9A4A17] font-extrabold text-[11px] shrink-0">
-                          {(stf.name || 'S')[0].toUpperCase()}
+                      <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                        <span className="w-8 h-8 rounded-lg bg-[#FFF4E8] border border-[#EED3B8] flex items-center justify-center text-[#9A4A17] font-extrabold text-xs shrink-0">
+                          {displayName[0].toUpperCase()}
                         </span>
-                        <div className="min-w-0">
-                          <div className="font-extrabold text-[#2B1409] truncate">{stf.name}</div>
-                          <div className="text-[10px] text-[#7D6252] truncate">{stf.role || 'Stylist'}</div>
+                        <div className="flex-1 min-w-0">
+                          <div className="font-extrabold text-[#2B1409] truncate">{displayName}</div>
+                          <div className="text-[10.5px] font-medium text-[#7D6252] truncate">
+                            {stf.role || stf.specialization || 'Stylist'}
+                          </div>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span
-                          className={`px-2 py-0.5 rounded-md text-[10.5px] font-extrabold ${
-                            isActive
-                              ? 'bg-[#DCFCE7] text-[#15803D]'
-                              : 'bg-[#FEF3C7] text-[#B45309]'
-                          }`}
-                        >
-                          {isActive ? 'On Floor' : 'Off Duty'}
-                        </span>
-                        <span className="font-bold text-[#5C4435] min-w-[62px] text-right">
-                          {formatINR(stf.baseSalary || 0)}
-                        </span>
-                      </div>
+                      <span
+                        className={`shrink-0 min-w-[80px] text-center px-2.5 py-1 rounded-lg border text-[10.5px] font-extrabold ${statusCls}`}
+                      >
+                        {statusText}
+                      </span>
                     </div>
                   );
                 })}
               </div>
             )}
           </div>
-        {/* Financial overview in the lower-right analytics position */}
+        {/* Financial overview ledger in the lower-right analytics position */}
         <div className="xl:col-span-3 xl:col-start-10 xl:row-start-3 self-start h-fit rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
-          <h2 className="text-[16px] font-extrabold text-[#3B1A0B] flex items-center gap-2 mb-3">
-            <Target className="w-4 h-4 text-[#C25216]" />
-            <span className="truncate">{activeGlance.label}</span>
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 className="text-[16px] font-extrabold text-[#3B1A0B] flex items-center gap-2 min-w-0">
+              <Target className="w-4 h-4 text-[#C25216] shrink-0" />
+              <span className="truncate">{activeGlance.label}</span>
+            </h2>
+            <DashboardPeriodFilter
+              value={glancePeriod}
+              onChange={setGlancePeriod}
+              customDate={glanceCustomDate}
+              onCustomDateChange={setGlanceCustomDate}
+              dayLabel={dayLabel}
+              includeAllTime
+            />
+          </div>
 
           <div className="space-y-2 flex flex-col">
             <div className="flex items-center justify-between text-xs pb-2 border-b border-[#F5ECE2]">

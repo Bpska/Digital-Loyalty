@@ -16,6 +16,7 @@ import {
   SaveSalonAttendanceDto,
   UpdateSalonBookingStatusDto,
   UpdateSalonServiceDto,
+  UpdateSalonSlotSettingsDto,
   UpdateSalonStaffDto,
 } from './salon.dto';
 import { SalonService } from './salon.service';
@@ -152,6 +153,31 @@ export class SalonController {
   }
 
   // ── BOOKINGS ──
+
+  @Public()
+  @Get('customer/salon/slots')
+  getCustomerSlotAvailability(
+    @Query('businessId') businessId?: string,
+    @Query('date') date?: string,
+  ) {
+    return this.salonService.getSlotAvailability(businessId, date);
+  }
+
+  @Get('business/salon/slots')
+  getBusinessSlotAvailability(
+    @CurrentPrincipal() p: AuthPrincipal,
+    @Query('date') date?: string,
+  ) {
+    return this.salonService.getSlotAvailability(p.businessId!, date);
+  }
+
+  @Patch('business/salon/slots/settings')
+  updateSlotSettings(
+    @CurrentPrincipal() p: AuthPrincipal,
+    @Body() dto: UpdateSalonSlotSettingsDto,
+  ) {
+    return this.salonService.updateSlotCapacityLimit(p.businessId!, dto.slotCapacity);
+  }
 
   @Public()
   @Post('customer/salon/bookings')

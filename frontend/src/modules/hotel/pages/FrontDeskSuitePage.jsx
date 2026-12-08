@@ -4,6 +4,14 @@ import RoomAllocationBoard from '../components/RoomAllocationBoard';
 import ExtendStayDialog from '../components/ExtendStayDialog';
 import '../components/hotelBookings.css';
 import HotelNavHeader from '../components/HotelNavHeader';
+import {
+  sanitizePersonNameInput,
+  validatePersonName,
+  sanitizeBasicPhoneInput,
+  validateBasicPhone,
+  validateEmail,
+  validateNumberField,
+} from '@/shared/utils/validation';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useSearchParams, useNavigate, Link, useOutletContext, useLocation } from 'react-router-dom';
 import {
@@ -1582,8 +1590,30 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
   // Action: Create Booking / Walk-in
   const handleCreateBooking = async (e) => {
     e.preventDefault();
-    if (!bookingForm.guestName.trim() || !bookingForm.guestPhone.trim()) {
-      showNotice('Guest name and phone number are required', 'error');
+    const guestNameErr = validatePersonName(bookingForm.guestName, 'Guest full name');
+    if (guestNameErr) {
+      showNotice(guestNameErr, 'error');
+      return;
+    }
+    const guestPhoneErr = validateBasicPhone(bookingForm.guestPhone, 'Guest mobile number');
+    if (guestPhoneErr) {
+      showNotice(guestPhoneErr, 'error');
+      return;
+    }
+    if (bookingForm.guestEmail?.trim()) {
+      const emailErr = validateEmail(bookingForm.guestEmail, 'Guest email');
+      if (emailErr) {
+        showNotice(emailErr, 'error');
+        return;
+      }
+    }
+    if (bookingForm.checkIn && bookingForm.checkOut && bookingForm.checkOut <= bookingForm.checkIn) {
+      showNotice('Check-out date must be after check-in date', 'error');
+      return;
+    }
+    const adultsErr = validateNumberField(bookingForm.adults ?? 1, 'Adults count', { min: 1, max: 20, integer: true });
+    if (adultsErr) {
+      showNotice(adultsErr, 'error');
       return;
     }
     const rTypeId = bookingForm.roomTypeId || roomTypes[0]?.id;
@@ -4722,9 +4752,10 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                   <input
                     type="text"
                     required
-                    placeholder="e.g. Ramesh Chandra"
+                    maxLength={80}
+                    placeholder="e.g. Ramesh Chandra (letters only)"
                     value={bookingForm.guestName}
-                    onChange={(e) => setBookingForm({ ...bookingForm, guestName: e.target.value })}
+                    onChange={(e) => setBookingForm({ ...bookingForm, guestName: sanitizePersonNameInput(e.target.value, 80) })}
                     className="w-full text-xs rounded-xl border border-slate-200 px-3 py-2.5 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                   />
                 </div>
@@ -4732,10 +4763,12 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                   <label className="text-[11px] font-bold text-slate-600 block mb-1">Mobile Number *</label>
                   <input
                     type="tel"
+                    inputMode="numeric"
+                    maxLength={11}
                     required
-                    placeholder="+91 98765 43210"
+                    placeholder="10 or 11-digit phone number"
                     value={bookingForm.guestPhone}
-                    onChange={(e) => setBookingForm({ ...bookingForm, guestPhone: e.target.value })}
+                    onChange={(e) => setBookingForm({ ...bookingForm, guestPhone: sanitizeBasicPhoneInput(e.target.value, 11) })}
                     className="w-full text-xs rounded-xl border border-slate-200 px-3 py-2.5 focus:ring-2 focus:ring-emerald-500 focus:outline-none font-mono"
                   />
                 </div>

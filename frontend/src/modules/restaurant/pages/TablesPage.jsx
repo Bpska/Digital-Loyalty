@@ -824,13 +824,18 @@ function ScopedTableManagementHub() {
   // Create New Table (Bottom Bar — Strictly Create Only)
   const handleSaveTable = (e) => {
     e.preventDefault();
-    if (!form.name.trim()) {
-      setError('Table Name is required.');
+    const cleanName = form.name.trim();
+    if (cleanName.length < 1 || cleanName.length > 60) {
+      setError('Table Name is required (1 to 60 characters).');
+      return;
+    }
+    if (form.code.trim().length > 24) {
+      setError('Table Code must be at most 24 characters.');
       return;
     }
     const seats = Number(form.capacity);
-    if (!seats || seats < 1) {
-      setError('Please enter a valid Capacity (at least 1 seat).');
+    if (!Number.isInteger(seats) || seats < 1 || seats > 50) {
+      setError('Please enter a valid Capacity (1 to 50 seats).');
       return;
     }
     const areaChosen = (form.area || 'Ground Floor').trim();
@@ -886,13 +891,14 @@ function ScopedTableManagementHub() {
   };
 
   const handleSaveInlineEdit = (tableId) => {
-    if (!editDraft.name.trim()) {
-      setError('Table Name cannot be empty.');
+    const cleanName = editDraft.name.trim();
+    if (cleanName.length < 1 || cleanName.length > 60) {
+      setError('Table Name must be 1 to 60 characters.');
       return;
     }
     const seats = Number(editDraft.capacity);
-    if (!seats || seats < 1) {
-      setError('Capacity must be at least 1 seat.');
+    if (!Number.isInteger(seats) || seats < 1 || seats > 50) {
+      setError('Capacity must be between 1 and 50 seats.');
       return;
     }
     const areaChosen = (editDraft.area || 'Ground Floor').trim();
@@ -1045,7 +1051,7 @@ function ScopedTableManagementHub() {
       } text-[#2B1409] font-sans select-none space-y-4`}
     >
       {/* ── ROW 1: BREADCRUMB & HERO ACTION HEADER ── */}
-      <div className="space-y-2.5">
+      <div className="sticky top-[var(--owner-sticky-top,0px)] z-20 -mx-1 px-1 pt-2 pb-3 bg-[var(--cafe-page-bg,#F6F7F8)]/95 backdrop-blur-sm border-b border-[#EFE2D3]/80 space-y-2.5">
         <PageBreadcrumbTrail className="flex items-center gap-1.5 text-xs font-medium text-[#7D6252]">
           <Link
             to="/restaurant/dashboard"

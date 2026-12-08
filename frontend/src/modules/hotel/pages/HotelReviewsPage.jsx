@@ -65,16 +65,17 @@ export default function HotelReviewsPage() {
     setReportModal(null);
   };
 
-  // Sub-ratings averages
-  const overallAvg = reviews.length > 0
-    ? (reviews.reduce((acc, r) => acc + Number(r.overallRating || 5), 0) / reviews.length).toFixed(1)
-    : '4.8';
-
-  const cleanlinessAvg = '4.9';
-  const comfortAvg = '4.8';
-  const staffAvg = '4.9';
-  const locationAvg = '4.7';
-  const valueAvg = '4.6';
+  // Sub-ratings averages computed strictly from loaded reviews
+  const avgFor = (field, fallbackField) => {
+    const vals = reviews.map((r) => Number(r[field] ?? r[fallbackField])).filter((n) => Number.isFinite(n) && n > 0);
+    return vals.length > 0 ? (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1) : '—';
+  };
+  const overallAvg = avgFor('overallRating', 'rating');
+  const cleanlinessAvg = avgFor('cleanlinessRating', 'overallRating');
+  const comfortAvg = avgFor('comfortRating', 'overallRating');
+  const staffAvg = avgFor('staffRating', 'overallRating');
+  const locationAvg = avgFor('locationRating', 'overallRating');
+  const valueAvg = avgFor('valueRating', 'overallRating');
 
   const filteredReviews = reviews.filter(r => {
     if (filterRating !== 'ALL' && Math.floor(Number(r.overallRating)) !== Number(filterRating)) return false;
@@ -89,7 +90,7 @@ export default function HotelReviewsPage() {
 
       <main className="owner-page-container flex-1 p-4 md:p-6 max-w-7xl mx-auto w-full space-y-6">
         {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-5 rounded-3xl border border-slate-200 shadow-sm">
+        <div className="sticky top-[var(--owner-sticky-top,0px)] z-20 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white/95 backdrop-blur-sm p-5 rounded-3xl border border-slate-200 shadow-sm">
           <div>
             <div className="flex items-center gap-2">
               <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-teal-50 text-teal-700">
@@ -109,7 +110,7 @@ export default function HotelReviewsPage() {
             </div>
             <div>
               <div className="text-2xl font-black text-slate-900 leading-none">{overallAvg} <span className="text-xs text-slate-400 font-normal">/ 5.0</span></div>
-              <p className="text-[10px] font-bold text-amber-800 uppercase mt-0.5">Exceptional Reputation</p>
+              <p className="text-[10px] font-bold text-amber-800 uppercase mt-0.5">{reviews.length > 0 ? `${reviews.length} Verified Reviews` : 'No Reviews Yet'}</p>
             </div>
           </div>
         </div>
@@ -127,7 +128,7 @@ export default function HotelReviewsPage() {
             { label: 'Cleanliness', score: cleanlinessAvg, note: 'Housekeeping score' },
             { label: 'Comfort & Sleep', score: comfortAvg, note: 'Mattress & AC quality' },
             { label: 'Staff Warmth', score: staffAvg, note: 'Check-in & hospitality' },
-            { label: 'Beach Location', score: locationAvg, note: 'Proximity & safety' },
+            { label: 'Location', score: locationAvg, note: 'Proximity & safety' },
             { label: 'Value for Money', score: valueAvg, note: 'Tariff vs amenities' },
           ].map((cat, i) => (
             <div key={i} className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm text-center">

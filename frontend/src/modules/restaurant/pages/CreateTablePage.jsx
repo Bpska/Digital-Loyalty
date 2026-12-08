@@ -235,13 +235,18 @@ function ScopedCreateTablePage() {
 
   const handleSaveTable = (e) => {
     e.preventDefault();
-    if (!form.name.trim()) {
-      setError('Please enter a Table Name.');
+    const cleanName = form.name.trim();
+    if (cleanName.length < 1 || cleanName.length > 60) {
+      setError('Please enter a valid Table Name (1 to 60 characters).');
       return;
     }
     const seats = Number(form.capacity);
-    if (!seats || seats < 1) {
-      setError('Please enter a valid Guest Capacity (at least 1 seat).');
+    if (!Number.isInteger(seats) || seats < 1 || seats > 50) {
+      setError('Please enter a valid Guest Capacity (whole number between 1 and 50 seats).');
+      return;
+    }
+    if (form.code.trim().length > 24) {
+      setError('Table Code must be at most 24 characters.');
       return;
     }
 
@@ -274,13 +279,14 @@ function ScopedCreateTablePage() {
   };
 
   const handleSaveRowEdit = (tableId) => {
-    if (!rowDraft.name.trim()) {
-      setError('Please enter a Table Name.');
+    const cleanName = rowDraft.name.trim();
+    if (cleanName.length < 1 || cleanName.length > 60) {
+      setError('Please enter a valid Table Name (1 to 60 characters).');
       return;
     }
     const seats = Number(rowDraft.capacity);
-    if (!seats || seats < 1) {
-      setError('Capacity must be at least 1 seat.');
+    if (!Number.isInteger(seats) || seats < 1 || seats > 50) {
+      setError('Capacity must be a whole number between 1 and 50 seats.');
       return;
     }
     runAction(async () => {
@@ -357,7 +363,7 @@ function ScopedCreateTablePage() {
       </PageBreadcrumbTrail>
 
       {/* ── HERO TITLE & RIGHT CONTROLS ── */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="sticky top-[var(--owner-sticky-top,0px)] z-20 -mx-1 px-1 pt-2 pb-3 bg-[var(--cafe-page-bg,#F6F7F8)]/95 backdrop-blur-sm border-b border-[#EFE2D3]/80 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex items-start sm:items-center gap-3.5">
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#F59E0B] to-[#EA580C] text-white shadow-[0_6px_16px_rgba(234,88,12,0.28)] flex items-center justify-center shrink-0">
             <DiningTableGlyph className="w-7 h-7" />

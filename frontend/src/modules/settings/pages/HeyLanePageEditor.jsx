@@ -40,23 +40,20 @@ import { hotelProfileSource } from '../utils/hotelProfileSource';
 import BusinessLocationPicker from '../components/BusinessLocationPicker';
 import StorefrontAppPreview from '../components/StorefrontAppPreview';
 import { branchProfilePatch, profileValidationMessage } from '../utils/branchProfilePatch';
+import { sanitizeBasicPhoneInput, validateBasicPhone } from '@/shared/utils/validation';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-const CATEGORY_ICONS = [
-  { label: 'Café', value: '☕' },
-  { label: 'Restaurant', value: '🍽️' },
-  { label: 'Bakery', value: '🥐' },
-  { label: 'Hotel', value: '🏨' },
-  { label: 'Pharmacy', value: '💊' },
-  { label: 'Grocery', value: '🛒' },
-  { label: 'Salon', value: '✂️' },
-  { label: 'Spa', value: '💆' },
-  { label: 'Gym', value: '🏋️' },
-  { label: 'Clinic', value: '🏥' },
-  { label: 'Store', value: '🏪' },
-  { label: 'Other', value: '📍' },
+const SOCIAL_PLATFORM_OPTIONS = [
+  'YouTube',
+  'WhatsApp',
+  'X (Twitter)',
+  'LinkedIn',
+  'Pinterest',
+  'Snapchat',
+  'Threads',
+  'Other',
 ];
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -89,12 +86,12 @@ const emptyState = () => ({
   website: '',
   instagram: '',
   facebook: '',
+  socialLinks: [],
   tags: [],
   featuredQuote: '',
   replyInChat: true,
   offerText: '',
   offerPrice: '',
-  categoryIcon: '☕',
   checkInTime: '14:00',
   checkOutTime: '11:00',
   houseRules: '',
@@ -196,20 +193,99 @@ const getCategoryPolicyProfile = (rawCategory) => {
   };
 };
 
-const FACILITY_PRESETS = [
-  'Free WiFi',
-  'Parking Available',
-  '24/7 Front Desk',
-  'Breakfast Included',
-  'AC Rooms',
-  'Room Service',
-  'Power Backup',
-  'CCTV Security',
-  'Airport Shuttle',
-  'Swimming Pool',
-  'Pet Friendly',
-  'Wheelchair Accessible',
-];
+const getCategoryFacilityProfile = (rawCategory) => {
+  const cat = String(rawCategory || '').toUpperCase();
+  if (/SALON|SPA|BEAUTY|PARLOUR|WELLNESS|BARBER/.test(cat)) {
+    return {
+      label: 'Salon Facilities',
+      placeholder: 'Add custom salon facility (e.g. Keratin Lounge, Bridal Studio)',
+      presets: [
+        'AC Salon Lounge',
+        'Free WiFi',
+        'Parking Available',
+        'Sanitized Tools',
+        'Organic & Herbal Products',
+        'Bridal Makeup Suite',
+        'Private Hair Wash Station',
+        'VIP Styling Room',
+        'Walk-ins Welcome',
+        'Digital & UPI Payment',
+        'Card Payment',
+        'Wheelchair Accessible',
+      ],
+    };
+  }
+  if (/CAFE|CAFÉ|COFFEE|BAKERY|TEA|RESTAURANT|DINING|FOOD|EATERY|BAR/.test(cat)) {
+    return {
+      label: 'Café Amenities',
+      placeholder: 'Add custom café amenity (e.g. Rooftop Patio, Board Games)',
+      presets: [
+        'Free WiFi',
+        'Outdoor Seating',
+        'Parking Available',
+        'AC Dining Area',
+        'Live Music & Vibe',
+        'Takeaway Counter',
+        'Pet Friendly Seating',
+        'Vegan & Gluten-Free Options',
+        'Laptop Friendly Tables',
+        'Power Outlets at Tables',
+        'Digital & UPI Payment',
+        'Wheelchair Accessible',
+      ],
+    };
+  }
+  if (/HOTEL|STAY|RESORT|LODGE|HOSTEL|VILLA|PALACE/.test(cat)) {
+    return {
+      label: 'Hotel Facilities',
+      placeholder: 'Add custom hotel facility (e.g. EV Charging, Rooftop Lounge)',
+      presets: [
+        'Free WiFi',
+        'Parking Available',
+        '24/7 Front Desk',
+        'Breakfast Included',
+        'AC Rooms',
+        'Room Service',
+        'Power Backup',
+        'CCTV Security',
+        'Airport Shuttle',
+        'Swimming Pool',
+        'Pet Friendly',
+        'Wheelchair Accessible',
+      ],
+    };
+  }
+  if (/PHARMACY|MEDICAL|CLINIC|HOSPITAL|HEALTH|DOCTOR/.test(cat)) {
+    return {
+      label: 'Pharmacy & Clinic Facilities',
+      placeholder: 'Add custom facility (e.g. 24/7 Counter, Nebulizer Room)',
+      presets: [
+        'Home Delivery',
+        '24/7 Emergency Support',
+        'Cold-Chain Storage',
+        'Doctor Consultation Desk',
+        'Generic Medicines Available',
+        'Digital & UPI Payment',
+        'Senior Citizen Priority',
+        'Wheelchair Accessible',
+      ],
+    };
+  }
+  return {
+    label: 'Store Facilities',
+    placeholder: 'Add custom facility (e.g. Express Pickup, Home Delivery)',
+    presets: [
+      'Free Home Delivery',
+      'Store Pickup',
+      'Parking Available',
+      'Fresh Daily Stock',
+      'Bulk & Monthly Orders',
+      'Digital & UPI Payment',
+      'Card Payment',
+      'Air-Conditioned Store',
+    ],
+  };
+};
 
 const resolveAdminImg = (url) => (url ? getImageUrl(url) : '');
 
@@ -293,15 +369,51 @@ export default function HeyLanePageEditor() {
   const [registeredName, setRegisteredName] = useState('');
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [searchParams] = useSearchParams();
-  const [showPreview, setShowPreview] = useState(() => searchParams.get('section') === 'preview');
-  const [activeSection, setActiveSection] = useState(() => ['tax', 'preview', 'photos', 'hours', 'details'].includes(searchParams.get('section')) ? searchParams.get('section') : 'identity');
+  const [showPreview, setShowPreview] = useState(true);
+  const [activeSection, setActiveSection] = useState(() => ['tax', 'photos', 'hours', 'contact', 'details'].includes(searchParams.get('section')) ? searchParams.get('section') : 'identity');
   const hasPreview = showPreview;
   const taxSettingsRef = useRef(null);
+  const previewContainerRef = useRef(null);
+  const [previewStickyTop, setPreviewStickyTop] = useState(140);
   useEffect(() => {
     const section = searchParams.get('section');
-    if (['tax', 'preview', 'photos', 'hours', 'details'].includes(section)) setActiveSection(section);
-    if (section === 'preview') setShowPreview(true);
+    if (['tax', 'photos', 'hours', 'contact', 'details', 'identity'].includes(section)) setActiveSection(section);
   }, [searchParams]);
+  useEffect(() => {
+    if (loading || !showPreview) return undefined;
+    const updateStickyTop = () => {
+      const el = previewContainerRef.current;
+      const previewHeight = el ? el.getBoundingClientRect().height : 0;
+      const viewportHeight = window.innerHeight || 900;
+      const topNav = document.querySelector('header.sticky');
+      const topNavH = topNav ? topNav.getBoundingClientRect().height : 0;
+      const pageHdr = document.querySelector('.cafe-discovery-page [data-owner-page-header]');
+      const pageHdrH = pageHdr ? pageHdr.getBoundingClientRect().height : 74;
+      const desiredTop = Math.round(topNavH + pageHdrH + 16);
+      // Scroll right column only until the bottom of App Preview fits in view, then freeze position.
+      const nextTop = previewHeight > 0
+        ? Math.min(desiredTop, viewportHeight - previewHeight - 20)
+        : desiredTop;
+      setPreviewStickyTop(Math.round(nextTop));
+    };
+    updateStickyTop();
+    const rafId = window.requestAnimationFrame(updateStickyTop);
+    let observer;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(updateStickyTop);
+      if (previewContainerRef.current) observer.observe(previewContainerRef.current);
+      const topNav = document.querySelector('header.sticky');
+      if (topNav) observer.observe(topNav);
+      const pageHdr = document.querySelector('.cafe-discovery-page [data-owner-page-header]');
+      if (pageHdr) observer.observe(pageHdr);
+    }
+    window.addEventListener('resize', updateStickyTop);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      observer?.disconnect();
+      window.removeEventListener('resize', updateStickyTop);
+    };
+  }, [loading, showPreview, activeSection, registeredCategory]);
   const [vibeData, setVibeData] = useState(EMPTY_VIBE_DATA);
   const fileInputRef = useRef(null);
   const highlightFileInputRef = useRef(null);
@@ -347,7 +459,16 @@ export default function HeyLanePageEditor() {
       });
     };
     window.addEventListener('auth:session-expired', onExpired);
-    return () => window.removeEventListener('auth:session-expired', onExpired);
+    const onHighlightsChanged = (e) => {
+      if (Array.isArray(e?.detail?.highlightPhotos)) {
+        setForm((f) => ({ ...f, highlightPhotos: e.detail.highlightPhotos }));
+      }
+    };
+    window.addEventListener('branch_highlights_changed', onHighlightsChanged);
+    return () => {
+      window.removeEventListener('auth:session-expired', onExpired);
+      window.removeEventListener('branch_highlights_changed', onHighlightsChanged);
+    };
   }, [navigate, showToast]);
 
   // ── Load primary branch ────────────────────────────────────────────────────
@@ -409,12 +530,12 @@ export default function HeyLanePageEditor() {
             website: meta.website || '',
             instagram: meta.instagram || '',
             facebook: meta.facebook || '',
+            socialLinks: Array.isArray(meta.socialLinks) ? meta.socialLinks : [],
             tags: Array.isArray(meta.tags) ? meta.tags : [],
             featuredQuote: meta.featuredQuote || '',
             replyInChat: meta.replyInChat !== undefined ? meta.replyInChat : true,
             offerText: meta.offerText || '',
             offerPrice: meta.offerPrice || '',
-            categoryIcon: meta.categoryIcon || '🏨',
             checkInTime: meta.checkInTime || '',
             checkOutTime: meta.checkOutTime || '',
             houseRules: meta.houseRules || '',
@@ -584,6 +705,13 @@ export default function HeyLanePageEditor() {
 
   const handleSave = async () => {
     if (activeSection === 'tax') { await taxSettingsRef.current?.save(); return; }
+    if (form.phone?.trim()) {
+      const phoneErr = validateBasicPhone(form.phone, 'Business phone number', { required: false, allowCountryPrefix: true });
+      if (phoneErr) { showToast('error', phoneErr); setActiveSection('identity'); return; }
+    }
+    if (form.postalCode?.trim() && !/^\d{4,10}$/.test(form.postalCode.trim())) {
+      showToast('error', 'Postal code must contain 4 to 10 numeric digits.'); setActiveSection('identity'); return;
+    }
     if (form.hotelContactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.hotelContactEmail.trim())) {
       showToast('error', 'Enter a valid hotel contact email.'); setActiveSection('identity'); return;
     }
@@ -647,12 +775,17 @@ export default function HeyLanePageEditor() {
           website: form.website,
           instagram: form.instagram,
           facebook: form.facebook,
+          socialLinks: (Array.isArray(form.socialLinks) ? form.socialLinks : [])
+            .map((item) => ({
+              platform: String(item?.platform || '').trim(),
+              url: String(item?.url || '').trim(),
+            }))
+            .filter((item) => item.platform || item.url),
           tags: form.tags,
           featuredQuote: form.featuredQuote,
           replyInChat: form.replyInChat,
           offerText: form.offerText,
           offerPrice: form.offerPrice,
-          categoryIcon: form.categoryIcon,
           policySectionTitle: getCategoryPolicyProfile(registeredCategory || user?.businessCategory).title,
           policyCancellationLabel: getCategoryPolicyProfile(registeredCategory || user?.businessCategory).cancellationLabel,
           policySecondaryLabel: getCategoryPolicyProfile(registeredCategory || user?.businessCategory).secondaryLabel,
@@ -799,22 +932,19 @@ export default function HeyLanePageEditor() {
         {/* Section Tabs */}
         <div data-profile-tabs className={`flex flex-wrap items-center gap-1 bg-white border border-slate-200 rounded-2xl p-2 shadow-xs ${hasPreview ? 'lg:col-span-8 lg:col-start-1 lg:row-start-1' : ''}`}>
           {[
-            { id: 'identity', label: 'Business Identity', icon: Building2 },
+            { id: 'identity', label: 'Business Identity & Location', icon: Building2 },
             { id: 'photos', label: 'Photos', icon: Camera },
-
             { id: 'hours', label: 'Hours', icon: Clock },
             { id: 'contact', label: 'Contact', icon: MessageSquare },
             { id: 'tax', label: 'Tax & GST', icon: Receipt },
             { id: 'details', label: 'Facilities & Policies', icon: Building2 },
-
-            { id: 'preview', label: 'Live App Preview', icon: Eye },
           ].map(({ id, label, icon: TabIcon }) => {
             const active = activeSection === id;
             return (
               <button
                 key={id}
                 type="button"
-                onClick={() => { setActiveSection(id); if (id === 'preview') setShowPreview(true); }}
+                onClick={() => setActiveSection(id)}
                 className={`px-2.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all ${
                   active
                     ? 'bg-slate-900 text-white shadow-xs'
@@ -830,14 +960,14 @@ export default function HeyLanePageEditor() {
 
         <div className={hasPreview ? 'contents' : 'grid grid-cols-1 gap-6'}>
           {/* ── LEFT: editor ── */}
-          <div className={activeSection === 'preview' ? 'contents' : `min-w-0 space-y-6 ${showPreview ? 'lg:col-span-8 lg:col-start-1 lg:row-start-2' : ''}`}>
+          <div className={`min-w-0 space-y-6 ${showPreview ? 'lg:col-span-8 lg:col-start-1 lg:row-start-2' : ''}`}>
             {activeSection === 'tax' && <BusinessTaxSettings ref={taxSettingsRef} category={registeredCategory} onSavingChange={setSaving} onMessage={showToast} />}
 
-            {/* ── 1. BUSINESS IDENTITY ── */}
+            {/* ── 1. BUSINESS IDENTITY & LOCATION (MERGED) ── */}
             {activeSection === 'identity' && (
             <Card className="rounded-2xl border-slate-200 shadow-xs">
               <CardHeader className="pb-3">
-                <SectionLabel icon={Building2} color="orange">Business Identity</SectionLabel>
+                <SectionLabel icon={Building2} color="orange">Business Identity &amp; Location</SectionLabel>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -864,26 +994,14 @@ export default function HeyLanePageEditor() {
                 </div>
                 {/HOTEL|STAY|RESORT|LODGE|HOSTEL/i.test(registeredCategory) && <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div><FieldLabel>Hotel star category</FieldLabel><select aria-label="Hotel star category" value={form.hotelStarRating} onChange={(event) => setMeta('hotelStarRating', event.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="">Not specified</option>{[1, 2, 3, 4, 5].map((rating) => <option key={rating} value={rating}>{rating} star{rating === 1 ? '' : 's'}</option>)}</select></div>
-                  <div><FieldLabel>Hotel contact email</FieldLabel><Input type="email" aria-label="Hotel contact email" value={form.hotelContactEmail} onChange={(event) => setMeta('hotelContactEmail', event.target.value)} placeholder="reservations@yourhotel.com" /></div>
+                  <div><FieldLabel>Hotel contact email</FieldLabel><Input type="email" aria-label="Hotel contact email" value={form.hotelContactEmail} onChange={(event) => setMeta('hotelContactEmail', event.target.value)} placeholder="Enter hotel contact email (e.g. reservations@hotel.com)" /></div>
                 </div>}
-                <div>
-                  <FieldLabel>Display Icon</FieldLabel>
-                  <select
-                    value={form.categoryIcon}
-                    onChange={(e) => setMeta('categoryIcon', e.target.value)}
-                    className="w-full h-9 px-3 rounded-md border border-input bg-background text-sm font-medium"
-                  >
-                    {CATEGORY_ICONS.map((c) => (
-                      <option key={c.value} value={c.value}>{c.value} {c.label}</option>
-                    ))}
-                  </select>
-                </div>
                 <div>
                   <FieldLabel hint="(shown under the business name in app)">Tagline</FieldLabel>
                   <Input
                     value={form.tagline}
                     onChange={(e) => setMeta('tagline', e.target.value)}
-                    placeholder="Tell customers what makes your business special"
+                    placeholder="Enter a short tagline for your business"
                     maxLength={100}
                   />
                 </div>
@@ -892,7 +1010,7 @@ export default function HeyLanePageEditor() {
                   <textarea
                     value={form.description}
                     onChange={(e) => setMeta('description', e.target.value)}
-                    placeholder="Tell customers what makes your place special…"
+                    placeholder="Enter a description explaining what makes your business special..."
                     rows={3}
                     maxLength={500}
                     className="w-full px-3 py-2 rounded-md border border-input bg-background text-sm resize-none focus:outline-none focus:ring-2 focus:ring-orange-400"
@@ -900,66 +1018,79 @@ export default function HeyLanePageEditor() {
                 </div>
                 <div>
                   <FieldLabel>Business Logo</FieldLabel>
-                  <div className="flex flex-wrap items-center gap-4 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4">
-                    {form.logoUrl ? <img src={resolveAdminImg(form.logoUrl)} alt="Business logo" className="h-20 w-20 rounded-xl border border-slate-200 bg-white object-contain" /> : <div className="flex h-20 w-20 items-center justify-center rounded-xl bg-white text-slate-400"><Image className="h-8 w-8" /></div>}
-                    <div className="space-y-2">
+                  <div className="flex flex-wrap items-center gap-4 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-3.5">
+                    {form.logoUrl ? <img src={resolveAdminImg(form.logoUrl)} alt="Business logo" className="h-16 w-16 rounded-xl border border-slate-200 bg-white object-contain" /> : <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-white text-slate-400 border border-slate-200"><Image className="h-6 w-6" /></div>}
+                    <div className="space-y-1.5">
                       <input ref={logoFileInputRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" aria-label="Upload business logo" onChange={handleLogoPick} />
-                      <Button type="button" variant="outline" disabled={uploadingLogo || saving} onClick={() => logoFileInputRef.current?.click()}>
-                        {uploadingLogo ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}{uploadingLogo ? 'Uploading…' : form.logoUrl ? 'Change logo' : 'Upload from device'}
-                      </Button>
-                      <p className="text-sm text-slate-500">PNG, JPG or WebP, up to 5 MB. Save Changes to publish.</p>
-                      {form.logoUrl && <button type="button" disabled={uploadingLogo || saving} onClick={() => setMeta('logoUrl', '')} className="text-sm font-semibold text-rose-600">Remove logo</button>}
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button type="button" size="sm" variant="outline" disabled={uploadingLogo || saving} onClick={() => logoFileInputRef.current?.click()} className="h-8 px-3 text-xs font-bold rounded-lg">
+                          {uploadingLogo ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Upload className="mr-1.5 h-3.5 w-3.5" />}{uploadingLogo ? 'Uploading…' : form.logoUrl ? 'Change Logo' : 'Upload Logo'}
+                        </Button>
+                        {form.logoUrl && <button type="button" disabled={uploadingLogo || saving} onClick={() => setMeta('logoUrl', '')} className="text-xs font-semibold text-rose-600 hover:underline">Remove</button>}
+                      </div>
+                      <p className="text-[11px] text-slate-500">PNG, JPG or WebP, up to 5 MB.</p>
                     </div>
                   </div>
                 </div>
-              </CardContent>
-            </Card>
-            )}
 
-            {activeSection === 'identity' && (
-            <Card className="rounded-2xl border-slate-200 shadow-xs">
-              <CardHeader className="pb-3">
-                <SectionLabel icon={MapPin} color="blue">Location</SectionLabel>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div>
-                  <FieldLabel>Address Line 1</FieldLabel>
-                  <Input
-                    value={form.addressLine1}
-                    onChange={(e) => set('addressLine1', e.target.value)}
-                    placeholder="Near KIIT Road, Patia"
-                  />
-                </div>
-                <div>
-                  <FieldLabel hint="(optional)">Address Line 2</FieldLabel>
-                  <Input
-                    value={form.addressLine2}
-                    onChange={(e) => set('addressLine2', e.target.value)}
-                    placeholder="Ground Floor, Shop 4"
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <FieldLabel>City</FieldLabel>
-                    <Input value={form.city} onChange={(e) => set('city', e.target.value)} placeholder="Bhubaneswar" />
+                {/* Merged Location Section */}
+                <div className="pt-4 border-t border-slate-100 space-y-4">
+                  <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                    <MapPin className="w-4 h-4 text-blue-500" />
+                    <span>Location &amp; Address</span>
                   </div>
                   <div>
-                    <FieldLabel>State</FieldLabel>
-                    <Input value={form.state} onChange={(e) => set('state', e.target.value)} placeholder="Odisha" />
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <FieldLabel>Postal Code</FieldLabel>
-                    <Input value={form.postalCode} onChange={(e) => set('postalCode', e.target.value)} placeholder="751024" />
+                    <FieldLabel>Address Line 1</FieldLabel>
+                    <Input
+                      value={form.addressLine1}
+                      onChange={(e) => set('addressLine1', e.target.value)}
+                      placeholder="Enter your street address (Address Line 1)"
+                    />
                   </div>
                   <div>
-                    <FieldLabel>Phone</FieldLabel>
-                    <Input value={form.phone} onChange={(e) => set('phone', e.target.value)} placeholder="+91 98765 43210" />
+                    <FieldLabel hint="(optional)">Address Line 2</FieldLabel>
+                    <Input
+                      value={form.addressLine2}
+                      onChange={(e) => set('addressLine2', e.target.value)}
+                      placeholder="Enter floor, building, or landmark (Address Line 2)"
+                    />
                   </div>
-                </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <FieldLabel>City</FieldLabel>
+                      <Input value={form.city} onChange={(e) => set('city', e.target.value)} placeholder="Enter your city" />
+                    </div>
+                    <div>
+                      <FieldLabel>State</FieldLabel>
+                      <Input value={form.state} onChange={(e) => set('state', e.target.value)} placeholder="Enter your state" />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <FieldLabel>Postal / PIN Code</FieldLabel>
+                      <Input
+                        value={form.postalCode}
+                        maxLength={10}
+                        inputMode="numeric"
+                        onChange={(e) => set('postalCode', e.target.value.replace(/\D/g, '').slice(0, 10))}
+                        placeholder="Enter your PIN / postal code"
+                      />
+                    </div>
+                    <div>
+                      <FieldLabel>Business Phone Number</FieldLabel>
+                      <Input
+                        type="tel"
+                        inputMode="numeric"
+                        maxLength={11}
+                        value={form.phone}
+                        onChange={(e) => set('phone', sanitizeBasicPhoneInput(e.target.value, 11))}
+                        placeholder="Enter 10 or 11-digit phone number"
+                      />
+                    </div>
+                  </div>
 
-                <BusinessLocationPicker latitude={form.latitude} longitude={form.longitude} address={[form.addressLine1, form.city, form.state].filter(Boolean).join(', ')} onChange={updateLocation} />
+                  <BusinessLocationPicker latitude={form.latitude} longitude={form.longitude} address={[form.addressLine1, form.city, form.state].filter(Boolean).join(', ')} onChange={updateLocation} />
+                </div>
               </CardContent>
             </Card>
             )}
@@ -1020,8 +1151,8 @@ export default function HeyLanePageEditor() {
                   </div>
                 )}
 
-                {/* Upload from device */}
-                <div>
+                {/* Compact Upload Photo trigger */}
+                <div className="flex flex-wrap items-center gap-3 pt-1">
                   <input
                     type="file"
                     accept="image/*"
@@ -1031,27 +1162,45 @@ export default function HeyLanePageEditor() {
                     ref={fileInputRef}
                     onChange={handleFilePick}
                   />
-                  <Button
-                    variant="outline"
+                  <button
+                    type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    disabled={form.coverPhotos.length >= 10}
-                    className="text-xs gap-1.5 border-dashed border-slate-300 w-full"
+                    disabled={form.coverPhotos.length >= 10 || uploadingMedia}
+                    className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs transition-all disabled:opacity-50 cursor-pointer"
                   >
                     <Upload className="w-3.5 h-3.5" />
-                    Upload Cover Photos from device
-                  </Button>
+                    <span>{uploadingMedia ? 'Uploading…' : 'Upload Photo'}</span>
+                  </button>
+                  <span className="text-[11px] text-slate-400">
+                    {form.coverPhotos.length >= 10 ? 'Maximum 10 cover photos reached.' : 'Add up to 10 PNG/JPG photos'}
+                  </span>
                 </div>
-                {form.coverPhotos.length >= 10 && (
-                  <p className="text-xs text-amber-600 font-medium">Maximum 10 photos reached.</p>
-                )}
                 </section>
 
                 {/* Highlight Images Section */}
                 <section aria-label="Highlight photos" className="pt-4 border-t border-slate-100 space-y-2.5">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <FieldLabel hint="(featured gallery images shown in your profile highlights)">
                       Highlight Photos ({(form.highlightPhotos || []).length})
                     </FieldLabel>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      className="hidden"
+                      aria-label="Upload highlight photos"
+                      ref={highlightFileInputRef}
+                      onChange={handleHighlightFilePick}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => highlightFileInputRef.current?.click()}
+                      disabled={uploadingMedia}
+                      className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold shadow-xs transition-all disabled:opacity-50 cursor-pointer shrink-0"
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>{uploadingMedia ? 'Uploading…' : 'Upload Highlight'}</span>
+                    </button>
                   </div>
                   {(form.highlightPhotos || []).length > 0 && (
                     <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
@@ -1074,27 +1223,6 @@ export default function HeyLanePageEditor() {
                       ))}
                     </div>
                   )}
-                  <div>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      multiple
-                      className="hidden"
-                      aria-label="Upload highlight photos"
-                      ref={highlightFileInputRef}
-                      onChange={handleHighlightFilePick}
-                    />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => highlightFileInputRef.current?.click()}
-                      disabled={uploadingMedia}
-                      className="text-xs gap-1.5 border-dashed border-slate-300 w-full"
-                    >
-                      <Upload className="w-3.5 h-3.5" />
-                      {uploadingMedia ? 'Uploading…' : 'Upload Highlight Photos from device'}
-                    </Button>
-                  </div>
                 </section>
 
               </CardContent>
@@ -1165,6 +1293,73 @@ export default function HeyLanePageEditor() {
                     </div>
                   </div>
                 </div>
+
+                {/* Additional Dynamic Social Media Links */}
+                <div className="pt-3 border-t border-slate-100 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <p className="text-xs font-bold text-slate-700">Additional Social Media Links</p>
+                      <p className="text-[11px] text-slate-400">Add YouTube, WhatsApp Channel, X, LinkedIn, or any custom social link.</p>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        setMeta('socialLinks', [
+                          ...(Array.isArray(form.socialLinks) ? form.socialLinks : []),
+                          { platform: 'YouTube', url: '' },
+                        ])
+                      }
+                      className="h-8 px-3 text-xs font-bold gap-1 shrink-0"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      Add Social Media
+                    </Button>
+                  </div>
+
+                  {(Array.isArray(form.socialLinks) ? form.socialLinks : []).map((item, sIdx) => (
+                    <div key={sIdx} className="grid grid-cols-1 sm:grid-cols-[11rem_1fr_auto] items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 p-2.5">
+                      <select
+                        aria-label={`Social media platform ${sIdx + 1}`}
+                        value={SOCIAL_PLATFORM_OPTIONS.includes(item.platform) ? item.platform : 'Other'}
+                        onChange={(e) => {
+                          const next = [...(form.socialLinks || [])];
+                          next[sIdx] = { ...next[sIdx], platform: e.target.value };
+                          setMeta('socialLinks', next);
+                        }}
+                        className="h-9 rounded-md border border-input bg-white px-2.5 text-xs font-semibold text-slate-800"
+                      >
+                        {SOCIAL_PLATFORM_OPTIONS.map((opt) => (
+                          <option key={opt} value={opt}>{opt}</option>
+                        ))}
+                      </select>
+                      <Input
+                        value={item.url || ''}
+                        onChange={(e) => {
+                          const next = [...(form.socialLinks || [])];
+                          next[sIdx] = { ...next[sIdx], url: e.target.value };
+                          setMeta('socialLinks', next);
+                        }}
+                        placeholder={`Enter your ${item.platform || 'social media'} URL or handle`}
+                        className="h-9 bg-white text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setMeta(
+                            'socialLinks',
+                            (form.socialLinks || []).filter((_, i) => i !== sIdx),
+                          )
+                        }
+                        className="p-2 text-rose-600 hover:bg-rose-50 rounded-lg transition-colors justify-self-end"
+                        title="Remove social media link"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
               </CardContent>
             </Card>
             )}
@@ -1174,67 +1369,77 @@ export default function HeyLanePageEditor() {
             <Card className="rounded-2xl border-slate-200 shadow-xs">
               <CardHeader className="pb-3"><SectionLabel icon={Building2} color="emerald">Facilities & Policies</SectionLabel></CardHeader>
               <CardContent className="space-y-5">
-                {/* Services & Facilities Provided */}
-                <div className="pt-3 mt-3 border-t border-slate-100 space-y-3">
-                  <p className="text-xs font-bold text-slate-700">
-                    Services & Facilities Provided
-                    <span className="ml-1.5 font-normal text-slate-400">(shown as boxes on your app profile)</span>
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {FACILITY_PRESETS.map((item) => {
-                      const active = (form.facilities || []).includes(item);
-                      return (
-                        <button
-                          key={item}
+                {/* Services & Facilities Provided (Category-specific) */}
+                {(() => {
+                  const facilityProfile = getCategoryFacilityProfile(registeredCategory || user?.businessCategory);
+                  return (
+                    <div className="pt-3 mt-3 border-t border-slate-100 space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-xs font-bold text-slate-700">
+                          Services &amp; Facilities Provided
+                          <span className="ml-1.5 font-normal text-slate-400">(shown as boxes on your app profile)</span>
+                        </p>
+                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          {facilityProfile.label}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {facilityProfile.presets.map((item) => {
+                          const active = (form.facilities || []).includes(item);
+                          return (
+                            <button
+                              key={item}
+                              type="button"
+                              onClick={() => toggleFacility(item)}
+                              className={`text-xs px-3 py-1.5 rounded-lg font-medium border transition-all ${
+                                active
+                                  ? 'bg-emerald-600 border-emerald-600 text-white shadow-xs'
+                                  : 'bg-white border-slate-200 text-slate-600 hover:border-emerald-400'
+                              }`}
+                            >
+                              {active ? '✓ ' : '+ '}{item}
+                            </button>
+                          );
+                        })}
+                        {(form.facilities || [])
+                          .filter((f) => !facilityProfile.presets.includes(f))
+                          .map((custom) => (
+                            <button
+                              key={custom}
+                              type="button"
+                              onClick={() => toggleFacility(custom)}
+                              className="text-xs px-3 py-1.5 rounded-lg font-medium border bg-emerald-600 border-emerald-600 text-white shadow-xs"
+                            >
+                              ✓ {custom} ✕
+                            </button>
+                          ))}
+                      </div>
+                      <div className="flex gap-2">
+                        <Input
+                          value={facilityInput}
+                          onChange={(e) => setFacilityInput(e.target.value)}
+                          placeholder={facilityProfile.placeholder}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              addCustomFacility();
+                            }
+                          }}
+                          className="flex-1"
+                        />
+                        <Button
                           type="button"
-                          onClick={() => toggleFacility(item)}
-                          className={`text-xs px-3 py-1.5 rounded-lg font-medium border transition-all ${
-                            active
-                              ? 'bg-emerald-600 border-emerald-600 text-white shadow-xs'
-                              : 'bg-white border-slate-200 text-slate-600 hover:border-emerald-400'
-                          }`}
+                          variant="outline"
+                          onClick={addCustomFacility}
+                          disabled={!facilityInput.trim()}
+                          className="text-xs gap-1"
                         >
-                          {active ? '✓ ' : '+ '}{item}
-                        </button>
-                      );
-                    })}
-                    {(form.facilities || [])
-                      .filter((f) => !FACILITY_PRESETS.includes(f))
-                      .map((custom) => (
-                        <button
-                          key={custom}
-                          type="button"
-                          onClick={() => toggleFacility(custom)}
-                          className="text-xs px-3 py-1.5 rounded-lg font-medium border bg-emerald-600 border-emerald-600 text-white shadow-xs"
-                        >
-                          ✓ {custom} ✕
-                        </button>
-                      ))}
-                  </div>
-                  <div className="flex gap-2">
-                    <Input
-                      value={facilityInput}
-                      onChange={(e) => setFacilityInput(e.target.value)}
-                      placeholder="Add custom service or facility (e.g. Rooftop Lounge, EV Charging)"
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          addCustomFacility();
-                        }
-                      }}
-                      className="flex-1"
-                    />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={addCustomFacility}
-                      disabled={!facilityInput.trim()}
-                      className="text-xs gap-1"
-                    >
-                      <Plus className="w-3.5 h-3.5" /> Add Service
-                    </Button>
-                  </div>
-                </div>
+                          <Plus className="w-3.5 h-3.5" /> Add Service
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {/* Category-Specific Policies & Rules */}
                 {(() => {
@@ -1395,123 +1600,17 @@ export default function HeyLanePageEditor() {
             </>
             )}
 
-            {/* ── 7. FULL PREVIEW & LANE VIBE ── */}
-            {activeSection === 'preview' && (
-              <div className="contents">
-                {showPreview && <div data-profile-preview className="min-w-0 lg:col-span-4 lg:col-start-9 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-6">
-                  <div className="mb-3 flex items-center gap-2">
-                    <Eye className="w-4 h-4 text-slate-500" />
-                    <span className="text-sm font-bold text-slate-700">HeyLane App Preview</span>
-                  </div>
-                  <StorefrontAppPreview data={form} category={registeredCategory} vibeData={vibeData} businessId={user?.businessId || activeBranchFromStore?.businessId || user?.business?.id} branchId={branchId} onClose={() => setShowPreview(false)} />
-                </div>}
-
-                <div className={`min-w-0 space-y-4 ${showPreview ? 'lg:col-span-8 lg:col-start-1 lg:row-start-2' : ''}`}>
-                  <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
-                    <p className="mb-2 text-sm font-semibold text-emerald-700">Your customer experience</p>
-                    <h2 className="text-xl font-bold text-slate-900">See your business come to life</h2>
-                    <p className="mt-2 text-sm leading-relaxed text-slate-600">The preview follows the customer app's place page and updates with your profile edits. Scroll inside the phone to review photos, details, policies and your location.</p>
-                    <div className="mt-4 grid grid-cols-2 gap-3">
-                      {[['Cover photos', form.coverPhotos.length], ['Logo', form.logoUrl ? 'Added' : 'Not added'], ['Location', form.latitude && form.longitude ? 'Pin selected' : 'Select a pin'], ['Contact', form.phone ? 'Added' : 'Not added']].map(([label, value]) => <div key={label} className="rounded-xl bg-white p-3"><p className="text-xs text-slate-500">{label}</p><p className="mt-1 text-sm font-semibold text-slate-800">{value}</p></div>)}
-                    </div>
-                    <p className="mt-4 text-sm text-emerald-800">Preview includes unsaved edits. Save Changes to publish to the app. Customer points depend on the signed-in member.</p>
-                  </div>
-                  <Card className="rounded-2xl border-slate-200 shadow-xs overflow-hidden">
-                    <div className="bg-gradient-to-r from-[#012a1d] via-[#023323] to-[#03492f] p-5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center">
-                          <Sparkles className="w-5 h-5 text-emerald-300" />
-                        </div>
-                        <div>
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-300">
-                            Live in Application
-                          </span>
-                          <h3 className="text-base font-black">Lane Vibe™ Reputation & Ambience</h3>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => navigate(/SALON|SPA|BEAUTY|PARLOUR/i.test(registeredCategory) ? '/salon/lane-vibe' : /HOTEL|STAY|RESORT|LODGE/i.test(registeredCategory) ? '/hotel/lane-vibe' : '/lane-vibe')}
-                        className="px-3.5 py-2 rounded-xl bg-white text-[#023323] hover:bg-emerald-50 text-xs font-bold self-start sm:self-center"
-                      >
-                        Open Full Lane Vibe →
-                      </button>
-                    </div>
-
-                    <CardContent className="p-5 space-y-5">
-                      <div className="grid grid-cols-3 gap-3">
-                        <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5 text-center">
-                          <div className="text-2xl font-black text-slate-900">
-                            {Number(vibeData.overallScore || 0).toFixed(1)}
-                          </div>
-                          <div className="text-[11px] font-semibold text-slate-500 flex items-center justify-center gap-1 mt-0.5">
-                            <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
-                            Vibe Score
-                          </div>
-                        </div>
-                        <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5 text-center">
-                          <div className="text-2xl font-black text-emerald-700">
-                            {vibeData.recommendationRate || 0}%
-                          </div>
-                          <div className="text-[11px] font-semibold text-slate-500 mt-0.5">
-                            Recommend
-                          </div>
-                        </div>
-                        <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5 text-center">
-                          <div className="text-2xl font-black text-slate-900">
-                            {vibeData.totalReviews || 0}
-                          </div>
-                          <div className="text-[11px] font-semibold text-slate-500 mt-0.5">
-                            Guest Reviews
-                          </div>
-                        </div>
-                      </div>
-
-                      <div>
-                        <p className="text-xs font-bold text-slate-700 mb-2">Active Vibe Tags on Your Place</p>
-                        {form.tags.length > 0 ? (
-                          <div className="flex flex-wrap gap-1.5">
-                            {form.tags.map((t) => (
-                              <span key={t} className="text-xs px-2.5 py-1 rounded-full bg-purple-50 text-purple-800 border border-purple-200 font-semibold">
-                                {t}
-                              </span>
-                            ))}
-                          </div>
-                        ) : (
-                          <p className="text-xs text-slate-400">No vibe tags selected yet.</p>
-                        )}
-                      </div>
-
-                      <div>
-                        <p className="text-xs font-bold text-slate-700 mb-2">Recent Lane Vibe Reviews</p>
-                        {Array.isArray(vibeData.reviews) && vibeData.reviews.length > 0 ? (
-                          <div className="space-y-2.5">
-                            {vibeData.reviews.slice(0, 3).map((rev, i) => (
-                              <div key={rev.id || i} className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs">
-                                <div className="flex items-center justify-between">
-                                  <span className="font-bold text-slate-900">{rev.guestName || 'Guest'}</span>
-                                  <span className="font-bold text-amber-600">★ {rev.rating || 5}</span>
-                                </div>
-                                {rev.comment && <p className="text-slate-600 mt-1">{rev.comment}</p>}
-                              </div>
-                            ))}
-                          </div>
-                        ) : (
-                          <p className="text-xs text-slate-400">No guest reviews recorded yet.</p>
-                        )}
-                      </div>
-                    </CardContent>
-                  </Card>
-                </div>
-              </div>
-            )}
-
           </div>{/* end left col */}
 
-          {/* ── RIGHT: live preview ── */}
-          {showPreview && activeSection !== 'preview' && (
-            <div data-profile-preview className="min-w-0 lg:col-span-4 lg:col-start-9 lg:row-start-1 lg:row-span-2">
-              <div className="sticky top-6 space-y-4">
+          {/* ── RIGHT: height-aware sticky live preview ── */}
+          {showPreview && (
+            <div
+              ref={previewContainerRef}
+              data-profile-preview
+              style={{ top: `${previewStickyTop}px` }}
+              className="min-w-0 lg:col-span-4 lg:col-start-9 lg:row-start-1 lg:row-span-2 lg:sticky self-start lg:z-10"
+            >
+              <div className="space-y-4">
                 <div>
                   <div className="mb-3 flex items-center gap-2">
                     <Eye className="w-4 h-4 text-slate-500" />
@@ -1520,7 +1619,6 @@ export default function HeyLanePageEditor() {
                   </div>
                   <StorefrontAppPreview data={form} category={registeredCategory} vibeData={vibeData} businessId={user?.businessId || activeBranchFromStore?.businessId || user?.business?.id} branchId={branchId} onClose={() => setShowPreview(false)} />
                 </div>
-
               </div>
             </div>
           )}

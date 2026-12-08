@@ -1,7 +1,14 @@
 import CountBadge from '@/shared/components/ui/CountBadge';
 import '../components/hotelQuickActions.css';
 import DashboardDatePicker from '@/shared/components/ui/DashboardDatePicker';
-import { dashboardDayKey, dashboardCalendarDate, dashboardPeriodContains, formatDashboardDate } from '@/shared/utils/dashboardDate';
+import DashboardPeriodFilter from '@/shared/components/ui/DashboardPeriodFilter';
+import {
+  dashboardDayKey,
+  dashboardCalendarDate,
+  dashboardPeriodContains,
+  formatDashboardDate,
+  formatDashboardPeriodLabel,
+} from '@/shared/utils/dashboardDate';
 import RecentActivityRow from '@/shared/components/ui/RecentActivityRow';
 import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import { useNavigate, Link, useOutletContext } from 'react-router-dom';
@@ -247,19 +254,32 @@ function HotelDashboardContent() {
   const [error, setError] = useState('');
   const loadRequest = useRef(0);
 
-  // Interactive Period Selectors per Widget (matching Café, Salon & Kirana Dashboards)
+  // Interactive Period Selectors per Widget (Graph, Pie Chart & Ledger)
   const [dashboardDate, setDashboardDate] = useState(dashboardDayKey);
   const dayLabel = dashboardDate === dashboardDayKey() ? 'Today' : formatDashboardDate(dashboardDate);
-  const [kpiScope, setKpiScope] = useState('today'); // 'today' | 'thisWeek' | 'allTime'
-  const [dailyRevPeriod, setDailyRevPeriod] = useState('today'); // 'today' | 'yesterday' | 'allTime'
-  const [channelPeriod, setChannelPeriod] = useState('today'); // 'today' | 'thisWeek' | 'allTime'
-  const [weeklyTrendPeriod, setWeeklyTrendPeriod] = useState('thisWeek'); // 'thisWeek' | 'lastWeek' | 'last30Days'
-
+  const [kpiScope, setKpiScope] = useState('today'); // 'today' | 'yesterday' | 'thisWeek' | 'thisMonth' | 'allTime'
+  const [dailyRevPeriod, setDailyRevPeriod] = useState('today');
+  const [dailyRevCustomDate, setDailyRevCustomDate] = useState(dashboardDayKey);
+  const [categoryPeriod, setCategoryPeriod] = useState('today');
+  const [categoryCustomDate, setCategoryCustomDate] = useState(dashboardDayKey);
+  const [channelPeriod, setChannelPeriod] = useState('today');
+  const [channelCustomDate, setChannelCustomDate] = useState(dashboardDayKey);
+  const [peakHoursPeriod, setPeakHoursPeriod] = useState('today');
+  const [peakHoursCustomDate, setPeakHoursCustomDate] = useState(dashboardDayKey);
+  const [weeklyTrendPeriod, setWeeklyTrendPeriod] = useState('thisWeek');
+  const [weeklyTrendCustomDate, setWeeklyTrendCustomDate] = useState(dashboardDayKey);
+  const [glancePeriod, setGlancePeriod] = useState('today');
+  const [glanceCustomDate, setGlanceCustomDate] = useState(dashboardDayKey);
 
   function changeDashboardDate(date, scope) {
-    setDashboardDate(date); setKpiScope(scope);
-    setDailyRevPeriod(scope === 'allTime' ? 'allTime' : scope === 'thisWeek' ? 'thisWeek' : 'today');
-    setChannelPeriod(scope); setWeeklyTrendPeriod('thisWeek');
+    setDashboardDate(date);
+    setKpiScope(scope);
+    setDailyRevPeriod(scope);
+    setCategoryPeriod(scope);
+    setChannelPeriod(scope);
+    setPeakHoursPeriod(scope);
+    setGlancePeriod(scope);
+    setWeeklyTrendPeriod(scope === 'thisMonth' ? 'thisMonth' : 'thisWeek');
   }
 
   // Header Popover states
@@ -394,13 +414,21 @@ function HotelDashboardContent() {
       );
     const getBookingDate = (b) => b.checkInDate || b.checkIn || b.createdAt || b.updatedAt;
 
+    const matchesPeriod = (dateVal, period, customDate) =>
+      dashboardPeriodContains(
+        dateVal,
+        period === 'custom' ? (customDate || dashboardDate) : dashboardDate,
+        period === 'custom' ? 'today' : period,
+      );
+
     const todayBookingsList = validBookings.filter(
       (b) => dashboardPeriodContains(getBookingDate(b), dashboardDate),
     );
     const yesterdayBookingsList = validBookings.filter(
-      (b) => isSameDay(getBookingDate(b), yesterday) || isSameDay(b.checkInDate || b.checkIn, yesterday),
+      (b) => dashboardPeriodContains(getBookingDate(b), dashboardDate, 'yesterday'),
     );
     const weekBookingsList = validBookings.filter((b) => dashboardPeriodContains(getBookingDate(b), dashboardDate, 'thisWeek'));
+    const monthBookingsList = validBookings.filter((b) => dashboardPeriodContains(getBookingDate(b), dashboardDate, 'thisMonth'));
 
     const calcTodayRev = todayBookingsList.reduce((s, b) => s + getBookingAmount(b), 0);
     const todayRevenue = Math.max(Number(stats.todayRevenue || 0), calcTodayRev);
@@ -410,8 +438,10 @@ function HotelDashboardContent() {
       weekRevenueFromOps,
       weekBookingsList.reduce((s, b) => s + getBookingAmount(b), 0),
     );
+    const monthRevenue = monthBookingsList.reduce((s, b) => s + getBookingAmount(b), 0);
     const allTimeRevenue = Math.max(
       weekRevenue,
+      monthRevenue,
       validBookings.reduce((s, b) => s + getBookingAmount(b), 0),
     );
 
@@ -493,10 +523,16 @@ function HotelDashboardContent() {
       return slots;
     };
 
+    const customRevList = (period, customDate) =>
+      validBookings.filter((b) => matchesPeriod(getBookingDate(b), period, customDate));
+
+    const customRevDailyList = customRevList('custom', dailyRevCustomDate);
     const dailyRevSeries = {
       today: buildHourlySeries(todayBookingsList, todayRevenue),
-      thisWeek: buildHourlySeries(weekBookingsList, weekRevenue),
       yesterday: buildHourlySeries(yesterdayBookingsList, yesterdayRevenue),
+      thisWeek: buildHourlySeries(weekBookingsList, weekRevenue),
+      thisMonth: buildHourlySeries(monthBookingsList, monthRevenue),
+      custom: buildHourlySeries(customRevDailyList),
       allTime: buildHourlySeries(validBookings, allTimeRevenue),
     };
 
@@ -526,20 +562,23 @@ function HotelDashboardContent() {
     };
 
     // 3. Glance Financials
-    const expensesFor = scope => expensesList.filter(ex => dashboardPeriodContains(ex.expenseDate || ex.date || ex.createdAt, dashboardDate, scope)).reduce((sum, ex) => sum + Number(ex.amount || 0), 0);
-    const buildGlance = (list, fallbackGross = 0) => {
+    const expensesFor = (scope, customDate) =>
+      expensesList
+        .filter((ex) => matchesPeriod(ex.expenseDate || ex.date || ex.createdAt, scope, customDate))
+        .reduce((sum, ex) => sum + Number(ex.amount || 0), 0);
+    const buildGlance = (list, fallbackGross = 0, scopeKey = 'today', customDate) => {
       const gross = Math.max(
         fallbackGross,
         list.reduce((s, b) => s + getBookingAmount(b), 0),
       );
       const settled = list.reduce((s, b) => s + getBookingPaid(b), 0);
       const pendingFromStats = Number(stats.pendingPayments || 0);
-      const pending = Math.max(0, gross - settled, list === todayBookingsList ? pendingFromStats : 0);
+      const pending = Math.max(0, gross - settled, scopeKey === 'today' ? pendingFromStats : 0);
       return {
         grossRevenue: gross,
         settledPaid: settled > 0 ? settled : Math.max(0, gross - pending),
         pendingFolio: pending,
-        expenses: expensesFor(list === todayBookingsList ? 'today' : list === weekBookingsList ? 'thisWeek' : 'allTime'),
+        expenses: expensesFor(scopeKey, customDate),
       };
     };
 
@@ -669,14 +708,45 @@ function HotelDashboardContent() {
       .sort((a, b) => new Date(getBookingDate(b) || 0) - new Date(getBookingDate(a) || 0))
       .slice(0, 9);
 
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    const thisMonthSeries = Array.from({ length: 5 }, (_, idx) => {
+      const startD = new Date(monthStart);
+      startD.setDate(1 + idx * 7);
+      const endD = new Date(monthStart);
+      endD.setDate(Math.min(daysInMonth, 7 + idx * 7));
+      const rev = startD.getMonth() === now.getMonth()
+        ? monthBookingsList
+            .filter((b) => {
+              const dt = dashboardCalendarDate(dashboardDayKey(getBookingDate(b)));
+              return dt >= startD && dt <= endD;
+            })
+            .reduce((s, b) => s + getBookingAmount(b), 0)
+        : 0;
+      return { day: `Wk ${idx + 1}`, revenue: rev };
+    });
+
+    const customCatList = customRevList('custom', categoryCustomDate);
+    const customChannelList = customRevList('custom', channelCustomDate);
+    const customPeakList = customRevList('custom', peakHoursCustomDate);
+    const customGlanceList = customRevList('custom', glanceCustomDate);
+    const customTrendHourly = buildHourlySeries(customRevList('custom', weeklyTrendCustomDate)).map((pt) => ({
+      day: pt.hour,
+      revenue: pt.revenue,
+    }));
+
     return {
       todayRevenue,
+      yesterdayRevenue,
       weekRevenue,
+      monthRevenue,
       allTimeRevenue,
       revGrowthPct,
       sparkline7d,
       todayBookingsCount: Math.max(Number(stats.todayBookings || 0), todayBookingsList.length),
+      yesterdayBookingsCount: yesterdayBookingsList.length,
       weekBookingsCount: weekBookingsList.length,
+      monthBookingsCount: monthBookingsList.length,
       allTimeBookingsCount: Math.max(Number(stats.activeBookingsCount || 0), validBookings.length),
       totalRooms,
       occupiedRooms,
@@ -693,59 +763,103 @@ function HotelDashboardContent() {
       dailyRevSeries,
       roomTypeSales: {
         today: buildRoomTypeBreakdown(todayBookingsList),
+        yesterday: buildRoomTypeBreakdown(yesterdayBookingsList),
         thisWeek: buildRoomTypeBreakdown(weekBookingsList),
+        thisMonth: buildRoomTypeBreakdown(monthBookingsList),
+        custom: buildRoomTypeBreakdown(customCatList),
         allTime: buildRoomTypeBreakdown(validBookings),
       },
       glance: {
-        today: buildGlance(todayBookingsList, todayRevenue),
-        thisWeek: buildGlance(weekBookingsList, weekRevenue),
-        allTime: buildGlance(validBookings, allTimeRevenue),
+        today: buildGlance(todayBookingsList, todayRevenue, 'today'),
+        yesterday: buildGlance(yesterdayBookingsList, yesterdayRevenue, 'yesterday'),
+        thisWeek: buildGlance(weekBookingsList, weekRevenue, 'thisWeek'),
+        thisMonth: buildGlance(monthBookingsList, monthRevenue, 'thisMonth'),
+        custom: buildGlance(customGlanceList, 0, 'custom', glanceCustomDate),
+        allTime: buildGlance(validBookings, allTimeRevenue, 'allTime'),
       },
       topRoomTypes: {
         today: buildTopRoomTypes(todayBookingsList),
+        yesterday: buildTopRoomTypes(yesterdayBookingsList),
         thisWeek: buildTopRoomTypes(weekBookingsList),
+        thisMonth: buildTopRoomTypes(monthBookingsList),
         allTime: buildTopRoomTypes(validBookings),
       },
       channelMix: {
         today: buildChannelMix(todayBookingsList),
+        yesterday: buildChannelMix(yesterdayBookingsList),
         thisWeek: buildChannelMix(weekBookingsList),
+        thisMonth: buildChannelMix(monthBookingsList),
+        custom: buildChannelMix(customChannelList),
         allTime: buildChannelMix(validBookings),
       },
       peakHours: {
         today: buildPeakHours(todayBookingsList),
+        yesterday: buildPeakHours(yesterdayBookingsList),
         thisWeek: buildPeakHours(weekBookingsList),
+        thisMonth: buildPeakHours(monthBookingsList),
+        custom: buildPeakHours(customPeakList),
         allTime: buildPeakHours(validBookings),
       },
       weeklyTrend: {
+        today: buildHourlySeries(todayBookingsList, todayRevenue).map((pt) => ({ day: pt.hour, revenue: pt.revenue })),
+        yesterday: buildHourlySeries(yesterdayBookingsList, yesterdayRevenue).map((pt) => ({ day: pt.hour, revenue: pt.revenue })),
         thisWeek: buildDayTrend(7, 0),
         lastWeek: buildDayTrend(7, 7),
+        thisMonth: thisMonthSeries,
+        custom: customTrendHourly,
         last30Days: buildDayTrend(10, 0),
       },
       combinedAlerts,
       mergedReservations,
     };
-  }, [ops, bookings, roomTypes, maintenanceTickets, expensesList, dashboardDate, kpiScope]);
+  }, [
+    ops,
+    bookings,
+    roomTypes,
+    maintenanceTickets,
+    expensesList,
+    dashboardDate,
+    kpiScope,
+    dailyRevCustomDate,
+    categoryCustomDate,
+    channelCustomDate,
+    peakHoursCustomDate,
+    weeklyTrendCustomDate,
+    glanceCustomDate,
+  ]);
 
   // Scoped Display Values
   const displayedRevenue =
     kpiScope === 'allTime'
       ? analytics.allTimeRevenue
+      : kpiScope === 'thisMonth'
+      ? analytics.monthRevenue
       : kpiScope === 'thisWeek'
       ? analytics.weekRevenue
+      : kpiScope === 'yesterday'
+      ? analytics.yesterdayRevenue
       : analytics.todayRevenue;
 
   const displayedBookingsCount =
     kpiScope === 'allTime'
       ? analytics.allTimeBookingsCount
+      : kpiScope === 'thisMonth'
+      ? analytics.monthBookingsCount
       : kpiScope === 'thisWeek'
       ? analytics.weekBookingsCount
+      : kpiScope === 'yesterday'
+      ? analytics.yesterdayBookingsCount
       : analytics.todayBookingsCount;
 
   const revenueLabel =
     kpiScope === 'allTime'
       ? 'Total Revenue'
+      : kpiScope === 'thisMonth'
+      ? 'Month Revenue'
       : kpiScope === 'thisWeek'
       ? 'Week Revenue'
+      : kpiScope === 'yesterday'
+      ? 'Previous Day Revenue'
       : `${dayLabel} Revenue`;
 
   // 1. Daily Tariff Chart Data with Peak Bubble
@@ -767,25 +881,29 @@ function HotelDashboardContent() {
 
   // 2. Room Category Donut Breakdown
   const categoryBreakdown = useMemo(() => {
-    const data = analytics.roomTypeSales[kpiScope];
-    return { ...data, mode: kpiScope === 'today' ? `${dayLabel} Tariff` : kpiScope === 'thisWeek' ? 'Week Tariff' : 'All-Time Tariff' };
-  }, [analytics, kpiScope, dayLabel]);
+    const data = analytics.roomTypeSales[categoryPeriod] || analytics.roomTypeSales.today;
+    const modeLabel = formatDashboardPeriodLabel(categoryPeriod, categoryCustomDate, dayLabel);
+    return { ...data, mode: `${modeLabel} Tariff` };
+  }, [analytics, categoryPeriod, categoryCustomDate, dayLabel]);
 
   // 3. Glance Financials
   const activeGlance = useMemo(() => {
-    const gToday = analytics.glance.today;
-    const gWeek = analytics.glance.thisWeek;
-    const gAll = analytics.glance.allTime;
-    if (kpiScope === 'allTime') return { ...gAll, label: 'Overall at a Glance' };
-    if (kpiScope === 'thisWeek') return { ...gWeek, label: 'This Week at a Glance' };
-    if (gToday.grossRevenue > 0) return { ...gToday, label: `${dayLabel} at a Glance` };
-    return { ...gToday, label: `${dayLabel} at a Glance` };
-  }, [analytics, kpiScope, dayLabel]);
+    const block = analytics.glance[glancePeriod] || analytics.glance.today;
+    const periodLabel =
+      glancePeriod === 'allTime'
+        ? 'Overall'
+        : formatDashboardPeriodLabel(glancePeriod, glanceCustomDate, dayLabel);
+    return { ...block, label: `${periodLabel} at a Glance` };
+  }, [analytics, glancePeriod, glanceCustomDate, dayLabel]);
 
   // 4. Top Room Types
   const topRooms = useMemo(() => {
-    return { list: analytics.topRoomTypes[kpiScope], tag: kpiScope === 'today' ? dayLabel : kpiScope === 'thisWeek' ? 'This Week' : 'All Time', isCatalog: false };
-  }, [analytics, kpiScope, dayLabel]);
+    return {
+      list: analytics.topRoomTypes[kpiScope] || analytics.topRoomTypes.today,
+      tag: formatDashboardPeriodLabel(kpiScope, dashboardDate, dayLabel),
+      isCatalog: false,
+    };
+  }, [analytics, kpiScope, dashboardDate, dayLabel]);
 
   // 5. Room Status Donut Data
   const roomStatusDonutData = useMemo(() => {
@@ -805,14 +923,14 @@ function HotelDashboardContent() {
   }, [analytics]);
 
   // 6. Bookings by Channel
-  const channelStats = useMemo(() => analytics.channelMix[channelPeriod] || analytics.channelMix.today, [analytics, channelPeriod]);
+  const channelStats = useMemo(
+    () => analytics.channelMix[channelPeriod] || analytics.channelMix.today,
+    [analytics, channelPeriod],
+  );
 
   // 7. Peak Check-in Hours
   const peakHoursData = useMemo(() => {
-    const todaySlots = analytics.peakHours.today;
-    const allSlots = analytics.peakHours.allTime;
-    const hasToday = todaySlots.some((s) => s.bookings > 0);
-    const chosen = kpiScope === 'allTime' ? allSlots : kpiScope === 'thisWeek' ? analytics.peakHours.thisWeek : todaySlots;
+    const chosen = analytics.peakHours[peakHoursPeriod] || analytics.peakHours.today;
 
     let maxB = -1;
     let peakIdx = -1;
@@ -826,7 +944,7 @@ function HotelDashboardContent() {
       ...s,
       isPeak: maxB > 0 && i === peakIdx,
     }));
-  }, [analytics, kpiScope, dayLabel]);
+  }, [analytics, peakHoursPeriod]);
 
   // 8. Weekly Revenue Trend
   const weeklyTrendData = useMemo(() => {
@@ -979,7 +1097,7 @@ function HotelDashboardContent() {
 
 
       {/* ──────────────── ROW 1: GREETING & UTILITY HEADER ──────────────── */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 pt-0.5">
+      <div className="sticky top-[var(--owner-sticky-top,0px)] z-20 -mx-1 px-1 pt-2 pb-2.5 bg-[var(--cafe-page-bg,#F6F7F8)]/95 backdrop-blur-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 border-b border-[#EFE2D3]/70">
         <div>
           <h1 className="text-2xl sm:text-[26px] font-extrabold tracking-tight text-[#331507] flex items-center gap-2">
             <span>
@@ -1066,7 +1184,7 @@ function HotelDashboardContent() {
           </button>
 
           {/* Date & Global Period Filter Pill */}
-          <DashboardDatePicker date={dashboardDate} scope={kpiScope} onChange={changeDashboardDate} onRefresh={() => loadPropertiesAndData(undefined, true)} />
+          <DashboardDatePicker date={dashboardDate} scope={kpiScope} onChange={changeDashboardDate} />
 
           {/* Quick Actions Popover Button */}
           <div ref={quickActionsRef} className="relative">
@@ -1338,23 +1456,19 @@ function HotelDashboardContent() {
         <div className="lg:col-span-9 min-w-0 min-h-[420px] grid grid-cols-1 lg:grid-cols-9 gap-4 items-stretch">
         {/* Daily Room & Folio Revenue Smooth Area Chart (5 cols) */}
         <div className="lg:col-span-5 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
-          <div className="flex items-center justify-between gap-2 mb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <h2 className="text-[16px] font-extrabold text-[#3B1A0B] flex items-center gap-2">
               <BarChart3 className="w-4 h-4 text-[#C25216]" />
               <span>Daily Room & Folio Revenue</span>
             </h2>
-            <select
+            <DashboardPeriodFilter
               value={dailyRevPeriod}
-              onChange={(e) => {
-
-                setDailyRevPeriod(e.target.value);
-              }}
-              className="px-3 py-1 rounded-xl bg-[#FAF4EC] border border-[#E6D5C3] text-xs font-bold text-[#3B1A0B] focus:outline-none cursor-pointer"
-            >
-              <option value="today">{dayLabel}</option>
-              <option value="yesterday">Previous day</option><option value="thisWeek">Selected week</option>
-              <option value="allTime">All Time</option>
-            </select>
+              onChange={setDailyRevPeriod}
+              customDate={dailyRevCustomDate}
+              onCustomDateChange={setDailyRevCustomDate}
+              dayLabel={dayLabel}
+              includeAllTime
+            />
           </div>
 
           <div className="h-[220px] w-full">
@@ -1405,12 +1519,19 @@ function HotelDashboardContent() {
 
         {/* Revenue by Room Category Donut Chart (4 cols) */}
         <div className="lg:col-span-4 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
-          <div className="flex items-center justify-between gap-2 mb-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
             <h2 className="text-[16px] font-extrabold text-[#3B1A0B] flex items-center gap-2">
               <PieChartIcon className="w-4 h-4 text-[#C25216]" />
               <span>Revenue by Room Type</span>
             </h2>
-            <span className="text-[11px] font-bold text-[#8C6D5B]">{categoryBreakdown.mode}</span>
+            <DashboardPeriodFilter
+              value={categoryPeriod}
+              onChange={setCategoryPeriod}
+              customDate={categoryCustomDate}
+              onCustomDateChange={setCategoryCustomDate}
+              dayLabel={dayLabel}
+              includeAllTime
+            />
           </div>
 
           {categoryBreakdown.items.length === 0 ? (
@@ -1719,23 +1840,19 @@ function HotelDashboardContent() {
 
           {/* 3. Bookings by Channel (3 cols) */}
           <div className="xl:self-stretch xl:col-span-3 xl:col-start-7 xl:row-start-2 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
-            <div className="flex items-center justify-between gap-2 mb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-2">
                 <Hotel className="w-4 h-4 text-[#C25216]" />
                 <span>Booking Channels</span>
               </h2>
-              <select
+              <DashboardPeriodFilter
                 value={channelPeriod}
-                onChange={(e) => {
-
-                  setChannelPeriod(e.target.value);
-                }}
-                className="px-2.5 py-1 rounded-xl bg-[#FAF4EC] border border-[#E6D5C3] text-xs font-bold text-[#3B1A0B] focus:outline-none cursor-pointer"
-              >
-                <option value="today">{dayLabel}</option>
-                <option value="thisWeek">This Week</option>
-                <option value="allTime">All Time</option>
-              </select>
+                onChange={setChannelPeriod}
+                customDate={channelCustomDate}
+                onCustomDateChange={setChannelCustomDate}
+                dayLabel={dayLabel}
+                includeAllTime
+              />
             </div>
 
             <div className="space-y-4 flex-1 flex flex-col justify-center">
@@ -1815,12 +1932,19 @@ function HotelDashboardContent() {
 
           {/* 4. Peak Check-in & Booking Hours BarChart (3 cols) */}
           <div className="xl:self-stretch xl:col-span-3 xl:col-start-1 xl:row-start-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
-            <div className="flex items-center justify-between gap-2 mb-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
               <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-2">
                 <Clock className="w-4 h-4 text-[#C25216]" />
                 <span>Peak Check-in Hours</span>
               </h2>
-              <span className="text-[11px] font-bold text-[#8C6D5B]">Reception Traffic</span>
+              <DashboardPeriodFilter
+                value={peakHoursPeriod}
+                onChange={setPeakHoursPeriod}
+                customDate={peakHoursCustomDate}
+                onCustomDateChange={setPeakHoursCustomDate}
+                dayLabel={dayLabel}
+                includeAllTime
+              />
             </div>
 
             <div className="h-[190px] w-full">
@@ -1860,20 +1984,40 @@ function HotelDashboardContent() {
 
           {/* 5. Weekly Revenue Trend AreaChart (3 cols) */}
           <div className="xl:self-stretch xl:col-span-3 xl:col-start-4 xl:row-start-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
-            <div className="flex items-center justify-between gap-2 mb-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
               <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-2">
                 <TrendingUp className="w-4 h-4 text-[#16A34A]" />
                 <span>Revenue Trend</span>
               </h2>
-              <select
-                value={weeklyTrendPeriod}
-                onChange={(e) => setWeeklyTrendPeriod(e.target.value)}
-                className="px-2.5 py-1 rounded-xl bg-[#FAF4EC] border border-[#E6D5C3] text-xs font-bold text-[#3B1A0B] focus:outline-none cursor-pointer"
-              >
-                <option value="thisWeek">This Week</option>
-                <option value="lastWeek">Last Week</option>
-                <option value="last30Days">Last 10 Days</option>
-              </select>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <select
+                  value={weeklyTrendPeriod}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setWeeklyTrendPeriod(next);
+                    if (next === 'custom' && !weeklyTrendCustomDate) setWeeklyTrendCustomDate(dashboardDayKey());
+                  }}
+                  className="px-2.5 py-1 rounded-xl bg-[#FAF4EC] border border-[#E6D5C3] text-[11px] font-bold text-[#3B1A0B] focus:outline-none cursor-pointer"
+                >
+                  <option value="today">{dayLabel}</option>
+                  <option value="yesterday">Previous Day</option>
+                  <option value="thisWeek">This Week</option>
+                  <option value="lastWeek">Last Week</option>
+                  <option value="thisMonth">This Month</option>
+                  <option value="custom">Custom Date</option>
+                </select>
+                {weeklyTrendPeriod === 'custom' && (
+                  <input
+                    type="date"
+                    max={dashboardDayKey()}
+                    value={weeklyTrendCustomDate}
+                    onChange={(e) => {
+                      if (e.target.value) setWeeklyTrendCustomDate(e.target.value);
+                    }}
+                    className="px-2 py-0.5 rounded-lg bg-[#FFFDFB] border border-[#E6D5C3] text-[11px] font-semibold text-[#3B1A0B] focus:outline-none"
+                  />
+                )}
+              </div>
             </div>
 
             <div className="h-[190px] w-full">
@@ -1971,12 +2115,22 @@ function HotelDashboardContent() {
               </div>
             )}
           </div>
-        {/* Today at a Glance Financial Card (3 cols) */}
+        {/* Financial Ledger Card (3 cols) */}
         <div className="xl:col-span-3 xl:col-start-10 xl:row-start-3 self-start h-fit rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
-          <h2 className="text-[16px] font-extrabold text-[#3B1A0B] flex items-center gap-2 mb-3">
-            <Target className="w-4 h-4 text-[#C25216]" />
-            <span className="truncate">{activeGlance.label}</span>
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 className="text-[16px] font-extrabold text-[#3B1A0B] flex items-center gap-2 min-w-0">
+              <Target className="w-4 h-4 text-[#C25216] shrink-0" />
+              <span className="truncate">{activeGlance.label}</span>
+            </h2>
+            <DashboardPeriodFilter
+              value={glancePeriod}
+              onChange={setGlancePeriod}
+              customDate={glanceCustomDate}
+              onCustomDateChange={setGlanceCustomDate}
+              dayLabel={dayLabel}
+              includeAllTime
+            />
+          </div>
 
           <div className="space-y-2 flex flex-col">
             <div className="flex items-center justify-between text-xs pb-2 border-b border-[#F5ECE2]">

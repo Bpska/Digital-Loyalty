@@ -1,5 +1,6 @@
 import React from 'react';
 import { X, Loader2 } from 'lucide-react';
+import { sanitizePersonNameInput, sanitizeBasicPhoneInput } from '@/shared/utils/validation';
 
 export function EditSupplierModal({
   editingSupplier,
@@ -29,10 +30,10 @@ export function EditSupplierModal({
             </select>
           </label>
           <label className="space-y-1 font-semibold text-slate-700 uppercase">Contact Person
-            <input value={editingSupplier.contactName} onChange={(e) => setEditingSupplier({ ...editingSupplier, contactName: e.target.value })} className="w-full h-9 px-3 rounded-lg border border-slate-200 normal-case" />
+            <input maxLength={80} value={editingSupplier.contactName} onChange={(e) => setEditingSupplier({ ...editingSupplier, contactName: sanitizePersonNameInput(e.target.value, 80) })} className="w-full h-9 px-3 rounded-lg border border-slate-200 normal-case" />
           </label>
           <label className="space-y-1 font-semibold text-slate-700 uppercase">Phone Number
-            <input minLength={5} maxLength={20} value={editingSupplier.phone} onChange={(e) => setEditingSupplier({ ...editingSupplier, phone: e.target.value })} className="w-full h-9 px-3 rounded-lg border border-slate-200 normal-case" />
+            <input type="tel" inputMode="numeric" minLength={10} maxLength={11} value={editingSupplier.phone} onChange={(e) => setEditingSupplier({ ...editingSupplier, phone: sanitizeBasicPhoneInput(e.target.value, 11) })} className="w-full h-9 px-3 rounded-lg border border-slate-200 font-mono normal-case" />
           </label>
           <label className="space-y-1 font-semibold text-slate-700 uppercase">Email Address
             <input type="email" value={editingSupplier.email} onChange={(e) => setEditingSupplier({ ...editingSupplier, email: e.target.value })} className="w-full h-9 px-3 rounded-lg border border-slate-200 normal-case" />

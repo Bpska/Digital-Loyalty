@@ -1,7 +1,7 @@
 import { countSuffix } from '@/shared/utils/countDisplay';
 import { StaffLink as Link } from '@/shared/components/navigation/StaffLink';
 import React, { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Calendar,
   Clock,
@@ -62,11 +62,23 @@ const STATUS_CONFIG = {
 
 export default function SalonAllBookingsPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const initialStatusParam = String(searchParams.get('status') || '').toUpperCase();
+  const validStatuses = ['ALL', 'PENDING', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'];
 
   const [bookings, setBookings] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedStatus, setSelectedStatus] = useState('PENDING');
+  const [selectedStatus, setSelectedStatus] = useState(
+    validStatuses.includes(initialStatusParam) ? initialStatusParam : 'PENDING',
+  );
   const [dateFilter, setDateFilter] = useState('ALL'); // ALL | TODAY | TOMORROW
+
+  useEffect(() => {
+    const nextStatus = String(searchParams.get('status') || '').toUpperCase();
+    if (['ALL', 'PENDING', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'].includes(nextStatus)) {
+      setSelectedStatus(nextStatus);
+    }
+  }, [searchParams]);
 
   // Service Completion & Payment Settlement Modal State
   const [settlingBooking, setSettlingBooking] = useState(null);
@@ -231,12 +243,8 @@ export default function SalonAllBookingsPage() {
   return (
     <div className="w-full space-y-5 pb-12 font-sans">
       {/* ── Top Header Navigation ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+      <div className="sticky top-[var(--owner-sticky-top,0px)] z-20 -mx-1 px-1 pt-2 pb-4 bg-[var(--cafe-page-bg,#F6F7F8)]/95 backdrop-blur-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FFF3E6] text-[#C25216] border border-[#F5D8BC] text-xs font-extrabold mb-1">
-            <Calendar className="w-3.5 h-3.5" />
-            <span>3. Booking Management Subsection</span>
-          </div>
           <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
             All Salon Bookings & Appointments
           </h1>
@@ -368,8 +376,8 @@ export default function SalonAllBookingsPage() {
         </div>
 
         {/* Status Filter Tabs */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 pt-1 no-scrollbar text-xs">
-          {['PENDING', 'ALL', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'].map((stKey) => {
+        <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
+          {['PENDING', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'ALL'].map((stKey) => {
             const isSelected = selectedStatus === stKey;
             const count =
               stKey === 'ALL'

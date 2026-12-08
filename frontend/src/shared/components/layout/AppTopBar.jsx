@@ -162,7 +162,7 @@ export default function AppTopBar({ onOpenMobile, onOpenCommand, onOpenNotificat
         <button
           onClick={() => navigate('/lane-chat')}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-bold transition-all shadow-xs"
-          title="Open Lane Chat (Customer Chat, Status & Campaigns)"
+          title="Open Lane Chat (Customer Chat & Status)"
         >
           <MessageSquare className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
           <span>Lane Chat™</span>

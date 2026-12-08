@@ -1785,17 +1785,6 @@ export default function KiranaDashboardPage() {
                   <FileText className="w-3.5 h-3.5 text-[#C25216]" />
                   <span>Monthly Sales Audit ({currentMonthName})</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDateMenuOpen(false);
-                    fetchData(true);
-                  }}
-                  className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-[#6E4E3A] hover:bg-[#FAF4EC] font-semibold"
-                >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                  <span>Refresh Live Data</span>
-                </button>
               </div>
             )}
           </div>

@@ -4,6 +4,13 @@ import React, { useEffect, useState } from 'react';
 import { ShieldCheck, UserPlus, Users, Search, Pencil, Trash2, X, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { httpClient } from '@/core/api/httpClient';
 import { useAuthStore } from '@/shared/store/authStore';
+import {
+  sanitizePersonNameInput,
+  validatePersonName,
+  validateEmail,
+  validateBasicPhone,
+  validateTextLength,
+} from '@/shared/utils/validation';
 
 const inputClass = 'staff-panel-input';
 const roleLabel = role => role.charAt(0) + role.slice(1).toLowerCase();
@@ -36,6 +43,19 @@ function PanelForm({ panel, sections, presets, onClose, onSaved }) {
   }
   async function save(event) {
     event.preventDefault(); if (saving) return;
+    const staffErr = validatePersonName(form.staffName, 'Staff name', { min: 2, max: 160 });
+    if (staffErr) { setError(staffErr); return; }
+    const panelErr = validateTextLength(form.panelName, 'Panel name', { required: true, min: 2, max: 120 });
+    if (panelErr) { setError(panelErr); return; }
+    const emailErr = validateEmail(form.email, 'Login email', { required: true });
+    if (emailErr) { setError(emailErr); return; }
+    if (!panel && (!form.password || form.password.length < 8)) {
+      setError('Password must be at least 8 characters.'); return;
+    }
+    if (form.phone?.trim()) {
+      const phoneErr = validateBasicPhone(form.phone, 'Phone number', { required: false, allowCountryPrefix: true });
+      if (phoneErr) { setError(phoneErr); return; }
+    }
     if (!form.allowedItems.length) { setError('Select at least one section or subsection.'); return; }
     setSaving(true); setError('');
     try {
@@ -56,7 +76,7 @@ function PanelForm({ panel, sections, presets, onClose, onSaved }) {
         <fieldset disabled={saving} className="space-y-5">
           <div className="staff-panel-roles"><span>Start with a role</span>{roles.filter(role => role !== 'KITCHEN').map(role => <button key={role} type="button" aria-pressed={form.roleTag === role} onClick={() => preset(role)}>{roleLabel(role)}</button>)}</div>
           <div className="grid gap-4 sm:grid-cols-2 staff-panel-details">
-            <label>Staff name<input aria-label="Staff name" required minLength={2} maxLength={160} autoFocus value={form.staffName} onChange={event => field('staffName', event.target.value)} className={inputClass} /></label>
+            <label>Staff name<input aria-label="Staff name" required minLength={2} maxLength={160} autoFocus value={form.staffName} onChange={event => field('staffName', sanitizePersonNameInput(event.target.value, 160))} className={inputClass} /></label>
             <label>Panel name<input aria-label="Panel name" required minLength={2} maxLength={120} value={form.panelName} onChange={event => field('panelName', event.target.value)} placeholder="e.g. Front Desk Panel" className={inputClass} /></label>
             <label>Login email<input aria-label="Login email" type="email" autoComplete="off" required maxLength={320} value={form.email} onChange={event => field('email', event.target.value)} className={inputClass} /></label>
             <label>{panel ? 'New password (optional)' : 'Login password'}<div className="relative"><input aria-label="Login password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" required={!panel} minLength={8} maxLength={128} value={form.password} onChange={event => field('password', event.target.value)} className={`${inputClass} pr-12`} /><button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(!showPassword)} className="staff-panel-password-toggle">{showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></div><span className="staff-panel-hint">At least 8 characters.{panel ? ' Leave blank to keep the current password.' : ''}</span></label>

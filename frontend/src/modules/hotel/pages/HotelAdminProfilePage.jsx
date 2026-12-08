@@ -28,6 +28,13 @@ import {
   AlertCircle
 } from 'lucide-react';
 import HotelNavHeader from '../components/HotelNavHeader';
+import { settingsApi } from '@/modules/settings/api/settingsApi';
+import {
+  validateBasicPhone,
+  validateEmail,
+  validateGstin,
+  validateTextLength,
+} from '@/shared/utils/validation';
 import { hotelApi } from '../api/hotelApi';
 import { useAuthStore } from '@/shared/store/authStore';
 
@@ -103,6 +110,37 @@ export default function HotelAdminProfilePage() {
   });
 
   const [showPassword, setShowPassword] = useState(false);
+  const [showPasswordForm, setShowPasswordForm] = useState(false);
+  const [savingPw, setSavingPw] = useState(false);
+
+  const handleHotelChangePassword = async (e) => {
+    e.preventDefault();
+    if (!securityForm.currentPassword) {
+      setToast('Enter your current password.');
+      return;
+    }
+    if (!securityForm.newPassword || securityForm.newPassword.length < 8) {
+      setToast('New password must be at least 8 characters.');
+      return;
+    }
+    if (securityForm.newPassword !== securityForm.confirmPassword) {
+      setToast('New password and confirmation do not match.');
+      return;
+    }
+    setSavingPw(true);
+    try {
+      await settingsApi.changePassword(securityForm.currentPassword, securityForm.newPassword);
+      setSecurityForm((prev) => ({ ...prev, currentPassword: '', newPassword: '', confirmPassword: '' }));
+      setShowPasswordForm(false);
+      setToast('Password updated successfully.');
+      setTimeout(() => setToast(''), 4000);
+    } catch (err) {
+      setToast(err?.error?.message || err?.message || 'Current password is incorrect.');
+      setTimeout(() => setToast(''), 4000);
+    } finally {
+      setSavingPw(false);
+    }
+  };
 
   useEffect(() => {
     async function loadHotelProfile() {
@@ -154,6 +192,20 @@ export default function HotelAdminProfilePage() {
 
   const handleSaveProfile = async () => {
     if (!propertyId) { setToast('Set up your hotel from the dashboard first.'); return; }
+    const propErr = validateTextLength(propertyForm.name, 'Property name', { required: true, min: 2, max: 140 });
+    if (propErr) { setToast(propErr); return; }
+    if (contactForm.phone?.trim()) {
+      const phoneErr = validateBasicPhone(contactForm.phone, 'Contact phone', { allowCountryPrefix: true });
+      if (phoneErr) { setToast(phoneErr); return; }
+    }
+    if (contactForm.email?.trim()) {
+      const emailErr = validateEmail(contactForm.email, 'Contact email');
+      if (emailErr) { setToast(emailErr); return; }
+    }
+    if (legalForm.gstin?.trim()) {
+      const gstErr = validateGstin(legalForm.gstin);
+      if (gstErr) { setToast(gstErr); return; }
+    }
     setSaving(true);
     try {
       if (propertyId) {
@@ -462,7 +514,7 @@ export default function HotelAdminProfilePage() {
             </div>
 
             {/* Sidebar Media Preview */}
-            <div className="space-y-6">
+            <div className="space-y-6 lg:sticky lg:top-[calc(var(--owner-sticky-top,0px)+1.5rem)] self-start">
               <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
                 <h3 className="text-xs font-bold text-slate-900 mb-3 flex items-center gap-1.5">
                   <Camera className="w-4 h-4 text-slate-500" />
@@ -841,50 +893,120 @@ export default function HotelAdminProfilePage() {
 
               {/* Password & Credential Update */}
               <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
-                <h2 className="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
-                  <Key className="w-4 h-4 text-[#00693E]" />
-                  Password & Access Credentials
-                </h2>
-                <div className="space-y-4 max-w-md">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Current Password
-                    </label>
-                    <div className="relative">
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                  <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <Key className="w-4 h-4 text-[#00693E]" />
+                    Password & Access Credentials
+                  </h2>
+                  {!showPasswordForm && (
+                    <button
+                      type="button"
+                      onClick={() => setShowPasswordForm(true)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#00693E] hover:bg-[#005230] text-white text-xs font-bold transition-colors"
+                    >
+                      <Key className="w-3.5 h-3.5" />
+                      <span>Change Password</span>
+                    </button>
+                  )}
+                </div>
+
+                {!showPasswordForm ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowPasswordForm(true)}
+                    className="w-full flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/80 hover:bg-slate-100/80 px-4 py-3 text-left transition-all cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="w-8 h-8 rounded-lg bg-white border border-slate-200 text-[#00693E] flex items-center justify-center shrink-0">
+                        <Lock className="w-4 h-4" />
+                      </span>
+                      <div>
+                        <div className="text-xs font-bold text-slate-900">Update Login Password</div>
+                        <div className="text-[11px] text-slate-500">Click to open the password change fields.</div>
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                  </button>
+                ) : (
+                  <form onSubmit={handleHotelChangePassword} className="space-y-4 max-w-md">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                        Current Password
+                      </label>
+                      <div className="relative">
+                        <input
+                          type={showPassword ? 'text' : 'password'}
+                          value={securityForm.currentPassword}
+                          onChange={(e) => setSecurityForm({ ...securityForm, currentPassword: e.target.value })}
+                          className="w-full pl-3.5 pr-10 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#00693E]/20 focus:border-[#00693E]"
+                          placeholder="••••••••••••"
+                          required
+                          autoFocus
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(!showPassword)}
+                          className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600"
+                        >
+                          {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                        New Security Password
+                      </label>
                       <input
                         type={showPassword ? 'text' : 'password'}
-                        value={securityForm.currentPassword}
-                        onChange={(e) => setSecurityForm({ ...securityForm, currentPassword: e.target.value })}
-                        className="w-full pl-3.5 pr-10 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#00693E]/20 focus:border-[#00693E]"
-                        placeholder="••••••••••••"
+                        value={securityForm.newPassword}
+                        onChange={(e) => setSecurityForm({ ...securityForm, newPassword: e.target.value })}
+                        className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#00693E]/20 focus:border-[#00693E]"
+                        placeholder="Minimum 8 characters"
+                        minLength={8}
+                        required
                       />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                        Confirm New Password
+                      </label>
+                      <input
+                        type={showPassword ? 'text' : 'password'}
+                        value={securityForm.confirmPassword}
+                        onChange={(e) => setSecurityForm({ ...securityForm, confirmPassword: e.target.value })}
+                        className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#00693E]/20 focus:border-[#00693E]"
+                        placeholder="Re-enter new password"
+                        minLength={8}
+                        required
+                      />
+                    </div>
+                    <div className="flex items-center gap-2 pt-1">
+                      <button
+                        type="submit"
+                        disabled={savingPw}
+                        className="px-4 py-2 rounded-xl bg-[#00693E] hover:bg-[#005230] text-white text-xs font-bold disabled:opacity-50"
+                      >
+                        {savingPw ? 'Updating…' : 'Update Password'}
+                      </button>
                       <button
                         type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600"
+                        disabled={savingPw}
+                        onClick={() => {
+                          setShowPasswordForm(false);
+                          setSecurityForm((prev) => ({ ...prev, currentPassword: '', newPassword: '', confirmPassword: '' }));
+                        }}
+                        className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold"
                       >
-                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        Cancel
                       </button>
                     </div>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      New Security Password
-                    </label>
-                    <input
-                      type={showPassword ? 'text' : 'password'}
-                      value={securityForm.newPassword}
-                      onChange={(e) => setSecurityForm({ ...securityForm, newPassword: e.target.value })}
-                      className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#00693E]/20 focus:border-[#00693E]"
-                      placeholder="Minimum 8 characters"
-                    />
-                  </div>
-                </div>
+                  </form>
+                )}
               </div>
             </div>
 
             {/* Security Status Box */}
-            <div className="space-y-6">
+            <div className="space-y-6 lg:sticky lg:top-[calc(var(--owner-sticky-top,0px)+1.5rem)] self-start">
               <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
                 <h3 className="text-xs font-bold text-slate-900 mb-3 flex items-center gap-1.5">
                   <ShieldCheck className="w-4 h-4 text-emerald-600" />

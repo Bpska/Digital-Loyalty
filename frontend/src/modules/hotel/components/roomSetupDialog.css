@@ -1,4 +1,4 @@
-.hotel-room-setup { width: min(1240px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); }
+.hotel-room-setup { width: min(1240px, calc(100vw - 28px)); height: calc(100dvh - 28px); max-height: none; }
 .room-setup-heading { display: flex; align-items: center; gap: 12px; }
 .room-setup-steps { display: flex; flex-wrap: wrap; gap: 12px 24px; padding: 11px 24px; border-bottom: 1px solid var(--staff-border); background: var(--staff-page); }
 .room-setup-steps span { display: inline-flex; align-items: center; gap: 7px; color: var(--staff-muted); font-size: 12px; font-weight: 600; }

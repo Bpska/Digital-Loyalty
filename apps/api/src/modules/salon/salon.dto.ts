@@ -1,5 +1,8 @@
-import { ArrayMaxSize, IsArray, IsIn, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Max, MaxLength, Min, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsEmail, IsIn, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
+
+const PERSON_NAME_REGEX = /^[\p{L}\s.'-]+$/u;
+const BASIC_PHONE_REGEX = /^(\+91[\s-]?)?[0-9]{10,11}$/;
 
 // ── BOOKINGS ──
 
@@ -10,19 +13,29 @@ export class CreateSalonBookingDto {
 
   @IsNotEmpty()
   @IsString()
+  @MaxLength(100)
+  @Matches(PERSON_NAME_REGEX, { message: 'Customer name must contain letters only and cannot include numbers' })
   customerName!: string;
 
   @IsNotEmpty()
   @IsString()
+  @MaxLength(15)
+  @Matches(BASIC_PHONE_REGEX, { message: 'Customer phone must be a valid 10 or 11-digit number' })
   customerPhone!: string;
 
   @IsOptional()
   @IsString()
   serviceId?: string;
 
-  @IsNotEmpty()
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(25)
+  @IsString({ each: true })
+  serviceIds?: string[];
+
+  @IsOptional()
   @IsString()
-  serviceName!: string;
+  serviceName?: string;
 
   @IsOptional()
   @IsString()
@@ -32,9 +45,9 @@ export class CreateSalonBookingDto {
   @IsNumber()
   durationMinutes?: number;
 
-  @IsNotEmpty()
+  @IsOptional()
   @IsNumber()
-  amount!: number;
+  amount?: number;
 
   @IsNotEmpty()
   @IsString()
@@ -58,6 +71,7 @@ export class CreateSalonBookingDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(500)
   notes?: string;
 }
 
@@ -65,6 +79,13 @@ export class UpdateSalonBookingStatusDto {
   @IsNotEmpty()
   @IsString()
   status!: string;
+}
+
+export class UpdateSalonSlotSettingsDto {
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  slotCapacity!: number;
 }
 
 export class CheckoutSalonBookingDto {
@@ -220,6 +241,8 @@ export class CreateSalonStaffDto {
 
   @IsNotEmpty()
   @IsString()
+  @MaxLength(100)
+  @Matches(PERSON_NAME_REGEX, { message: 'Staff name must contain letters only and cannot include numbers' })
   name!: string;
 
   @IsOptional()
@@ -228,10 +251,14 @@ export class CreateSalonStaffDto {
 
   @IsOptional()
   @IsNumber()
+  @Min(16)
+  @Max(80)
   age?: number;
 
   @IsNotEmpty()
   @IsString()
+  @MaxLength(15)
+  @Matches(BASIC_PHONE_REGEX, { message: 'Staff phone must be a valid 10 or 11-digit number' })
   phone!: string;
 
   @IsNotEmpty()
@@ -240,6 +267,8 @@ export class CreateSalonStaffDto {
 
   @IsNotEmpty()
   @IsNumber()
+  @Min(0)
+  @Max(5000000)
   baseSalary!: number;
 
   @IsNotEmpty()
@@ -266,6 +295,8 @@ export class CreateSalonStaffDto {
 export class UpdateSalonStaffDto {
   @IsOptional()
   @IsString()
+  @MaxLength(100)
+  @Matches(PERSON_NAME_REGEX, { message: 'Staff name must contain letters only and cannot include numbers' })
   name?: string;
 
   @IsOptional()
@@ -274,10 +305,14 @@ export class UpdateSalonStaffDto {
 
   @IsOptional()
   @IsNumber()
+  @Min(16)
+  @Max(80)
   age?: number;
 
   @IsOptional()
   @IsString()
+  @MaxLength(15)
+  @Matches(BASIC_PHONE_REGEX, { message: 'Staff phone must be a valid 10 or 11-digit number' })
   phone?: string;
 
   @IsOptional()
@@ -286,6 +321,8 @@ export class UpdateSalonStaffDto {
 
   @IsOptional()
   @IsNumber()
+  @Min(0)
+  @Max(5000000)
   baseSalary?: number;
 
   @IsOptional()
@@ -343,6 +380,7 @@ export class RecordSalonSalaryPaymentDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(500)
   notes?: string;
 }
 
@@ -363,10 +401,14 @@ export class CreateSalonPaymentDto {
 
   @IsNotEmpty()
   @IsString()
+  @MaxLength(100)
+  @Matches(PERSON_NAME_REGEX, { message: 'Customer name must contain letters only and cannot include numbers' })
   customerName!: string;
 
   @IsOptional()
   @IsString()
+  @MaxLength(15)
+  @Matches(BASIC_PHONE_REGEX, { message: 'Customer phone must be a valid 10 or 11-digit number' })
   customerPhone?: string;
 
   @IsNotEmpty()
@@ -383,6 +425,7 @@ export class CreateSalonPaymentDto {
 
   @IsNotEmpty()
   @IsNumber()
+  @Min(0.01)
   amount!: number;
 
   @IsNotEmpty()
@@ -395,6 +438,7 @@ export class CreateSalonPaymentDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(500)
   notes?: string;
 }
 
@@ -407,14 +451,18 @@ export class CreateSalonLoyaltyMemberDto {
 
   @IsNotEmpty()
   @IsString()
+  @MaxLength(100)
+  @Matches(PERSON_NAME_REGEX, { message: 'Customer name must contain letters only and cannot include numbers' })
   customerName!: string;
 
   @IsNotEmpty()
   @IsString()
+  @MaxLength(15)
+  @Matches(BASIC_PHONE_REGEX, { message: 'Phone must be a valid 10 or 11-digit number' })
   phone!: string;
 
   @IsOptional()
-  @IsString()
+  @IsEmail()
   email?: string;
 
   @IsOptional()
@@ -433,6 +481,8 @@ export class CreateSalonLoyaltyCouponDto {
 
   @IsNotEmpty()
   @IsString()
+  @MaxLength(32)
+  @Matches(/^[A-Za-z0-9_-]{3,32}$/, { message: 'Coupon code must be 3 to 32 alphanumeric characters' })
   code!: string;
 
   @IsNotEmpty()
@@ -441,6 +491,7 @@ export class CreateSalonLoyaltyCouponDto {
 
   @IsNotEmpty()
   @IsNumber()
+  @Min(0.01)
   discountValue!: number;
 
   @IsOptional()

@@ -20,7 +20,6 @@ import {
   AlertCircle,
   X,
   Upload,
-  Sparkles,
   ArrowLeft,
 } from 'lucide-react';
 import { inventoryApi } from '../api/inventoryApi';
@@ -83,6 +82,7 @@ export default function AddCategoryPage() {
   const [categoryName, setCategoryName] = useState('');
   const [categoryImage, setCategoryImage] = useState('');
   const [categoryIcon, setCategoryIcon] = useState('☕');
+  const [visualMode, setVisualMode] = useState('image'); // 'image' (1st priority default) | 'icon' (fallback)
   const [categoryDesc, setCategoryDesc] = useState('');
   const [categoryCode, setCategoryCode] = useState('');
   const [parentCategoryId, setParentCategoryId] = useState('NONE');
@@ -146,6 +146,7 @@ export default function AddCategoryPage() {
     setCategoryName('');
     setCategoryImage('');
     setCategoryIcon('☕');
+    setVisualMode('image');
     setCategoryDesc('');
     setCategoryCode(generateNextCode(categories));
     setParentCategoryId('NONE');
@@ -162,6 +163,7 @@ export default function AddCategoryPage() {
     setCategoryName(cat.name.replace(/^[\p{Emoji}\uFE0F\s]+/u, '').trim() || cat.name);
     setCategoryImage(cat.image || '');
     setCategoryIcon(cat.icon || '☕');
+    setVisualMode(cat.image ? 'image' : 'icon');
     setCategoryDesc(cat.description || '');
     setCategoryCode(cat.code || 'CAT-001');
     setParentCategoryId(cat.parentId || 'NONE');
@@ -188,7 +190,10 @@ export default function AddCategoryPage() {
     const file = e.target.files?.[0];
     if (file) {
       const reader = new FileReader();
-      reader.onload = () => setCategoryImage(reader.result);
+      reader.onload = () => {
+        setCategoryImage(reader.result);
+        setVisualMode('image');
+      };
       reader.readAsDataURL(file);
     }
   };
@@ -653,7 +658,6 @@ export default function AddCategoryPage() {
             {!isEditing && (
               <div className="category-dialog-presets">
                 <div className="text-[10.5px] font-extrabold uppercase tracking-wider flex items-center gap-1 mb-2">
-                  <Sparkles className="w-3 h-3" />
                   <span>Quick Café Category Presets:</span>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -669,7 +673,7 @@ export default function AddCategoryPage() {
                       }}
                       className="category-dialog-preset"
                     >
-                      {sug.icon} {sug.name}
+                      {sug.name}
                     </button>
                   ))}
                 </div>
@@ -690,15 +694,23 @@ export default function AddCategoryPage() {
                   <label className="text-xs font-extrabold block">
                     Category Name <span className="text-rose-500">*</span>
                   </label>
-                  <div className="relative">
-                    <span className="absolute left-3 top-2.5 text-base select-none">{categoryIcon}</span>
+                  <div className="relative flex items-center">
+                    {categoryImage ? (
+                      <img
+                        src={categoryImage}
+                        alt="Selected category"
+                        className="absolute left-2.5 w-6 h-6 rounded-md object-cover border border-black/10"
+                      />
+                    ) : visualMode === 'icon' ? (
+                      <span className="absolute left-3 text-base select-none">{categoryIcon}</span>
+                    ) : null}
                     <input
                       type="text"
                       required
                       aria-label="Category name" value={categoryName}
                       onChange={(e) => setCategoryName(e.target.value)}
                       placeholder="e.g. Hot Coffees, Bakery & Croissants, Cold Brews..."
-                      className="w-full pl-10 pr-4 py-2.5 rounded-xl border text-xs font-bold focus:outline-none"
+                      className={`w-full ${categoryImage || visualMode === 'icon' ? 'pl-10' : 'pl-3.5'} pr-4 py-2.5 rounded-xl border text-xs font-bold focus:outline-none`}
                     />
                   </div>
                 </div>
@@ -716,50 +728,91 @@ export default function AddCategoryPage() {
                 </div>
               </div>
 
-              {/* Icon & Optional Cover Image */}
-              <div className="space-y-2">
-                <label className="text-xs font-extrabold block">Category Icon &amp; Image</label>
-                <div className="category-dialog-icon-picker flex flex-wrap gap-1.5 p-2 rounded-xl border">
-                  {emojiList.map((em) => (
+              {/* Category Photo (Default 1st Priority) & Optional Icon Fallback */}
+              <div className="space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="text-xs font-extrabold block">Category Image &amp; Icon</label>
+                  <div className="inline-flex rounded-xl border p-0.5 bg-[#F4F4F5]" style={{ borderColor: 'var(--category-border)' }}>
                     <button
-                      key={em}
                       type="button"
-                      onClick={() => setCategoryIcon(em)}
-                      aria-label={`Category icon ${em}`} aria-pressed={categoryIcon === em}
-                      className={`category-dialog-icon w-9 h-9 rounded-lg text-base flex items-center justify-center transition-all ${
-                        categoryIcon === em
-                          ? ' border-2  scale-105 shadow-xs'
-                          : ''
-                      }`}
+                      onClick={() => setVisualMode('image')}
+                      aria-pressed={visualMode === 'image'}
+                      data-category-status
+                      className="px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors border border-transparent"
                     >
-                      {em}
+                      Upload Photo
                     </button>
-                  ))}
+                    <button
+                      type="button"
+                      onClick={() => setVisualMode('icon')}
+                      aria-pressed={visualMode === 'icon'}
+                      data-category-status
+                      className="px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors border border-transparent"
+                    >
+                      Use Icon Instead
+                    </button>
+                  </div>
                 </div>
 
-                <div className="flex items-center gap-3 pt-1">
-                  <label className="cursor-pointer px-3.5 py-2 rounded-xl border text-xs font-bold flex items-center gap-2 transition-colors">
-                    <Upload className="w-3.5 h-3.5" />
-                    <span>Upload Category Photo</span>
-                    <input type="file" aria-label="Upload category photo" accept="image/*" onChange={handleImageFileChange} className="sr-only" />
-                  </label>
-                  {categoryImage && (
-                    <div className="flex items-center gap-2">
-                      <img
-                        src={categoryImage}
-                        alt="Preview"
-                        className="w-9 h-9 rounded-lg object-cover border"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setCategoryImage('')}
-                        className="text-[11px] text-rose-600 font-bold hover:underline"
-                      >
-                        Remove
-                      </button>
+                {visualMode === 'image' ? (
+                  <div className="rounded-xl border border-dashed p-3.5 bg-[#FAFAFA]" style={{ borderColor: 'var(--category-border)' }}>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <label className="cursor-pointer px-4 py-2.5 rounded-xl border text-xs font-bold inline-flex items-center gap-2 transition-colors bg-white shadow-2xs">
+                        <Upload className="w-4 h-4" />
+                        <span>{categoryImage ? 'Change Category Photo' : 'Upload Category Photo'}</span>
+                        <input type="file" aria-label="Upload category photo" accept="image/*" onChange={handleImageFileChange} className="sr-only" />
+                      </label>
+                      {categoryImage ? (
+                        <div className="flex items-center gap-2.5">
+                          <img
+                            src={categoryImage}
+                            alt="Preview"
+                            className="w-11 h-11 rounded-xl object-cover border"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setCategoryImage('')}
+                            className="text-[11px] text-rose-600 font-bold hover:underline"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="text-[11px] text-slate-500">
+                          Recommended: Upload a category photo, or switch to &ldquo;Use Icon Instead&rdquo;.
+                        </span>
+                      )}
                     </div>
-                  )}
-                </div>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <div className="category-dialog-icon-picker flex flex-wrap gap-1.5 p-2 rounded-xl border">
+                      {emojiList.map((em) => (
+                        <button
+                          key={em}
+                          type="button"
+                          onClick={() => setCategoryIcon(em)}
+                          aria-label={`Category icon ${em}`} aria-pressed={categoryIcon === em}
+                          className={`category-dialog-icon w-9 h-9 rounded-lg text-base flex items-center justify-center transition-all ${
+                            categoryIcon === em
+                              ? ' border-2 scale-105 shadow-xs'
+                              : ''
+                          }`}
+                        >
+                          {em}
+                        </button>
+                      ))}
+                    </div>
+                    {categoryImage && (
+                      <p className="text-[11px] text-slate-500 flex items-center justify-between gap-2">
+                        <span>Uploaded photo is currently attached (takes priority unless removed).</span>
+                        <button type="button" onClick={() => setCategoryImage('')} className="text-rose-600 font-bold hover:underline">
+                          Remove Photo
+                        </button>
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* Description */}

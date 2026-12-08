@@ -905,12 +905,14 @@ function RetailCounterBillingPage() {
                   <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="tel"
-                    placeholder="Customer Mobile (10 digits)..."
+                    placeholder="Customer Mobile (10-11 digits)..."
+                    maxLength={11}
+                    inputMode="numeric"
                     value={customerPhone}
                     onChange={(e) => {
-                      const val = e.target.value.replace(/\D/g, '').slice(0, 10);
+                      const val = e.target.value.replace(/\D/g, '').slice(0, 11);
                       setCustomerPhone(val);
-                      if (val.length === 10) {
+                      if (val.length >= 10) {
                         lookupCustomerLoyalty(val);
                       } else if (val.length === 0) {
                         setCustomerInfo(WALK_IN);

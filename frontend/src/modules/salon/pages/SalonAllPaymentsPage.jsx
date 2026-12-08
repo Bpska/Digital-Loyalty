@@ -24,9 +24,12 @@ import {
   Building2,
   FileText
 } from 'lucide-react';
+import { useAuthStore } from '@/shared/store/authStore';
 import { salonBookingService } from '../services/salonBookingService';
 
 export default function SalonAllPaymentsPage() {
+  const user = useAuthStore((s) => s.user);
+  const salonName = user?.business?.name || user?.memberships?.[0]?.business?.name || 'Salon';
   const [payments, setPayments] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [methodFilter, setMethodFilter] = useState('ALL'); // ALL | CASH | UPI_QR | CARD
@@ -79,7 +82,7 @@ export default function SalonAllPaymentsPage() {
   return (
     <div className="w-full space-y-5 pb-12 font-sans">
       {/* ── Top Header ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+      <div className="sticky top-[var(--owner-sticky-top,0px)] z-20 -mx-1 px-1 pt-2 pb-4 bg-[var(--cafe-page-bg,#F6F7F8)]/95 backdrop-blur-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200">
         <div>
           <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FFF3E6] text-[#C25216] border border-[#F5D8BC] text-xs font-extrabold mb-1">
             <Receipt className="w-3.5 h-3.5" />
@@ -356,7 +359,7 @@ export default function SalonAllPaymentsPage() {
             {/* Printable Receipt Card */}
             <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200/90 space-y-4 text-xs">
               <div className="text-center border-b border-slate-200 pb-3">
-                <h4 className="font-black text-base text-slate-900">LUXE SALON & SPA</h4>
+                <h4 className="font-black text-base text-slate-900 uppercase">{salonName}</h4>
                 <p className="text-[11px] text-slate-500">Official Customer Payment Invoice</p>
                 <p className="font-mono text-xs font-black text-rose-600 mt-1">{selectedReceipt.receiptNumber}</p>
               </div>

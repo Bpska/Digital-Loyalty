@@ -12,6 +12,7 @@ export function staffCanCall(items: string[], method: string, url: string, body?
   if (/^\/business\/(salon|restaurant)\/weekly-report(?:\/|$)/.test(path)) return false;
   if (/^\/(auth|identity)\/(me(?:\/photo)?|sessions(?:\/[^/]+)?|logout|logout-all|logout-everywhere)$/.test(path)) return true;
   if (read && /^\/(branches|tenancy\/(current|memberships|modules)|business\/setup\/status|app-config)(\/|$)/.test(path)) return true;
+  if (path === '/branches/highlights') return has('salon-services-add', 'salon-services-all', 'inventory-add', 'hotel-rooms', 'hotel-types');
   if (path.startsWith('/tenancy/staff-panels')) return has('create-staff-panel');
   if (path.startsWith('/business/salon/')) {
     const resource = path.slice('/business/salon/'.length);
@@ -27,6 +28,8 @@ export function staffCanCall(items: string[], method: string, url: string, body?
     if (resource === 'attendance') return has('salon-staff-attendance') || (read && has('salon-staff-salary'));
     if (resource === 'salaries' || resource.startsWith('salaries/')) return has('salon-staff-salary');
     if (resource === 'bookings') return read ? has('salon-bookings-all', 'salon-bookings-new') : method === 'POST' && has('salon-bookings-new');
+    if (resource === 'slots') return read && has('salon-bookings-new', 'salon-bookings-all');
+    if (resource === 'slots/settings') return method === 'PATCH' && has('salon-bookings-all', 'salon-bookings-new');
     if (resource.startsWith('bookings/')) return has('salon-bookings-all');
     if (resource === 'payments') return has('salon-payments-all') || (!read && has('salon-bookings-all', 'salon-bookings-new'));
     if (resource.startsWith('loyalty/members')) return has('salon-loyalty-members');

@@ -13,19 +13,16 @@ import {
   Plus
 } from 'lucide-react';
 import { kiranaSupplierService } from '../services/kiranaSupplierService';
-
-// Validate 10-digit Indian Mobile Number (starts with 6, 7, 8, 9)
-const isValidIndianMobile = (mobile) => {
-  const clean = String(mobile || '').replace(/[^0-9]/g, '');
-  return clean.length === 10 && /^[6-9]/.test(clean);
-};
+import {
+  sanitizePersonNameInput,
+  validatePersonName,
+  sanitizeBasicPhoneInput,
+  validateBasicPhone,
+  validateGstin,
+} from '@/shared/utils/validation';
 
 // Validate 15-character Indian GSTIN (Optional)
-const isValidGSTIN = (gstin) => {
-  if (!gstin) return true;
-  const clean = gstin.trim().toUpperCase();
-  return /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(clean);
-};
+const isValidGSTIN = (gstin) => !validateGstin(gstin);
 
 export default function KiranaAddSupplierPage() {
   const navigate = useNavigate();
@@ -52,17 +49,16 @@ export default function KiranaAddSupplierPage() {
   const validateForm = () => {
     const errors = {};
 
-    // 1. Supplier Name (Required)
-    if (!formData.name.trim()) {
-      errors.name = 'Supplier Name is required.';
+    // 1. Supplier Name (Required, letters only)
+    const nameErr = validatePersonName(formData.name, 'Supplier name');
+    if (nameErr) {
+      errors.name = nameErr;
     }
 
-    // 2. Phone / Mobile Number (Required, 10-digit Indian mobile)
-    const cleanMobile = formData.mobileNumber.replace(/[^0-9]/g, '');
-    if (!cleanMobile) {
-      errors.mobileNumber = 'Phone / Mobile Number is required.';
-    } else if (!isValidIndianMobile(cleanMobile)) {
-      errors.mobileNumber = 'Enter a valid 10-digit mobile number (e.g. 98201 12345).';
+    // 2. Phone / Mobile Number (Required, 10 to 11 digits)
+    const phoneErr = validateBasicPhone(formData.mobileNumber, 'Phone / Mobile number');
+    if (phoneErr) {
+      errors.mobileNumber = phoneErr;
     }
 
     // 3. Business Name (Required)
@@ -202,9 +198,10 @@ export default function KiranaAddSupplierPage() {
                 </label>
                 <input
                   type="text"
+                  maxLength={80}
                   value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  placeholder="e.g. Ramesh Kumar / ITC Foods Direct"
+                  onChange={(e) => setFormData({ ...formData, name: sanitizePersonNameInput(e.target.value, 80) })}
+                  placeholder="e.g. Ramesh Kumar (letters only)"
                   className={`w-full px-3.5 py-2.5 rounded-xl border bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 transition-all ${
                     formErrors.name ? 'border-rose-400 bg-rose-50/30' : 'border-slate-200'
                   }`}
@@ -228,15 +225,16 @@ export default function KiranaAddSupplierPage() {
                   </span>
                   <input
                     type="tel"
-                    maxLength={10}
+                    inputMode="numeric"
+                    maxLength={11}
                     value={formData.mobileNumber}
                     onChange={(e) =>
                       setFormData({
                         ...formData,
-                        mobileNumber: e.target.value.replace(/[^0-9]/g, '')
+                        mobileNumber: sanitizeBasicPhoneInput(e.target.value, 11)
                       })
                     }
-                    placeholder="98201 12345"
+                    placeholder="10 or 11-digit number"
                     className={`w-full px-3.5 py-2.5 rounded-r-xl border bg-white text-slate-800 placeholder-slate-400 font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 transition-all ${
                       formErrors.mobileNumber ? 'border-rose-400 bg-rose-50/30' : 'border-slate-200'
                     }`}

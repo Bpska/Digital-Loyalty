@@ -26,6 +26,12 @@ import { KeyHint } from '@/shared/components/ui/KeyHint';
 import { posApi, getItemUnitPrice } from '@/modules/pos/api/posApi';
 import { PharmacyInvoicePrintModal } from '@/modules/pos/components/PharmacyInvoicePrintModal';
 import { TenderMethodSelector } from '@/modules/pos/components/TenderMethodSelector';
+import {
+  sanitizePersonNameInput,
+  validatePersonName,
+  sanitizeBasicPhoneInput,
+  validateBasicPhone,
+} from '@/shared/utils/validation';
 
 export default function PharmacyBillingPage() {
   // Search & Medicines
@@ -259,6 +265,18 @@ export default function PharmacyBillingPage() {
 
   const handleDispense = async () => {
     if (cart.length === 0 || submitting) return;
+    if (patientName.trim()) {
+      const nameErr = validatePersonName(patientName, 'Patient name');
+      if (nameErr) { setDispenseError(nameErr); return; }
+    }
+    if (patientPhone.trim()) {
+      const phoneErr = validateBasicPhone(patientPhone, 'Patient phone number');
+      if (phoneErr) { setDispenseError(phoneErr); return; }
+    }
+    if (doctorName.trim()) {
+      const docErr = validatePersonName(doctorName, 'Doctor name');
+      if (docErr) { setDispenseError(docErr); return; }
+    }
     if (tenderMethod === 'SPLIT') {
       setDispenseError('Split payments are not supported yet. Choose UPI, Cash or Card.');
       return;
@@ -650,17 +668,22 @@ export default function PharmacyBillingPage() {
                 <label className="text-[10px] text-slate-500 font-medium block mb-0.5">Patient Name</label>
                 <input
                   type="text"
+                  maxLength={80}
                   value={patientName}
-                  onChange={(e) => setPatientName(e.target.value)}
+                  onChange={(e) => setPatientName(sanitizePersonNameInput(e.target.value, 80))}
+                  placeholder="Letters only"
                   className="w-full h-8 px-2.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 font-medium shadow-2xs focus:border-teal-600 focus:outline-none"
                 />
               </div>
               <div>
                 <label className="text-[10px] text-slate-500 font-medium block mb-0.5">Phone (SMS Rx)</label>
                 <input
-                  type="text"
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={11}
                   value={patientPhone}
-                  onChange={(e) => setPatientPhone(e.target.value)}
+                  onChange={(e) => setPatientPhone(sanitizeBasicPhoneInput(e.target.value, 11))}
+                  placeholder="10-11 digits"
                   className="w-full h-8 px-2.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 font-mono shadow-2xs focus:border-teal-600 focus:outline-none"
                 />
               </div>
@@ -671,8 +694,10 @@ export default function PharmacyBillingPage() {
                 <label className="text-[10px] text-slate-500 font-medium block mb-0.5">Prescriber Doctor</label>
                 <input
                   type="text"
+                  maxLength={80}
                   value={doctorName}
-                  onChange={(e) => setDoctorName(e.target.value)}
+                  onChange={(e) => setDoctorName(sanitizePersonNameInput(e.target.value, 80))}
+                  placeholder="Letters only"
                   className="w-full h-8 px-2.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 font-medium shadow-2xs focus:border-teal-600 focus:outline-none"
                 />
               </div>

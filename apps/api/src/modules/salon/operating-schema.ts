@@ -18,21 +18,30 @@ export const salonOperatingSchema = [
   )`,
   `CREATE TABLE IF NOT EXISTS salon_bookings (
     id VARCHAR(64) PRIMARY KEY, booking_number VARCHAR(64) NOT NULL, business_id VARCHAR(64) NOT NULL,
-    customer_name VARCHAR(160) NOT NULL, customer_phone VARCHAR(32) NOT NULL, service_id VARCHAR(64), service_name VARCHAR(255) NOT NULL,
+    customer_name VARCHAR(160) NOT NULL, customer_phone VARCHAR(32) NOT NULL, service_id VARCHAR(64), service_name TEXT NOT NULL,
     service_category VARCHAR(128), duration_minutes INTEGER NOT NULL DEFAULT 45, amount NUMERIC(12,2) NOT NULL,
+    services_json JSONB NOT NULL DEFAULT '[]'::jsonb,
     booking_date VARCHAR(20) NOT NULL, booking_time VARCHAR(32) NOT NULL, staff_id VARCHAR(64), staff_name VARCHAR(160),
     status VARCHAR(32) NOT NULL DEFAULT 'PENDING', payment_method VARCHAR(32), payment_status VARCHAR(32), notes TEXT,
     source VARCHAR(32), created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), completed_at TIMESTAMPTZ,
     UNIQUE(business_id,booking_number)
   )`,
+  `CREATE TABLE IF NOT EXISTS salon_booking_settings (
+    business_id VARCHAR(64) PRIMARY KEY,
+    slot_capacity INTEGER NOT NULL DEFAULT 5 CHECK (slot_capacity >= 1 AND slot_capacity <= 100),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`,
+  `ALTER TABLE salon_bookings ADD COLUMN IF NOT EXISTS services_json JSONB NOT NULL DEFAULT '[]'::jsonb`,
+  `ALTER TABLE salon_bookings ALTER COLUMN service_name TYPE TEXT`,
   `CREATE TABLE IF NOT EXISTS salon_payments (
     id VARCHAR(64) PRIMARY KEY, receipt_number VARCHAR(64) NOT NULL, business_id VARCHAR(64) NOT NULL,
     booking_id VARCHAR(64), booking_number VARCHAR(64), customer_name VARCHAR(160) NOT NULL, customer_phone VARCHAR(32),
-    service_name VARCHAR(255) NOT NULL, service_category VARCHAR(128), staff_name VARCHAR(160), amount NUMERIC(12,2) NOT NULL,
+    service_name TEXT NOT NULL, service_category VARCHAR(128), staff_name VARCHAR(160), amount NUMERIC(12,2) NOT NULL,
     payment_method VARCHAR(32), transaction_ref VARCHAR(128), payment_date VARCHAR(20), payment_time VARCHAR(32),
     status VARCHAR(32) NOT NULL DEFAULT 'SUCCESS', notes TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE(business_id,receipt_number)
   )`,
+  `ALTER TABLE salon_payments ALTER COLUMN service_name TYPE TEXT`,
   `CREATE TABLE IF NOT EXISTS salon_loyalty_members (
     id VARCHAR(64) PRIMARY KEY, business_id VARCHAR(64) NOT NULL, customer_name VARCHAR(160) NOT NULL, phone VARCHAR(32) NOT NULL,
     email VARCHAR(320), tier VARCHAR(80), points_balance INTEGER NOT NULL DEFAULT 0, lifetime_earned INTEGER NOT NULL DEFAULT 0,

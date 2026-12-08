@@ -22,6 +22,7 @@ import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 import { settingsApi } from '@/modules/settings/api/settingsApi';
 import { getSidebarGroupsForCategory, INDUSTRY_PANELS } from '@/config/sidebarConfig';
 import NavbarPositionCard from '@/modules/settings/components/NavbarPositionCard';
+import { validateBasicPhone, validateTextLength } from '@/shared/utils/validation';
 
 const unwrap = (res) => (res && typeof res === 'object' && 'data' in res && !Array.isArray(res) ? res.data : res);
 const cleanTitle = (t = '') => String(t).replace(/^\d+\.\s*/, '').trim();
@@ -111,6 +112,17 @@ export default function BusinessProfilePage() {
 
   const handleSave = async () => {
     if (!branchIdRef.current) return flash('error', 'No branch found — business details cannot be saved yet.');
+    if (branchName.trim()) {
+      const bnErr = validateTextLength(branchName, 'Store / Branch name', { min: 2, max: 140 });
+      if (bnErr) return flash('error', bnErr);
+    }
+    if (branchPhone.trim()) {
+      const phoneErr = validateBasicPhone(branchPhone, 'Store phone', { required: false, allowCountryPrefix: true });
+      if (phoneErr) return flash('error', phoneErr);
+    }
+    if (postalCode.trim() && !/^\d{5,10}$/.test(postalCode.trim())) {
+      return flash('error', 'PIN / Postal code must be 5 to 10 numeric digits.');
+    }
     setSaving(true);
     try {
       const cleanName = branchName.trim();

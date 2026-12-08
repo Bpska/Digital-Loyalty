@@ -140,7 +140,7 @@ export function getHotelRoutes() {
       <Route path="/hotel/storefront" element={<Navigate to="/settings/business" replace />} />
       <Route path="/hotel/storefront/gallery" element={<Navigate to="/settings/business" replace />} />
       <Route path="/hotel/storefront/location" element={<Navigate to="/settings/business" replace />} />
-      <Route path="/hotel/storefront/score" element={<Navigate to="/settings/business?section=preview" replace />} />
+      <Route path="/hotel/storefront/score" element={<Navigate to="/settings/business" replace />} />
 
       {/* ── M9 Offers, Deals & Promotions ── */}
       <Route path="/hotel/promotions" element={<PromotionsDealsPage initialTab="deals" />} />

@@ -1,6 +1,6 @@
 import { countSuffix } from '@/shared/utils/countDisplay';
 import CountBadge from '@/shared/components/ui/CountBadge';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   MessageSquare,
@@ -8,21 +8,19 @@ import {
   Plus,
   Search,
   Radio,
-  Megaphone,
-  Sparkles,
-  Users,
   Trash2,
   Clock,
   Check,
   CheckCheck,
   Phone,
   X,
-  Tag,
   Image as ImageIcon,
   RefreshCw,
   User,
   Store,
   SlidersHorizontal,
+  Upload,
+  Loader2,
 } from 'lucide-react';
 
 function DualBubbleIllustration({ size = 84 }) {
@@ -51,8 +49,52 @@ function DualBubbleIllustration({ size = 84 }) {
 }
 import { useAuthStore } from '@/store/authStore';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
-import { API_URL } from '@/core/api/httpClient';
+import { API_URL, getImageUrl, safeErrorMessage } from '@/core/api/httpClient';
 import { chatApi, EMPTY_CHAT_DATA } from '../api/chatApi';
+
+function readStatusPhotoAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    if (!file) {
+      reject(new Error('No photo selected'));
+      return;
+    }
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+    if (file.type && !allowedTypes.includes(file.type.toLowerCase())) {
+      reject(new Error('Please choose a JPEG, PNG, or WebP photo.'));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Failed to read selected photo.'));
+    reader.onload = () => {
+      const rawDataUrl = String(reader.result || '');
+      if (file.size <= 1.2 * 1024 * 1024 && rawDataUrl.startsWith('data:image/')) {
+        resolve(rawDataUrl);
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        const maxSide = 1280;
+        const scale = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
+        const width = Math.max(1, Math.round(img.width * scale));
+        const height = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(rawDataUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        const outputMime = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+        resolve(canvas.toDataURL(outputMime, 0.85));
+      };
+      img.onerror = () => resolve(rawDataUrl);
+      img.src = rawDataUrl;
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
 const STATUS_GRADIENTS = [
   { id: 'emerald', label: 'Emerald', cls: 'from-emerald-600 to-teal-700' },
@@ -123,7 +165,7 @@ export default function LaneChatPage() {
     'BUSINESS'
   ).toUpperCase();
 
-  const [activeTab, setActiveTab] = useState('CHAT'); // CHAT | STATUS | CAMPAIGN
+  const [activeTab, setActiveTab] = useState('CHAT'); // CHAT | STATUS | PROFILE
   const [threadFilter, setThreadFilter] = useState('ALL'); // ALL | UNREAD
   const [data, setData] = useState(EMPTY_CHAT_DATA);
   const [loading, setLoading] = useState(true);
@@ -150,16 +192,9 @@ export default function LaneChatPage() {
     bgColor: STATUS_GRADIENTS[0].cls,
   });
   const [publishingStatus, setPublishingStatus] = useState(false);
-
-  // Campaign Form
-  const [campaignForm, setCampaignForm] = useState({
-    name: '',
-    audienceSegment: 'ALL',
-    channel: 'LANE_CHAT',
-    offerCode: '',
-    message: '',
-  });
-  const [launchingCampaign, setLaunchingCampaign] = useState(false);
+  const [uploadingStatusPhoto, setUploadingStatusPhoto] = useState(false);
+  const [statusUploadError, setStatusUploadError] = useState('');
+  const statusFileInputRef = useRef(null);
 
   const loadOverview = async () => {
     if (!businessId) {
@@ -290,9 +325,31 @@ export default function LaneChatPage() {
     }
   };
 
+  const handleStatusPhotoSelect = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setStatusUploadError('');
+    setUploadingStatusPhoto(true);
+    try {
+      const dataUrl = await readStatusPhotoAsDataUrl(file);
+      const res = await chatApi.uploadStatusPhoto(dataUrl);
+      const uploadedUrl = res?.mediaUrl || res?.url || res?.data?.mediaUrl || res?.data?.url || '';
+      if (!uploadedUrl) {
+        throw new Error('Server did not return a status photo URL.');
+      }
+      setStatusForm((prev) => ({ ...prev, mediaUrl: uploadedUrl }));
+    } catch (err) {
+      setStatusUploadError(safeErrorMessage(err, 'Unable to upload status photo.'));
+    } finally {
+      setUploadingStatusPhoto(false);
+    }
+  };
+
   const handleCreateStatus = async (e) => {
     e.preventDefault();
-    if (!statusForm.title.trim() || !statusForm.caption.trim() || publishingStatus) return;
+    if (!statusForm.title.trim() || (!statusForm.caption.trim() && !statusForm.mediaUrl) || publishingStatus || uploadingStatusPhoto) return;
+    setStatusUploadError('');
     setPublishingStatus(true);
     try {
       await chatApi.createStatus({
@@ -307,6 +364,8 @@ export default function LaneChatPage() {
         bgColor: STATUS_GRADIENTS[0].cls,
       });
       await loadOverview();
+    } catch (err) {
+      setStatusUploadError(safeErrorMessage(err, 'Unable to publish status update.'));
     } finally {
       setPublishingStatus(false);
     }
@@ -315,28 +374,6 @@ export default function LaneChatPage() {
   const handleDeleteStatus = async (id) => {
     await chatApi.deleteStatus(id, businessId);
     await loadOverview();
-  };
-
-  const handleRunCampaign = async (e) => {
-    e.preventDefault();
-    if (!campaignForm.name.trim() || !campaignForm.message.trim() || launchingCampaign) return;
-    setLaunchingCampaign(true);
-    try {
-      await chatApi.runCampaign({
-        businessId,
-        ...campaignForm,
-      });
-      setCampaignForm({
-        name: '',
-        audienceSegment: 'ALL',
-        channel: 'LANE_CHAT',
-        offerCode: '',
-        message: '',
-      });
-      await loadOverview();
-    } finally {
-      setLaunchingCampaign(false);
-    }
   };
 
   return (
@@ -348,7 +385,7 @@ export default function LaneChatPage() {
           borderColor: 'var(--cafe-border, #E4E2DA)',
         }}
       >
-        {/* Left Vertical Icon Rail (Chats / Status / Campaigns) */}
+        {/* Left Vertical Icon Rail (Chats / Status) */}
         <aside
           className="md:w-[68px] shrink-0 border-b md:border-b-0 md:border-r flex md:flex-col items-center justify-between px-2 py-2 md:py-3 gap-2"
           style={{
@@ -365,7 +402,6 @@ export default function LaneChatPage() {
                 badge: totalUnreadCount > 0 ? totalUnreadCount : null,
               },
               { id: 'STATUS', label: 'Status', icon: Radio, badge: null },
-              { id: 'CAMPAIGN', label: 'Campaigns', icon: Megaphone, badge: null },
             ].map((tab) => {
               const Icon = tab.icon;
               const active = activeTab === tab.id;
@@ -788,21 +824,84 @@ export default function LaneChatPage() {
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1 mb-1">
-                <ImageIcon className="h-3.5 w-3.5" /> Image URL (Optional)
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center justify-between gap-2 mb-1.5">
+                <span className="inline-flex items-center gap-1">
+                  <ImageIcon className="h-3.5 w-3.5" /> Status Photo (Optional)
+                </span>
+                <span className="text-[10px] font-medium text-emerald-700 dark:text-emerald-400">
+                  Auto-deletes after 24h
+                </span>
               </label>
+
               <input
-                type="url"
-                value={statusForm.mediaUrl}
-                onChange={(e) => setStatusForm({ ...statusForm, mediaUrl: e.target.value })}
-                placeholder="https://..."
-                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                ref={statusFileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={handleStatusPhotoSelect}
+                className="hidden"
               />
+
+              {statusForm.mediaUrl ? (
+                <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-2 bg-slate-50 dark:bg-slate-800/60 space-y-2">
+                  <div className="relative overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-900">
+                    <img
+                      src={getImageUrl(statusForm.mediaUrl) || statusForm.mediaUrl}
+                      alt="Uploaded status preview"
+                      className="w-full h-32 object-cover"
+                    />
+                    <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black/65 text-white text-[10px] font-semibold">
+                      Expires in 24h
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      disabled={uploadingStatusPhoto}
+                      onClick={() => statusFileInputRef.current?.click()}
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-50"
+                    >
+                      <Upload className="h-3.5 w-3.5" />
+                      {uploadingStatusPhoto ? 'Uploading...' : 'Change Photo'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={uploadingStatusPhoto}
+                      onClick={() => setStatusForm((prev) => ({ ...prev, mediaUrl: '' }))}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold"
+                    >
+                      <X className="h-3.5 w-3.5" /> Remove
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  disabled={uploadingStatusPhoto}
+                  onClick={() => statusFileInputRef.current?.click()}
+                  className="w-full py-3 px-4 rounded-xl border-2 border-dashed border-emerald-500/40 hover:border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/20 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 text-xs font-bold flex items-center justify-center gap-2 transition disabled:opacity-50"
+                >
+                  {uploadingStatusPhoto ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Uploading photo from device...
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="h-4 w-4" />
+                      Upload Photo from Device
+                    </>
+                  )}
+                </button>
+              )}
+
+              {statusUploadError && (
+                <p className="mt-1.5 text-[11px] font-medium text-rose-600">{statusUploadError}</p>
+              )}
             </div>
 
             <button
               type="submit"
-              disabled={publishingStatus || !statusForm.title.trim() || !statusForm.caption.trim()}
+              disabled={publishingStatus || uploadingStatusPhoto || !statusForm.title.trim() || (!statusForm.caption.trim() && !statusForm.mediaUrl)}
               className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold disabled:opacity-50 shadow-md shadow-emerald-600/20"
             >
               {publishingStatus ? 'Publishing...' : 'Publish Status (24h)'}
@@ -848,7 +947,7 @@ export default function LaneChatPage() {
                       </div>
                       {st.mediaUrl && (
                         <img
-                          src={st.mediaUrl}
+                          src={getImageUrl(st.mediaUrl) || st.mediaUrl}
                           alt={st.title}
                           className="w-full h-24 object-cover rounded-xl mb-2 border border-white/20"
                         />
@@ -871,162 +970,7 @@ export default function LaneChatPage() {
         </div>
       )}
 
-      {/* TAB 3: RUN CAMPAIGN */}
-      {activeTab === 'CAMPAIGN' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <form
-            onSubmit={handleRunCampaign}
-            className="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4"
-          >
-            <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <Megaphone className="h-4 w-4 text-emerald-600" />
-              Run Customer Campaign
-            </h2>
-
-            <div>
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                Campaign Name *
-              </label>
-              <input
-                type="text"
-                value={campaignForm.name}
-                onChange={(e) => setCampaignForm({ ...campaignForm, name: e.target.value })}
-                placeholder="e.g. Festive Loyalty Blast"
-                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                  Target Audience
-                </label>
-                <select
-                  value={campaignForm.audienceSegment}
-                  onChange={(e) => setCampaignForm({ ...campaignForm, audienceSegment: e.target.value })}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
-                >
-                  <option value="ALL">All Customers</option>
-                  <option value="VIP">VIP & Repeat Customers</option>
-                  <option value="RECENT">Recent Visitors</option>
-                </select>
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                  Channel
-                </label>
-                <select
-                  value={campaignForm.channel}
-                  onChange={(e) => setCampaignForm({ ...campaignForm, channel: e.target.value })}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
-                >
-                  <option value="LANE_CHAT">Lane Chat Broadcast</option>
-                  <option value="WHATSAPP">WhatsApp Business</option>
-                  <option value="SMS">SMS + Lane Chat</option>
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1 mb-1">
-                <Tag className="h-3.5 w-3.5" /> Promo / Offer Code (Optional)
-              </label>
-              <input
-                type="text"
-                value={campaignForm.offerCode}
-                onChange={(e) => setCampaignForm({ ...campaignForm, offerCode: e.target.value.toUpperCase() })}
-                placeholder="e.g. HEYLANE20"
-                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
-              />
-            </div>
-
-            <div>
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                Campaign Message *
-              </label>
-              <textarea
-                rows={4}
-                value={campaignForm.message}
-                onChange={(e) => setCampaignForm({ ...campaignForm, message: e.target.value })}
-                placeholder="Write your broadcast message to customers..."
-                className="w-full p-3 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={launchingCampaign || !campaignForm.name.trim() || !campaignForm.message.trim()}
-              className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold disabled:opacity-50 shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2"
-            >
-              <Sparkles className="h-4 w-4" />
-              {launchingCampaign ? 'Launching Campaign...' : 'Launch Campaign Now'}
-            </button>
-          </form>
-
-          {/* Campaign History */}
-          <div className="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                Campaign History {countSuffix((data.campaigns || []).length)}
-              </h2>
-              <span className="text-xs text-slate-500 inline-flex items-center gap-1">
-                <Users className="h-3.5 w-3.5" /> {(data.contacts || []).length} registered customers
-              </span>
-            </div>
-
-            {(data.campaigns || []).length === 0 ? (
-              <div className="p-10 text-center border border-dashed border-slate-200 dark:border-slate-700 rounded-2xl">
-                <Megaphone className="h-8 w-8 text-slate-300 mx-auto mb-2" />
-                <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">No campaigns launched yet</p>
-                <p className="text-[11px] text-slate-400 mt-1">
-                  Create and launch a campaign on the left to reach your customers.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {data.campaigns.map((camp) => (
-                  <div
-                    key={camp.id}
-                    className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <h3 className="text-sm font-bold text-slate-900 dark:text-white">{camp.name}</h3>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                          {camp.status || 'SENT'}
-                        </span>
-                      </div>
-                      <span className="text-[11px] text-slate-400">
-                        {camp.createdAt ? new Date(camp.createdAt).toLocaleString() : ''}
-                      </span>
-                    </div>
-
-                    <p className="text-xs text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">
-                      {camp.message}
-                    </p>
-
-                    <div className="mt-3 flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
-                      <CountBadge count={camp.audienceCount ?? 0} className="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-semibold">
-                        Audience: {camp.audienceSegment} ({camp.audienceCount ?? 0})
-                      </CountBadge>
-                      <span className="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-semibold">
-                        Channel: {camp.channel}
-                      </span>
-                      {camp.offerCode && (
-                        <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-bold">
-                          Code: {camp.offerCode}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* TAB 4: BUSINESS PROFILE */}
+      {/* TAB 3: BUSINESS PROFILE */}
       {activeTab === 'PROFILE' && (
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm max-w-2xl space-y-5">
           <div className="flex items-center gap-4">
@@ -1039,7 +983,7 @@ export default function LaneChatPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 gap-3">
             <div className="rounded-xl border border-slate-200 p-3 text-center">
               <div className="text-lg font-extrabold text-slate-900">{(data.threads || []).length}</div>
               <div className="text-[11px] text-slate-500">Active Chats</div>
@@ -1047,10 +991,6 @@ export default function LaneChatPage() {
             <div className="rounded-xl border border-slate-200 p-3 text-center">
               <div className="text-lg font-extrabold text-slate-900">{(data.statuses || []).length}</div>
               <div className="text-[11px] text-slate-500">Live Statuses</div>
-            </div>
-            <div className="rounded-xl border border-slate-200 p-3 text-center">
-              <div className="text-lg font-extrabold text-slate-900">{(data.campaigns || []).length}</div>
-              <div className="text-[11px] text-slate-500">Campaigns</div>
             </div>
           </div>
 

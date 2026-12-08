@@ -8,6 +8,7 @@ export function dashboardDateRange(input?: string) {
   const start = new Date(`${key}T00:00:00+05:30`);
   const end = new Date(start.getTime() + 86_400_000);
   const weekStart = new Date(start.getTime() - ((calendar.getUTCDay() + 6) % 7) * 86_400_000);
-  return { key, start, end, weekStart, yesterday: new Date(start.getTime() - 86_400_000), lastWeek: new Date(weekStart.getTime() - 7 * 86_400_000), thirtyDays: new Date(start.getTime() - 29 * 86_400_000) };
+  const monthStart = new Date(`${key.slice(0, 8)}01T00:00:00+05:30`);
+  return { key, start, end, weekStart, monthStart, yesterday: new Date(start.getTime() - 86_400_000), lastWeek: new Date(weekStart.getTime() - 7 * 86_400_000), thirtyDays: new Date(start.getTime() - 29 * 86_400_000) };
 }
 export const indiaHour = (date: Date) => new Date(date.getTime() + 330 * 60_000).getUTCHours();

@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -193,6 +194,7 @@ class _SalonServicesScreenState extends State<SalonServicesScreen> {
                                       businessId: widget.businessId,
                                       businessName: widget.businessName,
                                       service: srv,
+                                      allServices: _services,
                                     ),
                                   ),
                                 ),
@@ -336,6 +338,7 @@ Future<void> showSalonBookingSheet(
   required String businessId,
   required String businessName,
   required Map<String, dynamic> service,
+  List<Map<String, dynamic>> allServices = const [],
   VoidCallback? onBooked,
 }) async {
   await showModalBottomSheet<void>(
@@ -346,6 +349,7 @@ Future<void> showSalonBookingSheet(
       businessId: businessId,
       businessName: businessName,
       service: service,
+      allServices: allServices,
       onBooked: onBooked,
     ),
   );
@@ -355,12 +359,14 @@ class _SalonBookingSheet extends ConsumerStatefulWidget {
   final String businessId;
   final String businessName;
   final Map<String, dynamic> service;
+  final List<Map<String, dynamic>> allServices;
   final VoidCallback? onBooked;
 
   const _SalonBookingSheet({
     required this.businessId,
     required this.businessName,
     required this.service,
+    this.allServices = const [],
     this.onBooked,
   });
 
@@ -369,14 +375,18 @@ class _SalonBookingSheet extends ConsumerStatefulWidget {
 }
 
 class _SalonBookingSheetState extends ConsumerState<_SalonBookingSheet> {
-  static const _slots = [
+  static const _defaultSlots = [
+    '09:00 AM',
     '10:00 AM',
     '11:00 AM',
     '12:00 PM',
+    '01:00 PM',
     '02:00 PM',
-    '03:30 PM',
+    '03:00 PM',
+    '04:00 PM',
     '05:00 PM',
-    '06:30 PM',
+    '06:00 PM',
+    '07:00 PM',
     '08:00 PM',
   ];
 
@@ -385,7 +395,12 @@ class _SalonBookingSheetState extends ConsumerState<_SalonBookingSheet> {
   final TextEditingController _notesCtrl = TextEditingController();
 
   DateTime _selectedDate = DateTime.now();
-  String _selectedSlot = _slots[1];
+  String? _selectedSlot;
+  int _slotCapacity = 5;
+  List<Map<String, dynamic>> _slotAvailability = [];
+  bool _loadingSlots = false;
+  String? _slotError;
+  late List<Map<String, dynamic>> _selectedServices;
   List<Map<String, dynamic>> _staff = [];
   String? _selectedStaffId;
   bool _submitting = false;
@@ -396,7 +411,10 @@ class _SalonBookingSheetState extends ConsumerState<_SalonBookingSheet> {
     final user = ref.read(sessionControllerProvider).value?.user;
     _nameCtrl = TextEditingController(text: user?.name ?? '');
     _phoneCtrl = TextEditingController(text: user?.phone ?? '');
+    _selectedServices = [widget.service];
+    if (widget.businessId.isEmpty) _selectedSlot = _defaultSlots.first;
     _loadStaff();
+    _loadSlotAvailability();
   }
 
   @override
@@ -405,6 +423,79 @@ class _SalonBookingSheetState extends ConsumerState<_SalonBookingSheet> {
     _phoneCtrl.dispose();
     _notesCtrl.dispose();
     super.dispose();
+  }
+
+  String get _dateKey => DateFormat('yyyy-MM-dd').format(_selectedDate);
+
+  double _servicePayable(Map<String, dynamic> srv) {
+    final basePrice = (srv['price'] as num?)?.toDouble() ?? 0;
+    final offerPrice = (srv['offerPrice'] as num?)?.toDouble();
+    return (offerPrice != null && offerPrice > 0 && offerPrice < basePrice)
+        ? offerPrice
+        : basePrice;
+  }
+
+  List<Map<String, dynamic>> get _effectiveSlots {
+    if (_slotAvailability.isNotEmpty) return _slotAvailability;
+    return _defaultSlots
+        .map(
+          (slot) => <String, dynamic>{
+            'slot': slot,
+            'maxCapacity': _slotCapacity,
+            'bookedCount': 0,
+            'remainingSeats': _slotCapacity,
+            'isFull': false,
+          },
+        )
+        .toList();
+  }
+
+  Future<void> _loadSlotAvailability() async {
+    if (widget.businessId.isEmpty) return;
+    if (mounted) {
+      setState(() {
+        _loadingSlots = true;
+        _slotError = null;
+      });
+    }
+    try {
+      final res = await LaneChatApiClient.request(
+        'GET',
+        '/customer/salon/slots',
+        queryParameters: {
+          'businessId': widget.businessId,
+          'date': _dateKey,
+        },
+      );
+      if (mounted && res.data is Map) {
+        final data = Map<String, dynamic>.from(res.data as Map);
+        final rawSlots = data['slots'];
+        final parsed = rawSlots is List
+            ? rawSlots.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList()
+            : <Map<String, dynamic>>[];
+        final cap = (data['slotCapacity'] as num?)?.toInt() ?? 5;
+        setState(() {
+          _slotCapacity = cap;
+          _slotAvailability = parsed;
+          _loadingSlots = false;
+          final available = parsed.where((s) => s['isFull'] != true && ((s['remainingSeats'] as num?)?.toInt() ?? 0) > 0).toList();
+          if (_selectedSlot == null ||
+              !available.any((s) => s['slot']?.toString() == _selectedSlot)) {
+            _selectedSlot = available.isNotEmpty ? available.first['slot']?.toString() : null;
+          }
+          if (parsed.isNotEmpty && available.isEmpty) {
+            _slotError = context.tr('No seats available in any time interval for this date.');
+          }
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _loadingSlots = false;
+          _selectedSlot ??= _defaultSlots.first;
+        });
+      }
+    }
   }
 
   Future<void> _loadStaff() async {
@@ -435,14 +526,39 @@ class _SalonBookingSheetState extends ConsumerState<_SalonBookingSheet> {
       );
       return;
     }
+    if (_selectedServices.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.tr('Please select at least one service'))),
+      );
+      return;
+    }
+    if (_selectedSlot == null || _selectedSlot!.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.tr('No seats available in this time interval. Please select another slot.'))),
+      );
+      return;
+    }
 
-    setState(() => _submitting = true);
+    setState(() {
+      _submitting = true;
+      _slotError = null;
+    });
     try {
-      final basePrice = (widget.service['price'] as num?)?.toDouble() ?? 0;
-      final offerPrice = (widget.service['offerPrice'] as num?)?.toDouble();
-      final amount = (offerPrice != null && offerPrice > 0 && offerPrice < basePrice)
-          ? offerPrice
-          : basePrice;
+      final totalAmount = _selectedServices.fold<double>(
+        0,
+        (sum, srv) => sum + _servicePayable(srv),
+      );
+      final totalDuration = _selectedServices.fold<int>(
+        0,
+        (sum, srv) => sum + ((srv['durationMinutes'] as num?)?.toInt() ?? 45),
+      );
+      final serviceIds = _selectedServices
+          .map((s) => s['id']?.toString() ?? '')
+          .where((id) => id.isNotEmpty)
+          .toList();
+      final combinedName = _selectedServices
+          .map((s) => (s['name'] ?? 'Salon Service').toString())
+          .join(', ');
       final chosenStaff = _staff.firstWhere(
         (s) => s['id']?.toString() == _selectedStaffId,
         orElse: () => <String, dynamic>{},
@@ -455,14 +571,14 @@ class _SalonBookingSheetState extends ConsumerState<_SalonBookingSheet> {
           if (widget.businessId.isNotEmpty) 'businessId': widget.businessId,
           'customerName': name,
           'customerPhone': phone,
-          if (widget.service['id'] != null) 'serviceId': widget.service['id'].toString(),
-          'serviceName': (widget.service['name'] ?? 'Salon Service').toString(),
+          if (serviceIds.isNotEmpty) 'serviceIds': serviceIds,
+          if (serviceIds.isNotEmpty) 'serviceId': serviceIds.first,
+          'serviceName': combinedName,
           if (widget.service['category'] != null)
             'serviceCategory': widget.service['category'].toString(),
-          if (widget.service['durationMinutes'] != null)
-            'durationMinutes': (widget.service['durationMinutes'] as num).toInt(),
-          'amount': amount,
-          'bookingDate': DateFormat('yyyy-MM-dd').format(_selectedDate),
+          'durationMinutes': totalDuration,
+          'amount': totalAmount,
+          'bookingDate': _dateKey,
           'bookingTime': _selectedSlot,
           if (_selectedStaffId != null) 'staffId': _selectedStaffId,
           if (chosenStaff['name'] != null) 'staffName': chosenStaff['name'].toString(),
@@ -478,17 +594,28 @@ class _SalonBookingSheetState extends ConsumerState<_SalonBookingSheet> {
         SnackBar(
           content: Text(
             context.tr('Appointment booked for {0} at {1}', {
-              '0': (widget.service['name'] ?? '').toString(),
-              '1': _selectedSlot,
+              '0': combinedName,
+              '1': _selectedSlot!,
             }),
           ),
         ),
       );
     } catch (e) {
+      var msg = '$e';
+      if (e is DioException) {
+        final d = e.response?.data;
+        if (d is Map) {
+          msg = (d['error'] is Map ? d['error']['message'] : d['message'])?.toString() ?? msg;
+        }
+      }
+      await _loadSlotAvailability();
       if (mounted) {
-        setState(() => _submitting = false);
+        setState(() {
+          _submitting = false;
+          _slotError = msg;
+        });
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.tr('Could not confirm booking: {0}', {'0': '$e'}))),
+          SnackBar(content: Text(msg)),
         );
       }
     }
@@ -498,6 +625,9 @@ class _SalonBookingSheetState extends ConsumerState<_SalonBookingSheet> {
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     final days = List.generate(7, (i) => DateTime.now().add(Duration(days: i)));
+    final slots = _effectiveSlots;
+    final availableServices = widget.allServices.isNotEmpty ? widget.allServices : [widget.service];
+    final combinedTitle = _selectedServices.map((s) => (s['name'] ?? 'Service').toString()).join(', ');
 
     return Container(
       padding: EdgeInsets.fromLTRB(20, 14, 20, 20 + bottomInset),
@@ -522,7 +652,7 @@ class _SalonBookingSheetState extends ConsumerState<_SalonBookingSheet> {
               ),
             ),
             Text(
-              (widget.service['name'] ?? context.tr('Book Appointment')).toString(),
+              combinedTitle.isNotEmpty ? combinedTitle : context.tr('Book Appointment'),
               style: HeyLaneType.title2(color: context.heyLane.text),
             ),
             const SizedBox(height: 2),
@@ -530,6 +660,32 @@ class _SalonBookingSheetState extends ConsumerState<_SalonBookingSheet> {
               widget.businessName,
               style: HeyLaneType.caption(color: context.heyLane.muted),
             ),
+            if (availableServices.length > 1) ...[
+              const SizedBox(height: 14),
+              Text(context.tr('Select Services (Multi-select)'), style: HeyLaneType.label(color: context.heyLane.text)),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: availableServices.map((srv) {
+                  final id = srv['id']?.toString() ?? '';
+                  final isPicked = _selectedServices.any((s) => s['id']?.toString() == id);
+                  return FilterChip(
+                    label: Text('${srv['name']} · ₹${_servicePayable(srv).toStringAsFixed(0)}'),
+                    selected: isPicked,
+                    onSelected: (checked) {
+                      setState(() {
+                        if (checked) {
+                          if (!isPicked) _selectedServices = [..._selectedServices, srv];
+                        } else if (_selectedServices.length > 1) {
+                          _selectedServices = _selectedServices.where((s) => s['id']?.toString() != id).toList();
+                        }
+                      });
+                    },
+                  );
+                }).toList(),
+              ),
+            ],
             const SizedBox(height: 16),
             Text(context.tr('Select Date'), style: HeyLaneType.label(color: context.heyLane.text)),
             const SizedBox(height: 8),
@@ -547,26 +703,65 @@ class _SalonBookingSheetState extends ConsumerState<_SalonBookingSheet> {
                   return ChoiceChip(
                     label: Text(i == 0 ? context.tr('Today') : DateFormat('EEE, d MMM').format(d)),
                     selected: selected,
-                    onSelected: (_) => setState(() => _selectedDate = d),
+                    onSelected: (_) {
+                      setState(() => _selectedDate = d);
+                      _loadSlotAvailability();
+                    },
                   );
                 },
               ),
             ),
             const SizedBox(height: 14),
-            Text(context.tr('Select Time'), style: HeyLaneType.label(color: context.heyLane.text)),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(context.tr('Select Time'), style: HeyLaneType.label(color: context.heyLane.text)),
+                if (_loadingSlots)
+                  const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+                else
+                  Text(
+                    context.tr('{0} seats / slot', {'0': '$_slotCapacity'}),
+                    style: HeyLaneType.caption(color: context.heyLane.muted),
+                  ),
+              ],
+            ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: _slots.map((slot) {
-                final selected = _selectedSlot == slot;
+              children: slots.map((slotObj) {
+                final slot = slotObj['slot']?.toString() ?? '';
+                final remaining = (slotObj['remainingSeats'] as num?)?.toInt() ?? 0;
+                final isFull = slotObj['isFull'] == true || remaining <= 0;
+                final selected = _selectedSlot == slot && !isFull;
                 return ChoiceChip(
-                  label: Text(slot),
+                  label: Text(isFull ? '$slot (Full)' : '$slot · $remaining left'),
                   selected: selected,
-                  onSelected: (_) => setState(() => _selectedSlot = slot),
+                  onSelected: isFull
+                      ? (_) {
+                          setState(() {
+                            _slotError = context.tr(
+                              'No seats available in {0}. Please select another time interval.',
+                              {'0': slot},
+                            );
+                          });
+                        }
+                      : (_) {
+                          setState(() {
+                            _selectedSlot = slot;
+                            _slotError = null;
+                          });
+                        },
                 );
               }).toList(),
             ),
+            if (_slotError != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                _slotError!,
+                style: HeyLaneType.caption(color: Colors.red.shade700).copyWith(fontWeight: FontWeight.w600),
+              ),
+            ],
             if (_staff.isNotEmpty) ...[
               const SizedBox(height: 14),
               Text(context.tr('Stylist (Optional)'), style: HeyLaneType.label(color: context.heyLane.text)),
@@ -631,7 +826,7 @@ class _SalonBookingSheetState extends ConsumerState<_SalonBookingSheet> {
             SizedBox(
               width: double.infinity,
               child: FilledButton(
-                onPressed: _submitting ? null : _submit,
+                onPressed: (_submitting || _selectedSlot == null) ? null : _submit,
                 style: FilledButton.styleFrom(
                   backgroundColor: HeyLaneColors.emerald,
                   foregroundColor: HeyLaneColors.white,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/features/chat/chat_providers.dart';
+import 'package:scanloyal_customer/widgets/heylane_image.dart';
 
 /// WhatsApp-style Status Section for circular thumbnails at the top of the chat tab
 class StatusSection extends ConsumerWidget {
@@ -242,13 +243,10 @@ class _StatusViewerState extends State<StatusViewer>
             Positioned.fill(
               child: type == 'image'
                   ? (content.isNotEmpty
-                      ? CachedNetworkImage(
-                          imageUrl: content,
+                      ? HeyLaneNetworkImage(
+                          url: content,
                           fit: BoxFit.contain,
-                          placeholder: (context, url) => const Center(
-                            child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                          ),
-                          errorWidget: (context, url, error) => const Center(
+                          fallback: const Center(
                             child: Icon(Icons.broken_image, color: Colors.white70, size: 48),
                           ),
                         )

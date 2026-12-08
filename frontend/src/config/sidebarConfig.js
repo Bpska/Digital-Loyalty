@@ -89,7 +89,7 @@ export const DISCOVERY_SIDEBAR_GROUP = {
     },
     {
       id: 'lane-chat-global',
-      label: '💬 Lane Chat™ (Chat, Status & Campaign)',
+      label: '💬 Lane Chat™ (Chat & Status)',
       path: '/lane-chat',
       icon: MessageSquare,
       permission: 'dashboard:view',
@@ -475,7 +475,7 @@ export const HOTEL_SIDEBAR_GROUPS = [
       },
       {
         id: 'lane-chat',
-        label: '💬 Lane Chat™ (Chat, Status & Campaign)',
+        label: '💬 Lane Chat™ (Chat & Status)',
         path: '/lane-chat',
         icon: MessageSquare,
         permission: 'hotel:view'

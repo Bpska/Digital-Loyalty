@@ -1,5 +1,6 @@
 import React from 'react';
 import { X, Loader2 } from 'lucide-react';
+import { sanitizePersonNameInput, sanitizeBasicPhoneInput } from '@/shared/utils/validation';
 
 export function AddSupplierModal({
   isOpen,
@@ -78,23 +79,25 @@ export function AddSupplierModal({
             <label className="font-semibold text-slate-700 uppercase">Contact Person</label>
             <input
               type="text"
+              maxLength={80}
               value={contact}
-              onChange={(e) => setContact(e.target.value)}
+              onChange={(e) => setContact(sanitizePersonNameInput(e.target.value, 80))}
               className="w-full h-9 px-3 rounded-lg border border-slate-200"
-              placeholder="Manager name"
+              placeholder="Manager name (letters only)"
             />
           </div>
 
           <div className="space-y-1">
             <label className="font-semibold text-slate-700 uppercase">Phone Number</label>
             <input
-              type="text"
-              minLength={5}
-              maxLength={20}
+              type="tel"
+              inputMode="numeric"
+              minLength={10}
+              maxLength={11}
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              className="w-full h-9 px-3 rounded-lg border border-slate-200"
-              placeholder="+91 98765 00000"
+              onChange={(e) => setPhone(sanitizeBasicPhoneInput(e.target.value, 11))}
+              className="w-full h-9 px-3 rounded-lg border border-slate-200 font-mono"
+              placeholder="10 or 11 digits"
             />
           </div>
 

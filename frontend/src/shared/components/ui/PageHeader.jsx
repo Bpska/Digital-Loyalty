@@ -13,7 +13,7 @@ export function PageHeader({
   className,
 }) {
   return (
-    <div className={cn("space-y-2 mb-6", className)}>
+    <div data-owner-page-header="" className={cn("sticky top-[var(--owner-sticky-top,0px)] z-20 -mx-1 px-1 pt-2 pb-3 bg-[var(--cafe-page-bg,#F6F7F8)]/95 backdrop-blur-sm border-b border-slate-200/70 space-y-2 mb-4", className)}>
       {breadcrumbs.length > 0 && (
         <PageBreadcrumbTrail as="nav" className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium" aria-label="Breadcrumb">
           {breadcrumbs.map((crumb, idx) => {

@@ -1,9 +1,9 @@
-import { saveMediaImage } from '../../common/media-image';
+import { deleteMediaImage, purgeExpiredMediaFiles, saveMediaImage } from '../../common/media-image';
 import { nearbyOpeningHours } from './nearby-opening-hours';
 import type { AuthPrincipal } from '../../common/http/request-context';
 /* eslint-disable @typescript-eslint/explicit-function-return-type */
 import { createHash } from 'node:crypto';
-import { HttpStatus, Injectable, OnModuleInit, Optional, BadRequestException } from '@nestjs/common';
+import { HttpStatus, Injectable, OnModuleDestroy, OnModuleInit, Optional, BadRequestException } from '@nestjs/common';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ClientPlatform, Prisma } from '@prisma/client';
@@ -30,8 +30,10 @@ import type {
   UpdateCustomerProfileDto,
 } from './customer.dto';
 
+const STATUS_TTL_MS = 24 * 60 * 60 * 1000;
+
 @Injectable()
-export class CustomerService implements OnModuleInit {
+export class CustomerService implements OnModuleInit, OnModuleDestroy {
   private customVibeReviews: Array<{
     id: string;
     businessId?: string | undefined;
@@ -52,6 +54,7 @@ export class CustomerService implements OnModuleInit {
     repliedBy: string | null;
   }> = [];
   private laneChatStore = new Map<string, { threads: any[]; statuses: any[]; campaigns: any[] }>();
+  private statusCleanupTimer: NodeJS.Timeout | null = null;
   readonly chatEvents$ = new Subject<{ data: { type: string; businessId?: string; threadId?: string; payload?: any } }>();
 
   constructor(private readonly prisma: PrismaService, private readonly cache: RedisCacheService, @Optional() private readonly push?: PushNotificationService, @Optional() private readonly support?: SupportService) {}
@@ -103,6 +106,18 @@ export class CustomerService implements OnModuleInit {
       await this.prisma.$executeRaw`SELECT install_business_audit_triggers()`;
     } catch (e) {
       console.error('Failed to initialize kirana_orders table:', e);
+    }
+    void this.purgeExpiredChatStatuses().catch(() => undefined);
+    this.statusCleanupTimer = setInterval(() => {
+      void this.purgeExpiredChatStatuses().catch(() => undefined);
+    }, 60 * 1000);
+    this.statusCleanupTimer.unref?.();
+  }
+
+  onModuleDestroy() {
+    if (this.statusCleanupTimer) {
+      clearInterval(this.statusCleanupTimer);
+      this.statusCleanupTimer = null;
     }
   }
 
@@ -2211,12 +2226,20 @@ export class CustomerService implements OnModuleInit {
       ...memberships.map((item) => item.businessId),
       ...(feed.threads || []).map((t: any) => String(t.businessId || '')).filter(Boolean),
     ]);
+    const activeStatusIds = new Set((feed.statuses || []).map((s: any) => String(s.id || '')).filter(Boolean));
+    const statusCutoffMs = Date.now() - STATUS_TTL_MS;
     const readIds = new Set(receipts.filter(r => r.action === 'customer.notification.read').map(r => String(this.jsonObject(r.after).notificationId || '')));
     const readAllAt = receipts.find(r => r.action === 'customer.notification.read-all')?.createdAt.getTime() || 0;
     const clearedAt = receipts.find(r => r.action === 'customer.notification.clear')?.createdAt.getTime() || 0;
     const items: any[] = [...legacy.items];
     for (const record of records) {
       const data = this.jsonObject(record.after);
+      if (data.notificationType === 'status') {
+        const sid = data.statusId ? String(data.statusId) : '';
+        if ((sid && !activeStatusIds.has(sid)) || record.createdAt.getTime() <= statusCutoffMs) {
+          continue;
+        }
+      }
       if (!(data.targetType === 'all' || (data.targetType === 'user' && data.targetValue === userId) || (data.targetType === 'business' && businessIds.has(String(data.targetValue))))) continue;
       items.push({ id: record.id, title: data.title, body: data.body, type: data.notificationType || 'system', createdAt: record.createdAt.toISOString(), isRead: false, imageUrl: data.imageUrl || null, deepLink: data.deepLink || null, ...(data.businessId ? { businessId: data.businessId } : {}), ...(data.businessName ? { businessName: data.businessName } : {}), ...(data.statusId ? { statusId: data.statusId } : {}) });
     }
@@ -2330,13 +2353,135 @@ export class CustomerService implements OnModuleInit {
     } catch {}
   }
 
+  private isChatStatusExpired(status: any, nowMs = Date.now()): boolean {
+    if (!status || typeof status !== 'object') return false;
+    if (status.expiresAt) {
+      const exp = new Date(status.expiresAt).getTime();
+      if (Number.isFinite(exp)) return exp <= nowMs;
+    }
+    if (status.createdAt) {
+      const created = new Date(status.createdAt).getTime();
+      if (Number.isFinite(created)) return created + STATUS_TTL_MS <= nowMs;
+    }
+    return false;
+  }
+
+  private async pruneLaneChatStatuses(
+    businessId: string | undefined,
+    state: { threads: any[]; statuses: any[]; campaigns: any[] },
+    nowMs = Date.now(),
+  ) {
+    const activeStatuses: any[] = [];
+    const expiredStatuses: any[] = [];
+    for (const st of Array.isArray(state.statuses) ? state.statuses : []) {
+      if (this.isChatStatusExpired(st, nowMs)) {
+        expiredStatuses.push(st);
+      } else {
+        activeStatuses.push(st);
+      }
+    }
+    if (expiredStatuses.length > 0) {
+      for (const exp of expiredStatuses) {
+        if (exp?.mediaUrl) {
+          await deleteMediaImage(exp.mediaUrl, 'statuses');
+        }
+      }
+      state.statuses = activeStatuses;
+      await this.saveLaneChatState(businessId, state);
+    }
+    return { activeStatuses, expiredStatuses };
+  }
+
+  async purgeExpiredChatStatuses(nowMs = Date.now()) {
+    let removedStatuses = 0;
+    const activeUrls = new Set<string>();
+    const processedBizKeys = new Set<string>();
+
+    try {
+      const branches = await this.prisma?.branch?.findMany?.({
+        where: { deletedAt: null },
+        select: { id: true, businessId: true, metadata: true },
+        orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
+        take: 500,
+      });
+
+      if (Array.isArray(branches)) {
+        for (const branch of branches) {
+          const meta = this.jsonObject(branch.metadata) as Record<string, any>;
+          const laneChat = meta.laneChat;
+          if (!laneChat || typeof laneChat !== 'object' || !Array.isArray(laneChat.statuses)) continue;
+          const bizKey = branch.businessId || 'default-business';
+          processedBizKeys.add(bizKey);
+
+          const activeStatuses: any[] = [];
+          const expiredStatuses: any[] = [];
+          for (const st of laneChat.statuses) {
+            if (this.isChatStatusExpired(st, nowMs)) {
+              expiredStatuses.push(st);
+            } else {
+              activeStatuses.push(st);
+              if (typeof st?.mediaUrl === 'string' && st.mediaUrl.trim()) {
+                activeUrls.add(st.mediaUrl.trim());
+              }
+            }
+          }
+
+          if (expiredStatuses.length > 0) {
+            removedStatuses += expiredStatuses.length;
+            for (const exp of expiredStatuses) {
+              if (exp?.mediaUrl) {
+                await deleteMediaImage(exp.mediaUrl, 'statuses');
+              }
+            }
+            const nextState = {
+              threads: Array.isArray(laneChat.threads) ? laneChat.threads : [],
+              statuses: activeStatuses,
+              campaigns: Array.isArray(laneChat.campaigns) ? laneChat.campaigns : [],
+            };
+            this.laneChatStore.set(bizKey, nextState);
+            meta.laneChat = {
+              threads: nextState.threads.slice(0, 200),
+              statuses: nextState.statuses.slice(0, 100),
+              campaigns: nextState.campaigns.slice(0, 100),
+            };
+            await this.prisma.branch.update({
+              where: { id: branch.id },
+              data: { metadata: meta as Prisma.InputJsonValue },
+            });
+          }
+        }
+      }
+    } catch {}
+
+    for (const [key, storeState] of this.laneChatStore.entries()) {
+      if (processedBizKeys.has(key)) continue;
+      const { activeStatuses, expiredStatuses } = await this.pruneLaneChatStatuses(
+        key === 'default-business' ? undefined : key,
+        storeState,
+        nowMs,
+      );
+      removedStatuses += expiredStatuses.length;
+      for (const st of activeStatuses) {
+        if (typeof st?.mediaUrl === 'string' && st.mediaUrl.trim()) {
+          activeUrls.add(st.mediaUrl.trim());
+        }
+      }
+    }
+
+    const removedOrphanFiles = await purgeExpiredMediaFiles('statuses', STATUS_TTL_MS, activeUrls, nowMs);
+    if (removedStatuses > 0) {
+      this.chatEvents$.next({ data: { type: 'STATUS_UPDATED' } });
+    }
+    return { removedStatuses, removedOrphanFiles };
+  }
+
   async getLaneChatOverview(businessId?: string) {
     if (!businessId) {
       return { threads: [], statuses: [], campaigns: [], contacts: [] };
     }
     const state = await this.readLaneChatState(businessId);
     const now = Date.now();
-    const activeStatuses = state.statuses.filter((s: any) => !s.expiresAt || new Date(s.expiresAt).getTime() > now);
+    const { activeStatuses } = await this.pruneLaneChatStatuses(businessId, state, now);
     const contacts: Array<{ id: string; name: string; phone: string | null; email: string | null }> = [];
     try {
       const bookings = await this.prisma.hotelBooking.findMany({
@@ -2400,14 +2545,36 @@ export class CustomerService implements OnModuleInit {
         const bizName = b.business?.name || 'Business';
 
         if (Array.isArray(laneChat.statuses)) {
+          const activeBranchStatuses: any[] = [];
+          const expiredBranchStatuses: any[] = [];
           for (const st of laneChat.statuses) {
-            if (!st.expiresAt || new Date(st.expiresAt).getTime() > now) {
+            if (this.isChatStatusExpired(st, now)) {
+              expiredBranchStatuses.push(st);
+            } else {
+              activeBranchStatuses.push(st);
               statuses.push({
                 ...st,
                 businessId: st.businessId || b.businessId,
                 businessName: st.businessName || bizName,
               });
             }
+          }
+          if (expiredBranchStatuses.length > 0) {
+            for (const exp of expiredBranchStatuses) {
+              if (exp?.mediaUrl) {
+                await deleteMediaImage(exp.mediaUrl, 'statuses');
+              }
+            }
+            meta.laneChat = {
+              threads: Array.isArray(laneChat.threads) ? laneChat.threads : [],
+              statuses: activeBranchStatuses,
+              campaigns: Array.isArray(laneChat.campaigns) ? laneChat.campaigns : [],
+            };
+            this.laneChatStore.set(b.businessId || 'default-business', meta.laneChat);
+            await this.prisma.branch.update({
+              where: { id: b.id },
+              data: { metadata: meta as Prisma.InputJsonValue },
+            });
           }
         }
 
@@ -2679,6 +2846,7 @@ export class CustomerService implements OnModuleInit {
 
   async createChatStatus(dto: { businessId?: string; title: string; caption: string; mediaUrl?: string; bgColor?: string; category?: string }) {
     const state = await this.readLaneChatState(dto.businessId);
+    await this.pruneLaneChatStatuses(dto.businessId, state);
     let businessName = 'Business';
     try {
       if (dto.businessId) {
@@ -2687,7 +2855,7 @@ export class CustomerService implements OnModuleInit {
       }
     } catch {}
     const now = new Date();
-    const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString();
+    const expiresAt = new Date(now.getTime() + STATUS_TTL_MS).toISOString();
     const statusItem = {
       id: `status-${Date.now()}`,
       businessId: dto.businessId || 'default-business',
@@ -2774,8 +2942,14 @@ export class CustomerService implements OnModuleInit {
 
   async deleteChatStatus(id: string, businessId?: string) {
     const state = await this.readLaneChatState(businessId);
+    const removed = state.statuses.filter((s: any) => s.id === id);
     state.statuses = state.statuses.filter((s: any) => s.id !== id);
     await this.saveLaneChatState(businessId, state);
+    for (const item of removed) {
+      if (item?.mediaUrl) {
+        await deleteMediaImage(item.mediaUrl, 'statuses');
+      }
+    }
     this.chatEvents$.next({
       data: { type: 'STATUS_UPDATED', ...(businessId ? { businessId } : {}) },
     });

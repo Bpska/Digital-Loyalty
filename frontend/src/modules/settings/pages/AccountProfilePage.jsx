@@ -25,6 +25,7 @@ import { useAuthStore } from '@/shared/store/authStore';
 import { settingsApi } from '@/modules/settings/api/settingsApi';
 import NavbarPositionCard from '@/modules/settings/components/NavbarPositionCard';
 import { getImageUrl, safeErrorMessage } from '@/core/api/httpClient';
+import { sanitizePersonNameInput, validatePersonName, validateBasicPhone } from '@/shared/utils/validation';
 
 const unwrap = (res) => (res && typeof res === 'object' && 'data' in res && !Array.isArray(res) ? res.data : res);
 
@@ -77,6 +78,7 @@ export default function AccountProfilePage() {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPasswordForm, setShowPasswordForm] = useState(false);
   const [showPw, setShowPw] = useState(false);
   const [savingPw, setSavingPw] = useState(false);
 
@@ -106,7 +108,7 @@ export default function AccountProfilePage() {
     load();
   }, [load]);
 
-  useEffect(() => { setShowAllSessions(false); }, [user?.id]);
+  useEffect(() => { setShowAllSessions(false); setShowPasswordForm(false); }, [user?.id]);
 
   const membership = account?.memberships?.[0];
   const businessName = membership?.business?.name || user?.business?.name || 'Your Business';
@@ -117,7 +119,12 @@ export default function AccountProfilePage() {
   const dirty = account && (name.trim() !== (account.name || '') || phone.trim() !== (account.phone || ''));
 
   const handleSaveProfile = async () => {
-    if (name.trim().length < 2) return flash('error', 'Name must be at least 2 characters.');
+    const nameErr = validatePersonName(name, 'Full name');
+    if (nameErr) return flash('error', nameErr);
+    if (phone.trim()) {
+      const phoneErr = validateBasicPhone(phone, 'Mobile number', { required: false, allowCountryPrefix: true });
+      if (phoneErr) return flash('error', phoneErr);
+    }
     setSavingProfile(true);
     try {
       const updated = unwrap(await settingsApi.updateMyAccount({ name: name.trim(), phone: phone.trim() || undefined }));
@@ -168,6 +175,7 @@ export default function AccountProfilePage() {
 
   const handleChangePassword = async (e) => {
     e.preventDefault();
+    if (!currentPassword) return flash('error', 'Enter your current password.');
     if (newPassword.length < 8) return flash('error', 'New password must be at least 8 characters.');
     if (newPassword !== confirmPassword) return flash('error', 'New password and confirmation do not match.');
     setSavingPw(true);
@@ -176,6 +184,7 @@ export default function AccountProfilePage() {
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
+      setShowPasswordForm(false);
       flash('success', 'Password changed successfully.');
     } catch (err) {
       flash('error', err?.error?.message || err?.message || 'Current password is incorrect.');
@@ -262,12 +271,12 @@ export default function AccountProfilePage() {
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Field label={isStaffPanel ? 'Full Name' : 'Owner Full Name'}>
-            <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} placeholder="Your full name" />
+            <input className={inputCls} maxLength={80} value={name} onChange={(e) => setName(sanitizePersonNameInput(e.target.value, 80))} placeholder="Your full name (letters only)" />
           </Field>
           <Field label="Mobile Number" hint="Used for OTP login and account recovery.">
             <div className="relative">
               <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-              <input className={`${inputCls} pl-9`} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 98765 43210" />
+              <input className={`${inputCls} pl-9`} maxLength={15} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="10 or 11-digit number" />
             </div>
           </Field>
           <Field label="Login Email" hint="Email is your login ID and cannot be changed here.">
@@ -283,33 +292,85 @@ export default function AccountProfilePage() {
       </Section>
 
       {/* Password */}
-      {!isStaffPanel && <Section icon={KeyRound} title="Password & Security" description="Change the password you use to sign in.">
-        <form onSubmit={handleChangePassword} className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
-          <Field label="Current Password">
-            <input type={showPw ? 'text' : 'password'} className={inputCls} value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} required />
-          </Field>
-          <Field label="New Password" hint="Minimum 8 characters.">
-            <input type={showPw ? 'text' : 'password'} className={inputCls} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required />
-          </Field>
-          <Field label="Confirm New Password">
-            <input type={showPw ? 'text' : 'password'} className={inputCls} value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required />
-          </Field>
-          <div className="md:col-span-3 flex flex-wrap items-center justify-between gap-3">
-            <button type="button" onClick={() => setShowPw((v) => !v)} className="text-xs font-semibold text-slate-500 hover:text-slate-800 inline-flex items-center gap-1.5">
-              {showPw ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-              {showPw ? 'Hide passwords' : 'Show passwords'}
-            </button>
+      {!isStaffPanel && (
+        <Section
+          icon={KeyRound}
+          title="Password & Security"
+          description="Keep your owner login protected with a strong password."
+          action={
+            !showPasswordForm && (
+              <button
+                type="button"
+                onClick={() => setShowPasswordForm(true)}
+                className="h-9 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+              >
+                <KeyRound className="w-3.5 h-3.5" />
+                Change Password
+              </button>
+            )
+          }
+        >
+          {!showPasswordForm ? (
             <button
-              type="submit"
-              disabled={savingPw}
-              className="h-9 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50"
+              type="button"
+              onClick={() => setShowPasswordForm(true)}
+              className="w-full flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-slate-100/80 hover:border-slate-300 px-4 py-3 text-left transition-all cursor-pointer"
             >
-              <KeyRound className="w-3.5 h-3.5" />
-              {savingPw ? 'Updating…' : 'Update Password'}
+              <div className="flex items-center gap-3">
+                <span className="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-700 flex items-center justify-center shrink-0">
+                  <KeyRound className="w-4 h-4" />
+                </span>
+                <div>
+                  <p className="text-xs font-bold text-slate-900">Change Account Password</p>
+                  <p className="text-[11px] text-slate-500">Click to enter your current password and set a new password.</p>
+                </div>
+              </div>
+              <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
             </button>
-          </div>
-        </form>
-      </Section>}
+          ) : (
+            <form onSubmit={handleChangePassword} className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+              <Field label="Current Password">
+                <input type={showPw ? 'text' : 'password'} className={inputCls} value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} required autoFocus />
+              </Field>
+              <Field label="New Password" hint="Minimum 8 characters.">
+                <input type={showPw ? 'text' : 'password'} className={inputCls} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} minLength={8} required />
+              </Field>
+              <Field label="Confirm New Password">
+                <input type={showPw ? 'text' : 'password'} className={inputCls} value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} minLength={8} required />
+              </Field>
+              <div className="md:col-span-3 flex flex-wrap items-center justify-between gap-3 pt-1">
+                <button type="button" onClick={() => setShowPw((v) => !v)} className="text-xs font-semibold text-slate-500 hover:text-slate-800 inline-flex items-center gap-1.5">
+                  {showPw ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  {showPw ? 'Hide passwords' : 'Show passwords'}
+                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={savingPw}
+                    onClick={() => {
+                      setShowPasswordForm(false);
+                      setCurrentPassword('');
+                      setNewPassword('');
+                      setConfirmPassword('');
+                    }}
+                    className="h-9 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingPw}
+                    className="h-9 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50"
+                  >
+                    <KeyRound className="w-3.5 h-3.5" />
+                    {savingPw ? 'Updating…' : 'Update Password'}
+                  </button>
+                </div>
+              </div>
+            </form>
+          )}
+        </Section>
+      )}
 
       {/* Sessions */}
       <Section

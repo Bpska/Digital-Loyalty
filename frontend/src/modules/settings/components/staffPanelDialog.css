@@ -6,10 +6,13 @@
   --staff-border: var(--cafe-border, #e4e4e7);
   --staff-accent: var(--cafe-accent, #111);
   --staff-on-accent: var(--cafe-accent-text, #fff);
-  width: min(940px, calc(100vw - 32px));
+  position: fixed;
+  inset: 14px 14px 14px auto;
+  width: min(760px, calc(100vw - 28px));
   max-width: none;
-  max-height: min(900px, calc(100dvh - 32px));
-  margin: auto;
+  height: calc(100dvh - 28px);
+  max-height: none;
+  margin: 0 0 0 auto !important;
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--staff-border);
@@ -19,7 +22,7 @@
   font-family: var(--cafe-font-ui, inherit);
   box-shadow: 0 24px 80px rgb(0 0 0 / 20%);
 }
-.staff-panel-dialog[open] { display: flex; flex-direction: column; margin: auto !important; animation: business-search-panel-enter 460ms cubic-bezier(.22, 1, .36, 1) both; }
+.staff-panel-dialog[open] { display: flex; flex-direction: column; margin: 0 0 0 auto !important; animation: business-search-panel-enter 380ms cubic-bezier(.22, 1, .36, 1) both; }
 .staff-panel-dialog::backdrop { background: rgb(0 0 0 / 45%); backdrop-filter: blur(3px); animation: business-search-backdrop-enter 180ms ease-out both; }
 .staff-panel-form { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .staff-panel-header { display: flex; flex-shrink: 0; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--staff-border); padding: 18px 20px; }

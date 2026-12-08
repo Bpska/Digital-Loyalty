@@ -1,3 +1,5 @@
+
+
 import { HttpStatus, Injectable, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -44,7 +46,7 @@ export class BranchesService {
   constructor(
     private readonly tenantDb: TenantPrismaService,
     @Optional() private readonly audit?: AuditService,
-  ) {}
+  ) { }
 
   async uploadMedia(businessId: string, dataUrl: string) {
     const match = /^data:(image|video)\/([a-zA-Z0-9.+-]+);base64,(.+)$/.exec(dataUrl || '');
@@ -73,6 +75,126 @@ export class BranchesService {
       after: { url, kind: mediaKind, sizeBytes: buffer.length },
     });
     return { url, kind: mediaKind };
+  }
+
+  private async resolveTargetBranch(tx: any, businessId: string, branchId?: string) {
+    if (branchId && branchId.trim()) {
+      const explicit = await tx.branch.findFirst({
+        where: { id: branchId.trim(), businessId, deletedAt: null },
+        select: { id: true, metadata: true },
+      });
+      if (explicit) return explicit;
+    }
+    const primary = await tx.branch.findFirst({
+      where: { businessId, deletedAt: null, isPrimary: true },
+      select: { id: true, metadata: true },
+      orderBy: { createdAt: 'asc' },
+    });
+    if (primary) return primary;
+    return tx.branch.findFirst({
+      where: { businessId, deletedAt: null },
+      select: { id: true, metadata: true },
+      orderBy: { createdAt: 'asc' },
+    });
+  }
+
+  async getHighlights(businessId: string, branchId?: string) {
+    return this.tenantDb.forTenant(businessId, async (tx) => {
+      const branch = await this.resolveTargetBranch(tx, businessId, branchId);
+      if (!branch) return { branchId: null, highlightPhotos: [] };
+      const meta = (branch.metadata && typeof branch.metadata === 'object' ? branch.metadata : {}) as Record<string, unknown>;
+      const highlightPhotos = Array.isArray(meta.highlightPhotos)
+        ? meta.highlightPhotos.filter((u): u is string => typeof u === 'string' && u.trim().length > 0)
+        : [];
+      return { branchId: branch.id, highlightPhotos };
+    });
+  }
+
+  async updateHighlights(
+    businessId: string,
+    dto: { urls: string[]; action?: 'add' | 'remove' | 'toggle'; branchId?: string },
+  ) {
+    const action = dto.action || 'add';
+    const rawUrls = Array.isArray(dto.urls) ? dto.urls : [];
+    const normalizedUrls: string[] = [];
+    for (const raw of rawUrls) {
+      const val = String(raw || '').trim();
+      if (!val) continue;
+      if (/\.(mp4|mov|webm)(\?|$)/i.test(val) || val.startsWith('data:video/')) continue;
+      if (val.startsWith('data:image/')) {
+        const uploaded = await this.uploadMedia(businessId, val);
+        if (uploaded?.url) normalizedUrls.push(uploaded.url);
+      } else {
+        normalizedUrls.push(val);
+      }
+    }
+
+    return this.tenantDb.forTenant(businessId, async (tx) => {
+      const branch = await this.resolveTargetBranch(tx, businessId, dto.branchId);
+      if (!branch) {
+        throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Branch not found', HttpStatus.NOT_FOUND);
+      }
+      const existingMeta = (branch.metadata && typeof branch.metadata === 'object'
+        ? branch.metadata
+        : {}) as Record<string, unknown>;
+      const current = Array.isArray(existingMeta.highlightPhotos)
+        ? existingMeta.highlightPhotos.filter((u): u is string => typeof u === 'string' && u.trim().length > 0)
+        : [];
+
+      const added: string[] = [];
+      const removed: string[] = [];
+      let next = [...current];
+
+      for (const url of normalizedUrls) {
+        const exists = next.includes(url);
+        if (action === 'remove') {
+          if (exists) {
+            next = next.filter((u) => u !== url);
+            removed.push(url);
+          }
+        } else if (action === 'toggle') {
+          if (exists) {
+            next = next.filter((u) => u !== url);
+            removed.push(url);
+          } else {
+            next.push(url);
+            added.push(url);
+          }
+        } else {
+          if (!exists) {
+            next.push(url);
+            added.push(url);
+          }
+        }
+      }
+
+      if (next.length > 50) next = next.slice(-50);
+
+      await tx.branch.update({
+        where: { id: branch.id },
+        data: {
+          metadata: {
+            ...existingMeta,
+            highlightPhotos: next,
+          } as Prisma.InputJsonObject,
+        },
+      });
+
+      await this.audit?.record(
+        {
+          businessId,
+          action: 'BRANCH_HIGHLIGHTS_UPDATED',
+          entityType: 'Branch',
+          entityId: branch.id,
+          recordId: branch.id,
+          before: { highlightPhotos: current },
+          after: { highlightPhotos: next, added, removed },
+        },
+        tx,
+      );
+
+      return { branchId: branch.id, highlightPhotos: next, added, removed };
+    });
   }
 
   list(businessId: string) {

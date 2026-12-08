@@ -23,12 +23,91 @@ import {
   UpdateSalonStaffDto,
 } from './salon.dto';
 
+export const SALON_STANDARD_TIME_SLOTS = [
+  '09:00 AM',
+  '10:00 AM',
+  '11:00 AM',
+  '12:00 PM',
+  '01:00 PM',
+  '02:00 PM',
+  '03:00 PM',
+  '04:00 PM',
+  '05:00 PM',
+  '06:00 PM',
+  '07:00 PM',
+  '08:00 PM',
+];
+
 @Injectable()
 export class SalonService implements OnModuleInit {
   private readonly logger = new Logger(SalonService.name);
   private readonly defaultBusinessId = 'b0000000-0000-4000-8000-000000000099';
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
+
+  private async resolveBusinessName(businessId: string, db: Pick<PrismaService, '$queryRawUnsafe'> = this.prisma): Promise<string> {
+    if (!businessId) return 'Salon';
+    const rows = await db.$queryRawUnsafe<Array<{ name: string }>>(
+      `SELECT name FROM businesses WHERE id::text = $1 LIMIT 1`,
+      businessId,
+    ).catch(() => []);
+    return rows[0]?.name?.trim() || 'Salon';
+  }
+
+  private async getSlotCapacityLimit(businessId: string, db: Pick<PrismaService, '$queryRawUnsafe'> = this.prisma): Promise<number> {
+    const rows = await db.$queryRawUnsafe<Array<{ slot_capacity: number }>>(
+      `SELECT slot_capacity FROM salon_booking_settings WHERE business_id = $1 LIMIT 1`,
+      businessId,
+    ).catch(() => []);
+    const cap = Number(rows[0]?.slot_capacity);
+    return Number.isInteger(cap) && cap >= 1 ? cap : 5;
+  }
+
+  async updateSlotCapacityLimit(businessId: string, slotCapacity: number) {
+    const cap = Math.max(1, Math.min(100, Math.trunc(Number(slotCapacity) || 5)));
+    await this.prisma.$executeRawUnsafe(
+      `INSERT INTO salon_booking_settings (business_id, slot_capacity, updated_at)
+       VALUES ($1, $2, NOW())
+       ON CONFLICT (business_id) DO UPDATE SET slot_capacity = EXCLUDED.slot_capacity, updated_at = NOW()`,
+      businessId,
+      cap,
+    );
+    return { businessId, slotCapacity: cap };
+  }
+
+  async getSlotAvailability(businessId?: string, bookingDate?: string) {
+    const bizId = businessId?.trim() || this.defaultBusinessId;
+    const date = bookingDate?.trim() || new Date().toISOString().split('T')[0]!;
+    const [slotCapacity, bookedRows] = await Promise.all([
+      this.getSlotCapacityLimit(bizId),
+      this.prisma.$queryRawUnsafe<Array<{ bookingTime: string; cnt: number }>>(
+        `SELECT booking_time as "bookingTime", COUNT(*)::int as cnt
+         FROM salon_bookings
+         WHERE business_id = $1 AND booking_date = $2 AND status IN ('PENDING', 'CONFIRMED', 'IN_PROGRESS')
+         GROUP BY booking_time`,
+        bizId,
+        date,
+      ),
+    ]);
+    const counts = new Map(bookedRows.map((row) => [row.bookingTime, Number(row.cnt) || 0]));
+    const slots = SALON_STANDARD_TIME_SLOTS.map((slot) => {
+      const bookedCount = counts.get(slot) || 0;
+      const remainingSeats = Math.max(0, slotCapacity - bookedCount);
+      return {
+        slot,
+        maxCapacity: slotCapacity,
+        bookedCount,
+        remainingSeats,
+        isFull: bookedCount >= slotCapacity,
+      };
+    });
+    return {
+      businessId: bizId,
+      bookingDate: date,
+      slotCapacity,
+      slots,
+    };
+  }
 
   private async taxConfig(businessId: string) {
     const now = new Date();
@@ -103,7 +182,7 @@ export class SalonService implements OnModuleInit {
         id,
         cleanPhone,
         params.businessId || this.defaultBusinessId,
-        params.businessName || 'Luxe Salon & Spa',
+        params.businessName || (params.businessId ? await this.resolveBusinessName(params.businessId) : 'Salon'),
         params.bookingId || null,
         params.bookingNumber || null,
         params.title,
@@ -165,6 +244,7 @@ export class SalonService implements OnModuleInit {
         service_category as "serviceCategory", 
         duration_minutes as "durationMinutes", 
         CAST(amount AS FLOAT) as amount, 
+        COALESCE(services_json, '[]'::jsonb) as services,
         booking_date as "bookingDate", 
         booking_time as "bookingTime", 
         staff_id as "staffId", 
@@ -196,17 +276,9 @@ export class SalonService implements OnModuleInit {
         b.id,
         b.name,
         b.category,
-        COALESCE(br.address_line_1, 'Patia, Bhubaneswar') as address,
-        COALESCE(br.city, 'Bhubaneswar') as city,
-        COALESCE(br.phone, '+91 98765 43299') as phone,
-        4.9 as rating,
-        312 as "reviewsCount",
-        0.8 as "distanceKm",
-        'Open till 09:30 PM' as "openTiming",
-        true as "isOpen",
-        'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=800&q=80' as "coverUrl",
-        '20% OFF FIRST VISIT' as "offerBadge",
-        'Earn 10 coins per ₹100 • 5th Visit Free Scalp Spa' as "loyaltyPerk"
+        COALESCE(br.address_line_1, '') as address,
+        COALESCE(br.city, '') as city,
+        COALESCE(br.phone, '') as phone
       FROM businesses b
       LEFT JOIN branches br ON b.id = br.business_id AND br.is_primary = true
       WHERE b.category = 'SALON' AND b.status = 'ACTIVE'
@@ -216,21 +288,14 @@ export class SalonService implements OnModuleInit {
     return rows.map((r) => ({
       id: r.id,
       name: r.name,
-      category: 'Luxury Unisex Salon & Spa',
-      genderTarget: 'Unisex',
-      area: `${r.address}, ${r.city}`,
-      city: r.city,
-      address: `${r.address}, ${r.city}`,
-      phone: r.phone,
-      rating: Number(r.rating) || 4.9,
-      reviewsCount: Number(r.reviewsCount) || 312,
-      distanceKm: Number(r.distanceKm) || 0.8,
-      openTiming: r.openTiming,
-      isOpen: r.isOpen,
-      coverUrl: r.coverUrl,
-      tags: ['Hair Care', 'Beard & Grooming', 'Facial & Skin', 'Spa & Massage'],
-      offerBadge: r.offerBadge,
-      loyaltyPerk: r.loyaltyPerk,
+      category: r.category || 'Salon & Spa',
+      area: [r.address, r.city].filter(Boolean).join(', '),
+      city: r.city || '',
+      address: [r.address, r.city].filter(Boolean).join(', '),
+      phone: r.phone || '',
+      rating: null,
+      reviewsCount: 0,
+      isOpen: true,
     }));
   }
 
@@ -587,10 +652,10 @@ export class SalonService implements OnModuleInit {
       await tx.$executeRawUnsafe('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', `${bizId}:${dto.staffId}:${dto.monthKey}`);
       const existing = await tx.$queryRawUnsafe<any[]>(`SELECT id, business_id as "businessId", staff_id as "staffId", month_key as "monthKey", CAST(paid_amount AS FLOAT) as "paidAmount", payment_method as "paymentMethod", notes, payment_date as "paymentDate" FROM salon_staff_salary_payments WHERE business_id=$1 AND staff_id=$2 AND month_key=$3 ORDER BY payment_date DESC LIMIT 1`, bizId, dto.staffId, dto.monthKey);
       if (existing.length) return existing[0];
-    const newId = `sal-${randomUUID()}`;
+      const newId = `sal-${randomUUID()}`;
 
-    const rows = await tx.$queryRawUnsafe<any[]>(
-      `
+      const rows = await tx.$queryRawUnsafe<any[]>(
+        `
       INSERT INTO salon_staff_salary_payments (
         id, business_id, staff_id, month_key, paid_amount, payment_method, notes, payment_date, created_at
       ) VALUES (
@@ -600,15 +665,15 @@ export class SalonService implements OnModuleInit {
                 CAST(paid_amount AS FLOAT) as "paidAmount", payment_method as "paymentMethod", 
                 notes, payment_date as "paymentDate"
       `,
-      newId,
-      bizId,
-      dto.staffId,
-      dto.monthKey,
-      Number(dto.paidAmount),
-      dto.paymentMethod || 'BANK_TRANSFER',
-      dto.notes || '',
-    );
-    return rows[0];
+        newId,
+        bizId,
+        dto.staffId,
+        dto.monthKey,
+        Number(dto.paidAmount),
+        dto.paymentMethod || 'BANK_TRANSFER',
+        dto.notes || '',
+      );
+      return rows[0];
     });
   }
 
@@ -669,67 +734,193 @@ export class SalonService implements OnModuleInit {
   }
 
   async createBooking(dto: CreateSalonBookingDto, source: 'MOBILE_APP' | 'WALK_IN' = 'MOBILE_APP') {
-    const service = dto.serviceId && dto.serviceId !== 'srv-custom'
-      ? (await this.prisma.$queryRawUnsafe<any[]>('SELECT business_id, price, offer_price, status FROM salon_services WHERE id = $1', dto.serviceId))[0]
-      : null;
-    if (dto.serviceId && dto.serviceId !== 'srv-custom' && !service) throw new NotFoundException('Salon service not found');
-    if (service && dto.businessId && service.business_id !== dto.businessId) throw new BadRequestException('This service belongs to a different salon');
-    if (service && service.status !== 'AVAILABLE') throw new BadRequestException('This salon service is unavailable');
-    const bizId = dto.businessId || service?.business_id || this.defaultBusinessId;
-    const basePrice = service ? Number(service.price) : Number(dto.amount);
-    if (!Number.isFinite(basePrice) || basePrice < 0) throw new BadRequestException('Service price must be a non-negative amount');
+    const cleanCustomerName = (dto.customerName || '').trim();
+    if (cleanCustomerName.length < 2 || /\d/.test(cleanCustomerName) || !/^[\p{L}\s.'-]+$/u.test(cleanCustomerName)) {
+      throw new BadRequestException('Customer full name must use letters only and cannot contain numbers');
+    }
+    const rawPhone = (dto.customerPhone || '').trim();
+    if (!rawPhone || /[a-zA-Z]/.test(rawPhone)) {
+      throw new BadRequestException('Customer phone number must contain digits only');
+    }
+    const localPhone = /^\+91[\s-]?\d{10}$/.test(rawPhone)
+      ? rawPhone.replace(/\D/g, '').slice(-10)
+      : rawPhone.replace(/\D/g, '');
+    if (localPhone.length < 10 || localPhone.length > 11 || /^0+$/.test(localPhone)) {
+      throw new BadRequestException('Customer phone number must be 10 or 11 digits');
+    }
+
+    const requestedIds = Array.from(
+      new Set([
+        ...(Array.isArray(dto.serviceIds) ? dto.serviceIds : []),
+        ...(dto.serviceId && dto.serviceId !== 'srv-custom' ? [dto.serviceId] : []),
+      ].map((id) => String(id).trim()).filter(Boolean)),
+    );
+
+    let resolvedServices: Array<{
+      id: string;
+      business_id: string;
+      name: string;
+      category: string | null;
+      duration_minutes: number | null;
+      price: any;
+      offer_price: any;
+      status: string;
+    }> = [];
+
+    if (requestedIds.length > 0) {
+      const placeholders = requestedIds.map((_, i) => `$${i + 1}`).join(', ');
+      const fetched = await this.prisma.$queryRawUnsafe<any[]>(
+        `SELECT id, business_id, name, category, duration_minutes, price, offer_price, status
+         FROM salon_services
+         WHERE id IN (${placeholders})`,
+        ...requestedIds,
+      );
+      const byId = new Map(fetched.map((row) => [row.id, row]));
+      if (requestedIds.length === 1 && fetched.length === 1 && fetched[0] && fetched[0].id == null) {
+        resolvedServices = [{ ...fetched[0], id: requestedIds[0] }];
+      } else {
+        resolvedServices = requestedIds.map((id) => byId.get(id)).filter(Boolean);
+      }
+      if (resolvedServices.length !== requestedIds.length) {
+        throw new NotFoundException('One or more selected salon services were not found');
+      }
+      for (const srv of resolvedServices) {
+        if (dto.businessId && srv.business_id !== dto.businessId) {
+          throw new BadRequestException(
+            resolvedServices.length === 1
+              ? 'This service belongs to a different salon'
+              : 'Selected services belong to a different salon',
+          );
+        }
+        if (srv.status !== 'AVAILABLE') {
+          throw new BadRequestException(`Service "${srv.name || dto.serviceName || 'Selected'}" is currently unavailable`);
+        }
+      }
+    }
+
+    const bizId = dto.businessId || resolvedServices[0]?.business_id || this.defaultBusinessId;
+    const basePrice = resolvedServices.length > 0
+      ? resolvedServices.reduce((sum, srv) => sum + Number(srv.price), 0)
+      : Number(dto.amount);
+    if (!Number.isFinite(basePrice) || basePrice < 0) {
+      throw new BadRequestException('Service price must be a non-negative amount');
+    }
+
+    const combinedServiceName = resolvedServices.length > 0
+      ? resolvedServices.map((srv) => srv.name || dto.serviceName || '').filter(Boolean).join(', ')
+      : (dto.serviceName || '').trim();
+    if (!combinedServiceName) {
+      throw new BadRequestException('Please select at least one salon service');
+    }
+    const combinedCategory = resolvedServices.length > 0
+      ? Array.from(new Set(resolvedServices.map((srv) => srv.category).filter(Boolean))).join(', ').slice(0, 128) || 'Salon Service'
+      : (dto.serviceCategory || 'Hair Care & Styling').slice(0, 128);
+    const totalDuration = resolvedServices.length > 0
+      ? resolvedServices.reduce((sum, srv) => sum + (Number(srv.duration_minutes) || 45), 0)
+      : Number(dto.durationMinutes) || 45;
+    const servicesSnapshot = resolvedServices.map((srv) => ({
+      id: srv.id,
+      name: srv.name || dto.serviceName || 'Salon Service',
+      category: srv.category || 'Salon Service',
+      durationMinutes: Number(srv.duration_minutes) || Number(dto.durationMinutes) || 45,
+      price: Number(srv.price),
+    }));
+
     // Calculate on the server from the catalogue price, never from a client tax total.
     const tax = serviceTax(basePrice, await this.taxConfig(bizId));
-    const countRows = await this.prisma.$queryRawUnsafe<any[]>(
-      `SELECT count(*)::int as cnt FROM salon_bookings WHERE business_id = $1 AND business_id = $2`,
-      bizId,
-      bizId,
-    );
-    const nextNum = 1000 + (countRows[0]?.cnt || 0) + 1;
     const bookingId = `BK-${randomUUID()}`;
 
-    const createdBooking = await this.prisma.$transaction(async tx => {
-    const rows = await tx.$queryRawUnsafe<any[]>(
-      `
-      INSERT INTO salon_bookings (
-        id, booking_number, business_id, customer_name, customer_phone, service_id, service_name, 
-        service_category, duration_minutes, amount, booking_date, booking_time, staff_id, staff_name, 
-        status, payment_method, payment_status, notes, source, created_at
-      ) VALUES (
-        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, NOW()
-      )
-      RETURNING 
-        id, booking_number as "bookingNumber", business_id as "businessId", customer_name as "customerName", 
-        customer_phone as "customerPhone", service_id as "serviceId", service_name as "serviceName", 
-        service_category as "serviceCategory", duration_minutes as "durationMinutes", CAST(amount AS FLOAT) as amount, 
-        booking_date as "bookingDate", booking_time as "bookingTime", staff_id as "staffId", staff_name as "staffName", 
-        status, payment_method as "paymentMethod", payment_status as "paymentStatus", notes, source, 
-        created_at as "createdAt", completed_at as "completedAt"
-      `,
-      bookingId,
-      `SLN-BK-${nextNum}`,
-      bizId,
-      dto.customerName.trim(),
-      dto.customerPhone.trim(),
-      dto.serviceId || 'srv-custom',
-      dto.serviceName.trim(),
-      dto.serviceCategory || 'Hair Care & Styling',
-      Number(dto.durationMinutes) || 45,
-      tax.payableAmount,
-      dto.bookingDate,
-      dto.bookingTime,
-      dto.staffId || null,
-      dto.staffName || 'Any Available Stylist',
-      dto.paymentMethod === 'ONLINE_QR' ? 'CONFIRMED' : 'PENDING',
-      dto.paymentMethod || 'CASH_ON_SHOP',
-      dto.paymentMethod === 'ONLINE_QR' ? 'PAID' : 'PENDING',
-      dto.notes ? dto.notes.trim() : source === 'WALK_IN' ? 'Walk-in appointment created by the business' : 'Booked via HeyLane Customer Mobile App',
-      source,
-    );
+    const createdBooking = await this.prisma.$transaction(async (tx) => {
+      const slotLockKey = `salon-slot:${bizId}:${dto.bookingDate}:${dto.bookingTime}`;
+      if (typeof (tx as any).$executeRawUnsafe === 'function') {
+        await tx.$executeRawUnsafe(`SELECT pg_advisory_xact_lock(hashtext($1))`, slotLockKey);
+      } else if (typeof (tx as any).$executeRaw === 'function') {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${slotLockKey}))`;
+      }
 
-    const created = rows[0];
-    if (created && source === 'MOBILE_APP') await publishBusinessNotification(tx,{businessId:bizId,sourceKey:`salon-booking:${created.id}`,kind:'SALON',title:'New app salon booking',message:`${created.customerName} booked ${created.serviceName} for ${created.bookingDate} at ${created.bookingTime}. Booking ${created.bookingNumber}.`,actionPath:'/salon/bookings'});
-    return created;
+      const slotStatsRows = await tx.$queryRawUnsafe<
+        Array<{ slot_capacity?: number; slot_booked_count?: number; cnt?: number }>
+      >(
+        `SELECT
+           COALESCE((SELECT slot_capacity FROM salon_booking_settings WHERE business_id = $1 LIMIT 1), 5) AS slot_capacity,
+           COALESCE((
+             SELECT COUNT(*)::int
+             FROM salon_bookings
+             WHERE business_id = $1 AND booking_date = $2 AND booking_time = $3
+               AND status IN ('PENDING', 'CONFIRMED', 'IN_PROGRESS')
+           ), 0) AS slot_booked_count,
+           COUNT(*)::int AS cnt
+         FROM salon_bookings
+         WHERE business_id = $1`,
+        bizId,
+        dto.bookingDate,
+        dto.bookingTime,
+      );
+      const slotStats = slotStatsRows[0] || {};
+      const slotCapacityRaw = Number(slotStats.slot_capacity);
+      const slotCapacity = Number.isInteger(slotCapacityRaw) && slotCapacityRaw >= 1 ? slotCapacityRaw : 5;
+      const activeCount = Number(slotStats.slot_booked_count ?? slotStats.cnt ?? 0);
+      if (activeCount >= slotCapacity) {
+        throw new BadRequestException(
+          `No seats available in ${dto.bookingTime} (${activeCount}/${slotCapacity} seats booked). Please choose another time slot.`,
+        );
+      }
+
+      const nextNum = 1000 + (Number(slotStats.cnt) || 0) + 1;
+      const bookingNumber = `SLN-BK-${nextNum}-${bookingId.slice(-4).toUpperCase()}`;
+
+      const rows = await tx.$queryRawUnsafe<any[]>(
+        `
+        INSERT INTO salon_bookings (
+          id, booking_number, business_id, customer_name, customer_phone, service_id, service_name, 
+          service_category, duration_minutes, amount, services_json, booking_date, booking_time, staff_id, staff_name, 
+          status, payment_method, payment_status, notes, source, created_at
+        ) VALUES (
+          $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12, $13, $14, $15, $16, $17, $18, $19, $20, NOW()
+        )
+        RETURNING 
+          id, booking_number as "bookingNumber", business_id as "businessId", customer_name as "customerName", 
+          customer_phone as "customerPhone", service_id as "serviceId", service_name as "serviceName", 
+          service_category as "serviceCategory", duration_minutes as "durationMinutes", CAST(amount AS FLOAT) as amount, 
+          COALESCE(services_json, '[]'::jsonb) as services,
+          booking_date as "bookingDate", booking_time as "bookingTime", staff_id as "staffId", staff_name as "staffName", 
+          status, payment_method as "paymentMethod", payment_status as "paymentStatus", notes, source, 
+          created_at as "createdAt", completed_at as "completedAt"
+        `,
+        bookingId,
+        bookingNumber,
+        bizId,
+        dto.customerName.trim(),
+        dto.customerPhone.trim(),
+        resolvedServices[0]?.id || dto.serviceId || 'srv-custom',
+        combinedServiceName,
+        combinedCategory,
+        totalDuration,
+        tax.payableAmount,
+        JSON.stringify(servicesSnapshot),
+        dto.bookingDate,
+        dto.bookingTime,
+        dto.staffId || null,
+        dto.staffName || 'Any Available Stylist',
+        dto.paymentMethod === 'ONLINE_QR' ? 'CONFIRMED' : 'PENDING',
+        dto.paymentMethod || 'CASH_ON_SHOP',
+        dto.paymentMethod === 'ONLINE_QR' ? 'PAID' : 'PENDING',
+        dto.notes ? dto.notes.trim() : source === 'WALK_IN' ? 'Walk-in appointment created by the business' : 'Booked via HeyLane Customer Mobile App',
+        source,
+      );
+
+      const created = rows[0];
+      if (created && source === 'MOBILE_APP') {
+        await publishBusinessNotification(tx, {
+          businessId: bizId,
+          sourceKey: `salon-booking:${created.id}`,
+          kind: 'SALON',
+          title: 'New app salon booking',
+          message: `${created.customerName} booked ${created.serviceName} for ${created.bookingDate} at ${created.bookingTime}. Booking ${created.bookingNumber}.`,
+          actionPath: '/salon/bookings',
+        });
+      }
+      return created;
     });
     if (createdBooking) {
       await this.createCustomerNotification({
@@ -785,6 +976,7 @@ export class SalonService implements OnModuleInit {
         sb.service_category as "serviceCategory", 
         sb.duration_minutes as "durationMinutes", 
         CAST(sb.amount AS FLOAT) as amount, 
+        COALESCE(sb.services_json, '[]'::jsonb) as services,
         sb.booking_date as "bookingDate", 
         sb.booking_time as "bookingTime", 
         sb.staff_id as "staffId", 
@@ -818,6 +1010,7 @@ export class SalonService implements OnModuleInit {
         service_category as "serviceCategory", 
         duration_minutes as "durationMinutes", 
         CAST(amount AS FLOAT) as amount, 
+        COALESCE(services_json, '[]'::jsonb) as services,
         booking_date as "bookingDate", 
         booking_time as "bookingTime", 
         staff_id as "staffId", 
@@ -861,21 +1054,22 @@ export class SalonService implements OnModuleInit {
 
     const updated = rows[0] || null;
     if (updated) {
+      const businessName = await this.resolveBusinessName(updated.businessId);
       let notifTitle = '';
       let notifMsg = '';
       let notifType = 'visit';
 
       if (normalizedStatus === 'CONFIRMED' || normalizedStatus === 'APPROVED') {
         notifTitle = '🎉 Appointment Approved!';
-        notifMsg = `Luxe Salon & Spa approved your booking #${updated.bookingNumber} (${updated.serviceName}). Stylist ${updated.staffName} is assigned!`;
+        notifMsg = `${businessName} approved your booking #${updated.bookingNumber} (${updated.serviceName}). Stylist ${updated.staffName} is assigned!`;
         notifType = 'visit';
       } else if (normalizedStatus === 'IN_PROGRESS' || normalizedStatus === 'STARTED') {
         notifTitle = '✂️ Service Started!';
-        notifMsg = `Your salon service (${updated.serviceName}) has officially started at Luxe Salon & Spa. Relax and enjoy your appointment!`;
+        notifMsg = `Your salon service (${updated.serviceName}) has officially started at ${businessName}. Relax and enjoy your appointment!`;
         notifType = 'visit';
       } else if (normalizedStatus === 'COMPLETED') {
         notifTitle = '✨ Service Completed!';
-        notifMsg = `Your service #${updated.bookingNumber} is completed. Thank you for visiting Luxe Salon & Spa!`;
+        notifMsg = `Your service #${updated.bookingNumber} is completed. Thank you for visiting ${businessName}!`;
         notifType = 'visit';
       } else if (normalizedStatus === 'CANCELLED' || normalizedStatus === 'REJECTED') {
         notifTitle = 'Appointment Cancelled ❌';
@@ -887,6 +1081,7 @@ export class SalonService implements OnModuleInit {
         await this.createCustomerNotification({
           customerPhone: updated.customerPhone,
           businessId: updated.businessId,
+          businessName,
           bookingId: updated.id,
           bookingNumber: updated.bookingNumber,
           title: notifTitle,

@@ -978,7 +978,7 @@ export class RestaurantService {
   async getDashboardAnalytics(businessId: string, branchId?: string, date?: string, scope = 'today') {
     const range = dashboardDateRange(date);
     const historical = range.key !== indiaDayKey(new Date());
-    const scopeKey = ['today', 'thisWeek', 'allTime'].includes(scope) ? scope : 'today';
+    const scopeKey = ['today', 'yesterday', 'thisWeek', 'thisMonth', 'allTime'].includes(scope) ? scope : 'today';
     return this.db.forTenant(businessId, async (tx) => {
       const business = await tx.business.findUnique({
         where: { id: businessId },
@@ -1087,6 +1087,7 @@ export class RestaurantService {
       const tomorrowStart = range.end;
       const yesterdayStart = range.yesterday;
       const thisWeekStart = range.weekStart;
+      const thisMonthStart = range.monthStart;
       const lastWeekStart = range.lastWeek;
       const thirtyDaysStart = range.thirtyDays;
 
@@ -1153,6 +1154,7 @@ export class RestaurantService {
       const todayDocs = docs.filter((d) => d.createdAt >= todayStart);
       const yesterdayDocs = docs.filter((d) => d.createdAt >= yesterdayStart && d.createdAt < todayStart);
       const thisWeekDocs = docs.filter((d) => d.createdAt >= thisWeekStart);
+      const thisMonthDocs = docs.filter((d) => d.createdAt >= thisMonthStart);
       const lastWeekDocs = docs.filter((d) => d.createdAt >= lastWeekStart && d.createdAt < thisWeekStart);
       const thirtyDayDocs = docs.filter((d) => d.createdAt >= thirtyDaysStart);
 
@@ -1164,11 +1166,13 @@ export class RestaurantService {
 
       const todaySalesTotal = sumGrand(todayDocs);
       const yesterdaySalesTotal = sumGrand(yesterdayDocs);
+      const thisMonthSalesTotal = sumGrand(thisMonthDocs);
       const allTimeSalesTotal = sumGrand(docs);
       const thisWeekSalesTotal = sumGrand(thisWeekDocs);
 
       const todayOrdersCount = todayDocs.length;
       const yesterdayOrdersCount = yesterdayDocs.length;
+      const thisMonthOrdersCount = thisMonthDocs.length;
       const allTimeOrdersCount = docs.length;
       const thisWeekOrdersCount = thisWeekDocs.length;
 
@@ -1378,7 +1382,17 @@ export class RestaurantService {
       }
       const tableNameMap = new Map(tables.map((t) => [t.id, t.name || t.code]));
 
-      const recentOrders = (scopeKey === 'allTime' ? docs : scopeKey === 'thisWeek' ? thisWeekDocs : todayDocs).slice(0, 8).map((d, idx) => {
+      const scopedDocs =
+        scopeKey === 'allTime'
+          ? docs
+          : scopeKey === 'thisMonth'
+          ? thisMonthDocs
+          : scopeKey === 'thisWeek'
+          ? thisWeekDocs
+          : scopeKey === 'yesterday'
+          ? yesterdayDocs
+          : todayDocs;
+      const recentOrders = scopedDocs.slice(0, 8).map((d, idx) => {
         const kotStatus = kotByDocId.get(d.id);
         let displayStatus = 'Completed';
         if (d.status === 'OPEN') {
@@ -1429,6 +1443,7 @@ export class RestaurantService {
           todaySales: Math.round(todaySalesTotal),
           yesterdaySales: Math.round(yesterdaySalesTotal),
           thisWeekSales: Math.round(thisWeekSalesTotal),
+          thisMonthSales: Math.round(thisMonthSalesTotal),
           allTimeSales: Math.round(allTimeSalesTotal),
           salesGrowthPct: pctChange(todaySalesTotal, yesterdaySalesTotal),
           sparkline7d,
@@ -1436,6 +1451,7 @@ export class RestaurantService {
           todayOrders: todayOrdersCount,
           yesterdayOrders: yesterdayOrdersCount,
           thisWeekOrders: thisWeekOrdersCount,
+          thisMonthOrders: thisMonthOrdersCount,
           allTimeOrders: allTimeOrdersCount,
           ordersGrowthPct: pctChange(todayOrdersCount, yesterdayOrdersCount),
 
@@ -1459,24 +1475,31 @@ export class RestaurantService {
         },
         dailySalesSeries: {
           today: buildHourlySeries(todayDocs),
-          thisWeek: buildHourlySeries(thisWeekDocs),
           yesterday: buildHourlySeries(yesterdayDocs),
+          thisWeek: buildHourlySeries(thisWeekDocs),
+          thisMonth: buildHourlySeries(thisMonthDocs),
           allTime: buildHourlySeries(docs),
         },
         categorySales: {
           today: buildCategoryBreakdown(todayDocs),
+          yesterday: buildCategoryBreakdown(yesterdayDocs),
           thisWeek: buildCategoryBreakdown(thisWeekDocs),
+          thisMonth: buildCategoryBreakdown(thisMonthDocs),
           allTime: buildCategoryBreakdown(docs),
           menuShare: menuCategoryShare,
         },
         glance: {
           today: buildGlance(todayDocs, todayStart, tomorrowStart),
-          thisWeek: buildGlance(thisWeekDocs, thisWeekStart),
+          yesterday: buildGlance(yesterdayDocs, yesterdayStart, todayStart),
+          thisWeek: buildGlance(thisWeekDocs, thisWeekStart, tomorrowStart),
+          thisMonth: buildGlance(thisMonthDocs, thisMonthStart, tomorrowStart),
           allTime: buildGlance(docs),
         },
         topSellingItems: {
           today: buildTopItems(todayDocs),
+          yesterday: buildTopItems(yesterdayDocs),
           thisWeek: buildTopItems(thisWeekDocs),
+          thisMonth: buildTopItems(thisMonthDocs),
           allTime: buildTopItems(docs),
           catalogueFallback: sellableItems.slice(0, 5).map((it) => ({
             id: it.id,
@@ -1491,17 +1514,34 @@ export class RestaurantService {
         },
         ordersByType: {
           today: buildOrdersByType(todayDocs),
+          yesterday: buildOrdersByType(yesterdayDocs),
           thisWeek: buildOrdersByType(thisWeekDocs),
+          thisMonth: buildOrdersByType(thisMonthDocs),
           allTime: buildOrdersByType(docs),
         },
         peakHours: {
           today: buildPeakHours(todayDocs),
+          yesterday: buildPeakHours(yesterdayDocs),
           thisWeek: buildPeakHours(thisWeekDocs),
+          thisMonth: buildPeakHours(thisMonthDocs),
           allTime: buildPeakHours(docs),
         },
         weeklySalesTrend: {
           thisWeek: buildWeeklyTrend(thisWeekStart, thisWeekDocs),
           lastWeek: buildWeeklyTrend(lastWeekStart, lastWeekDocs),
+          thisMonth: Array.from({ length: 5 }, (_, idx) => {
+            const bucketStart = new Date(thisMonthStart.getTime() + idx * 7 * 86_400_000);
+            const bucketEnd = new Date(Math.min(tomorrowStart.getTime(), bucketStart.getTime() + 7 * 86_400_000));
+            const sub = bucketStart < tomorrowStart
+              ? thisMonthDocs.filter((d) => d.createdAt >= bucketStart && d.createdAt < bucketEnd)
+              : [];
+            return {
+              day: `Wk ${idx + 1}`,
+              date: indiaDayKey(bucketStart),
+              sales: Math.round(sumGrand(sub)),
+              orders: sub.length,
+            };
+          }),
           last30Days: Array.from({ length: 7 }, (_, idx) => {
             const bucketStart = new Date(thirtyDaysStart.getTime() + idx * 4 * 86_400_000);
             const bucketEnd = new Date(bucketStart.getTime() + 4 * 86_400_000);
