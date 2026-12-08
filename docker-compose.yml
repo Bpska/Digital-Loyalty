@@ -59,7 +59,7 @@ services:
     container_name: dlv_backend
     restart: unless-stopped
     ports:
-      - '127.0.0.1:${API_PORT:-6003}:4000'
+      - '${API_PORT:-6003}:4000'
     env_file:
       - ./apps/api/.env
     environment:
@@ -91,7 +91,22 @@ services:
     container_name: dlv_frontend
     restart: unless-stopped
     ports:
-      - '127.0.0.1:${FRONTEND_PORT:-3004}:80'
+      - '${FRONTEND_PORT:-3004}:80'
+    depends_on:
+      - backend
+
+  # ── Master Panel / Super Admin (React + Vite + Nginx) ─────────
+  super-admin:
+    build:
+      context: ./super-admin
+      dockerfile: Dockerfile
+      target: production
+      args:
+        VITE_API_URL: ${VITE_API_URL:-/api/v1}
+    container_name: dlv_super_admin
+    restart: unless-stopped
+    ports:
+      - '${MASTER_PORT:-3005}:80'
     depends_on:
       - backend
 
