@@ -20,7 +20,7 @@ export function mobilePreviewPlugin() {
     name: 'customer-app-owner-preview',
     configResolved(config) { outputDir = path.resolve(config.root, config.build.outDir); isBuild = config.command === 'build'; },
     async buildStart() { if (isBuild) await build(); },
-    async closeBundle() { stopWatching(); if (isBuild && status.state === 'ready') await cp(previewOutput, path.join(outputDir, 'mobile-preview'), { recursive: true }); },
+    async closeBundle() { stopWatching(); if (isBuild && status.state === 'ready' && !status.skipped) await cp(previewOutput, path.join(outputDir, 'mobile-preview'), { recursive: true }).catch(() => {}); },
     configureServer(viteServer) {
       server = viteServer;
       const sources = ['lib', 'assets', 'web', 'pubspec.yaml', 'pubspec.lock'].map(file => path.join(mobileRoot, file));
