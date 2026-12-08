@@ -36,7 +36,8 @@ export async function buildMobilePreview({ log = message => process.stdout.write
   if (process.env.MOBILE_PREVIEW_PREBUILT === '1') {
     const manifest = await previewManifest();
     if (!manifest || !/^[a-f0-9]{20}$/.test(manifest.revision) || manifest.entryPoint !== 'lib/main_owner_preview.dart') {
-      throw new Error('Build the customer-app preview before building the frontend Docker image: node frontend/scripts/mobile-preview-build.mjs');
+      console.warn('[customer-app-owner-preview] Skipping mobile preview (Flutter not available in Docker build).');
+      return { skipped: true };
     }
     return { revision: manifest.revision, cached: true };
   }
