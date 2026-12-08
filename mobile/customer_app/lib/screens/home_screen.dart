@@ -1,8 +1,10 @@
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/screens/category/cafe_location_sheet.dart';
+import 'package:scanloyal_customer/features/ordering/presentation/table_menu_ordering_screen.dart';
 import 'dart:ui' show ImageFilter;
 
 import 'package:scanloyal_customer/screens/my_bookings_screen.dart';
+import 'package:scanloyal_customer/features/bookings/bookings_providers.dart';
 import 'package:flutter/cupertino.dart' show CupertinoPageRoute;
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
@@ -134,12 +136,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 ),
               ),
             Expanded(
-              child: ListView(
-                controller: widget.scrollController,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: HeyLaneSpacing.screenMargin,
-                ),
-                children: [
+              child: RefreshIndicator(
+                color: HeyLaneColors.emerald,
+                onRefresh: () async {
+                  widget.onRetry?.call();
+                  ref.invalidate(hotelBookingsProvider);
+                  ref.invalidate(cafeOrdersProvider);
+                  ref.invalidate(salonBookingsProvider);
+                },
+                child: ListView(
+                  controller: widget.scrollController,
+                  physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: HeyLaneSpacing.screenMargin,
+                  ),
+                  children: [
                   const SizedBox(height: 12),
 
                   // 1. HEADER
@@ -160,11 +171,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   // 4. CATEGORY TILES (2 rows × 4 columns)
                   _buildCategoryGrid(context),
 
-                  // 5. UPCOMING (CONDITIONAL — only if real booking exists)
-                  if (widget.hasUpcomingBooking) ...[
-                    const SizedBox(height: HeyLaneSpacing.sectionGap),
-                    _buildUpcomingSection(context),
-                  ],
+                  // 5. UPCOMING / ACTIVE BOOKINGS & ORDERS (only shown when uncompleted bookings exist)
+                  _buildUpcomingSection(context),
 
                   const SizedBox(height: HeyLaneSpacing.sectionGap),
 
@@ -184,6 +192,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   // 128px content bottom padding so items clear floating tab bar
                   const SizedBox(height: HeyLaneSpacing.contentBottomPadding),
                 ],
+              ),
               ),
             ),
           ],
@@ -339,36 +348,84 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     );
   }
 
-  // 3. Search Entry
+  // 3. Search Entry + Pill QR Scan Button
   Widget _buildSearchEntry(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => AppShellController.pushNamed(context, '/search'),
-      child: Container(
-        height: 52,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        decoration: BoxDecoration(
-          color: context.heyLane.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: context.heyLane.border),
-        ),
-        child: Row(
-          children: [
-            HeyLaneIcon(
-              HeyLaneIconName.uiSearch,
-              size: 20,
-              color: context.heyLane.muted,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                context.tr('Try "filter coffee" or a place'),
-                style: HeyLaneType.body(color: context.heyLane.subtle),
+    return Row(
+      children: [
+        Expanded(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => AppShellController.pushNamed(context, '/search'),
+            child: Container(
+              height: 52,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              decoration: BoxDecoration(
+                color: context.heyLane.surface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: context.heyLane.border),
+              ),
+              child: Row(
+                children: [
+                  HeyLaneIcon(
+                    HeyLaneIconName.uiSearch,
+                    size: 20,
+                    color: context.heyLane.muted,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      context.tr('Try "filter coffee" or a place'),
+                      style: HeyLaneType.body(color: context.heyLane.subtle),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
               ),
             ),
-          ],
+          ),
         ),
-      ),
+        const SizedBox(width: 10),
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => TableMenuOrderingScreen.open(context, ref),
+          child: Container(
+            height: 52,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            decoration: BoxDecoration(
+              color: HeyLaneColors.emerald,
+              borderRadius: BorderRadius.circular(999),
+              boxShadow: [
+                BoxShadow(
+                  color: HeyLaneColors.emerald.withValues(alpha: 0.25),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.qr_code_scanner_rounded,
+                  color: Colors.white,
+                  size: 20,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  context.tr('Scan'),
+                  style: const TextStyle(
+                    fontFamily: 'Geist',
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -520,79 +577,100 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   // 5. Upcoming (Conditional booking card)
   Widget _buildUpcomingSection(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(context.tr('Upcoming'), style: HeyLaneType.title3(color: context.heyLane.text)),
-            HeyLaneButton.text(
-              label: context.tr('All bookings'),
-              onPressed: () => Navigator.of(context, rootNavigator: true).push(CupertinoPageRoute<void>(builder: (_) => const MyBookingsScreen())),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color(0xFF115E46),
-                Color(0xFF0A3B2C),
-                Color(0xFF07281E),
-              ],
-            ),
-            borderRadius: HeyLaneRadius.borderL,
-            border: Border.all(
-              color: const Color(0x4D34D399),
-              width: 1,
-            ),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x2807281E),
-                blurRadius: 16,
-                offset: Offset(0, 8),
+    final activeBookings =
+        ref.watch(bookingsStreamProvider(const ['pending', 'confirmed'])).asData?.value ??
+            const <Map<String, dynamic>>[];
+    if (activeBookings.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final shown = activeBookings.take(3).toList();
+
+    return Padding(
+      padding: const EdgeInsets.only(top: HeyLaneSpacing.sectionGap),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                context.tr('Recent Activity'),
+                style: HeyLaneType.title3(color: context.heyLane.text),
+              ),
+              HeyLaneButton.text(
+                label: context.tr('All bookings'),
+                onPressed: () => Navigator.of(context, rootNavigator: true).push(
+                  CupertinoPageRoute<void>(builder: (_) => const MyBookingsScreen()),
+                ),
               ),
             ],
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => AppShellController.pushNamed(context, '/place'),
+          const SizedBox(height: 12),
+          ...shown.map((latest) {
+            final type = (latest['type'] ?? 'booking').toString();
+            final businessName = (latest['businessName'] ?? 'Partner').toString();
+            final serviceName = (latest['serviceName'] ?? '').toString();
+            final date = (latest['date'] ?? '').toString();
+            final timeSlot = (latest['timeSlot'] ?? '').toString();
+            final rawStatus = (latest['rawStatus'] ?? latest['status'] ?? 'Confirmed').toString();
+            final typeLabel = switch (type) {
+              'hotel' => context.tr('Hotel Room'),
+              'cafe' => context.tr('Café Order'),
+              'salon' => context.tr('Salon Booking'),
+              _ => context.tr('Booking'),
+            };
+            final subtitleParts = [
+              if (serviceName.isNotEmpty) serviceName,
+              if (date.isNotEmpty) date,
+              if (timeSlot.isNotEmpty) timeSlot,
+            ].join(' · ');
+
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => Navigator.of(context, rootNavigator: true).push(
+                CupertinoPageRoute<void>(builder: (_) => const MyBookingsScreen()),
+              ),
+              child: Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Color(0xFF115E46),
+                      Color(0xFF0A3B2C),
+                      Color(0xFF07281E),
+                    ],
+                  ),
+                  borderRadius: HeyLaneRadius.borderL,
+                  border: Border.all(color: const Color(0x4D34D399), width: 1),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x2807281E),
+                      blurRadius: 16,
+                      offset: Offset(0, 8),
+                    ),
+                  ],
+                ),
                 child: Row(
                   children: [
-                    // Gold-accented date badge
                     Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
+                      width: 46,
+                      height: 46,
                       decoration: BoxDecoration(
-                        color: const Color(0x33F5B321),
-                        borderRadius: HeyLaneRadius.borderS,
-                        border: Border.all(color: HeyLaneColors.gold),
+                        color: const Color(0x3334D399),
+                        borderRadius: HeyLaneRadius.borderM,
                       ),
-                      child: Column(
-                        children: [
-                          Text(
-                            'SAT',
-                            style: HeyLaneType.overline(
-                              color: HeyLaneColors.gold,
-                            ),
-                          ),
-                          Text(
-                            '23',
-                            style: HeyLaneType.title2(
-                              color: HeyLaneColors.gold,
-                            ),
-                          ),
-                        ],
+                      alignment: Alignment.center,
+                      child: Icon(
+                        type == 'hotel'
+                            ? Icons.hotel_rounded
+                            : type == 'cafe'
+                                ? Icons.restaurant_rounded
+                                : Icons.spa_rounded,
+                        color: Colors.white,
+                        size: 22,
                       ),
                     ),
                     const SizedBox(width: 14),
@@ -600,71 +678,38 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            children: [
-                              const HeyLaneIcon(
-                                HeyLaneIconName.catStay,
-                                size: 16,
-                                color: HeyLaneColors.gold,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                context.tr('Stay reservation · in 5 days'),
-                                style: HeyLaneType.caption(
-                                  color: HeyLaneColors.textMutedOnDark,
-                                ),
-                              ),
-                            ],
+                          Text(
+                            '$typeLabel · ${rawStatus.toUpperCase()}',
+                            style: HeyLaneType.caption(color: HeyLaneColors.openGreen)
+                                .copyWith(fontWeight: FontWeight.w700),
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            'Mayfair Lagoon Heritage',
-                            style: HeyLaneType.title3(
-                              color: HeyLaneColors.textOnDark,
-                            ),
+                            businessName,
+                            style: HeyLaneType.title3(color: HeyLaneColors.textOnDark),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          Text(
-                            context.tr('Deluxe Cottage · Confirmed'),
-                            style: HeyLaneType.caption(
-                              color: HeyLaneColors.openGreen,
+                          if (subtitleParts.isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              subtitleParts,
+                              style: HeyLaneType.caption(color: HeyLaneColors.textMutedOnDark),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                          ),
+                          ],
                         ],
                       ),
                     ),
+                    const Icon(Icons.chevron_right_rounded, color: Colors.white70),
                   ],
                 ),
               ),
-              const SizedBox(height: 18),
-              Row(
-                children: [
-                  Expanded(
-                    child: HeyLaneButton.primaryDark(
-                      label: context.tr('Message'),
-                      isSheet: true,
-                      leadingIcon: HeyLaneIconName.tabChat,
-                      onPressed: () =>
-                          AppShellController.pushNamed(context, '/chat/thread'),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: HeyLaneButton.onDarkSecondary(
-                      label: context.tr('Directions'),
-                      isSheet: true,
-                      leadingIcon: HeyLaneIconName.uiDirections,
-                      onPressed: () =>
-                          AppShellController.selectTab(HeyLaneTab.laneMaps),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ],
+            );
+          }),
+        ],
+      ),
     );
   }
 

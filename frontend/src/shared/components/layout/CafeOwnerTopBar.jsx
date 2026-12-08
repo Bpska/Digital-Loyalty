@@ -513,25 +513,32 @@ export const SALON_NAV_MENUS = [
     illustration: 'loyalty',
     items: [
       {
-        id: 'salon-loyalty-members',
-        label: 'VIP Client Members',
-        description: 'Registered salon clients, tiers & point balances',
-        path: '/salon/loyalty/members',
+        id: 'customers-dir',
+        label: 'Customers Directory',
+        description: 'View registered guests & visit history',
+        path: '/customers',
         icon: Users,
       },
       {
-        id: 'salon-loyalty-rules',
-        label: 'Loyalty Rules & Tiers',
-        description: 'Configure points accrual & VIP tier benefits',
-        path: '/salon/loyalty/rules',
+        id: 'customers-loyalty',
+        label: 'Membership Tiers',
+        description: 'VIP passes & member point balances',
+        path: '/customers/loyalty',
         icon: Award,
       },
       {
-        id: 'salon-loyalty-coupons',
-        label: 'Offers & Promo Coupons',
-        description: 'Create grooming deals & seasonal discount codes',
-        path: '/salon/loyalty/coupons',
+        id: 'loyalty-coupons',
+        label: 'Offers & Coupons',
+        description: 'Create deals & discount vouchers',
+        path: '/loyalty/coupons',
         icon: Ticket,
+      },
+      {
+        id: 'loyalty-rewards',
+        label: 'Loyalty Settings & Rewards',
+        description: 'Configure points rules & redeemable perks',
+        path: '/loyalty/settings',
+        icon: Award,
       },
       {
         id: 'salon-loyalty-qr',
@@ -1083,32 +1090,32 @@ export const HOTEL_NAV_MENUS = [
     illustration: 'loyalty',
     items: [
       {
+        id: 'customers-dir',
+        label: 'Customers Directory',
+        description: 'View registered guests & visit history',
+        path: '/customers',
+        icon: Users,
+      },
+      {
         id: 'customers-loyalty',
-        label: 'VIP Guests & Points Ledger',
-        description: 'Repeat stay members, tier upgrades & point balances',
+        label: 'Membership Tiers',
+        description: 'VIP passes & member point balances',
         path: '/customers/loyalty',
         icon: Award,
       },
       {
-        id: 'loyalty-settings',
-        label: 'Loyalty Program Rules',
-        description: 'Configure stay points accrual & complimentary upgrades',
-        path: '/loyalty/settings',
-        icon: Sparkles,
+        id: 'loyalty-coupons',
+        label: 'Offers & Coupons',
+        description: 'Create deals & discount vouchers',
+        path: '/loyalty/coupons',
+        icon: Ticket,
       },
       {
         id: 'loyalty-rewards',
-        label: 'Rewards & Stay Perks',
-        description: 'Late check-out, spa vouchers & redeemable room perks',
-        path: '/loyalty/rewards',
-        icon: Gift,
-      },
-      {
-        id: 'loyalty-coupons',
-        label: 'Offers & Promo Coupons',
-        description: 'Direct booking discount codes & seasonal promos',
-        path: '/loyalty/coupons',
-        icon: Ticket,
+        label: 'Loyalty Settings & Rewards',
+        description: 'Configure points rules & redeemable perks',
+        path: '/loyalty/settings',
+        icon: Award,
       },
       {
         id: 'hotel-promotions',
@@ -1628,19 +1635,19 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
                                 style={
                                   itemActive
                                     ? {
-                                      backgroundColor: cafeTheme?.accentColor || '#111111',
+                                      backgroundColor: cafeTheme?.accentColor || '#007A61',
                                       color: cafeTheme?.accentTextColor || '#FFFFFF',
-                                      borderColor: cafeTheme?.accentColor || '#111111',
+                                      borderColor: cafeTheme?.accentColor || '#007A61',
                                     }
                                     : {
-                                      backgroundColor: `color-mix(in srgb, ${cafeTheme?.accentColor || '#111111'} 8%, ${cafeTheme?.sectionBg || '#FFFFFF'})`,
-                                      color: cafeTheme?.accentColor || '#111111',
-                                      borderColor: `color-mix(in srgb, ${cafeTheme?.accentColor || '#111111'} 24%, ${cafeTheme?.borderColor || '#E4E4E7'})`,
+                                      backgroundColor: `color-mix(in srgb, ${cafeTheme?.accentColor || '#007A61'} 12%, ${cafeTheme?.sectionBg || '#FFFFFF'})`,
+                                      color: cafeTheme?.accentColor || '#007A61',
+                                      borderColor: `color-mix(in srgb, ${cafeTheme?.accentColor || '#007A61'} 28%, ${cafeTheme?.borderColor || '#D1FAE5'})`,
                                     }
                                 }
-                                className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 border transition-colors"
+                                className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border transition-colors"
                               >
-                                <ItemIcon className="w-3.5 h-3.5" />
+                                <ItemIcon className="w-4 h-4" />
                               </div>
                               <div className="min-w-0">
                                 <div
@@ -1658,8 +1665,8 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
                               </div>
                             </div>
                             <ChevronRight
-                              style={{ color: cafeTheme?.accentColor || '#111111' }}
-                              className="w-4 h-4 shrink-0 opacity-70 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all"
+                              style={{ color: cafeTheme?.accentColor || '#007A61' }}
+                              className="w-4 h-4 shrink-0 opacity-80 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all"
                             />
                           </button>
                         );

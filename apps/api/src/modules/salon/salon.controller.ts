@@ -204,6 +204,15 @@ export class SalonController {
     return booking;
   }
 
+  @Post('customer/salon/bookings/:id/cancel')
+  async cancelCustomerBooking(@Param('id') id: string) {
+    const booking = await this.salonService.getBookingById(id);
+    if (!booking) {
+      throw new NotFoundException(`Booking #${id} not found`);
+    }
+    return this.salonService.updateBookingStatus(id, 'CANCELLED', booking.businessId);
+  }
+
   @Get('business/salon/bookings')
   listBusinessBookings(@CurrentPrincipal() p: AuthPrincipal) {
     return this.salonService.listBookings(p.businessId!);

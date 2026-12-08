@@ -1,9 +1,13 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:video_player/video_player.dart';
 import 'package:scanloyal_customer/core/config/app_environment.dart';
 import 'package:scanloyal_customer/features/chat/chat_providers.dart';
 import 'package:scanloyal_customer/features/salon/domain/salon_models.dart';
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
+import 'package:scanloyal_customer/theme/heylane_colors.dart';
+import 'package:scanloyal_customer/theme/heylane_type.dart';
 import 'package:scanloyal_customer/widgets/heylane_image.dart';
 
 typedef SalonServiceLoader =
@@ -14,10 +18,14 @@ class SalonServiceSuite extends StatefulWidget {
     super.key,
     required this.businessId,
     required this.onEnquire,
+    this.businessName = '',
+    this.onViewAll,
     this.loader,
   });
   final String businessId;
+  final String businessName;
   final VoidCallback onEnquire;
+  final VoidCallback? onViewAll;
   final SalonServiceLoader? loader;
   @override
   State<SalonServiceSuite> createState() => _SalonServiceSuiteState();
@@ -116,8 +124,8 @@ class _SalonServiceSuiteState extends State<SalonServiceSuite>
           children: [
             const Expanded(
               child: Text(
-                'Services',
-                style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800),
+                'Recommended',
+                style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800),
               ),
             ),
             IconButton(
@@ -145,108 +153,187 @@ class _SalonServiceSuiteState extends State<SalonServiceSuite>
             padding: EdgeInsets.symmetric(vertical: 16),
             child: Text('No services available right now.'),
           )
-        else
-          ..._services.map(
-            (service) => Container(
-              key: ValueKey(service.id),
-              margin: const EdgeInsets.only(top: 14),
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFFE5E9E7)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (service.media.isNotEmpty)
-                    _ServiceGallery(media: service.media),
-                  Padding(
-                    padding: const EdgeInsets.all(18),
+        else ...[
+          // Recommended horizontal scrolling preview
+          SizedBox(
+            height: 174,
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              itemCount: _services.take(6).length,
+              itemBuilder: (context, idx) {
+                final service = _services[idx];
+                final firstImg = service.media
+                    .where((m) => m.kind != 'VIDEO' && m.url.isNotEmpty)
+                    .map((m) => m.url)
+                    .firstOrNull ?? '';
+                return GestureDetector(
+                  onTap: widget.onViewAll ?? widget.onEnquire,
+                  child: Container(
+                    width: 148,
+                    margin: EdgeInsets.only(right: idx == _services.take(6).length - 1 ? 0 : 12),
+                    decoration: BoxDecoration(
+                      color: context.heyLane.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: context.heyLane.border),
+                    ),
+                    clipBehavior: Clip.antiAlias,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          service.category,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF007A61),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          service.name,
-                          style: const TextStyle(
-                            fontSize: 19,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        if (service.description.isNotEmpty) ...[
-                          const SizedBox(height: 8),
-                          Text(
-                            service.description,
-                            style: const TextStyle(
-                              color: Color(0xFF64716A),
-                              height: 1.5,
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 12),
-                        Wrap(
-                          spacing: 12,
-                          runSpacing: 8,
-                          children: [
-                            Text('${service.durationMinutes} min'),
-                            Text(service.gender),
-                            ...service.includedItems.map(
-                              (item) => Text(
-                                item,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: Color(0xFF64716A),
+                        Expanded(
+                          child: firstImg.isNotEmpty
+                              ? HeyLaneNetworkImage(
+                                  url: firstImg,
+                                  width: double.infinity,
+                                  fit: BoxFit.cover,
+                                )
+                              : Container(
+                                  width: double.infinity,
+                                  color: context.heyLane.surfaceMuted,
+                                  alignment: Alignment.center,
+                                  child: Icon(
+                                    Icons.spa_outlined,
+                                    size: 28,
+                                    color: context.heyLane.muted,
+                                  ),
                                 ),
-                              ),
-                            ),
-                          ],
                         ),
-                        const SizedBox(height: 16),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(10, 8, 10, 9),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                service.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: HeyLaneType.label(color: context.heyLane.text),
+                              ),
+                              const SizedBox(height: 2),
+                              Row(
                                 children: [
-                                  Text(
-                                    money.format(service.price),
-                                    style: const TextStyle(
-                                      fontSize: 21,
-                                      fontWeight: FontWeight.w800,
+                                  Expanded(
+                                    child: Text(
+                                      '${service.durationMinutes} min',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: HeyLaneType.caption(color: context.heyLane.muted),
                                     ),
                                   ),
-                                  const Text(
-                                    'GST included where applicable',
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      color: Color(0xFF64716A),
-                                    ),
+                                  Text(
+                                    money.format(service.price),
+                                    style: HeyLaneType.caption(color: HeyLaneColors.emerald)
+                                        .copyWith(fontWeight: FontWeight.w700),
                                   ),
                                 ],
                               ),
-                            ),
-                            TextButton(
-                              onPressed: widget.onEnquire,
-                              child: const Text('Message to book'),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ],
                     ),
                   ),
-                ],
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 18),
+          Text(
+            'Popular Services',
+            style: HeyLaneType.title3(color: context.heyLane.text),
+          ),
+          const SizedBox(height: 10),
+          // Few services preview (2-3 compact items)
+          ..._services.take(3).map((service) {
+            final firstImg = service.media
+                .where((m) => m.kind != 'VIDEO' && m.url.isNotEmpty)
+                .map((m) => m.url)
+                .firstOrNull ?? '';
+            return GestureDetector(
+              key: ValueKey(service.id),
+              onTap: widget.onViewAll ?? widget.onEnquire,
+              child: Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: context.heyLane.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: context.heyLane.border),
+                ),
+                child: Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: firstImg.isNotEmpty
+                          ? HeyLaneNetworkImage(
+                              url: firstImg,
+                              width: 58,
+                              height: 58,
+                              fit: BoxFit.cover,
+                            )
+                          : Container(
+                              width: 58,
+                              height: 58,
+                              color: context.heyLane.surfaceMuted,
+                              alignment: Alignment.center,
+                              child: Icon(
+                                Icons.spa_outlined,
+                                size: 22,
+                                color: context.heyLane.muted,
+                              ),
+                            ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            service.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: HeyLaneType.label(color: context.heyLane.text),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${service.category} · ${service.durationMinutes} min',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: HeyLaneType.caption(color: context.heyLane.muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      money.format(service.price),
+                      style: HeyLaneType.label(color: HeyLaneColors.emerald)
+                          .copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }),
+          const SizedBox(height: 6),
+          SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: HeyLaneColors.emerald,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              onPressed: widget.onViewAll ?? widget.onEnquire,
+              icon: const Icon(Icons.grid_view_rounded, size: 18),
+              label: const Text(
+                'Explore Services',
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
               ),
             ),
           ),
+        ],
       ],
     );
   }
@@ -260,13 +347,40 @@ class _ServiceGallery extends StatefulWidget {
 }
 
 class _ServiceGalleryState extends State<_ServiceGallery> {
+  late final PageController _pageController = PageController();
+  Timer? _autoTimer;
   int _index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.media.length > 1) {
+      _autoTimer = Timer.periodic(const Duration(seconds: 3), (_) {
+        if (!mounted || !_pageController.hasClients) return;
+        final next = (_index + 1) % widget.media.length;
+        _pageController.animateToPage(
+          next,
+          duration: const Duration(milliseconds: 450),
+          curve: Curves.easeInOutCubic,
+        );
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _autoTimer?.cancel();
+    _pageController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) => Column(
     children: [
       SizedBox(
         height: 210,
         child: PageView.builder(
+          controller: _pageController,
           itemCount: widget.media.length,
           onPageChanged: (index) => setState(() => _index = index),
           itemBuilder: (context, index) {

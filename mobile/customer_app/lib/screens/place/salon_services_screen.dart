@@ -1,4 +1,3 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -11,6 +10,7 @@ import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_radius.dart';
 import 'package:scanloyal_customer/theme/heylane_spacing.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
+import 'package:scanloyal_customer/widgets/heylane_image.dart';
 
 /// Full list of salon services grouped by category with search and appointment booking.
 class SalonServicesScreen extends StatefulWidget {
@@ -184,20 +184,34 @@ class _SalonServicesScreenState extends State<SalonServicesScreen> {
                                   style: HeyLaneType.overline(color: context.heyLane.muted),
                                 ),
                               ),
-                              ...entry.value.map(
-                                (srv) => Padding(
-                                  padding: const EdgeInsets.only(bottom: 10),
-                                  child: SalonServiceRowCard(
-                                    service: srv,
-                                    onBook: () => showSalonBookingSheet(
-                                      context,
-                                      businessId: widget.businessId,
-                                      businessName: widget.businessName,
-                                      service: srv,
-                                      allServices: _services,
-                                    ),
-                                  ),
+                              GridView.builder(
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                gridDelegate:
+                                    const SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: 2,
+                                  mainAxisSpacing: 10,
+                                  crossAxisSpacing: 10,
+                                  childAspectRatio: 0.72,
                                 ),
+                                itemCount: entry.value.length,
+                                itemBuilder: (_, sIdx) {
+                                  final srv = entry.value[sIdx];
+                                  return _SalonServiceGridCard(
+                                    service: srv,
+                                    onTap: () {
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute<void>(
+                                          builder: (_) => _SalonServiceDetailScreen(
+                                            businessId: widget.businessId,
+                                            businessName: widget.businessName,
+                                            service: srv,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  );
+                                },
                               ),
                             ],
                           );
@@ -233,6 +247,15 @@ class SalonServiceRowCard extends StatelessWidget {
     final hasDiscount = offerPrice != null && offerPrice > 0 && offerPrice < basePrice;
     final description = (service['description'] ?? '').toString().trim();
     final badge = (service['popularityBadge'] ?? '').toString().trim();
+    String imageUrl = (service['imageUrl'] ?? service['image'] ?? service['photoUrl'] ?? '').toString().trim();
+    if (imageUrl.isEmpty && service['media'] is List) {
+      for (final m in service['media'] as List) {
+        if (m is Map && (m['kind'] ?? 'IMAGE') != 'VIDEO' && (m['url'] ?? '').toString().trim().isNotEmpty) {
+          imageUrl = m['url'].toString().trim();
+          break;
+        }
+      }
+    }
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -244,6 +267,18 @@ class SalonServiceRowCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
+          if (imageUrl.isNotEmpty) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: HeyLaneNetworkImage(
+                url: imageUrl,
+                width: 72,
+                height: 72,
+                fit: BoxFit.cover,
+              ),
+            ),
+            const SizedBox(width: 12),
+          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -349,7 +384,6 @@ Future<void> showSalonBookingSheet(
       businessId: businessId,
       businessName: businessName,
       service: service,
-      allServices: allServices,
       onBooked: onBooked,
     ),
   );
@@ -359,14 +393,12 @@ class _SalonBookingSheet extends ConsumerStatefulWidget {
   final String businessId;
   final String businessName;
   final Map<String, dynamic> service;
-  final List<Map<String, dynamic>> allServices;
   final VoidCallback? onBooked;
 
   const _SalonBookingSheet({
     required this.businessId,
     required this.businessName,
     required this.service,
-    this.allServices = const [],
     this.onBooked,
   });
 
@@ -375,18 +407,14 @@ class _SalonBookingSheet extends ConsumerStatefulWidget {
 }
 
 class _SalonBookingSheetState extends ConsumerState<_SalonBookingSheet> {
-  static const _defaultSlots = [
-    '09:00 AM',
+  static const _slots = [
     '10:00 AM',
     '11:00 AM',
     '12:00 PM',
-    '01:00 PM',
     '02:00 PM',
-    '03:00 PM',
-    '04:00 PM',
+    '03:30 PM',
     '05:00 PM',
-    '06:00 PM',
-    '07:00 PM',
+    '06:30 PM',
     '08:00 PM',
   ];
 
@@ -395,12 +423,7 @@ class _SalonBookingSheetState extends ConsumerState<_SalonBookingSheet> {
   final TextEditingController _notesCtrl = TextEditingController();
 
   DateTime _selectedDate = DateTime.now();
-  String? _selectedSlot;
-  int _slotCapacity = 5;
-  List<Map<String, dynamic>> _slotAvailability = [];
-  bool _loadingSlots = false;
-  String? _slotError;
-  late List<Map<String, dynamic>> _selectedServices;
+  String _selectedSlot = _slots[1];
   List<Map<String, dynamic>> _staff = [];
   String? _selectedStaffId;
   bool _submitting = false;
@@ -411,10 +434,7 @@ class _SalonBookingSheetState extends ConsumerState<_SalonBookingSheet> {
     final user = ref.read(sessionControllerProvider).value?.user;
     _nameCtrl = TextEditingController(text: user?.name ?? '');
     _phoneCtrl = TextEditingController(text: user?.phone ?? '');
-    _selectedServices = [widget.service];
-    if (widget.businessId.isEmpty) _selectedSlot = _defaultSlots.first;
     _loadStaff();
-    _loadSlotAvailability();
   }
 
   @override
@@ -423,79 +443,6 @@ class _SalonBookingSheetState extends ConsumerState<_SalonBookingSheet> {
     _phoneCtrl.dispose();
     _notesCtrl.dispose();
     super.dispose();
-  }
-
-  String get _dateKey => DateFormat('yyyy-MM-dd').format(_selectedDate);
-
-  double _servicePayable(Map<String, dynamic> srv) {
-    final basePrice = (srv['price'] as num?)?.toDouble() ?? 0;
-    final offerPrice = (srv['offerPrice'] as num?)?.toDouble();
-    return (offerPrice != null && offerPrice > 0 && offerPrice < basePrice)
-        ? offerPrice
-        : basePrice;
-  }
-
-  List<Map<String, dynamic>> get _effectiveSlots {
-    if (_slotAvailability.isNotEmpty) return _slotAvailability;
-    return _defaultSlots
-        .map(
-          (slot) => <String, dynamic>{
-            'slot': slot,
-            'maxCapacity': _slotCapacity,
-            'bookedCount': 0,
-            'remainingSeats': _slotCapacity,
-            'isFull': false,
-          },
-        )
-        .toList();
-  }
-
-  Future<void> _loadSlotAvailability() async {
-    if (widget.businessId.isEmpty) return;
-    if (mounted) {
-      setState(() {
-        _loadingSlots = true;
-        _slotError = null;
-      });
-    }
-    try {
-      final res = await LaneChatApiClient.request(
-        'GET',
-        '/customer/salon/slots',
-        queryParameters: {
-          'businessId': widget.businessId,
-          'date': _dateKey,
-        },
-      );
-      if (mounted && res.data is Map) {
-        final data = Map<String, dynamic>.from(res.data as Map);
-        final rawSlots = data['slots'];
-        final parsed = rawSlots is List
-            ? rawSlots.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList()
-            : <Map<String, dynamic>>[];
-        final cap = (data['slotCapacity'] as num?)?.toInt() ?? 5;
-        setState(() {
-          _slotCapacity = cap;
-          _slotAvailability = parsed;
-          _loadingSlots = false;
-          final available = parsed.where((s) => s['isFull'] != true && ((s['remainingSeats'] as num?)?.toInt() ?? 0) > 0).toList();
-          if (_selectedSlot == null ||
-              !available.any((s) => s['slot']?.toString() == _selectedSlot)) {
-            _selectedSlot = available.isNotEmpty ? available.first['slot']?.toString() : null;
-          }
-          if (parsed.isNotEmpty && available.isEmpty) {
-            _slotError = context.tr('No seats available in any time interval for this date.');
-          }
-        });
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _loadingSlots = false;
-          _selectedSlot ??= _defaultSlots.first;
-        });
-      }
-    }
   }
 
   Future<void> _loadStaff() async {
@@ -526,39 +473,14 @@ class _SalonBookingSheetState extends ConsumerState<_SalonBookingSheet> {
       );
       return;
     }
-    if (_selectedServices.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.tr('Please select at least one service'))),
-      );
-      return;
-    }
-    if (_selectedSlot == null || _selectedSlot!.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.tr('No seats available in this time interval. Please select another slot.'))),
-      );
-      return;
-    }
 
-    setState(() {
-      _submitting = true;
-      _slotError = null;
-    });
+    setState(() => _submitting = true);
     try {
-      final totalAmount = _selectedServices.fold<double>(
-        0,
-        (sum, srv) => sum + _servicePayable(srv),
-      );
-      final totalDuration = _selectedServices.fold<int>(
-        0,
-        (sum, srv) => sum + ((srv['durationMinutes'] as num?)?.toInt() ?? 45),
-      );
-      final serviceIds = _selectedServices
-          .map((s) => s['id']?.toString() ?? '')
-          .where((id) => id.isNotEmpty)
-          .toList();
-      final combinedName = _selectedServices
-          .map((s) => (s['name'] ?? 'Salon Service').toString())
-          .join(', ');
+      final basePrice = (widget.service['price'] as num?)?.toDouble() ?? 0;
+      final offerPrice = (widget.service['offerPrice'] as num?)?.toDouble();
+      final amount = (offerPrice != null && offerPrice > 0 && offerPrice < basePrice)
+          ? offerPrice
+          : basePrice;
       final chosenStaff = _staff.firstWhere(
         (s) => s['id']?.toString() == _selectedStaffId,
         orElse: () => <String, dynamic>{},
@@ -571,14 +493,14 @@ class _SalonBookingSheetState extends ConsumerState<_SalonBookingSheet> {
           if (widget.businessId.isNotEmpty) 'businessId': widget.businessId,
           'customerName': name,
           'customerPhone': phone,
-          if (serviceIds.isNotEmpty) 'serviceIds': serviceIds,
-          if (serviceIds.isNotEmpty) 'serviceId': serviceIds.first,
-          'serviceName': combinedName,
+          if (widget.service['id'] != null) 'serviceId': widget.service['id'].toString(),
+          'serviceName': (widget.service['name'] ?? 'Salon Service').toString(),
           if (widget.service['category'] != null)
             'serviceCategory': widget.service['category'].toString(),
-          'durationMinutes': totalDuration,
-          'amount': totalAmount,
-          'bookingDate': _dateKey,
+          if (widget.service['durationMinutes'] != null)
+            'durationMinutes': (widget.service['durationMinutes'] as num).toInt(),
+          'amount': amount,
+          'bookingDate': DateFormat('yyyy-MM-dd').format(_selectedDate),
           'bookingTime': _selectedSlot,
           if (_selectedStaffId != null) 'staffId': _selectedStaffId,
           if (chosenStaff['name'] != null) 'staffName': chosenStaff['name'].toString(),
@@ -594,28 +516,17 @@ class _SalonBookingSheetState extends ConsumerState<_SalonBookingSheet> {
         SnackBar(
           content: Text(
             context.tr('Appointment booked for {0} at {1}', {
-              '0': combinedName,
-              '1': _selectedSlot!,
+              '0': (widget.service['name'] ?? '').toString(),
+              '1': _selectedSlot,
             }),
           ),
         ),
       );
     } catch (e) {
-      var msg = '$e';
-      if (e is DioException) {
-        final d = e.response?.data;
-        if (d is Map) {
-          msg = (d['error'] is Map ? d['error']['message'] : d['message'])?.toString() ?? msg;
-        }
-      }
-      await _loadSlotAvailability();
       if (mounted) {
-        setState(() {
-          _submitting = false;
-          _slotError = msg;
-        });
+        setState(() => _submitting = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(msg)),
+          SnackBar(content: Text(context.tr('Could not confirm booking: {0}', {'0': '$e'}))),
         );
       }
     }
@@ -625,9 +536,6 @@ class _SalonBookingSheetState extends ConsumerState<_SalonBookingSheet> {
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     final days = List.generate(7, (i) => DateTime.now().add(Duration(days: i)));
-    final slots = _effectiveSlots;
-    final availableServices = widget.allServices.isNotEmpty ? widget.allServices : [widget.service];
-    final combinedTitle = _selectedServices.map((s) => (s['name'] ?? 'Service').toString()).join(', ');
 
     return Container(
       padding: EdgeInsets.fromLTRB(20, 14, 20, 20 + bottomInset),
@@ -652,7 +560,7 @@ class _SalonBookingSheetState extends ConsumerState<_SalonBookingSheet> {
               ),
             ),
             Text(
-              combinedTitle.isNotEmpty ? combinedTitle : context.tr('Book Appointment'),
+              (widget.service['name'] ?? context.tr('Book Appointment')).toString(),
               style: HeyLaneType.title2(color: context.heyLane.text),
             ),
             const SizedBox(height: 2),
@@ -660,32 +568,64 @@ class _SalonBookingSheetState extends ConsumerState<_SalonBookingSheet> {
               widget.businessName,
               style: HeyLaneType.caption(color: context.heyLane.muted),
             ),
-            if (availableServices.length > 1) ...[
-              const SizedBox(height: 14),
-              Text(context.tr('Select Services (Multi-select)'), style: HeyLaneType.label(color: context.heyLane.text)),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: availableServices.map((srv) {
-                  final id = srv['id']?.toString() ?? '';
-                  final isPicked = _selectedServices.any((s) => s['id']?.toString() == id);
-                  return FilterChip(
-                    label: Text('${srv['name']} · ₹${_servicePayable(srv).toStringAsFixed(0)}'),
-                    selected: isPicked,
-                    onSelected: (checked) {
-                      setState(() {
-                        if (checked) {
-                          if (!isPicked) _selectedServices = [..._selectedServices, srv];
-                        } else if (_selectedServices.length > 1) {
-                          _selectedServices = _selectedServices.where((s) => s['id']?.toString() != id).toList();
-                        }
-                      });
-                    },
-                  );
-                }).toList(),
-              ),
-            ],
+            const SizedBox(height: 12),
+            Builder(
+              builder: (context) {
+                final basePrice = (widget.service['price'] as num?)?.toDouble() ?? 0;
+                final offerPrice = (widget.service['offerPrice'] as num?)?.toDouble();
+                final effectivePrice =
+                    (offerPrice != null && offerPrice > 0 && offerPrice < basePrice)
+                        ? offerPrice
+                        : basePrice;
+                final hasDiscount =
+                    offerPrice != null && offerPrice > 0 && offerPrice < basePrice;
+                final duration = (widget.service['durationMinutes'] as num?)?.toInt() ?? 30;
+                return Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: HeyLaneColors.emerald.withValues(alpha: 0.08),
+                    borderRadius: HeyLaneRadius.borderM,
+                    border: Border.all(color: HeyLaneColors.emerald.withValues(alpha: 0.25)),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Booking Amount',
+                              style: HeyLaneType.caption(color: context.heyLane.muted),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '$duration min · GST included where applicable',
+                              style: HeyLaneType.caption(color: context.heyLane.muted),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            '₹${effectivePrice.toStringAsFixed(0)}',
+                            style: HeyLaneType.title3(color: HeyLaneColors.emerald)
+                                .copyWith(fontWeight: FontWeight.w800),
+                          ),
+                          if (hasDiscount)
+                            Text(
+                              '₹${basePrice.toStringAsFixed(0)}',
+                              style: HeyLaneType.caption(color: context.heyLane.muted)
+                                  .copyWith(decoration: TextDecoration.lineThrough),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
             const SizedBox(height: 16),
             Text(context.tr('Select Date'), style: HeyLaneType.label(color: context.heyLane.text)),
             const SizedBox(height: 8),
@@ -703,65 +643,26 @@ class _SalonBookingSheetState extends ConsumerState<_SalonBookingSheet> {
                   return ChoiceChip(
                     label: Text(i == 0 ? context.tr('Today') : DateFormat('EEE, d MMM').format(d)),
                     selected: selected,
-                    onSelected: (_) {
-                      setState(() => _selectedDate = d);
-                      _loadSlotAvailability();
-                    },
+                    onSelected: (_) => setState(() => _selectedDate = d),
                   );
                 },
               ),
             ),
             const SizedBox(height: 14),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(context.tr('Select Time'), style: HeyLaneType.label(color: context.heyLane.text)),
-                if (_loadingSlots)
-                  const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
-                else
-                  Text(
-                    context.tr('{0} seats / slot', {'0': '$_slotCapacity'}),
-                    style: HeyLaneType.caption(color: context.heyLane.muted),
-                  ),
-              ],
-            ),
+            Text(context.tr('Select Time'), style: HeyLaneType.label(color: context.heyLane.text)),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: slots.map((slotObj) {
-                final slot = slotObj['slot']?.toString() ?? '';
-                final remaining = (slotObj['remainingSeats'] as num?)?.toInt() ?? 0;
-                final isFull = slotObj['isFull'] == true || remaining <= 0;
-                final selected = _selectedSlot == slot && !isFull;
+              children: _slots.map((slot) {
+                final selected = _selectedSlot == slot;
                 return ChoiceChip(
-                  label: Text(isFull ? '$slot (Full)' : '$slot · $remaining left'),
+                  label: Text(slot),
                   selected: selected,
-                  onSelected: isFull
-                      ? (_) {
-                          setState(() {
-                            _slotError = context.tr(
-                              'No seats available in {0}. Please select another time interval.',
-                              {'0': slot},
-                            );
-                          });
-                        }
-                      : (_) {
-                          setState(() {
-                            _selectedSlot = slot;
-                            _slotError = null;
-                          });
-                        },
+                  onSelected: (_) => setState(() => _selectedSlot = slot),
                 );
               }).toList(),
             ),
-            if (_slotError != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                _slotError!,
-                style: HeyLaneType.caption(color: Colors.red.shade700).copyWith(fontWeight: FontWeight.w600),
-              ),
-            ],
             if (_staff.isNotEmpty) ...[
               const SizedBox(height: 14),
               Text(context.tr('Stylist (Optional)'), style: HeyLaneType.label(color: context.heyLane.text)),
@@ -826,7 +727,7 @@ class _SalonBookingSheetState extends ConsumerState<_SalonBookingSheet> {
             SizedBox(
               width: double.infinity,
               child: FilledButton(
-                onPressed: (_submitting || _selectedSlot == null) ? null : _submit,
+                onPressed: _submitting ? null : _submit,
                 style: FilledButton.styleFrom(
                   backgroundColor: HeyLaneColors.emerald,
                   foregroundColor: HeyLaneColors.white,
@@ -839,11 +740,404 @@ class _SalonBookingSheetState extends ConsumerState<_SalonBookingSheet> {
                         height: 18,
                         child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                       )
-                    : Text(context.tr('Confirm Appointment')),
+                    : Builder(
+                        builder: (_) {
+                          final basePrice = (widget.service['price'] as num?)?.toDouble() ?? 0;
+                          final offerPrice = (widget.service['offerPrice'] as num?)?.toDouble();
+                          final effectivePrice =
+                              (offerPrice != null && offerPrice > 0 && offerPrice < basePrice)
+                                  ? offerPrice
+                                  : basePrice;
+                          return Text(
+                            effectivePrice > 0
+                                ? '${context.tr('Confirm Booking')} · ₹${effectivePrice.toStringAsFixed(0)}'
+                                : context.tr('Confirm Appointment'),
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          );
+                        },
+                      ),
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _SalonServiceGridCard extends StatelessWidget {
+  final Map<String, dynamic> service;
+  final VoidCallback onTap;
+
+  const _SalonServiceGridCard({
+    required this.service,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final name = (service['name'] ?? '').toString().trim();
+    final duration = (service['durationMinutes'] as num?)?.toInt() ?? 30;
+    final basePrice = (service['price'] as num?)?.toDouble() ?? 0;
+    final offerPrice = (service['offerPrice'] as num?)?.toDouble();
+    final effectivePrice =
+        (offerPrice != null && offerPrice > 0 && offerPrice < basePrice)
+            ? offerPrice
+            : basePrice;
+    final hasDiscount = offerPrice != null && offerPrice > 0 && offerPrice < basePrice;
+
+    String imageUrl =
+        (service['imageUrl'] ?? service['image'] ?? service['photoUrl'] ?? '').toString().trim();
+    if (imageUrl.isEmpty && service['media'] is List) {
+      for (final m in service['media'] as List) {
+        if (m is Map &&
+            (m['kind'] ?? 'IMAGE') != 'VIDEO' &&
+            (m['url'] ?? '').toString().trim().isNotEmpty) {
+          imageUrl = m['url'].toString().trim();
+          break;
+        }
+      }
+    }
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          color: context.heyLane.surface,
+          borderRadius: HeyLaneRadius.borderL,
+          border: Border.all(color: context.heyLane.border),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: imageUrl.isNotEmpty
+                  ? HeyLaneNetworkImage(
+                      url: imageUrl,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                    )
+                  : Container(
+                      width: double.infinity,
+                      color: context.heyLane.surfaceMuted,
+                      alignment: Alignment.center,
+                      child: Icon(
+                        Icons.spa_outlined,
+                        size: 32,
+                        color: context.heyLane.muted,
+                      ),
+                    ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: HeyLaneType.label(color: context.heyLane.text),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '$duration min',
+                    style: HeyLaneType.caption(color: context.heyLane.muted),
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Text(
+                        '₹${effectivePrice.toStringAsFixed(0)}',
+                        style: HeyLaneType.label(color: HeyLaneColors.emerald)
+                            .copyWith(fontWeight: FontWeight.w800),
+                      ),
+                      if (hasDiscount) ...[
+                        const SizedBox(width: 6),
+                        Text(
+                          '₹${basePrice.toStringAsFixed(0)}',
+                          style: HeyLaneType.caption(color: context.heyLane.muted)
+                              .copyWith(decoration: TextDecoration.lineThrough),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SalonServiceDetailScreen extends StatefulWidget {
+  final String businessId;
+  final String businessName;
+  final Map<String, dynamic> service;
+
+  const _SalonServiceDetailScreen({
+    required this.businessId,
+    required this.businessName,
+    required this.service,
+  });
+
+  @override
+  State<_SalonServiceDetailScreen> createState() => _SalonServiceDetailScreenState();
+}
+
+class _SalonServiceDetailScreenState extends State<_SalonServiceDetailScreen> {
+  final PageController _pageController = PageController();
+  int _pageIndex = 0;
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  List<String> _extractImages() {
+    final urls = <String>[];
+    final primary =
+        (widget.service['imageUrl'] ?? widget.service['image'] ?? widget.service['photoUrl'] ?? '')
+            .toString()
+            .trim();
+    if (primary.isNotEmpty) urls.add(primary);
+    if (widget.service['media'] is List) {
+      for (final m in widget.service['media'] as List) {
+        if (m is Map && (m['kind'] ?? 'IMAGE') != 'VIDEO') {
+          final u = (m['url'] ?? '').toString().trim();
+          if (u.isNotEmpty && !urls.contains(u)) {
+            urls.add(u);
+          }
+        }
+      }
+    }
+    return urls;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.service;
+    final images = _extractImages();
+    final name = (s['name'] ?? '').toString().trim();
+    final category = (s['category'] ?? 'Service').toString().trim();
+    final description = (s['description'] ?? '').toString().trim();
+    final duration = (s['durationMinutes'] as num?)?.toInt() ?? 30;
+    final gender = (s['gender'] ?? '').toString().trim();
+    final basePrice = (s['price'] as num?)?.toDouble() ?? 0;
+    final offerPrice = (s['offerPrice'] as num?)?.toDouble();
+    final effectivePrice =
+        (offerPrice != null && offerPrice > 0 && offerPrice < basePrice)
+            ? offerPrice
+            : basePrice;
+    final hasDiscount = offerPrice != null && offerPrice > 0 && offerPrice < basePrice;
+    final included = (s['includedItems'] is List)
+        ? (s['includedItems'] as List).map((e) => e.toString()).where((e) => e.isNotEmpty).toList()
+        : const <String>[];
+
+    return Scaffold(
+      backgroundColor: context.heyLane.surface,
+      appBar: AppBar(
+        backgroundColor: context.heyLane.surface,
+        elevation: 0,
+        title: Text(
+          widget.businessName,
+          style: HeyLaneType.label(color: context.heyLane.text),
+        ),
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: ListView(
+              padding: EdgeInsets.zero,
+              children: [
+                if (images.isNotEmpty)
+                  SizedBox(
+                    height: 280,
+                    child: Stack(
+                      children: [
+                        PageView.builder(
+                          controller: _pageController,
+                          itemCount: images.length,
+                          onPageChanged: (i) => setState(() => _pageIndex = i),
+                          itemBuilder: (_, i) => HeyLaneNetworkImage(
+                            url: images[i],
+                            width: double.infinity,
+                            height: 280,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                        if (images.length > 1)
+                          Positioned(
+                            bottom: 12,
+                            left: 0,
+                            right: 0,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: List.generate(
+                                images.length,
+                                (i) => Container(
+                                  width: _pageIndex == i ? 18 : 7,
+                                  height: 7,
+                                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                                  decoration: BoxDecoration(
+                                    color: _pageIndex == i
+                                        ? Colors.white
+                                        : Colors.white.withValues(alpha: 0.5),
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  )
+                else
+                  Container(
+                    height: 200,
+                    color: context.heyLane.surfaceMuted,
+                    alignment: Alignment.center,
+                    child: Icon(Icons.spa_outlined, size: 54, color: context.heyLane.muted),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        category.toUpperCase(),
+                        style: HeyLaneType.overline(color: HeyLaneColors.emerald),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        name,
+                        style: HeyLaneType.title2(color: context.heyLane.text),
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 8,
+                        children: [
+                          Chip(
+                            label: Text('$duration min'),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          if (gender.isNotEmpty)
+                            Chip(
+                              label: Text(gender),
+                              visualDensity: VisualDensity.compact,
+                            ),
+                        ],
+                      ),
+                      if (description.isNotEmpty) ...[
+                        const SizedBox(height: 14),
+                        Text(
+                          description,
+                          style: HeyLaneType.body(color: context.heyLane.muted),
+                        ),
+                      ],
+                      if (included.isNotEmpty) ...[
+                        const SizedBox(height: 18),
+                        Text(
+                          'Included',
+                          style: HeyLaneType.title3(color: context.heyLane.text),
+                        ),
+                        const SizedBox(height: 8),
+                        ...included.map(
+                          (item) => Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.check_circle_outline,
+                                    size: 16, color: HeyLaneColors.emerald),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    item,
+                                    style: HeyLaneType.body(color: context.heyLane.text),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SafeArea(
+            top: false,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
+              decoration: BoxDecoration(
+                color: context.heyLane.surface,
+                border: Border(top: BorderSide(color: context.heyLane.border)),
+              ),
+              child: Row(
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            '₹${effectivePrice.toStringAsFixed(0)}',
+                            style: HeyLaneType.title2(color: context.heyLane.text),
+                          ),
+                          if (hasDiscount) ...[
+                            const SizedBox(width: 8),
+                            Text(
+                              '₹${basePrice.toStringAsFixed(0)}',
+                              style: HeyLaneType.caption(color: context.heyLane.muted)
+                                  .copyWith(decoration: TextDecoration.lineThrough),
+                            ),
+                          ],
+                        ],
+                      ),
+                      Text(
+                        'GST included where applicable',
+                        style: HeyLaneType.caption(color: context.heyLane.muted),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: SizedBox(
+                      height: 48,
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: HeyLaneColors.emerald,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                        onPressed: () {
+                          showSalonBookingSheet(
+                            context,
+                            businessId: widget.businessId,
+                            businessName: widget.businessName,
+                            service: widget.service,
+                          );
+                        },
+                        child: const Text(
+                          'Book',
+                          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

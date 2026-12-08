@@ -16,7 +16,12 @@ final class FakeProfileRepository implements ProfileRepository {
   Future<CustomerProfile> update({
     required String name,
     required String email,
-  }) async => _profile = _profile.copyWith(name: name, email: email);
+    String? phone,
+  }) async => _profile = _profile.copyWith(
+    name: name,
+    email: email,
+    phone: (phone != null && phone.trim().isNotEmpty) ? phone.trim() : _profile.phone,
+  );
   @override
   Future<CustomerProfile> uploadAvatar(
     Uint8List bytes,

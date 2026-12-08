@@ -1,9 +1,11 @@
+import 'dart:math' as math;
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import 'package:scanloyal_customer/features/chat/chat_providers.dart';
 import 'package:scanloyal_customer/features/dashboard/domain/dashboard_models.dart';
 import 'package:scanloyal_customer/features/rewards/domain/reward_models.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
@@ -103,10 +105,15 @@ class _PassesScreenState extends State<PassesScreen> {
       final target = w.target > 0 ? w.target : (isStamp ? 6 : 100);
       final progressValue = isStamp ? w.stamps : w.points;
       final complete = progressValue >= target;
+      final isVip = w.icons['isVip'] == 'true';
+      final vipThreshold = int.tryParse(w.icons['vipThresholdPoints'] ?? '') ?? 100;
+      final toVip = (vipThreshold - (int.tryParse(w.icons['lifetimeEarned'] ?? '') ?? w.points)).clamp(0, vipThreshold);
       return _PassItemData(
         businessId: w.businessId,
         placeName: w.businessName,
-        kind: isStamp ? context.tr('STAMP PASS') : context.tr("{0} PASS", {'0': w.loyaltyType.toUpperCase()}),
+        kind: isVip
+            ? context.tr('VIP PASS')
+            : context.tr("MEMBER · {0} pts to VIP", {'0': toVip}),
         memberName: name,
         points: progressValue,
         pointsNeeded: target,
@@ -126,11 +133,16 @@ class _PassesScreenState extends State<PassesScreen> {
     final target = w.target > 0 ? w.target : (isStamp ? 6 : 100);
     final progressValue = isStamp ? w.stamps : w.points;
     final complete = progressValue >= target;
+    final isVip = w.icons['isVip'] == 'true';
+    final vipThreshold = int.tryParse(w.icons['vipThresholdPoints'] ?? '') ?? 100;
+    final toVip = (vipThreshold - (int.tryParse(w.icons['lifetimeEarned'] ?? '') ?? w.points)).clamp(0, vipThreshold);
     _openCounterScreen(
       _PassItemData(
         businessId: w.businessId,
         placeName: w.businessName,
-        kind: isStamp ? context.tr('STAMP PASS') : context.tr("{0} PASS", {'0': w.loyaltyType.toUpperCase()}),
+        kind: isVip
+            ? context.tr('VIP PASS')
+            : context.tr("MEMBER · {0} pts to VIP", {'0': toVip}),
         memberName: widget.customerName ?? context.tr('You'),
         points: progressValue,
         pointsNeeded: target,
@@ -608,10 +620,152 @@ class _PassesScreenState extends State<PassesScreen> {
                     ),
                   ),
 
+                const SizedBox(height: HeyLaneSpacing.sectionGap),
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: OutlinedButton.icon(
+                    onPressed: () => _showPassTermsSheet(context),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: context.heyLane.text,
+                      side: BorderSide(color: context.heyLane.border),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    ),
+                    icon: const Icon(Icons.gavel_rounded, size: 18, color: HeyLaneColors.emerald),
+                    label: Text(
+                      context.tr('Pass Terms & Conditions'),
+                      style: HeyLaneType.label(color: context.heyLane.text),
+                    ),
+                  ),
+                ),
+
                 // 128px content bottom padding so items clear floating tab bar
                 const SizedBox(height: HeyLaneSpacing.contentBottomPadding),
               ],
             ),
+      ),
+    );
+  }
+
+  Future<void> _showPassTermsSheet(BuildContext context) async {
+    showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      backgroundColor: context.heyLane.surface,
+      shape: const RoundedRectangleBorder(borderRadius: HeyLaneRadius.sheetTop),
+      builder: (ctx) => FutureBuilder<dynamic>(
+        future: LaneChatApiClient.request('GET', '/customer/loyalty/terms')
+            .then((r) => r.data)
+            .catchError((_) => null),
+        builder: (modalCtx, snap) {
+          final data = snap.data is Map
+              ? Map<String, dynamic>.from(snap.data as Map)
+              : <String, dynamic>{};
+          final masterTerms = (data['masterPassTerms']?.toString().trim().isNotEmpty == true)
+              ? data['masterPassTerms'].toString().trim()
+              : context.tr('All HeyLane Passes & Loyalty rewards are subject to active partner participation, valid customer account verification, and fair-use redemption limits.');
+          final apiBizTerms = (data['businessTerms'] as List?)
+                  ?.whereType<Map>()
+                  .map((e) => Map<String, dynamic>.from(e))
+                  .toList() ??
+              <Map<String, dynamic>>[];
+
+          final fallbackBizTerms = (widget.wallets ?? const <LoyaltyWallet>[]).map((w) => {
+            'businessName': w.businessName,
+            'programName': w.icons['programName'] ?? '${w.businessName} Loyalty',
+            'terms': (w.icons['passTerms'] ?? '').trim().isNotEmpty
+                ? w.icons['passTerms']!.trim()
+                : w.rewardTitle,
+          }).toList();
+
+          final bizTerms = apiBizTerms.isNotEmpty ? apiBizTerms : fallbackBizTerms;
+
+          return SafeArea(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(modalCtx).height * 0.78),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 38,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: context.heyLane.subtle.withValues(alpha: 0.4),
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      context.tr('Pass Terms & Conditions'),
+                      style: HeyLaneType.title3(color: context.heyLane.text),
+                    ),
+                    const SizedBox(height: 14),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: context.heyLane.background,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: context.heyLane.border),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            context.tr('HEYLANE PLATFORM RULES (MASTER PANEL)'),
+                            style: HeyLaneType.overline(color: HeyLaneColors.emeraldDark),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            masterTerms,
+                            style: HeyLaneType.body(color: context.heyLane.text).copyWith(height: 1.45),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (bizTerms.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      Text(
+                        context.tr('BUSINESS LOYALTY RULES'),
+                        style: HeyLaneType.overline(color: context.heyLane.muted),
+                      ),
+                      const SizedBox(height: 8),
+                      ...bizTerms.map((b) => Container(
+                            width: double.infinity,
+                            margin: const EdgeInsets.only(bottom: 10),
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: context.heyLane.background,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: context.heyLane.border),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${b['businessName'] ?? ''} · ${b['programName'] ?? ''}',
+                                  style: HeyLaneType.label(color: context.heyLane.text),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  (b['terms'] ?? '').toString(),
+                                  style: HeyLaneType.caption(color: context.heyLane.muted).copyWith(height: 1.4),
+                                ),
+                              ],
+                            ),
+                          )),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -689,10 +843,10 @@ class _PassesScreenState extends State<PassesScreen> {
         children: [
           Row(
             children: [
-              MiniWheel(
+              _LoyaltyArcRing(
                 size: 52,
-                points: current,
-                pointsNeeded: target,
+                progress: target > 0 ? (current / target).clamp(0.0, 1.0) : 0.0,
+                label: '${(target > 0 ? ((current / target) * 100).round().clamp(0, 100) : 0)}%',
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -726,6 +880,7 @@ class _PassesScreenState extends State<PassesScreen> {
             spacing: 10,
             runSpacing: 6,
             children: [
+              _buildMetaPill(Icons.card_membership_rounded, context.tr('LOYALTY CARD')),
               _buildMetaPill(Icons.stars_rounded, context.tr("{0} pts balance", {'0': w.points})),
               _buildMetaPill(Icons.directions_walk_rounded, context.tr("{0} visit{1}", {'0': visits, '1': visits == 1 ? '' : 's'})),
               _buildMetaPill(Icons.trending_up_rounded, context.tr("Earn {0}", {'0': ptsRateLabel})),
@@ -1144,4 +1299,82 @@ class _PassesScreenState extends State<PassesScreen> {
       ),
     );
   }
+}
+
+class _LoyaltyArcRing extends StatelessWidget {
+  final double size;
+  final double progress;
+  final String label;
+
+  const _LoyaltyArcRing({
+    required this.size,
+    required this.progress,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(
+        painter: _LoyaltyArcPainter(
+          progress: progress.clamp(0.0, 1.0),
+          trackColor: context.heyLane.border,
+          progressColor: progress >= 1.0 ? HeyLaneColors.gold : HeyLaneColors.emerald,
+        ),
+        child: Center(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontFamily: 'Geist',
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              color: context.heyLane.text,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LoyaltyArcPainter extends CustomPainter {
+  final double progress;
+  final Color trackColor;
+  final Color progressColor;
+
+  const _LoyaltyArcPainter({
+    required this.progress,
+    required this.trackColor,
+    required this.progressColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = (size.shortestSide - 6) / 2;
+    final rect = Rect.fromCircle(center: center, radius: radius);
+
+    final trackPaint = Paint()
+      ..color = trackColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4.5;
+    canvas.drawCircle(center, radius, trackPaint);
+
+    if (progress > 0) {
+      final arcPaint = Paint()
+        ..color = progressColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4.5
+        ..strokeCap = StrokeCap.round;
+      canvas.drawArc(rect, -math.pi / 2, 2 * math.pi * progress, false, arcPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _LoyaltyArcPainter oldDelegate) =>
+      oldDelegate.progress != progress ||
+      oldDelegate.trackColor != trackColor ||
+      oldDelegate.progressColor != progressColor;
 }

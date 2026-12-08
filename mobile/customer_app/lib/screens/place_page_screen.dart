@@ -2,6 +2,9 @@ import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/features/vibes/vibe_photo.dart';
 import 'package:scanloyal_customer/features/nearby/presentation/circle_picks_provider.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
+import 'package:scanloyal_customer/core/location/user_location_provider.dart';
+import 'package:scanloyal_customer/core/utils/time_format.dart';
+import 'package:scanloyal_customer/features/dashboard/presentation/dashboard_controller.dart';
 import 'package:scanloyal_customer/features/salon/presentation/salon_service_suite.dart';
 import 'dart:async';
 import 'dart:ui' show ImageFilter;
@@ -256,6 +259,13 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
     return double.tryParse(v?.toString() ?? '');
   }
 
+  String get _effectivePhone {
+    final p = (_profileData?['phone'] ?? _profileData?['ownerPhone'] ?? widget.phone ?? '')
+        .toString()
+        .trim();
+    return p;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -443,15 +453,23 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
     final lng = _effectiveLng;
     if (lat == null || lng == null) return;
     try {
-      final perm = await Geolocator.checkPermission();
-      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) return;
-      final pos = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.medium,
-          timeLimit: Duration(seconds: 5),
-        ),
-      );
-      final meters = Geolocator.distanceBetween(pos.latitude, pos.longitude, lat, lng);
+      final saved = ref.read(userLocationProvider).location;
+      double? userLat = saved?.latitude;
+      double? userLng = saved?.longitude;
+      if (userLat == null || userLng == null) {
+        final perm = await Geolocator.checkPermission();
+        if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) return;
+        final pos = await Geolocator.getLastKnownPosition() ??
+            await Geolocator.getCurrentPosition(
+              locationSettings: const LocationSettings(
+                accuracy: LocationAccuracy.medium,
+                timeLimit: Duration(seconds: 5),
+              ),
+            );
+        userLat = pos.latitude;
+        userLng = pos.longitude;
+      }
+      final meters = Geolocator.distanceBetween(userLat, userLng, lat, lng);
       final label = meters < 1000
           ? context.tr("{0} m away", {'0': meters.round()})
           : context.tr("{0} km away", {'0': (meters / 1000).toStringAsFixed(1)});
@@ -508,11 +526,8 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // a) HERO SECTION (500pt photo with glass buttons, eyebrow, title, photo dots)
-                if (!isCafeOrDining) _buildHero(context),
-
-                // b) QUICK-FACTS STRIP (Raised card, 76 tall, overlaps hero by 36px)
-                _buildQuickFactsStrip(overlap: !isCafeOrDining),
+                // b) QUICK-FACTS STRIP (Raised card, 76 tall, below fixed hero)
+                _buildQuickFactsStrip(overlap: false),
 
                 Padding(
                   padding: const EdgeInsets.symmetric(
@@ -538,7 +553,21 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                         const SizedBox(height: HeyLaneSpacing.sectionGapLarge),
                       ],
                       if (isSalon) ...[
-                        SalonServiceSuite(businessId: widget.businessId ?? '', onEnquire: _openDirectChat),
+                        SalonServiceSuite(
+                          businessId: widget.businessId ?? '',
+                          businessName: widget.placeName,
+                          onEnquire: _openDirectChat,
+                          onViewAll: () => Navigator.of(context, rootNavigator: true).push(
+                            MaterialPageRoute(
+                              builder: (_) => SalonServicesScreen(
+                                businessId: widget.businessId ?? '',
+                                branchId: widget.branchId,
+                                businessName: widget.placeName,
+                                initialServices: _salonServices,
+                              ),
+                            ),
+                          ),
+                        ),
                         const SizedBox(height: HeyLaneSpacing.sectionGapLarge),
                       ],
                       // c) ABOUT THE HOTEL / PLACE (from Admin Panel)
@@ -599,16 +628,11 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
   }
 
   Widget _buildPlaceScroll({required double bottomPadding, required Widget child}) {
-    if (isCafeOrDining) {
-      return FixedHeroSheet(
-        hero: _buildHero(context),
-        heroHeight: 500,
-        bottomPadding: bottomPadding,
-        child: child,
-      );
-    }
-    return SingleChildScrollView(
-      padding: EdgeInsets.only(bottom: bottomPadding), child: child,
+    return FixedHeroSheet(
+      hero: _buildHero(context),
+      heroHeight: 500,
+      bottomPadding: bottomPadding,
+      child: child,
     );
   }
 
@@ -682,7 +706,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
 
           // Glass Action Buttons: Back, Share, Save
           Positioned(
-            top: 59,
+            top: MediaQuery.paddingOf(context).top + 8,
             left: 16,
             right: 16,
             child: Row(
@@ -702,16 +726,24 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                   icon: HeyLaneIconName.uiShare,
                   onTap: _sharePlace,
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 10),
                 GestureDetector(
+                  behavior: HitTestBehavior.opaque,
                   onTap: _toggleFavorite,
                   child: Container(
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: context.heyLane.surface.withValues(alpha: 0.22),
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
+                      color: Colors.black.withValues(alpha: 0.32),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.14),
+                          blurRadius: 10,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
                     ),
                     child: Icon(
                       _isSaved ? Icons.favorite_rounded : Icons.favorite_border_rounded,
@@ -887,9 +919,40 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
 
   // QUICK-FACTS STRIP
   Widget _buildQuickFactsStrip({bool overlap = true}) {
-    final hours = (_profileData?['openingHours']?.toString().trim().isNotEmpty == true)
+    final rawHours = (_profileData?['openingHours']?.toString().trim().isNotEmpty == true)
         ? _profileData!['openingHours'].toString().trim()
-        : (widget.openingHours?.trim().isNotEmpty == true ? widget.openingHours!.trim() : 'See hours');
+        : (widget.openingHours?.trim().isNotEmpty == true ? widget.openingHours!.trim() : '7:00 AM – 11:00 PM');
+    final hours = formatBusinessHours(rawHours);
+
+    String? liveDistance = _distanceLabel;
+    final userLoc = ref.watch(userLocationProvider).location;
+    final pLat = _effectiveLat;
+    final pLng = _effectiveLng;
+    if (liveDistance == null && userLoc != null && pLat != null && pLng != null) {
+      final meters = Geolocator.distanceBetween(userLoc.latitude, userLoc.longitude, pLat, pLng);
+      liveDistance = meters < 1000
+          ? '${meters.round()} m away'
+          : '${(meters / 1000).toStringAsFixed(1)} km away';
+    }
+
+    final bizId = (widget.businessId ?? _profileData?['businessId'] ?? '').toString();
+    final dashWallets = ref.watch(dashboardResourceProvider).asData?.value.data?.wallets ?? const [];
+    final liveWallet = dashWallets.where((w) => w.businessId == bizId).firstOrNull;
+    final rawProfilePts = _profileData?['customerPoints'];
+    final int livePoints = liveWallet?.points ??
+        (rawProfilePts is num ? rawProfilePts.toInt() : widget.points);
+
+    final vibeRaw = _profileData?['vibe'];
+    final vibeScoreRaw = vibeRaw is Map
+        ? (vibeRaw['overallScore'] ?? vibeRaw['score'] ?? vibeRaw['rating'])
+        : null;
+    final vibeScoreNum = vibeScoreRaw is num
+        ? vibeScoreRaw.toDouble()
+        : double.tryParse(vibeScoreRaw?.toString() ?? '');
+    final liveVibeLabel = (vibeScoreNum != null && vibeScoreNum > 0)
+        ? vibeScoreNum.toStringAsFixed(1)
+        : '--';
+
     return Transform.translate(
       offset: Offset(0, overlap ? -36 : 0),
       child: Container(
@@ -920,8 +983,8 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                   _quickFactCell(
                     icon: const HeyLaneIcon(HeyLaneIconName.catRide, size: 16, color: HeyLaneColors.emerald),
                     iconBackground: context.heyLane.selection,
-                    label: _distanceLabel ?? 'Directions',
-                    subtitle: _distanceLabel != null ? 'from you' : 'Tap map',
+                    label: liveDistance ?? 'Directions',
+                    subtitle: liveDistance != null ? 'from you' : 'Tap map',
                   ),
                   _quickFactDivider(),
                   _quickFactCell(
@@ -930,13 +993,21 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                     label: 'Open',
                     labelColor: HeyLaneColors.emeraldDark,
                     subtitle: hours,
+                    onTap: () => _showHoursAndAddressSheet(context, hours),
                   ),
                   _quickFactDivider(),
                   _quickFactCell(
                     icon: const HeyLaneIcon(HeyLaneIconName.tabPasses, size: 16, color: HeyLaneColors.goldInk),
                     iconBackground: HeyLaneColors.goldTint,
-                    label: '${widget.points}',
+                    label: '$livePoints',
                     subtitle: 'your points',
+                  ),
+                  _quickFactDivider(),
+                  _quickFactCell(
+                    icon: const Icon(Icons.star_rounded, size: 16, color: HeyLaneColors.goldInk),
+                    iconBackground: HeyLaneColors.goldTint,
+                    label: liveVibeLabel,
+                    subtitle: 'Lane Vibe',
                   ),
                 ]),
               ),
@@ -956,25 +1027,29 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
     )),
   );
 
-  Widget _quickFactCell({required Widget icon, required Color iconBackground, required String label, required String subtitle, Color labelColor = HeyLaneColors.ink}) => Expanded(
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 5),
-      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Container(
-            width: 24, height: 24,
-            decoration: BoxDecoration(color: iconBackground, shape: BoxShape.circle),
-            alignment: Alignment.center,
-            child: icon,
-          ),
-          const SizedBox(width: 5),
-          Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: labelColor, fontSize: 13, height: 1.2, fontWeight: FontWeight.w700))),
+  Widget _quickFactCell({required Widget icon, required Color iconBackground, required String label, required String subtitle, Color labelColor = HeyLaneColors.ink, VoidCallback? onTap}) => Expanded(
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 5),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Container(
+              width: 24, height: 24,
+              decoration: BoxDecoration(color: iconBackground, shape: BoxShape.circle),
+              alignment: Alignment.center,
+              child: icon,
+            ),
+            const SizedBox(width: 5),
+            Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: labelColor, fontSize: 13, height: 1.2, fontWeight: FontWeight.w700))),
+          ]),
+          const SizedBox(height: 6),
+          Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+            style: HeyLaneType.caption(color: context.heyLane.muted).copyWith(fontSize: 11, height: 1.3)),
         ]),
-        const SizedBox(height: 6),
-        Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
-          style: HeyLaneType.caption(color: context.heyLane.muted).copyWith(fontSize: 11, height: 1.3)),
-      ]),
+      ),
     ),
   );
 
@@ -1956,12 +2031,12 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.star_rounded, size: 15, color: HeyLaneColors.emerald),
+                        const Icon(Icons.star_rounded, size: 16, color: HeyLaneColors.emerald),
                         const SizedBox(width: 4),
                         Text(
-                          totalReviews > 0 && score != null
-                              ? '${score.toStringAsFixed(1)} • ${totalReviews.toInt()} ${totalReviews.toInt() == 1 ? context.tr('Vibe') : context.tr('Vibes')} ›'
-                              : context.tr('0 Vibes'),
+                          score != null
+                              ? score.toStringAsFixed(1)
+                              : '0.0',
                           style: HeyLaneType.caption(color: context.heyLane.accent).copyWith(fontWeight: FontWeight.w700),
                         ),
                       ],
@@ -1973,7 +2048,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
             GestureDetector(
               onTap: () => _showGiveVibeSheet(context),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 decoration: BoxDecoration(
                   color: HeyLaneColors.emerald,
                   borderRadius: BorderRadius.circular(999),
@@ -1981,11 +2056,11 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.add_rounded, size: 16, color: Colors.white),
-                    const SizedBox(width: 4),
+                    const Icon(Icons.add_rounded, size: 18, color: Colors.white),
+                    const SizedBox(width: 6),
                     Text(
                       context.tr('Give Vibe'),
-                      style: HeyLaneType.caption(color: Colors.white).copyWith(fontWeight: FontWeight.w700),
+                      style: HeyLaneType.label(color: Colors.white).copyWith(fontWeight: FontWeight.w700),
                     ),
                   ],
                 ),
@@ -2282,16 +2357,140 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
     );
   }
 
+  void _showHoursAndAddressSheet(BuildContext context, String fallbackHours) {
+    final days = const [
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
+    ];
+    final todayIndex = DateTime.now().weekday - 1;
+    final rawWeekly = _profileData?['weeklyHours'] ?? _profileData?['openingHoursByDay'];
+    final weeklyMap = rawWeekly is Map ? rawWeekly : const <String, dynamic>{};
+
+    showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      backgroundColor: context.heyLane.surface,
+      shape: const RoundedRectangleBorder(borderRadius: HeyLaneRadius.sheetTop),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: context.heyLane.subtle.withValues(alpha: 0.4),
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                context.tr('Opening Hours & Address'),
+                style: HeyLaneType.title3(color: context.heyLane.text),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: context.heyLane.background,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: context.heyLane.border),
+                ),
+                child: Column(
+                  children: List.generate(days.length, (idx) {
+                    final day = days[idx];
+                    final isToday = idx == todayIndex;
+                    final rawDayVal = (weeklyMap[day] ??
+                            weeklyMap[day.toLowerCase()] ??
+                            weeklyMap[day.substring(0, 3).toLowerCase()] ??
+                            fallbackHours)
+                        .toString();
+                    final dayHours = formatBusinessHours(rawDayVal);
+                    return Padding(
+                      padding: EdgeInsets.only(bottom: idx == days.length - 1 ? 0 : 8),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            isToday ? '$day (${context.tr('Today')})' : day,
+                            style: HeyLaneType.body(
+                              color: isToday ? HeyLaneColors.emeraldDark : context.heyLane.text,
+                            ).copyWith(fontWeight: isToday ? FontWeight.w700 : FontWeight.w500),
+                          ),
+                          Text(
+                            dayHours,
+                            style: HeyLaneType.caption(
+                              color: isToday ? HeyLaneColors.emerald : context.heyLane.muted,
+                            ).copyWith(fontWeight: isToday ? FontWeight.w700 : FontWeight.w500),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: context.heyLane.background,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: context.heyLane.border),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.location_on_outlined, color: HeyLaneColors.emerald, size: 20),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        _effectiveAddress,
+                        style: HeyLaneType.body(color: context.heyLane.text),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (_effectivePhone.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  height: 46,
+                  child: OutlinedButton.icon(
+                    onPressed: () => launchUrl(Uri(scheme: 'tel', path: _effectivePhone)),
+                    icon: const Icon(Icons.call_rounded, size: 18),
+                    label: Text('${context.tr('Call')} $_effectivePhone'),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   // GETTING THERE
   Widget _buildGettingThereSection(BuildContext context) {
     final lat = _effectiveLat;
     final lng = _effectiveLng;
     final hasCoords = lat != null && lng != null;
-    final effectiveHours = (_profileData?['openingHours']?.toString().trim().isNotEmpty == true)
+    final rawHours = (_profileData?['openingHours']?.toString().trim().isNotEmpty == true)
         ? _profileData!['openingHours'].toString().trim()
         : ((widget.openingHours != null && widget.openingHours!.trim().isNotEmpty)
             ? widget.openingHours!
-            : '7:00 am – 11:00 pm');
+            : '7:00 AM – 11:00 PM');
+    final effectiveHours = formatBusinessHours(rawHours);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -2313,11 +2512,12 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                 if (hasCoords)
                   Positioned.fill(
                     child: GoogleMap(
+                      key: ValueKey('place-mini-map-$lat-$lng'),
                       initialCameraPosition: CameraPosition(
                         target: LatLng(lat, lng),
                         zoom: 15.2,
                       ),
-                      liteModeEnabled: !kIsWeb && defaultTargetPlatform == TargetPlatform.android,
+                      mapType: MapType.normal,
                       gestureRecognizers: <Factory<OneSequenceGestureRecognizer>>{
                         Factory<OneSequenceGestureRecognizer>(
                           EagerGestureRecognizer.new,
@@ -2446,8 +2646,9 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
         _buildInfoRow(
           icon: HeyLaneIconName.uiClock,
           title: context.tr('Today'),
-          value: effectiveHours,
+          value: '$effectiveHours ›',
           valueColor: HeyLaneColors.emerald,
+          onTap: () => _showHoursAndAddressSheet(context, effectiveHours),
         ),
         _buildInfoRow(
           icon: HeyLaneIconName.uiPlace,
@@ -2472,6 +2673,32 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
             ),
           ),
         ),
+        if (_effectivePhone.isNotEmpty)
+          _buildInfoRow(
+            icon: HeyLaneIconName.uiPhone,
+            title: _effectivePhone,
+            trailingWidget: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+              decoration: BoxDecoration(
+                color: HeyLaneColors.emerald.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: HeyLaneColors.emerald.withValues(alpha: 0.3)),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.call_rounded, size: 15, color: HeyLaneColors.emeraldDark),
+                  const SizedBox(width: 5),
+                  Text(
+                    context.tr('Call'),
+                    style: HeyLaneType.caption(color: HeyLaneColors.emeraldDark)
+                        .copyWith(fontWeight: FontWeight.w700),
+                  ),
+                ],
+              ),
+            ),
+            onTap: () => launchUrl(Uri(scheme: 'tel', path: _effectivePhone)),
+          ),
         _buildInfoRow(
           icon: HeyLaneIconName.tabChat,
           title: context.tr('Replies in HeyLane Chat'),

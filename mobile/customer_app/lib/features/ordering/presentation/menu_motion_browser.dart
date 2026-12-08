@@ -1,4 +1,6 @@
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
+import 'package:scanloyal_customer/theme/heylane_colors.dart';
+import 'package:scanloyal_customer/theme/heylane_type.dart';
 import 'package:scanloyal_customer/features/ordering/domain/menu_nutrition.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/menu_nutrition_section.dart';
 import 'dart:async';
@@ -162,8 +164,13 @@ class _MenuMotionBrowserState extends State<MenuMotionBrowser>
   }
 
   String _id(Map<String, dynamic> item) => item['id']?.toString() ?? '';
+  String _categoryOf(Map<String, dynamic> item) {
+    final raw = (item['categoryName'] ?? item['category'] ?? '').toString().trim();
+    return raw.isEmpty ? 'Menu' : raw;
+  }
+
   List<Map<String, dynamic>> get _filtered => widget.items.where((item) {
-    final category = item['category']?.toString() ?? 'Menu';
+    final category = _categoryOf(item);
     final matchesDiet = _dietFilter == 'ALL'
         ? true
         : (_dietFilter == 'VEG' ? item['isVeg'] == true : item['isVeg'] == false);
@@ -335,13 +342,152 @@ class _MenuMotionBrowserState extends State<MenuMotionBrowser>
     );
   }
 
+  Future<void> _showFilterSheet(Set<String> categories) async {
+    final categoryCounts = <String, int>{'All': widget.items.length};
+    for (final item in widget.items) {
+      final cat = _categoryOf(item);
+      categoryCounts[cat] = (categoryCounts[cat] ?? 0) + 1;
+    }
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: context.heyLane.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 14),
+                  decoration: BoxDecoration(
+                    color: context.heyLane.border,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
+              Row(
+                children: [
+                  const Icon(Icons.menu_book_rounded, size: 20, color: HeyLaneColors.emerald),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Menu & Filters',
+                      style: HeyLaneType.title3(color: context.heyLane.text),
+                    ),
+                  ),
+                  if (_category != 'All' || _dietFilter != 'ALL')
+                    TextButton(
+                      onPressed: () {
+                        _filter(() {
+                          _category = 'All';
+                          _dietFilter = 'ALL';
+                        });
+                        Navigator.of(ctx).pop();
+                      },
+                      child: const Text('Reset'),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text('Dietary', style: HeyLaneType.label(color: context.heyLane.muted)),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                children: [
+                  ChoiceChip(
+                    label: const Text('All'),
+                    selected: _dietFilter == 'ALL',
+                    onSelected: (_) {
+                      _filter(() => _dietFilter = 'ALL');
+                      Navigator.of(ctx).pop();
+                    },
+                  ),
+                  ChoiceChip(
+                    label: const Text('Veg'),
+                    selected: _dietFilter == 'VEG',
+                    onSelected: (_) {
+                      _filter(() => _dietFilter = 'VEG');
+                      Navigator.of(ctx).pop();
+                    },
+                  ),
+                  ChoiceChip(
+                    label: const Text('Non-Veg'),
+                    selected: _dietFilter == 'NON_VEG',
+                    onSelected: (_) {
+                      _filter(() => _dietFilter = 'NON_VEG');
+                      Navigator.of(ctx).pop();
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Text('Categories', style: HeyLaneType.label(color: context.heyLane.muted)),
+              const SizedBox(height: 8),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 280),
+                child: ListView(
+                  shrinkWrap: true,
+                  children: categories.map((cat) {
+                    final selected = cat == _category;
+                    final count = categoryCounts[cat] ?? 0;
+                    return ListTile(
+                      dense: true,
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 6),
+                      title: Text(
+                        cat,
+                        style: HeyLaneType.body(color: context.heyLane.text).copyWith(
+                          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                        ),
+                      ),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '$count',
+                            style: HeyLaneType.caption(color: context.heyLane.muted),
+                          ),
+                          if (selected) ...[
+                            const SizedBox(width: 8),
+                            const Icon(Icons.check_circle, size: 18, color: HeyLaneColors.emerald),
+                          ],
+                        ],
+                      ),
+                      onTap: () {
+                        _filter(() => _category = cat);
+                        Navigator.of(ctx).pop();
+                      },
+                    );
+                  }).toList(),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final items = _filtered;
     final categories = <String>{
       'All',
-      ...widget.items.map((i) => i['category']?.toString() ?? 'Menu'),
+      ...widget.items.map(_categoryOf),
     };
+    final grouped = <String, List<MapEntry<int, Map<String, dynamic>>>>{};
+    for (var i = 0; i < items.length; i++) {
+      final cat = _categoryOf(items[i]);
+      grouped.putIfAbsent(cat, () => []).add(MapEntry(i, items[i]));
+    }
+    final hasActiveFilter = _category != 'All' || _dietFilter != 'ALL';
     return PopScope(
       canPop: _grid,
       onPopInvokedWithResult: (didPop, result) {
@@ -471,34 +617,92 @@ class _MenuMotionBrowserState extends State<MenuMotionBrowser>
                           child: ListView.builder(
                             key: const PageStorageKey('menu-grid'),
                             physics: const AlwaysScrollableScrollPhysics(),
-                            padding: const EdgeInsets.all(12),
-                            itemCount: (items.length + 1) ~/ 2,
-                            itemBuilder: (_, row) => Padding(
-                              padding: const EdgeInsets.only(bottom: 20),
-                              child: Row(
+                            padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+                            itemCount: grouped.length,
+                            itemBuilder: (_, catIdx) {
+                              final entry = grouped.entries.elementAt(catIdx);
+                              final catItems = entry.value;
+                              final rowCount = (catItems.length + 1) ~/ 2;
+                              return Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Expanded(
-                                    child: _gridTile(items[row * 2], row * 2),
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(4, 10, 4, 10),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            entry.key,
+                                            style: HeyLaneType.title3(
+                                              color: context.heyLane.text,
+                                            ),
+                                          ),
+                                        ),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 3,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: context.heyLane.surfaceMuted,
+                                            borderRadius: BorderRadius.circular(999),
+                                          ),
+                                          child: Text(
+                                            '${catItems.length}',
+                                            style: HeyLaneType.caption(
+                                              color: context.heyLane.muted,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                  const SizedBox(width: 14),
-                                  Expanded(
-                                    child: row * 2 + 1 < items.length
-                                        ? _gridTile(
-                                            items[row * 2 + 1],
-                                            row * 2 + 1,
-                                          )
-                                        : const SizedBox.shrink(),
-                                  ),
+                                  for (var row = 0; row < rowCount; row++)
+                                    Padding(
+                                      padding: const EdgeInsets.only(bottom: 18),
+                                      child: Row(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Expanded(
+                                            child: _gridTile(
+                                              catItems[row * 2].value,
+                                              catItems[row * 2].key,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 14),
+                                          Expanded(
+                                            child: row * 2 + 1 < catItems.length
+                                                ? _gridTile(
+                                                    catItems[row * 2 + 1].value,
+                                                    catItems[row * 2 + 1].key,
+                                                  )
+                                                : const SizedBox.shrink(),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
                                 ],
-                              ),
-                            ),
+                              );
+                            },
                           ),
                         ),
                 ),
               ],
             ),
           ),
+          if (_grid)
+            Positioned(
+              right: 16,
+              bottom: 20,
+              child: FloatingActionButton.extended(
+                heroTag: 'menu-filter-fab',
+                backgroundColor: hasActiveFilter ? HeyLaneColors.emerald : context.heyLane.text,
+                foregroundColor: Colors.white,
+                onPressed: () => _showFilterSheet(categories),
+                icon: const Icon(Icons.menu_book_rounded, size: 20),
+                label: Text(hasActiveFilter ? 'Menu ●' : 'Menu'),
+              ),
+            ),
           Positioned.fill(
             child: IgnorePointer(
               ignoring: _grid,

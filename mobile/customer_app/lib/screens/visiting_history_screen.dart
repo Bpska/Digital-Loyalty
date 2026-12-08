@@ -223,68 +223,30 @@ class _VisitingHistoryScreenState extends ConsumerState<VisitingHistoryScreen> {
 
     return Scaffold(
       backgroundColor: bgColor,
-      appBar: AppBar(
-        backgroundColor: bgColor,
-        elevation: 0,
-        title: Text(widget.title, style: HeyLaneType.title2(color: textColor)),
-        iconTheme: IconThemeData(color: textColor),
-      ),
-      body: RefreshIndicator(
-        onRefresh: widget.loadAllDigitalBills ? _fetchDigitalBills : () async {},
-        color: HeyLaneColors.emerald,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            HeyLaneSpacing.screenMargin,
-            12,
-            HeyLaneSpacing.screenMargin,
-            40,
-          ),
-          children: [
-            // Summary Banner
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF0F2C24), Color(0xFF173D32)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: HeyLaneRadius.borderL,
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: HeyLaneColors.gold.withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: const Icon(Icons.receipt_long_rounded, color: HeyLaneColors.gold, size: 24),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          context.tr("{0} Digital Bill{1} · {2} Visit{3}", {'0': allBills.length, '1': allBills.length == 1 ? '' : 's', '2': effectiveVisitsCount, '3': effectiveVisitsCount == 1 ? '' : 's'}),
-                          style: HeyLaneType.title3(color: HeyLaneColors.white),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          widget.subtitle ??
-                              context.tr('All your digital receipts, past bills, and store visits in one place.'),
-                          style: HeyLaneType.caption(color: Colors.white.withValues(alpha: 0.8)),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: widget.loadAllDigitalBills ? _fetchDigitalBills : () async {},
+          color: HeyLaneColors.emerald,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(
+              HeyLaneSpacing.screenMargin,
+              12,
+              HeyLaneSpacing.screenMargin,
+              40,
             ),
-
-            const SizedBox(height: 16),
+            children: [
+              if (Navigator.canPop(context)) ...[
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: IconButton(
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    icon: Icon(Icons.arrow_back_rounded, color: textColor),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
 
             // Toggle tabs when loaded from Profile
             if (widget.loadAllDigitalBills) ...[
@@ -390,6 +352,7 @@ class _VisitingHistoryScreenState extends ConsumerState<VisitingHistoryScreen> {
             ],
           ],
         ),
+        ),
       ),
     );
   }
@@ -405,17 +368,17 @@ class _VisitingHistoryScreenState extends ConsumerState<VisitingHistoryScreen> {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 12),
+        padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 14),
         decoration: BoxDecoration(
           color: selected ? HeyLaneColors.emerald : cardColor,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(color: selected ? HeyLaneColors.emerald : borderColor),
         ),
         alignment: Alignment.center,
         child: Text(
           label,
-          style: HeyLaneType.caption(color: selected ? Colors.white : textColor)
-              .copyWith(fontWeight: FontWeight.w700),
+          style: HeyLaneType.label(color: selected ? Colors.white : textColor)
+              .copyWith(fontSize: 15, fontWeight: FontWeight.w700),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),

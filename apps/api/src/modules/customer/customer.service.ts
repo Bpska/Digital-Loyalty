@@ -57,7 +57,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
   private statusCleanupTimer: NodeJS.Timeout | null = null;
   readonly chatEvents$ = new Subject<{ data: { type: string; businessId?: string; threadId?: string; payload?: any } }>();
 
-  constructor(private readonly prisma: PrismaService, private readonly cache: RedisCacheService, @Optional() private readonly push?: PushNotificationService, @Optional() private readonly support?: SupportService) {}
+  constructor(private readonly prisma: PrismaService, private readonly cache: RedisCacheService, @Optional() private readonly push?: PushNotificationService, @Optional() private readonly support?: SupportService) { }
 
   async onModuleInit() {
     try {
@@ -123,16 +123,76 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
 
   async profile(userId: string) {
     const user = await this.requireUser(userId);
-    return this.toProfile(user);
+    const stats = await this.computeProfileStats(userId, user.name);
+    return this.toProfile(user, stats);
+  }
+
+  private async computeProfileStats(userId: string, userName: string) {
+    const [salesBiz, checkinBiz, activePasses, branchVibes] = await Promise.all([
+      this.prisma.salesDocument.findMany({
+        where: { customerId: userId, status: { in: ['FINALIZED', 'PARTIALLY_PAID', 'PAID'] } },
+        distinct: ['businessId'],
+        select: { businessId: true },
+      }),
+      this.prisma.auditLog.findMany({
+        where: { actorId: userId, action: 'customer.checkin', businessId: { not: null } },
+        distinct: ['businessId'],
+        select: { businessId: true },
+      }),
+      this.prisma.loyaltyWallet.count({
+        where: {
+          customerId: userId,
+          OR: [{ pointsBalance: { gt: 0 } }, { lifetimeEarned: { gt: 0 } }],
+        },
+      }),
+      this.prisma.$queryRaw<Array<{ reviews: Prisma.JsonValue | null }>>`
+        SELECT metadata->'vibeReviews' AS reviews
+        FROM branches
+        WHERE deleted_at IS NULL AND metadata ? 'vibeReviews'
+      `.catch(() => [] as Array<{ reviews: Prisma.JsonValue | null }>),
+    ]);
+
+    const visitedBizIds = new Set<string>();
+    for (const s of salesBiz) {
+      if (s.businessId) visitedBizIds.add(s.businessId);
+    }
+    for (const c of checkinBiz) {
+      if (c.businessId) visitedBizIds.add(c.businessId);
+    }
+
+    const normalizedName = userName.trim().toLowerCase();
+    let vibesShared = 0;
+    for (const row of branchVibes) {
+      if (!Array.isArray(row.reviews)) continue;
+      for (const rev of row.reviews as Array<Record<string, any>>) {
+        if (!rev || typeof rev !== 'object') continue;
+        if (rev.userId === userId) {
+          vibesShared++;
+        } else if (!rev.userId && normalizedName && typeof rev.guestName === 'string' && rev.guestName.trim().toLowerCase() === normalizedName) {
+          vibesShared++;
+        }
+      }
+    }
+
+    return {
+      placesVisited: visitedBizIds.size,
+      activePasses,
+      vibesShared,
+    };
   }
 
   async updateProfile(userId: string, dto: UpdateCustomerProfileDto) {
     const email = dto.email.trim().toLowerCase();
     const duplicate = await this.prisma.user.findFirst({ where: { email, id: { not: userId }, deletedAt: null }, select: { id: true } });
     if (duplicate) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Email is already in use', HttpStatus.CONFLICT);
+    const phone = dto.phone?.trim();
+    if (phone) {
+      const dupPhone = await this.prisma.user.findFirst({ where: { phone, id: { not: userId }, deletedAt: null }, select: { id: true } });
+      if (dupPhone) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Phone number is already in use', HttpStatus.CONFLICT);
+    }
     const user = await this.prisma.user.update({
       where: { id: userId },
-      data: { name: dto.name.trim(), email },
+      data: { name: dto.name.trim(), email, ...(phone ? { phone } : {}) },
       select: this.profileSelect(),
     });
     await this.cache.delPattern(`customer:${userId}:*`);
@@ -260,25 +320,27 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
     const rawStamp = (obj.stampCard && typeof obj.stampCard === 'object') ? (obj.stampCard as Record<string, any>) : null;
     const stampCard = rawStamp
       ? {
-          enabled: rawStamp.enabled !== false,
-          stampsRequired: Math.max(1, Number(rawStamp.stampsRequired || 6)),
-          reward: typeof rawStamp.reward === 'string' ? rawStamp.reward.trim() : '',
-        }
+        enabled: rawStamp.enabled !== false,
+        stampsRequired: Math.max(1, Number(rawStamp.stampsRequired || 6)),
+        reward: typeof rawStamp.reward === 'string' ? rawStamp.reward.trim() : '',
+      }
       : null;
     const rewards = Array.isArray(obj.rewards)
       ? obj.rewards
-          .filter((r: any) => r && typeof r === 'object' && typeof r.title === 'string' && r.title.trim())
-          .map((r: any, i: number) => ({
-            id: typeof r.id === 'string' && r.id.trim() ? r.id.trim() : `rew-${i}`,
-            title: r.title.trim(),
-            points: Math.max(0, Number(r.points || 0)),
-            category: typeof r.category === 'string' ? r.category.trim() : 'Perk',
-            desc: typeof r.desc === 'string' ? r.desc.trim() : '',
-          }))
+        .filter((r: any) => r && typeof r === 'object' && typeof r.title === 'string' && r.title.trim())
+        .map((r: any, i: number) => ({
+          id: typeof r.id === 'string' && r.id.trim() ? r.id.trim() : `rew-${i}`,
+          title: r.title.trim(),
+          points: Math.max(0, Number(r.points || 0)),
+          category: typeof r.category === 'string' ? r.category.trim() : 'Perk',
+          desc: typeof r.desc === 'string' ? r.desc.trim() : '',
+        }))
       : [];
     const coupons = activeCoupons(obj);
     const tiers = Array.isArray(obj.tiers) ? obj.tiers : [];
-    return { stampCard, rewards, coupons, tiers };
+    const passTerms = typeof obj.passTerms === 'string' ? obj.passTerms.trim() : '';
+    const vipThresholdPoints = Math.max(1, Math.floor(Number(obj.vipThresholdPoints ?? 100)) || 100);
+    return { stampCard, rewards, coupons, tiers, passTerms, vipThresholdPoints };
   }
 
   async dashboard(userId: string) {
@@ -332,9 +394,9 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
 
       const businesses = businessIds.length
         ? await this.prisma.business.findMany({
-            where: { id: { in: businessIds }, status: 'ACTIVE', deletedAt: null },
-            select: { id: true, name: true, category: true },
-          })
+          where: { id: { in: businessIds }, status: 'ACTIVE', deletedAt: null },
+          select: { id: true, name: true, category: true },
+        })
         : [];
       const businessById = new Map(businesses.map((business) => [business.id, business]));
       const walletByBizId = new Map(loyaltyWallets.map((w) => [w.businessId, w]));
@@ -360,7 +422,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
           (stampEnabled && cfg.stampCard?.reward)
             ? cfg.stampCard.reward
             : (cfg.rewards[0]?.title || prog.name || business.category || 'Registered partner');
-        const earnRate = Number(prog.earnPointsPerRupee || 0.1);
+        const earnRate = Number(prog.earnPointsPerRupee || 0.01);
         const pointsPer100 = Math.round(earnRate * 100 * 10) / 10;
         const ptValue = Number(prog.redemptionValuePerPoint || 0.25);
         return [{
@@ -384,7 +446,11 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
             stampsRequired: String(stampsRequired),
             stampReward: cfg.stampCard?.reward || '',
             timesVisited: String(timesVisited),
+            vipThresholdPoints: String(cfg.vipThresholdPoints),
+            lifetimeEarned: String(lifetimeEarned),
+            isVip: lifetimeEarned >= cfg.vipThresholdPoints ? 'true' : 'false',
             tier: String(tier),
+            ...(cfg.passTerms ? { passTerms: cfg.passTerms } : {}),
           },
         }];
       });
@@ -449,174 +515,207 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
+  async getLoyaltyTerms(userId: string) {
+    const [programs, masterSettings] = await Promise.all([
+      this.prisma.loyaltyProgram.findMany({
+        where: { isActive: true },
+        orderBy: { updatedAt: 'desc' },
+        take: 50,
+      }),
+      this.prisma.auditLog.findFirst({
+        where: { action: 'PLATFORM_SETTINGS' },
+        orderBy: { createdAt: 'desc' },
+      }),
+    ]);
+    const names = await this.businessNames(programs.map((p) => p.businessId));
+    const settingsObj = this.jsonObject(masterSettings?.after ?? null);
+    const masterPassTerms =
+      typeof settingsObj.masterPassTerms === 'string' && settingsObj.masterPassTerms.trim()
+        ? settingsObj.masterPassTerms.trim()
+        : 'All HeyLane Passes & Loyalty rewards are subject to active partner participation, valid customer account verification, and fair-use redemption limits.';
+
+    const businessTerms = programs.map((p) => {
+      const cfg = this.parseLoyaltyConfig(p.config);
+      const earnPer100 = Math.round(Number(p.earnPointsPerRupee || 0.01) * 100);
+      const defaultRule = `Earn ${earnPer100} pts per ₹100 spent. Minimum ${p.minRedeemPoints} pts to redeem (1 pt = ₹${Number(p.redemptionValuePerPoint || 0.25)}, max ${Number(p.maxRedeemPercent || 50)}% off per bill).`;
+      return {
+        businessId: p.businessId,
+        businessName: names.get(p.businessId) || 'Partner',
+        programName: p.name,
+        terms: cfg.passTerms || defaultRule,
+      };
+    });
+    return { masterPassTerms, businessTerms, userId };
+  }
+
   async nearby(query: NearbyBranchesQueryDto) {
     const { latitude, longitude, limit, north, south, east, west } = query;
     const hasBounds = north !== undefined && south !== undefined && east !== undefined && west !== undefined && north >= south;
     const now = new Date();
 
     const branches = await this.prisma.branch.findMany({
-        where: {
-          isActive: true,
-          deletedAt: null,
-          business: { status: 'ACTIVE', deletedAt: null },
-          ...(hasBounds ? {
-            latitude: { gte: south, lte: north },
-            longitude: west <= east ? { gte: west, lte: east } : { not: null },
-            ...(west > east ? { OR: [{ longitude: { gte: west } }, { longitude: { lte: east } }] } : {}),
-          } : {}),
-        },
-        select: {
-          id: true,
-          businessId: true,
-          name: true,
-          phone: true,
-          addressLine1: true,
-          addressLine2: true,
-          city: true,
-          state: true,
-          postalCode: true,
-          latitude: true,
-          longitude: true,
-          metadata: true,
-          business: {
-            select: {
-              name: true,
-              category: true,
-              timezone: true,
-              industryPacks: { where: { enabled: true }, select: { pack: true } },
-            },
+      where: {
+        isActive: true,
+        deletedAt: null,
+        business: { status: 'ACTIVE', deletedAt: null },
+        ...(hasBounds ? {
+          latitude: { gte: south, lte: north },
+          longitude: west <= east ? { gte: west, lte: east } : { not: null },
+          ...(west > east ? { OR: [{ longitude: { gte: west } }, { longitude: { lte: east } }] } : {}),
+        } : {}),
+      },
+      select: {
+        id: true,
+        businessId: true,
+        name: true,
+        phone: true,
+        addressLine1: true,
+        addressLine2: true,
+        city: true,
+        state: true,
+        postalCode: true,
+        latitude: true,
+        longitude: true,
+        metadata: true,
+        business: {
+          select: {
+            name: true,
+            category: true,
+            timezone: true,
+            industryPacks: { where: { enabled: true }, select: { pack: true } },
           },
         },
-        orderBy: [{ business: { name: 'asc' } }, { name: 'asc' }],
-        take: limit,
-      });
+      },
+      orderBy: [{ business: { name: 'asc' } }, { name: 'asc' }],
+      take: limit,
+    });
 
-      const existingBizIds = new Set(branches.map(b => b.businessId));
-      const standalone = await this.prisma.business.findMany({
-        where: {
-          id: { notIn: Array.from(existingBizIds) },
-          status: 'ACTIVE',
-          deletedAt: null,
-        },
-        select: {
-          id: true,
-          name: true,
-          category: true,
-          industryPacks: { where: { enabled: true }, select: { pack: true } },
-        },
-        take: 30,
-      });
+    const existingBizIds = new Set(branches.map(b => b.businessId));
+    const standalone = await this.prisma.business.findMany({
+      where: {
+        id: { notIn: Array.from(existingBizIds) },
+        status: 'ACTIVE',
+        deletedAt: null,
+      },
+      select: {
+        id: true,
+        name: true,
+        category: true,
+        industryPacks: { where: { enabled: true }, select: { pack: true } },
+      },
+      take: 30,
+    });
 
-      const resolveCoords = (id: string, name: string, city: string | null | undefined, lat: unknown, lng: unknown) => {
-        if (lat !== null && lat !== undefined && lng !== null && lng !== undefined) {
-          return { lat: Number(lat), lng: Number(lng), isEstimated: false };
-        }
-        const isPuri = /puri/i.test(name) || /puri/i.test(city ?? '');
-        const baseLat = isPuri ? 19.8135 : 20.2961;
-        const baseLng = isPuri ? 85.8312 : 85.8245;
-        let hash = 0;
-        for (let i = 0; i < id.length; i++) {
-          hash = (hash << 5) - hash + id.charCodeAt(i);
-          hash |= 0;
-        }
-        const offsetLat = ((Math.abs(hash) % 100) - 50) * 0.0006;
-        const offsetLng = ((Math.abs(hash >> 3) % 100) - 50) * 0.0006;
-        return {
-          lat: Number((baseLat + offsetLat).toFixed(6)),
-          lng: Number((baseLng + offsetLng).toFixed(6)),
-          isEstimated: true,
-        };
+    const resolveCoords = (id: string, name: string, city: string | null | undefined, lat: unknown, lng: unknown) => {
+      if (lat !== null && lat !== undefined && lng !== null && lng !== undefined) {
+        return { lat: Number(lat), lng: Number(lng), isEstimated: false };
+      }
+      const isPuri = /puri/i.test(name) || /puri/i.test(city ?? '');
+      const baseLat = isPuri ? 19.8135 : 20.2961;
+      const baseLng = isPuri ? 85.8312 : 85.8245;
+      let hash = 0;
+      for (let i = 0; i < id.length; i++) {
+        hash = (hash << 5) - hash + id.charCodeAt(i);
+        hash |= 0;
+      }
+      const offsetLat = ((Math.abs(hash) % 100) - 50) * 0.0006;
+      const offsetLng = ((Math.abs(hash >> 3) % 100) - 50) * 0.0006;
+      return {
+        lat: Number((baseLat + offsetLat).toFixed(6)),
+        lng: Number((baseLng + offsetLng).toFixed(6)),
+        isEstimated: true,
       };
+    };
 
-      const getBusinessType = (cat?: string | null, packs: Array<{ pack: string }> = []): string => {
-        if (packs.some(p => p.pack === 'HOTEL') || /hotel|resort|lodge|homestay|stay/i.test(cat ?? '')) return 'HOTEL';
-        if (packs.some(p => p.pack === 'CAFE') || /cafe|café|coffee|bakery|tea/i.test(cat ?? '')) return 'CAFE';
-        if (packs.some(p => p.pack === 'RESTAURANT') || /restaurant|food|dining|eatery/i.test(cat ?? '')) return 'RESTAURANT';
-        if (packs.some(p => p.pack === 'CLINIC') || /clinic|doctor|hospital/i.test(cat ?? '')) return 'CLINIC';
-        return 'RETAIL';
+    const getBusinessType = (cat?: string | null, packs: Array<{ pack: string }> = []): string => {
+      if (packs.some(p => p.pack === 'HOTEL') || /hotel|resort|lodge|homestay|stay/i.test(cat ?? '')) return 'HOTEL';
+      if (packs.some(p => p.pack === 'CAFE') || /cafe|café|coffee|bakery|tea/i.test(cat ?? '')) return 'CAFE';
+      if (packs.some(p => p.pack === 'RESTAURANT') || /restaurant|food|dining|eatery/i.test(cat ?? '')) return 'RESTAURANT';
+      if (packs.some(p => p.pack === 'CLINIC') || /clinic|doctor|hospital/i.test(cat ?? '')) return 'CLINIC';
+      return 'RETAIL';
+    };
+
+    const branchItems = branches.map(b => {
+      const coords = resolveCoords(b.id, b.business.name, b.city, b.latitude, b.longitude);
+      const bType = getBusinessType(b.business.category, b.business.industryPacks);
+      const meta = (b.metadata && typeof b.metadata === 'object' ? b.metadata : {}) as Record<string, any>;
+      const coverPhotos = Array.isArray(meta.coverPhotos) ? meta.coverPhotos.filter(Boolean) : [];
+      const coverUrl = coverPhotos.length > 0 ? coverPhotos[0] : (meta.coverPhoto || meta.coverUrl || null);
+      const logoUrl = meta.logoUrl || null;
+      const tagline = meta.tagline || null;
+      const description = meta.description || null;
+      const featuredQuote = meta.featuredQuote || null;
+      const offerText = meta.offerText || null;
+      const offerPrice = meta.offerPrice || null;
+      const customTags = Array.isArray(meta.tags) && meta.tags.length > 0 ? meta.tags : [];
+      const hours = nearbyOpeningHours(meta.openingHours, b.business.timezone, now);
+
+      return {
+        id: b.id,
+        branchId: b.id,
+        businessId: b.businessId,
+        businessName: b.business.name || b.name,
+        branchName: b.name,
+        category: b.business.category || bType,
+        businessType: bType,
+        address: [b.addressLine1, b.addressLine2, b.city, b.state, b.postalCode].filter(Boolean).join(', '),
+        lane: b.addressLine2 || b.city || '',
+        latitude: coords.lat,
+        longitude: coords.lng,
+        isEstimatedLocation: coords.isEstimated,
+        phone: meta.phone || b.phone || null,
+        coverUrl,
+        coverPhotos,
+        logoUrl,
+        tagline,
+        description,
+        featuredQuote,
+        offerText,
+        offerPrice,
+        openingHours: hours.label,
+        isOpen: hours.isOpen,
+        vibeScore: 0,
+        vibeTags: customTags,
+        icons: meta.categoryIcon ? { categoryIcon: String(meta.categoryIcon) } : {},
+        ...(latitude === undefined || longitude === undefined ? {} : { distanceKm: this.distanceKm(latitude, longitude, coords.lat, coords.lng) }),
       };
+    });
 
-      const branchItems = branches.map(b => {
-        const coords = resolveCoords(b.id, b.business.name, b.city, b.latitude, b.longitude);
-        const bType = getBusinessType(b.business.category, b.business.industryPacks);
-        const meta = (b.metadata && typeof b.metadata === 'object' ? b.metadata : {}) as Record<string, any>;
-        const coverPhotos = Array.isArray(meta.coverPhotos) ? meta.coverPhotos.filter(Boolean) : [];
-        const coverUrl = coverPhotos.length > 0 ? coverPhotos[0] : (meta.coverPhoto || meta.coverUrl || null);
-        const logoUrl = meta.logoUrl || null;
-        const tagline = meta.tagline || null;
-        const description = meta.description || null;
-        const featuredQuote = meta.featuredQuote || null;
-        const offerText = meta.offerText || null;
-        const offerPrice = meta.offerPrice || null;
-        const customTags = Array.isArray(meta.tags) && meta.tags.length > 0 ? meta.tags : [];
-        const hours = nearbyOpeningHours(meta.openingHours, b.business.timezone, now);
+    const standaloneItems = standalone.map(biz => {
+      const coords = resolveCoords(biz.id, biz.name, '', null, null);
+      const bType = getBusinessType(biz.category, biz.industryPacks);
+      return {
+        id: biz.id,
+        branchId: biz.id,
+        businessId: biz.id,
+        businessName: biz.name,
+        branchName: 'Main',
+        category: biz.category || bType,
+        businessType: bType,
+        address: '',
+        lane: '',
+        latitude: coords.lat,
+        longitude: coords.lng,
+        isEstimatedLocation: true,
+        phone: null,
+        coverUrl: null,
+        coverPhotos: [],
+        logoUrl: null,
+        tagline: null,
+        description: null,
+        featuredQuote: null,
+        offerText: null,
+        offerPrice: null,
+        openingHours: null,
+        isOpen: null,
+        vibeScore: 0,
+        vibeTags: [],
+        icons: {},
+        ...(latitude === undefined || longitude === undefined ? {} : { distanceKm: this.distanceKm(latitude, longitude, coords.lat, coords.lng) }),
+      };
+    });
 
-        return {
-          id: b.id,
-          branchId: b.id,
-          businessId: b.businessId,
-          businessName: b.business.name || b.name,
-          branchName: b.name,
-          category: b.business.category || bType,
-          businessType: bType,
-          address: [b.addressLine1, b.addressLine2, b.city, b.state, b.postalCode].filter(Boolean).join(', '),
-          lane: b.addressLine2 || b.city || '',
-          latitude: coords.lat,
-          longitude: coords.lng,
-          isEstimatedLocation: coords.isEstimated,
-          phone: meta.phone || b.phone || null,
-          coverUrl,
-          coverPhotos,
-          logoUrl,
-          tagline,
-          description,
-          featuredQuote,
-          offerText,
-          offerPrice,
-          openingHours: hours.label,
-          isOpen: hours.isOpen,
-          vibeScore: 0,
-          vibeTags: customTags,
-          icons: meta.categoryIcon ? { categoryIcon: String(meta.categoryIcon) } : {},
-          ...(latitude === undefined || longitude === undefined ? {} : { distanceKm: this.distanceKm(latitude, longitude, coords.lat, coords.lng) }),
-        };
-      });
-
-      const standaloneItems = standalone.map(biz => {
-        const coords = resolveCoords(biz.id, biz.name, '', null, null);
-        const bType = getBusinessType(biz.category, biz.industryPacks);
-        return {
-          id: biz.id,
-          branchId: biz.id,
-          businessId: biz.id,
-          businessName: biz.name,
-          branchName: 'Main',
-          category: biz.category || bType,
-          businessType: bType,
-          address: '',
-          lane: '',
-          latitude: coords.lat,
-          longitude: coords.lng,
-          isEstimatedLocation: true,
-          phone: null,
-          coverUrl: null,
-          coverPhotos: [],
-          logoUrl: null,
-          tagline: null,
-          description: null,
-          featuredQuote: null,
-          offerText: null,
-          offerPrice: null,
-          openingHours: null,
-          isOpen: null,
-          vibeScore: 0,
-          vibeTags: [],
-          icons: {},
-          ...(latitude === undefined || longitude === undefined ? {} : { distanceKm: this.distanceKm(latitude, longitude, coords.lat, coords.lng) }),
-        };
-      });
-
-      return { items: [...branchItems, ...standaloneItems] };
+    return { items: [...branchItems, ...standaloneItems] };
   }
 
   async circleFollowing(userId: string) {
@@ -757,12 +856,13 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
           select: { id: true, businessId: true },
         });
       }
-    } catch {}
+    } catch { }
 
     const resolvedBusinessId = branch?.businessId || dto.businessId;
     const id = `vibe-${Date.now()}-${uuidv7()}`;
     const newReview = {
       id,
+      ...(userId ? { userId } : {}),
       businessId: resolvedBusinessId,
       guestName: guestName || 'Verified Guest',
       guestAvatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80',
@@ -848,7 +948,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
           }
         }
       }
-    } catch {}
+    } catch { }
     if (rev) return { success: true, review: rev };
     return { success: true, reply: replyText, repliedAt: 'Just now', repliedBy: senderName || 'Management' };
   }
@@ -899,8 +999,8 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
     const bizIdsForPrograms = Array.from(new Set(resolvedBusinesses.map((b: any) => b.id)));
     const programs = bizIdsForPrograms.length
       ? await this.prisma.loyaltyProgram.findMany({
-          where: { businessId: { in: bizIdsForPrograms }, isActive: true },
-        })
+        where: { businessId: { in: bizIdsForPrograms }, isActive: true },
+      })
       : [];
     const programByBizId = new Map(programs.map((p) => [p.businessId, p]));
     const walletByBizId = new Map(resolvedWallets.map((w: any) => [w.businessId, w]));
@@ -996,15 +1096,15 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
     const [businesses, variants] = await Promise.all([
       bizIds.length
         ? this.prisma.business.findMany({
-            where: { id: { in: bizIds } },
-            select: { id: true, name: true, category: true },
-          })
+          where: { id: { in: bizIds } },
+          select: { id: true, name: true, category: true },
+        })
         : Promise.resolve([]),
       variantIds.length
         ? this.prisma.itemVariant.findMany({
-            where: { id: { in: variantIds } },
-            select: { id: true, sku: true, item: { select: { name: true } } },
-          })
+          where: { id: { in: variantIds } },
+          select: { id: true, sku: true, item: { select: { name: true } } },
+        })
         : Promise.resolve([]),
     ]);
     const bizById = new Map(businesses.map((b) => [b.id, b]));
@@ -1068,8 +1168,10 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
     const key = `customer:${userId}:history:v2:${query.business ?? 'all'}:${query.cursor ?? 'first'}:${query.limit}`;
     return this.cache.wrap(key, 30, async () => {
       const [visits, loyalty] = await Promise.all([this.checkInHistory(userId, query, false), this.loyaltyHistory(userId, query, false)]);
-      return { visits: visits.items, loyalty: loyalty.items, visitsCursor: visits.nextCursor, loyaltyCursor: loyalty.nextCursor,
-        updatedAt: new Date().toISOString() };
+      return {
+        visits: visits.items, loyalty: loyalty.items, visitsCursor: visits.nextCursor, loyaltyCursor: loyalty.nextCursor,
+        updatedAt: new Date().toISOString()
+      };
     });
   }
 
@@ -1090,9 +1192,13 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
         branchIds.length ? this.prisma.branch.findMany({ where: { id: { in: branchIds } }, select: { id: true, name: true } }) : [],
       ]);
       const branchNames = new Map(branches.map((branch) => [branch.id, branch.name]));
-      return { items: page.map((row, index) => ({ id: row.id, businessName: businesses.get(row.businessId ?? '') ?? 'Business',
-        branchName: branchNames.get(String(afterValues[index]?.branchId)) ?? 'Branch', occurredAt: row.createdAt.toISOString(),
-        summary: 'Check-in recorded', status: 'completed' })), nextCursor: rows.length > query.limit ? page.at(-1)!.id : null };
+      return {
+        items: page.map((row, index) => ({
+          id: row.id, businessName: businesses.get(row.businessId ?? '') ?? 'Business',
+          branchName: branchNames.get(String(afterValues[index]?.branchId)) ?? 'Branch', occurredAt: row.createdAt.toISOString(),
+          summary: 'Check-in recorded', status: 'completed'
+        })), nextCursor: rows.length > query.limit ? page.at(-1)!.id : null
+      };
     };
     return useCache ? this.cache.wrap(key, 30, fetcher) : fetcher();
   }
@@ -1111,36 +1217,130 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
       });
       const page = rows.slice(0, query.limit);
       const businesses = await this.businessNames(page.map((row) => row.businessId));
-      return { items: page.map((row) => ({ id: row.id, businessName: businesses.get(row.businessId) ?? 'Business',
-        occurredAt: row.createdAt.toISOString(), status: 'approved', requestedPoints: Math.abs(row.points),
-        approvedPoints: row.type === 'EARN' ? row.points : -Math.abs(row.points), stamps: 0 })),
-        nextCursor: rows.length > query.limit ? page.at(-1)!.id : null };
+      return {
+        items: page.map((row) => ({
+          id: row.id, businessName: businesses.get(row.businessId) ?? 'Business',
+          occurredAt: row.createdAt.toISOString(), status: 'approved', requestedPoints: Math.abs(row.points),
+          approvedPoints: row.type === 'EARN' ? row.points : -Math.abs(row.points), stamps: 0
+        })),
+        nextCursor: rows.length > query.limit ? page.at(-1)!.id : null
+      };
     };
     return useCache ? this.cache.wrap(key, 30, fetcher) : fetcher();
   }
 
   async pointsHistory(userId: string, query: CustomerPageDto) {
     const result = await this.loyaltyHistory(userId, query);
-    return { items: result.items.map((item) => ({ id: item.id, businessName: item.businessName, delta: item.approvedPoints,
-      reason: item.approvedPoints >= 0 ? 'Points earned' : 'Points redeemed', occurredAt: item.occurredAt })), nextCursor: result.nextCursor };
+    return {
+      items: result.items.map((item) => ({
+        id: item.id, businessName: item.businessName, delta: item.approvedPoints,
+        reason: item.approvedPoints >= 0 ? 'Points earned' : 'Points redeemed', occurredAt: item.occurredAt
+      })), nextCursor: result.nextCursor
+    };
+  }
+
+  async listOrders(userId: string) {
+    const orders = await this.prisma.salesDocument.findMany({
+      where: {
+        OR: [{ customerId: userId }, { createdBy: userId }],
+        docType: { in: ['ORDER', 'INVOICE'] },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+      select: {
+        id: true,
+        businessId: true,
+        docNo: true,
+        status: true,
+        subtotal: true,
+        grandTotal: true,
+        createdAt: true,
+        diningTableId: true,
+        lines: {
+          select: {
+            id: true,
+            qty: true,
+            lineTotal: true,
+            kitchenStatus: true,
+            variant: { select: { name: true } },
+          },
+        },
+      },
+    });
+    const names = await this.businessNames(orders.map((o) => o.businessId));
+    return orders.map((order) => {
+      const kitchenStatuses = order.lines.map((line) => line.kitchenStatus).filter(Boolean);
+      const effectiveStatus = order.status === 'CANCELLED'
+        ? 'CANCELLED'
+        : kitchenStatuses.includes('READY')
+          ? 'READY'
+          : kitchenStatuses.includes('PREPARING')
+            ? 'PREPARING'
+            : kitchenStatuses.length && kitchenStatuses.every((value) => value === 'SERVED')
+              ? 'SERVED'
+              : order.status;
+      return {
+        id: order.id,
+        orderNumber: order.docNo ?? order.id,
+        businessId: order.businessId,
+        businessName: names.get(order.businessId) ?? 'Café / Restaurant',
+        tableNumber: order.diningTableId ?? '',
+        status: effectiveStatus,
+        grandTotal: Number(order.grandTotal || 0),
+        createdAt: order.createdAt.toISOString(),
+        items: order.lines.map((l) => ({
+          name: l.variant?.name ?? 'Item',
+          qty: Number(l.qty || 1),
+          total: Number(l.lineTotal || 0),
+        })),
+      };
+    });
+  }
+
+  async cancelOrder(userId: string, id: string, _reason?: string) {
+    const order = await this.prisma.salesDocument.findFirst({
+      where: {
+        id,
+        OR: [{ customerId: userId }, { createdBy: userId }],
+        docType: 'ORDER',
+      },
+      select: { id: true, status: true, businessId: true },
+    });
+    if (!order) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Order not found', HttpStatus.NOT_FOUND);
+    if (order.status === 'CANCELLED') {
+      return { cancelled: true, id: order.id, status: 'CANCELLED' };
+    }
+    if (['PAID', 'FINALIZED', 'VOID'].includes(order.status)) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Completed or paid orders cannot be cancelled', HttpStatus.BAD_REQUEST);
+    }
+    await this.prisma.salesDocument.update({
+      where: { id: order.id },
+      data: { status: 'CANCELLED' },
+    });
+    await this.cache.delPattern(`customer:${userId}:*`);
+    return { cancelled: true, id: order.id, status: 'CANCELLED' };
   }
 
   async order(userId: string, id: string) {
     const order = await this.prisma.salesDocument.findFirst({
       where: { id, createdBy: userId, docType: 'ORDER' },
-      select: { id: true, docNo: true, status: true, version: true, subtotal: true, grandTotal: true,
+      select: {
+        id: true, docNo: true, status: true, version: true, subtotal: true, grandTotal: true,
         createdAt: true, diningTableId: true,
-        lines: { select: { id: true, kitchenStatus: true } } },
+        lines: { select: { id: true, kitchenStatus: true } }
+      },
     });
     if (!order) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Order not found', HttpStatus.NOT_FOUND);
     const kitchenStatuses = order.lines.map((line) => line.kitchenStatus).filter(Boolean);
     const status = kitchenStatuses.includes('READY') ? 'READY'
       : kitchenStatuses.includes('PREPARING') ? 'PREPARING'
-      : kitchenStatuses.length && kitchenStatuses.every((value) => value === 'SERVED') ? 'SERVED'
-      : order.status;
-    return { id: order.id, orderNumber: order.docNo ?? order.id, tableNumber: order.diningTableId ?? '', status,
+        : kitchenStatuses.length && kitchenStatuses.every((value) => value === 'SERVED') ? 'SERVED'
+          : order.status;
+    return {
+      id: order.id, orderNumber: order.docNo ?? order.id, tableNumber: order.diningTableId ?? '', status,
       version: order.version, subtotal: order.subtotal, tax: order.grandTotal.minus(order.subtotal), grandTotal: order.grandTotal,
-      createdAt: order.createdAt.toISOString() };
+      createdAt: order.createdAt.toISOString()
+    };
   }
 
   async registerDevice(userId: string, dto: RegisterPushDeviceDto) {
@@ -1173,7 +1373,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
       include: { business: true },
     });
     if (!branch) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Business branch not found', HttpStatus.NOT_FOUND);
-    const qr = await this.prisma.$queryRaw<Array<{branch_id:string}>>`
+    const qr = await this.prisma.$queryRaw<Array<{ branch_id: string }>>`
       SELECT branch_id FROM branch_loyalty_credentials
       WHERE business_id=${dto.businessId}::uuid AND branch_id=${dto.branchId}::uuid
         AND token_hash=${createHash('sha256').update(dto.token).digest('hex')}`;
@@ -1251,19 +1451,22 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
       // Mark visit in Redis for today (24 hr TTL)
       await this.cache.set(visitKey, true, 86400);
 
-      // Fast Redis cache for wallet points
+      // Fast Redis cache for wallet points + invalidate cached dashboard
       await this.cache.set(`customer:${userId}:wallet:${branch.businessId}`, wallet.pointsBalance, 3600);
+      await this.cache.delPattern(`customer:${userId}:*`);
     }
 
-    await this.prisma.auditLog.create({ data: {
-      id: uuidv7(), businessId: branch.businessId, actorId: userId, action: 'customer.checkin', entityType: 'checkin',
-      entityId: checkInId, requestId: uuidv7(), after: {
-        branchId: branch.id,
-        tokenAccepted: true,
-        pointsEarned: totalPointsEarned,
-        occurredAt: occurredAt.toISOString(),
-      },
-    } });
+    await this.prisma.auditLog.create({
+      data: {
+        id: uuidv7(), businessId: branch.businessId, actorId: userId, action: 'customer.checkin', entityType: 'checkin',
+        entityId: checkInId, requestId: uuidv7(), after: {
+          branchId: branch.id,
+          tokenAccepted: true,
+          pointsEarned: totalPointsEarned,
+          occurredAt: occurredAt.toISOString(),
+        },
+      }
+    });
 
     // Invalidate customer caches so wallet and dashboard update immediately
     await this.cache.delPattern(`customer:${userId}:*`);
@@ -1803,7 +2006,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
             regMap.set(clean, u);
           }
         }
-      } catch (_) {}
+      } catch (_) { }
     }
 
     return customers.map((c) => {
@@ -2213,14 +2416,36 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
 
   async getCustomerNotifications(userId: string) {
     const user = await this.requireUser(userId);
-    const [wallets, memberships, records, receipts, feed, legacy] = await Promise.all([
-      this.prisma.loyaltyWallet.findMany({ where: { customerId: userId }, select: { businessId: true } }),
+    const [wallets, memberships, records, receipts, feed, legacy, completedStays] = await Promise.all([
+      this.prisma.loyaltyWallet.findMany({ where: { customerId: userId }, select: { id: true, businessId: true } }),
       this.prisma.membership.findMany({ where: { userId, isActive: true, deletedAt: null }, select: { businessId: true } }),
       this.prisma.auditLog.findMany({ where: { action: 'PLATFORM_NOTIFICATION', createdAt: { gte: user.createdAt } }, orderBy: { createdAt: 'desc' }, take: 500 }),
       this.prisma.auditLog.findMany({ where: { actorId: userId, action: { in: ['customer.notification.read', 'customer.notification.read-all', 'customer.notification.clear'] } }, orderBy: { createdAt: 'desc' }, take: 2000 }),
       this.getCustomerChatFeed(user.id, user.phone || undefined),
       user.phone ? this.getNotifications(user.phone) : Promise.resolve({ items: [] }),
+      this.prisma.hotelBooking.findMany({
+        where: {
+          OR: [
+            { customerUserId: userId },
+            ...(user.phone ? [{ guestPhone: user.phone }] : []),
+            ...(user.email ? [{ guestEmail: user.email }] : []),
+          ],
+          status: { in: ['CHECKED_OUT', 'CLOSED'] },
+        },
+        include: { property: { select: { id: true, name: true, businessId: true } } },
+        orderBy: { updatedAt: 'desc' },
+        take: 20,
+      }).catch(() => []),
     ]);
+    const walletIds = wallets.map((w) => w.id);
+    const loyaltyGifts = walletIds.length
+      ? await this.prisma.loyaltyTransaction.findMany({
+        where: { walletId: { in: walletIds }, points: { gt: 0 }, createdAt: { gte: user.createdAt } },
+        orderBy: { createdAt: 'desc' },
+        take: 20,
+      }).catch(() => [])
+      : [];
+    const loyaltyBizNames = await this.businessNames(loyaltyGifts.map((g) => g.businessId).filter(Boolean));
     const businessIds = new Set([
       ...wallets.map((item) => item.businessId),
       ...memberships.map((item) => item.businessId),
@@ -2249,6 +2474,33 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
         items.push({ id: `chat:${thread.id}:${message.id}`, title: thread.businessName || 'New message', body: message.text || (message.type === 'image' ? 'Sent a photo' : 'New message'), type: 'chat', createdAt: message.createdAt, isRead: message.seen === true, imageUrl: message.type === 'image' ? message.metadata?.imageUrl : null, threadId: thread.id, businessId: thread.businessId, deepLink: `/chat/thread/${encodeURIComponent(thread.id)}` });
       }
     }
+    for (const stay of completedStays as any[]) {
+      items.push({
+        id: `hotel-completed:${stay.id}`,
+        title: `${stay.property?.name || 'Hotel'} · Room Completed`,
+        body: `Your room booking #${stay.bookingNumber || ''} is completed. Thank you for staying with us!`,
+        type: 'hotel',
+        createdAt: (stay.updatedAt || stay.createdAt || new Date()).toISOString(),
+        isRead: false,
+        businessId: stay.property?.businessId || stay.businessId,
+        deepLink: '/bookings',
+      });
+    }
+    for (const gift of loyaltyGifts) {
+      const bId = gift.businessId;
+      const bName = loyaltyBizNames.get(bId) || 'HeyLane Partner';
+      items.push({
+        id: `loyalty-gift:${gift.id}`,
+        title: `${bName} · Loyalty Reward`,
+        body: `You received +${gift.points} loyalty points!`,
+        type: 'loyalty',
+        createdAt: (gift.createdAt || new Date()).toISOString(),
+        isRead: false,
+        businessId: bId,
+        businessName: bName,
+        deepLink: '/passes',
+      });
+    }
     return {
       items: items.filter(item => new Date(item.createdAt).getTime() > clearedAt)
         .map(item => ({ ...item, isRead: item.isRead || readIds.has(String(item.id)) || new Date(item.createdAt).getTime() <= readAllAt }))
@@ -2258,10 +2510,12 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
   }
 
   async updateNotificationState(userId: string, action: 'read' | 'read-all' | 'clear', notificationId?: string) {
-    await this.prisma.auditLog.create({ data: {
-      id: uuidv7(), actorId: userId, action: `customer.notification.${action}`,
-      entityType: 'CustomerNotification', requestId: uuidv7(), after: { notificationId: notificationId || null },
-    } });
+    await this.prisma.auditLog.create({
+      data: {
+        id: uuidv7(), actorId: userId, action: `customer.notification.${action}`,
+        entityType: 'CustomerNotification', requestId: uuidv7(), after: { notificationId: notificationId || null },
+      }
+    });
     return { updated: true };
   }
 
@@ -2280,8 +2534,19 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
     return user;
   }
 
-  private toProfile(user: { id: string; name: string; email: string | null; phone: string | null; avatarKey: string | null; createdAt: Date }) {
-    return { id: user.id, name: user.name, email: user.email ?? '', phone: user.phone ?? '', avatarUrl: user.avatarKey, createdAt: user.createdAt.toISOString() };
+  private toProfile(
+    user: { id: string; name: string; email: string | null; phone: string | null; avatarKey: string | null; createdAt: Date },
+    stats?: { placesVisited: number; activePasses: number; vibesShared: number },
+  ) {
+    return {
+      id: user.id,
+      name: user.name,
+      email: user.email ?? '',
+      phone: user.phone ?? '',
+      avatarUrl: user.avatarKey,
+      createdAt: user.createdAt.toISOString(),
+      ...(stats ?? {}),
+    };
   }
 
   private distanceKm(lat1: number, lon1: number, lat2: number, lon2: number) {
@@ -2323,7 +2588,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
           }
         }
       }
-    } catch {}
+    } catch { }
     return this.laneChatStore.get(key) || { threads: [], statuses: [], campaigns: [] };
   }
 
@@ -2350,7 +2615,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
           });
         }
       }
-    } catch {}
+    } catch { }
   }
 
   private isChatStatusExpired(status: any, nowMs = Date.now()): boolean {
@@ -2498,7 +2763,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
           contacts.push({ id: b.id, name: b.guestName, phone: b.guestPhone, email: b.guestEmail });
         }
       }
-    } catch {}
+    } catch { }
     return {
       threads: state.threads,
       statuses: activeStatuses,
@@ -2606,7 +2871,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
           }
         }
       }
-    } catch {}
+    } catch { }
 
     threads.sort((a, b) => new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime());
     statuses.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
@@ -2641,7 +2906,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
           }
         }
       }
-    } catch {}
+    } catch { }
     for (const [, st] of this.laneChatStore.entries()) {
       const found = st.threads.find((t: any) => t.id === threadId);
       if (found) return { thread: found };
@@ -2676,7 +2941,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
         const biz = await this.prisma.business.findUnique({ where: { id: dto.businessId }, select: { name: true } });
         if (biz?.name) businessName = biz.name;
       }
-    } catch {}
+    } catch { }
 
     let thread = state.threads.find((t: any) =>
       (dto.customerId && t.customerId && t.customerId === dto.customerId) ||
@@ -2802,7 +3067,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
             break;
           }
         }
-      } catch {}
+      } catch { }
     }
 
     const state = await this.readLaneChatState(targetBizId);
@@ -2853,7 +3118,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
         const biz = await this.prisma.business.findUnique({ where: { id: dto.businessId }, select: { name: true } });
         if (biz?.name) businessName = biz.name;
       }
-    } catch {}
+    } catch { }
     const now = new Date();
     const expiresAt = new Date(now.getTime() + STATUS_TTL_MS).toISOString();
     const statusItem = {
@@ -2964,7 +3229,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
         const bookingCount = await this.prisma.hotelBooking.count({ where: { businessId: dto.businessId } });
         if (bookingCount > customerCount) customerCount = bookingCount;
       }
-    } catch {}
+    } catch { }
     const audienceCount = dto.audienceSegment === 'ALL'
       ? customerCount
       : Math.max(0, Math.round(customerCount * (dto.audienceSegment === 'VIP' ? 0.35 : 0.6)));
@@ -3027,7 +3292,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
           },
         });
       }
-    } catch {}
+    } catch { }
 
     let hotelProperty: any = null;
     try {
@@ -3047,7 +3312,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
           },
         });
       }
-    } catch {}
+    } catch { }
 
     const meta = this.jsonObject(branch?.metadata ?? null) as Record<string, any>;
     const vibe = await this.getVibeOverview(targetBizId);
@@ -3164,17 +3429,17 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
       (typeof meta.cancellationPolicy === 'string' && meta.cancellationPolicy.trim())
         ? meta.cancellationPolicy.trim()
         : (cancellation.freeUntilHours != null
-            ? `Free cancellation up to ${cancellation.freeUntilHours} hours before check-in`
-            : '');
+          ? `Free cancellation up to ${cancellation.freeUntilHours} hours before check-in`
+          : '');
 
     const idRequirementText =
       (typeof meta.idRequirement === 'string' && meta.idRequirement.trim())
         ? meta.idRequirement.trim()
         : (idReq.localIdAllowed === false
-            ? 'Outstation / Passport ID required'
-            : idReq.localIdAllowed === true
-              ? 'Valid Government ID accepted'
-              : '');
+          ? 'Outstation / Passport ID required'
+          : idReq.localIdAllowed === true
+            ? 'Valid Government ID accepted'
+            : '');
 
     const resolvedCategory = String(branch?.business?.category || (hotelProperty ? 'HOTEL' : 'BUSINESS')).toUpperCase();
     const isHotelCategory = /HOTEL|STAY|RESORT|LODGE|HOSTEL|VILLA|PALACE/.test(resolvedCategory) || Boolean(hotelProperty);
@@ -3218,7 +3483,26 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
             userStamps,
           };
         }
-      } catch {}
+      } catch { }
+    }
+
+    const rawLat = branch?.latitude ? Number(branch.latitude) : (hotelProperty?.latitude ? Number(hotelProperty.latitude) : null);
+    const rawLng = branch?.longitude ? Number(branch.longitude) : (hotelProperty?.longitude ? Number(hotelProperty.longitude) : null);
+    const fallbackSeed = targetBizId || branch?.id || hotelProperty?.id || '';
+    const isPuriFallback = /puri/i.test(branch?.business?.name || hotelProperty?.name || '') || /puri/i.test(branch?.city || hotelProperty?.city || '');
+    const resolvedLat = rawLat ?? (fallbackSeed ? Number(((isPuriFallback ? 19.8135 : 20.2961) + (((Math.abs(fallbackSeed.charCodeAt(0) * 31) % 100) - 50) * 0.0004)).toFixed(6)) : null);
+    const resolvedLng = rawLng ?? (fallbackSeed ? Number(((isPuriFallback ? 85.8312 : 85.8245) + (((Math.abs(fallbackSeed.charCodeAt(fallbackSeed.length - 1) * 31) % 100) - 50) * 0.0004)).toFixed(6)) : null);
+
+    let ownerPhone = '';
+    if (!(meta.phone || branch?.phone || hotelProperty?.contactPhone) && targetBizId) {
+      try {
+        const owner = await this.prisma.membership.findFirst({
+          where: { businessId: targetBizId, isActive: true, deletedAt: null, user: { phone: { not: null } } },
+          orderBy: { createdAt: 'asc' },
+          select: { user: { select: { phone: true } } },
+        });
+        ownerPhone = owner?.user?.phone || '';
+      } catch { }
     }
 
     return {
@@ -3226,10 +3510,10 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
       branchId: branch?.id || '',
       businessName: branch?.business?.name || hotelProperty?.name || branch?.name || '',
       category: branch?.business?.category || (hotelProperty ? 'HOTEL' : 'BUSINESS'),
-      phone: branch?.phone || '',
+      phone: String(meta.phone || branch?.phone || hotelProperty?.contactPhone || ownerPhone || '').trim(),
       address: addressParts.join(', '),
-      latitude: branch?.latitude ? Number(branch.latitude) : (hotelProperty?.latitude ? Number(hotelProperty.latitude) : null),
-      longitude: branch?.longitude ? Number(branch.longitude) : (hotelProperty?.longitude ? Number(hotelProperty.longitude) : null),
+      latitude: resolvedLat,
+      longitude: resolvedLng,
       openingHours: openingHoursText,
       tagline: typeof meta.tagline === 'string' ? meta.tagline.trim() : '',
       about:

@@ -311,7 +311,7 @@ function HotelDashboardContent() {
           setSelectedPropertyId(activePropId);
         }
 
-        const [opsRes, bookingsRes, rtRes, maintRes, expRes] = await Promise.all([
+        const [opsSettled, bookingsSettled, rtSettled, maintSettled, expSettled] = await Promise.allSettled([
           activePropId ? hotelApi.getOperationsDashboard(activePropId) : Promise.resolve(null),
           activePropId
             ? hotelApi.getBookings({ propertyId: activePropId })
@@ -320,6 +320,16 @@ function HotelDashboardContent() {
           activePropId && !isPreview ? hotelApi.getMaintenance(activePropId) : Promise.resolve([]),
           activePropId && !isPreview ? hotelApi.getExpenses(activePropId) : Promise.resolve([]),
         ]);
+
+        const opsRes = opsSettled.status === 'fulfilled' ? opsSettled.value : null;
+        const bookingsRes = bookingsSettled.status === 'fulfilled' ? bookingsSettled.value : [];
+        const rtRes = rtSettled.status === 'fulfilled' ? rtSettled.value : [];
+        const maintRes = maintSettled.status === 'fulfilled' ? maintSettled.value : [];
+        const expRes = expSettled.status === 'fulfilled' ? expSettled.value : [];
+
+        if (activePropId && opsSettled.status === 'rejected' && bookingsSettled.status === 'rejected' && rtSettled.status === 'rejected') {
+          throw opsSettled.reason || new Error('Failed to load hotel data');
+        }
 
         if (requestId !== loadRequest.current) return;
         setOps(opsRes || null);

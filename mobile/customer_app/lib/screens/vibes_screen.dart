@@ -23,16 +23,17 @@ class VibesScreen extends ConsumerStatefulWidget {
 }
 
 class _VibesScreenState extends ConsumerState<VibesScreen> {
-  static const List<String> _vibeTagOptions = [
-    '✨ Cozy Aesthetics',
-    '☕ Great Coffee',
-    '⚡ Fast Service',
-    '🎶 Chill Music',
-    '🧼 Spotless Clean',
-    '💰 Great Value',
+  static const List<(String, IconData)> _vibeTagOptions = [
+    ('Cozy Aesthetics', Icons.weekend_outlined),
+    ('Great Coffee', Icons.coffee_outlined),
+    ('Fast Service', Icons.bolt_outlined),
+    ('Chill Music', Icons.music_note_outlined),
+    ('Spotless Clean', Icons.cleaning_services_outlined),
+    ('Great Value', Icons.savings_outlined),
   ];
 
   bool _loading = true;
+  String _searchQuery = '';
   List<Map<String, dynamic>> _reviews = [];
   List<Map<String, dynamic>> _places = [];
   Map<String, String> _businessNameMap = {};
@@ -92,8 +93,9 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
     final muted = context.heyLane.muted;
 
     Map<String, dynamic>? selectedPlace = _places.isNotEmpty ? _places.first : null;
+    String placeSearch = '';
     int selectedRating = 5;
-    final Set<String> selectedTags = {context.tr('✨ Cozy Aesthetics')};
+    final Set<String> selectedTags = {'Cozy Aesthetics'};
     var comment = '';
     bool submitting = false;
     VibePhoto? photo;
@@ -135,40 +137,92 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                // Select Place
-                Text(context.tr('Select Place'), style: HeyLaneType.label(color: text)),
+                // Search & Select Place
+                Text(context.tr('Search Business'), style: HeyLaneType.label(color: text)),
                 const SizedBox(height: 6),
                 if (_places.isEmpty)
                   Text(context.tr('No nearby places found yet.'), style: HeyLaneType.caption(color: muted))
-                else
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(
-                      color: context.heyLane.background,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: context.heyLane.border),
-                    ),
-                    child: DropdownButtonHideUnderline(
-                      child: DropdownButton<Map<String, dynamic>>(
-                        isExpanded: true,
-                        dropdownColor: bg,
-                        value: selectedPlace,
-                        items: _places
-                            .map(
-                              (p) => DropdownMenuItem<Map<String, dynamic>>(
-                                value: p,
-                                child: Text(
-                                  p['businessName']?.toString() ?? p['branchName']?.toString() ?? context.tr('Place'),
-                                  style: HeyLaneType.body(color: text),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            )
-                            .toList(),
-                        onChanged: (val) => setModalState(() => selectedPlace = val),
+                else ...[
+                  TextField(
+                    onChanged: (val) => setModalState(() => placeSearch = val.trim()),
+                    style: HeyLaneType.body(color: text),
+                    decoration: InputDecoration(
+                      hintText: context.tr('Search a café, hotel, or salon...'),
+                      prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                      filled: true,
+                      fillColor: context.heyLane.background,
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(color: context.heyLane.border),
                       ),
                     ),
                   ),
+                  const SizedBox(height: 8),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 150),
+                    child: Builder(
+                      builder: (_) {
+                        final matches = placeSearch.isEmpty
+                            ? _places.take(6).toList()
+                            : _places.where((p) {
+                                final n = (p['businessName'] ?? p['branchName'] ?? '').toString().toLowerCase();
+                                return n.contains(placeSearch.toLowerCase());
+                              }).toList();
+                        if (matches.isEmpty) {
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            child: Text(context.tr('No matching businesses'), style: HeyLaneType.caption(color: muted)),
+                          );
+                        }
+                        return ListView.separated(
+                          shrinkWrap: true,
+                          itemCount: matches.length,
+                          separatorBuilder: (_, __) => const SizedBox(height: 6),
+                          itemBuilder: (_, idx) {
+                            final p = matches[idx];
+                            final name = p['businessName']?.toString() ?? p['branchName']?.toString() ?? context.tr('Place');
+                            final selected = selectedPlace?['businessId'] == p['businessId'] && selectedPlace?['branchId'] == p['branchId'];
+                            return GestureDetector(
+                              onTap: () => setModalState(() => selectedPlace = p),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                decoration: BoxDecoration(
+                                  color: selected ? context.heyLane.selection : context.heyLane.background,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: selected ? HeyLaneColors.emerald : context.heyLane.border,
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.storefront_outlined,
+                                      size: 18,
+                                      color: selected ? HeyLaneColors.emeraldDark : muted,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        name,
+                                        style: HeyLaneType.body(color: text).copyWith(
+                                          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    if (selected)
+                                      const Icon(Icons.check_circle_rounded, size: 18, color: HeyLaneColors.emerald),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                ],
 
                 const SizedBox(height: 16),
                 // Rating stars
@@ -198,7 +252,9 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
-                  children: _vibeTagOptions.map((tag) {
+                  children: _vibeTagOptions.map((opt) {
+                    final tag = opt.$1;
+                    final icon = opt.$2;
                     final active = selectedTags.contains(tag);
                     return GestureDetector(
                       onTap: () {
@@ -219,9 +275,16 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
                             color: active ? HeyLaneColors.emerald : (context.heyLane.border),
                           ),
                         ),
-                        child: Text(
-                          tag,
-                          style: HeyLaneType.caption(color: active ? Colors.white : text).copyWith(fontWeight: FontWeight.w600),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(icon, size: 15, color: active ? Colors.white : text),
+                            const SizedBox(width: 6),
+                            Text(
+                              context.tr(tag),
+                              style: HeyLaneType.caption(color: active ? Colors.white : text).copyWith(fontWeight: FontWeight.w600),
+                            ),
+                          ],
                         ),
                       ),
                     );
@@ -238,6 +301,7 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
                   ),
                 ),
 
+                const SizedBox(height: 14),
                 VibePhotoField(
                   photo: photo,
                   submitting: submitting,
@@ -315,7 +379,7 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
                               }
                             }
                           },
-                    child: Text(submitting ? context.tr('Submitting...') : context.tr('Submit Lane Vibe')),
+                    child: Text(submitting ? context.tr('Submitting...') : context.tr('Submit your vibe')),
                   ),
                 ),
               ],
@@ -391,7 +455,27 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
                 ],
               ),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: 14),
+              TextField(
+                onChanged: (v) => setState(() => _searchQuery = v.trim().toLowerCase()),
+                style: HeyLaneType.body(color: textColor),
+                decoration: InputDecoration(
+                  hintText: context.tr('Search business to see Lane Vibe details...'),
+                  prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                  filled: true,
+                  fillColor: cardColor,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(color: borderColor),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(color: borderColor),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
 
               if (_loading)
                 const Padding(
@@ -431,8 +515,32 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
                     ],
                   ),
                 )
-              else
-                ..._reviews.map((rev) {
+              else ...() {
+                final filteredReviews = _searchQuery.isEmpty
+                    ? _reviews
+                    : _reviews.where((rev) {
+                        final bizId = rev['businessId']?.toString() ?? '';
+                        final bizName = (_businessNameMap[bizId] ?? '').toLowerCase();
+                        final comment = (rev['comment'] ?? '').toString().toLowerCase();
+                        final guest = (rev['guestName'] ?? '').toString().toLowerCase();
+                        return bizName.contains(_searchQuery) ||
+                            comment.contains(_searchQuery) ||
+                            guest.contains(_searchQuery);
+                      }).toList();
+                if (filteredReviews.isEmpty) {
+                  return [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 36),
+                      child: Center(
+                        child: Text(
+                          context.tr('No matching vibes found'),
+                          style: HeyLaneType.body(color: mutedColor),
+                        ),
+                      ),
+                    ),
+                  ];
+                }
+                return filteredReviews.map((rev) {
                   final guestName = rev['guestName']?.toString() ?? context.tr('Verified Guest');
                   final rating = (rev['rating'] as num?)?.toInt() ?? 5;
                   final date = rev['date']?.toString() ?? context.tr('Recently');
@@ -546,7 +654,8 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
                       ],
                     ),
                   );
-                }),
+                }).toList();
+              }(),
             ],
           ),
         ),

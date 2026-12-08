@@ -51,13 +51,23 @@ export class HotelService {
   ) {}
   amenities(businessId: string) { return this.db.forTenant(businessId, (tx) => tx.hotelAmenity.findMany({ where: { isActive: true }, orderBy: [{ category: 'asc' }, { name: 'asc' }] })); }
 
-  list(businessId: string) {
-    return this.db.forTenant(businessId, async (tx) => {
-      await ensureRegisteredHotelProperty(tx, businessId);
-      return tx.hotelProperty.findMany({
+  async list(businessId: string) {
+    const existing = await this.db.forTenant(businessId, (tx) =>
+      tx.hotelProperty.findMany({
         where: { businessId }, include: includeProperty, orderBy: { createdAt: 'asc' },
-      });
-    });
+      }),
+    );
+    if (existing.length > 0) return existing;
+    try {
+      await this.db.forTenant(businessId, (tx) => ensureRegisteredHotelProperty(tx, businessId));
+      return await this.db.forTenant(businessId, (tx) =>
+        tx.hotelProperty.findMany({
+          where: { businessId }, include: includeProperty, orderBy: { createdAt: 'asc' },
+        }),
+      );
+    } catch {
+      return existing;
+    }
   }
 
   async get(businessId: string, id: string) {

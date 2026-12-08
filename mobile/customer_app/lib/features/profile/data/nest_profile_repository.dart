@@ -16,10 +16,15 @@ final class NestProfileRepository implements ProfileRepository {
   Future<CustomerProfile> update({
     required String name,
     required String email,
+    String? phone,
   }) async => CustomerProfile.fromJson(
     (await _api.dio.patch<Map<String, dynamic>>(
       '/customer/profile',
-      data: {'name': name, 'email': email},
+      data: {
+        'name': name,
+        'email': email,
+        if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
+      },
     )).data!,
   );
   @override

@@ -41,17 +41,29 @@ class DeviceUserLocationSource implements UserLocationSource {
 
   @override
   Future<UserLocationFix> currentPosition() async {
-    final position = await Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.high,
-        timeLimit: Duration(seconds: 12),
-      ),
-    );
-    return UserLocationFix(
-      position.latitude,
-      position.longitude,
-      accuracy: position.accuracy,
-    );
+    try {
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 10),
+        ),
+      );
+      return UserLocationFix(
+        position.latitude,
+        position.longitude,
+        accuracy: position.accuracy,
+      );
+    } catch (_) {
+      final last = await Geolocator.getLastKnownPosition();
+      if (last != null) {
+        return UserLocationFix(
+          last.latitude,
+          last.longitude,
+          accuracy: last.accuracy,
+        );
+      }
+      rethrow;
+    }
   }
 
   @override
@@ -71,7 +83,18 @@ class DeviceUserLocationSource implements UserLocationSource {
       place.administrativeArea,
       place.country,
     ]);
-    final area = first([place.subLocality, place.thoroughfare]);
+    final cleanName = (place.name ?? '').trim();
+    final usableName = (cleanName.isNotEmpty &&
+            !cleanName.contains('+') &&
+            !RegExp(r'^\d+$').hasMatch(cleanName))
+        ? cleanName
+        : '';
+    final area = first([
+      place.subLocality,
+      place.thoroughfare,
+      usableName,
+      place.subAdministrativeArea,
+    ]);
     return UserArea(area: area == city ? '' : area, city: city);
   }
 

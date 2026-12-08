@@ -166,7 +166,10 @@ export class CustomerController {
     }
     return this.customer.getNotifications(phone);
   }
+  @Get('orders') listOrders(@CurrentPrincipal() p: AuthPrincipal) { return this.customer.listOrders(p.userId); }
+  @Get('loyalty/terms') loyaltyTerms(@CurrentPrincipal() p: AuthPrincipal) { return this.customer.getLoyaltyTerms(p.userId); }
   @Get('orders/:id') order(@CurrentPrincipal() p: AuthPrincipal, @Param('id') id: string) { return this.customer.order(p.userId, id); }
+  @Post('orders/:id/cancel') cancelOrder(@CurrentPrincipal() p: AuthPrincipal, @Param('id') id: string, @Body() body?: { reason?: string }) { return this.customer.cancelOrder(p.userId, id, body?.reason); }
   @Post('notifications/:id/read') markRead(@CurrentPrincipal() p: AuthPrincipal, @Param('id') id: string) { return this.customer.updateNotificationState(p.userId, 'read', id); }
   @Post('notifications/read-all') markAllRead(@CurrentPrincipal() p: AuthPrincipal) { return this.customer.updateNotificationState(p.userId, 'read-all'); }
   @Delete('notifications') clearNotifications(@CurrentPrincipal() p: AuthPrincipal) { return this.customer.updateNotificationState(p.userId, 'clear'); }

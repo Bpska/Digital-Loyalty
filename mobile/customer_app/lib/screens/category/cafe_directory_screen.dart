@@ -94,12 +94,6 @@ class _CafeDirectoryScreenState extends ConsumerState<CafeDirectoryScreen> {
                               ),
                             ),
                           ),
-                          IconButton(
-                            tooltip: 'Scan table QR',
-                            color: context.heyLane.adaptive(_green, HeyLaneAppearance.darkAccent),
-                            onPressed: () => TableMenuOrderingScreen.open(context, ref),
-                            icon: const Icon(Icons.qr_code_scanner_rounded),
-                          ),
                           TextButton(
                             onPressed: () => AppShellController.selectTab(
                               HeyLaneTab.laneMaps,

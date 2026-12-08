@@ -47,7 +47,7 @@ export class PushNotificationService {
         token: fcmToken,
         notification: { title: payload.title, body: payload.body, ...(payload.imageUrl ? { imageUrl: payload.imageUrl } : {}) },
         data: payload.data ?? {},
-        android: { priority: 'high' },
+        android: { priority: 'high', notification: { channelId: 'heylane_notifications', sound: 'default', defaultSound: true, defaultVibrateTimings: true, priority: 'high', visibility: 'public' } },
         apns: { payload: { aps: { sound: 'default', badge: 1 } } },
       };
       await this.messaging.send(message);
@@ -89,6 +89,8 @@ export class PushNotificationService {
         topic,
         notification: { title: payload.title, body: payload.body },
         data: payload.data ?? {},
+        android: { priority: 'high', notification: { channelId: 'heylane_notifications', sound: 'default' } },
+        apns: { payload: { aps: { sound: 'default' } } },
       });
       this.logger.log(`[FCM] Sent to topic ${topic}: ${payload.title}`);
       return true;

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -47,7 +48,9 @@ class _ContactsPermissionScreenState extends ConsumerState<ContactsPermissionScr
     }
 
     if (status.isGranted) {
-      await _syncContacts();
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('contacts_granted', true);
+      unawaited(_syncContacts());
     }
 
     if (mounted) {

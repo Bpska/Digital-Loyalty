@@ -27,8 +27,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   final _confirm = TextEditingController();
   late bool _isRegister;
   bool _busy = false;
-  bool _hidePassword = true;
-  bool _hideConfirmation = true;
+  final ValueNotifier<bool> _hidePassword = ValueNotifier<bool>(true);
+  final ValueNotifier<bool> _hideConfirmation = ValueNotifier<bool>(true);
   String? _error;
   AutovalidateMode _validation = AutovalidateMode.disabled;
 
@@ -43,6 +43,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     for (final controller in [_name, _email, _phone, _password, _confirm]) {
       controller.dispose();
     }
+    _hidePassword.dispose();
+    _hideConfirmation.dispose();
     super.dispose();
   }
 
@@ -165,12 +167,13 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.fromLTRB(22, 18, 22, 34),
-                        decoration: BoxDecoration(
-                          color: HeyLaneColors.night,
-                          borderRadius: BorderRadius.circular(28),
-                        ),
+                      RepaintBoundary(
+                        child: Container(
+                          padding: const EdgeInsets.fromLTRB(22, 18, 22, 34),
+                          decoration: BoxDecoration(
+                            color: HeyLaneColors.night,
+                            borderRadius: BorderRadius.circular(28),
+                          ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -241,6 +244,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                             ),
                           ],
                         ),
+                      ),
                       ),
                       const SizedBox(height: 16),
                       Container(
@@ -395,81 +399,83 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                   ),
                                   const SizedBox(height: 16),
                                 ],
-                                TextFormField(
-                                  key: const ValueKey('auth-password'),
-                                  controller: _password,
-                                  enabled: !_busy,
-                                  obscureText: _hidePassword,
-                                  enableSuggestions: false,
-                                  autocorrect: false,
-                                  autofillHints: [
-                                    _isRegister
-                                        ? AutofillHints.newPassword
-                                        : AutofillHints.password,
-                                  ],
-                                  textInputAction: _isRegister
-                                      ? TextInputAction.next
-                                      : TextInputAction.done,
-                                  onFieldSubmitted: _isRegister
-                                      ? null
-                                      : (_) => _handleAuth(),
-                                  decoration: _decoration(
-                                    context.tr('Password'),
-                                    _isRegister
-                                        ? context.tr('At least 8 characters')
-                                        : context.tr('Enter your password'),
-                                    Icons.lock_outline_rounded,
-                                    suffix: _visibilityButton(
-                                      hidden: _hidePassword,
-                                      onPressed: () => setState(
-                                        () => _hidePassword = !_hidePassword,
-                                      ),
-                                    ),
-                                  ),
-                                  validator: (value) =>
-                                      (value?.length ?? 0) > 128
-                                      ? context.tr('Use no more than 128 characters.')
-                                      : _isRegister
-                                      ? (AuthValidators.password(value) == null
-                                            ? null
-                                            : context.tr('Use at least 8 characters.'))
-                                      : ((value?.isEmpty ?? true)
-                                            ? context.tr('Enter your password.')
-                                            : null),
-                                ),
-                                if (_isRegister) ...[
-                                  const SizedBox(height: 16),
-                                  TextFormField(
-                                    key: const ValueKey(
-                                      'auth-confirm-password',
-                                    ),
-                                    controller: _confirm,
+                                ValueListenableBuilder<bool>(
+                                  valueListenable: _hidePassword,
+                                  builder: (_, hidden, __) => TextFormField(
+                                    key: const ValueKey('auth-password'),
+                                    controller: _password,
                                     enabled: !_busy,
-                                    obscureText: _hideConfirmation,
+                                    obscureText: hidden,
                                     enableSuggestions: false,
                                     autocorrect: false,
-                                    autofillHints: const [
-                                      AutofillHints.newPassword,
+                                    autofillHints: [
+                                      _isRegister
+                                          ? AutofillHints.newPassword
+                                          : AutofillHints.password,
                                     ],
-                                    textInputAction: TextInputAction.done,
-                                    onFieldSubmitted: (_) => _handleAuth(),
+                                    textInputAction: _isRegister
+                                        ? TextInputAction.next
+                                        : TextInputAction.done,
+                                    onFieldSubmitted: _isRegister
+                                        ? null
+                                        : (_) => _handleAuth(),
                                     decoration: _decoration(
-                                      context.tr('Confirm password'),
-                                      context.tr('Enter your password again'),
+                                      context.tr('Password'),
+                                      _isRegister
+                                          ? context.tr('At least 8 characters')
+                                          : context.tr('Enter your password'),
                                       Icons.lock_outline_rounded,
                                       suffix: _visibilityButton(
-                                        hidden: _hideConfirmation,
-                                        onPressed: () => setState(
-                                          () => _hideConfirmation =
-                                              !_hideConfirmation,
-                                        ),
+                                        hidden: hidden,
+                                        onPressed: () => _hidePassword.value = !hidden,
                                       ),
                                     ),
                                     validator: (value) =>
-                                        value == _password.text &&
-                                            (value?.isNotEmpty ?? false)
-                                        ? null
-                                        : context.tr('Passwords do not match.'),
+                                        (value?.length ?? 0) > 128
+                                        ? context.tr('Use no more than 128 characters.')
+                                        : _isRegister
+                                        ? (AuthValidators.password(value) == null
+                                              ? null
+                                              : context.tr('Use at least 8 characters.'))
+                                        : ((value?.isEmpty ?? true)
+                                              ? context.tr('Enter your password.')
+                                              : null),
+                                  ),
+                                ),
+                                if (_isRegister) ...[
+                                  const SizedBox(height: 16),
+                                  ValueListenableBuilder<bool>(
+                                    valueListenable: _hideConfirmation,
+                                    builder: (_, hidden, __) => TextFormField(
+                                      key: const ValueKey(
+                                        'auth-confirm-password',
+                                      ),
+                                      controller: _confirm,
+                                      enabled: !_busy,
+                                      obscureText: hidden,
+                                      enableSuggestions: false,
+                                      autocorrect: false,
+                                      autofillHints: const [
+                                        AutofillHints.newPassword,
+                                      ],
+                                      textInputAction: TextInputAction.done,
+                                      onFieldSubmitted: (_) => _handleAuth(),
+                                      decoration: _decoration(
+                                        context.tr('Confirm password'),
+                                        context.tr('Enter your password again'),
+                                        Icons.lock_outline_rounded,
+                                        suffix: _visibilityButton(
+                                          hidden: hidden,
+                                          onPressed: () =>
+                                              _hideConfirmation.value = !hidden,
+                                        ),
+                                      ),
+                                      validator: (value) =>
+                                          value == _password.text &&
+                                              (value?.isNotEmpty ?? false)
+                                          ? null
+                                          : context.tr('Passwords do not match.'),
+                                    ),
                                   ),
                                 ],
                                 if (_error != null) ...[

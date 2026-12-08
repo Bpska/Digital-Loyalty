@@ -46,6 +46,7 @@ export default function BusinessLocationPicker({ latitude, longitude, address, o
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
   const [query, setQuery] = useState(address || '');
+  const [resolvedName, setResolvedName] = useState(address || '');
   const [busy, setBusy] = useState(false);
   change.current = onChange;
 
@@ -73,10 +74,29 @@ export default function BusinessLocationPicker({ latitude, longitude, address, o
         try {
           const result = await geocoder.geocode({ location: point });
           if (cancelled || request !== sequence.current) return;
-          const components = result.results?.[0]?.address_components || [];
+          const topResult = result.results?.[0];
+          const components = topResult?.address_components || [];
           const part = (type) => components.find((item) => item.types.includes(type))?.long_name || '';
-          // Keep the unit/address line 2 while resolving the selected street and city.
-          const fields = { addressLine1: [part('street_number'), part('route')].filter(Boolean).join(' ') || part('premise'), city: part('locality') || part('postal_town') || part('administrative_area_level_2'), state: part('administrative_area_level_1'), postalCode: part('postal_code') };
+          const formatted = topResult?.formatted_address || '';
+          if (formatted) {
+            setResolvedName(formatted);
+            setQuery(formatted);
+          }
+          // Keep the unit/address line 2 while resolving the Google-registered location name, street, and city.
+          const fields = {
+            addressLine1:
+              part('point_of_interest') ||
+              part('establishment') ||
+              [part('street_number'), part('route')].filter(Boolean).join(' ') ||
+              part('premise') ||
+              part('sublocality_level_2') ||
+              part('sublocality_level_1') ||
+              formatted.split(',')[0]?.trim() ||
+              '',
+            city: part('locality') || part('postal_town') || part('administrative_area_level_2'),
+            state: part('administrative_area_level_1'),
+            postalCode: part('postal_code'),
+          };
           change.current(Object.fromEntries(Object.entries(fields).filter(([, value]) => value)));
         } catch { /* Selecting the pin still works when geocoding is unavailable. */ }
       };
@@ -132,6 +152,10 @@ export default function BusinessLocationPicker({ latitude, longitude, address, o
       {!ready && !error && <div className="absolute inset-0 flex items-center justify-center gap-2 text-sm"><Loader2 className="h-4 w-4 animate-spin" /> Loading Google Maps…</div>}
     </div>
     {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
-    <p className="text-sm text-slate-500">{validCoordinates(latitude, longitude) ? `Selected pin: ${Number(latitude).toFixed(6)}, ${Number(longitude).toFixed(6)}. Save Changes to publish.` : 'Select a location to place your business pin.'}</p>
+    <p className="text-sm text-slate-500">
+      {validCoordinates(latitude, longitude)
+        ? `${resolvedName ? `${resolvedName} · ` : ''}Pin: ${Number(latitude).toFixed(6)}, ${Number(longitude).toFixed(6)}. Save Changes to publish.`
+        : 'Select a location to place your business pin.'}
+    </p>
   </div>;
 }

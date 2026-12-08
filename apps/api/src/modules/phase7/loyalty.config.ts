@@ -33,6 +33,7 @@ export function validateLoyaltyConfig(config: Record<string, unknown> | undefine
     if (!object(stamp) || typeof stamp.enabled !== 'boolean' || !Number.isInteger(stamp.stampsRequired) || Number(stamp.stampsRequired) < 2 || Number(stamp.stampsRequired) > 20 || typeof stamp.reward !== 'string' || (stamp.enabled && !stamp.reward.trim())) fail('Stamp cards require 2–20 stamps and a reward when enabled');
   }
   if (config.visitBonusPoints !== undefined && (typeof config.visitBonusPoints !== 'number' || !Number.isInteger(config.visitBonusPoints) || config.visitBonusPoints < 0)) fail('Visit bonus must be a non-negative integer');
+  if (config.passTerms !== undefined && (typeof config.passTerms !== 'string' || config.passTerms.length > 4000)) fail('Pass terms must be text up to 4000 characters');
   for (const tier of (config.tiers ?? []) as unknown[]) {
     if (!object(tier)) return fail('Invalid loyalty tier');
     if (typeof tier.tier !== 'string' || !tier.tier.trim() || typeof tier.threshold !== 'number' || !Number.isInteger(tier.threshold) || tier.threshold < 0 || !positive(tier.multiplier)) fail('Tiers require a name, non-negative points threshold, and positive multiplier');

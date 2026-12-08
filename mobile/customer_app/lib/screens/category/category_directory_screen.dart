@@ -141,8 +141,6 @@ class _CategoryDirectoryScreenState
                       setState(() => _nearestFirst = !_nearestFirst),
                 ),
               ),
-              if (widget.categoryKey == 'salon')
-                _buildUpcomingSalonBookingsSliver(context),
               nearbyAsync.when<Widget>(
                 loading: () => SliverPadding(
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 100),

@@ -92,7 +92,7 @@ class HeyLaneFloatingTabBar extends StatelessWidget {
         : const Color(0x140B3328); // rgba(11, 51, 40, 0.08)
 
     final Color lensColor = isNight
-        ? const Color(0x29F5B321) // rgba(245, 179, 33, 0.16)
+        ? const Color(0x2E1C8A64) // emerald tint in dark mode (no yellow)
         : const Color(0x21007F5F); // rgba(0, 127, 95, 0.13)
 
     return Positioned(
@@ -222,7 +222,7 @@ class _TabBarItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Colors for active and inactive states
-    final activeColor = isNight ? HeyLaneColors.gold : HeyLaneColors.emerald;
+    final activeColor = isNight ? const Color(0xFF2CC896) : HeyLaneColors.emerald;
     final inactiveColor =
         isNight ? const Color(0xFFC9DCD3) : HeyLaneColors.ink2; // #3E4A45
 
@@ -255,7 +255,7 @@ class _TabBarItem extends StatelessWidget {
                       crossFadeState: isActive
                           ? CrossFadeState.showFirst
                           : CrossFadeState.showSecond,
-                      firstChild: isNight
+                      firstChild: (isNight || tab == HeyLaneTab.chat)
                           ? HeyLaneIcon.onDark(
                               tab.iconName,
                               size: 24,

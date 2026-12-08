@@ -76,8 +76,8 @@ class CustomerActivityTracker with WidgetsBindingObserver {
   bool _isIdlePaused = false;
   bool _isFlushing = false;
   bool _observerAttached = false;
-  bool _screenTimeConsent = false;
-  bool _cartAnalyticsConsent = false;
+  bool _screenTimeConsent = true;
+  bool _cartAnalyticsConsent = true;
 
   bool get screenTimeConsent => _screenTimeConsent;
   bool get cartAnalyticsConsent => _cartAnalyticsConsent;

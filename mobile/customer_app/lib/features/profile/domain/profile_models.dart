@@ -11,6 +11,9 @@ abstract class CustomerProfile with _$CustomerProfile {
     required String phone,
     String? avatarUrl,
     DateTime? createdAt,
+    @Default(0) int placesVisited,
+    @Default(0) int activePasses,
+    @Default(0) int vibesShared,
   }) = _CustomerProfile;
   factory CustomerProfile.fromJson(Map<String, dynamic> json) =>
       _$CustomerProfileFromJson(json);

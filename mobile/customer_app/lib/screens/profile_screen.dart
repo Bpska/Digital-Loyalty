@@ -5,6 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:scanloyal_customer/core/analytics/customer_activity_tracker.dart';
 import 'package:scanloyal_customer/core/l10n/locale_provider.dart';
 import 'package:scanloyal_customer/core/location/user_location_provider.dart';
@@ -13,6 +16,7 @@ import 'package:scanloyal_customer/features/auth/presentation/session_controller
 import 'package:scanloyal_customer/features/dashboard/presentation/dashboard_controller.dart';
 import 'package:scanloyal_customer/features/profile/data/nest_profile_repository.dart';
 import 'package:scanloyal_customer/features/profile/presentation/profile_controller.dart';
+import 'package:scanloyal_customer/screens/my_bookings_screen.dart';
 import 'package:scanloyal_customer/screens/onboarding/opening_animation_screen.dart';
 import 'package:scanloyal_customer/screens/profile/saved_places_screen.dart';
 import 'package:scanloyal_customer/screens/visiting_history_screen.dart';
@@ -44,11 +48,53 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   bool _uploadingAvatar = false;
   final ImagePicker _picker = ImagePicker();
 
-  static String _maskPhone(String phone) {
-    final digits = phone.replaceAll(RegExp(r'\D'), '');
-    if (digits.length < 4) return phone.isNotEmpty ? phone : 'Not set';
-    final last4 = digits.substring(digits.length - 4);
-    return '+91 ••••• •$last4';
+  @override
+  void initState() {
+    super.initState();
+    _loadContactsPreference();
+  }
+
+  Future<void> _loadContactsPreference() async {
+    final prefs = await SharedPreferences.getInstance();
+    final perm = await Permission.contacts.status;
+    final stored = prefs.getBool('contacts_granted');
+    final enabled = perm.isGranted && (stored ?? true);
+    if (mounted && enabled != _contactsOn) {
+      setState(() => _contactsOn = enabled);
+    }
+  }
+
+  Future<void> _toggleContactsPermission(bool val) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!val) {
+      await prefs.setBool('contacts_granted', false);
+      if (mounted) setState(() => _contactsOn = false);
+      return;
+    }
+    var status = await Permission.contacts.status;
+    if (!status.isGranted) {
+      status = await Permission.contacts.request();
+    }
+    if (status.isGranted) {
+      await prefs.setBool('contacts_granted', true);
+      if (mounted) setState(() => _contactsOn = true);
+      return;
+    }
+    await prefs.setBool('contacts_granted', false);
+    if (mounted) {
+      setState(() => _contactsOn = false);
+      if (status.isPermanentlyDenied) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(context.tr('Contacts permission is required. Enable it in Settings.')),
+            action: SnackBarAction(
+              label: context.tr('Settings'),
+              onPressed: openAppSettings,
+            ),
+          ),
+        );
+      }
+    }
   }
 
   String _tr(String key, String lang) {
@@ -162,75 +208,196 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   void _showEditProfileSheet(BuildContext context, dynamic profile, bool isDark) {
     final nameCtrl = TextEditingController(text: profile?.name ?? '');
     final emailCtrl = TextEditingController(text: profile?.email ?? '');
+    final phoneCtrl = TextEditingController(text: profile?.phone ?? '');
     final bg = context.heyLane.surface;
     final text = context.heyLane.text;
+    final muted = context.heyLane.muted;
+    final border = context.heyLane.border;
     bool saving = false;
 
     showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: bg,
       shape: const RoundedRectangleBorder(borderRadius: HeyLaneRadius.sheetTop),
       builder: (ctx) => StatefulBuilder(
-        builder: (modalCtx, setModalState) => Padding(
-          padding: EdgeInsets.fromLTRB(20, 16, 20, MediaQuery.of(modalCtx).viewInsets.bottom + 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(context.tr('Edit Profile'), style: HeyLaneType.title3(color: text)),
-              const SizedBox(height: 16),
-              TextField(
-                controller: nameCtrl,
-                style: HeyLaneType.body(color: text),
-                decoration:  InputDecoration(labelText: context.tr('Full Name')),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: emailCtrl,
-                keyboardType: TextInputType.emailAddress,
-                style: HeyLaneType.body(color: text),
-                decoration:  InputDecoration(labelText: context.tr('Email Address')),
-              ),
-              const SizedBox(height: 18),
-              SizedBox(
-                height: 48,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: HeyLaneColors.emerald,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        builder: (modalCtx, setModalState) => SafeArea(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(20, 14, 20, MediaQuery.of(modalCtx).viewInsets.bottom + 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 38,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: context.heyLane.subtle.withValues(alpha: 0.4),
+                      borderRadius: BorderRadius.circular(99),
+                    ),
                   ),
-                  onPressed: saving
-                      ? null
-                      : () async {
-                          final name = nameCtrl.text.trim();
-                          if (name.isEmpty) return;
-                          setModalState(() => saving = true);
-                          try {
-                            await ref.read(profileControllerProvider.notifier).updateProfile(name, emailCtrl.text.trim());
-                            if (ctx.mounted) Navigator.pop(ctx);
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  backgroundColor: HeyLaneColors.emerald,
-                                  content: Text(context.tr('Profile updated successfully')),
-                                ),
-                              );
-                            }
-                          } catch (_) {
-                            if (ctx.mounted) {
-                              setModalState(() => saving = false);
-                              ScaffoldMessenger.of(ctx).showSnackBar(
-                                SnackBar(content: Text(ctx.tr('Could not update your profile. Please try again.'))),
-                              );
-                            }
-                          }
-                        },
-                  child: Text(saving ? context.tr('Saving...') : context.tr('Save Changes')),
                 ),
-              ),
-            ],
+                const SizedBox(height: 14),
+                Center(
+                  child: Text(context.tr('Edit Profile'), style: HeyLaneType.title3(color: text)),
+                ),
+                const SizedBox(height: 16),
+                Center(
+                  child: GestureDetector(
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      _showAvatarPickerSheet(context, isDark);
+                    },
+                    child: Stack(
+                      children: [
+                        HeyLaneAvatar(
+                          name: profile?.name ?? 'User',
+                          imageUrl: profile?.avatarUrl,
+                          size: 76,
+                          ring: HeyLaneAvatarRing.pointsProgress,
+                          isPassActive: true,
+                        ),
+                        Positioned(
+                          right: 0,
+                          bottom: 0,
+                          child: Container(
+                            width: 26,
+                            height: 26,
+                            decoration: BoxDecoration(
+                              color: HeyLaneColors.emerald,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: bg, width: 2),
+                            ),
+                            child: const Icon(Icons.camera_alt_rounded, size: 13, color: Colors.white),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                TextField(
+                  controller: nameCtrl,
+                  style: HeyLaneType.body(color: text),
+                  decoration: InputDecoration(
+                    labelText: context.tr('Full Name'),
+                    labelStyle: HeyLaneType.caption(color: muted),
+                    prefixIcon: const Icon(Icons.person_outline_rounded, size: 20),
+                    filled: true,
+                    fillColor: context.heyLane.background,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(color: border),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(color: border),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: HeyLaneColors.emerald, width: 1.5),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: emailCtrl,
+                  keyboardType: TextInputType.emailAddress,
+                  style: HeyLaneType.body(color: text),
+                  decoration: InputDecoration(
+                    labelText: context.tr('Email Address'),
+                    labelStyle: HeyLaneType.caption(color: muted),
+                    prefixIcon: const Icon(Icons.mail_outline_rounded, size: 20),
+                    filled: true,
+                    fillColor: context.heyLane.background,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(color: border),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(color: border),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: HeyLaneColors.emerald, width: 1.5),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: phoneCtrl,
+                  keyboardType: TextInputType.phone,
+                  style: HeyLaneType.body(color: text),
+                  decoration: InputDecoration(
+                    labelText: context.tr('Phone Number'),
+                    labelStyle: HeyLaneType.caption(color: muted),
+                    prefixIcon: const Icon(Icons.phone_outlined, size: 20),
+                    filled: true,
+                    fillColor: context.heyLane.background,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(color: border),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(color: border),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: HeyLaneColors.emerald, width: 1.5),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                SizedBox(
+                  height: 50,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: HeyLaneColors.emerald,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    ),
+                    onPressed: saving
+                        ? null
+                        : () async {
+                            final name = nameCtrl.text.trim();
+                            if (name.isEmpty) return;
+                            setModalState(() => saving = true);
+                            try {
+                              await ref.read(profileControllerProvider.notifier).updateProfile(
+                                    name,
+                                    emailCtrl.text.trim(),
+                                    phone: phoneCtrl.text.trim(),
+                                  );
+                              if (ctx.mounted) Navigator.pop(ctx);
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    backgroundColor: HeyLaneColors.emerald,
+                                    content: Text(context.tr('Profile updated successfully')),
+                                  ),
+                                );
+                              }
+                            } catch (_) {
+                              if (ctx.mounted) {
+                                setModalState(() => saving = false);
+                                ScaffoldMessenger.of(ctx).showSnackBar(
+                                  SnackBar(content: Text(context.tr('Could not update your profile. Please try again.'))),
+                                );
+                              }
+                            }
+                          },
+                    child: Text(saving ? context.tr('Saving...') : context.tr('Save Changes')),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -245,12 +412,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
     showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: bg,
       shape: const RoundedRectangleBorder(borderRadius: HeyLaneRadius.sheetTop),
       builder: (ctx) => StatefulBuilder(
-        builder: (modalCtx, setModalState) => Padding(
-          padding: EdgeInsets.fromLTRB(20, 16, 20, MediaQuery.of(modalCtx).viewInsets.bottom + 24),
+        builder: (modalCtx, setModalState) => SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(20, 16, 20, MediaQuery.of(modalCtx).viewInsets.bottom + 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -303,6 +472,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ],
           ),
         ),
+        ),
       ),
     );
   }
@@ -321,6 +491,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
     showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: bg,
       shape: const RoundedRectangleBorder(borderRadius: HeyLaneRadius.sheetTop),
@@ -335,7 +506,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 Text(context.tr('Privacy Center & Terms'), style: HeyLaneType.title3(color: text)),
                 const SizedBox(height: 8),
                 Text(
-                  context.tr('Under the DPDP Act 2023, optional analytics are off by default. Declining analytics never blocks bookings or core services.'),
+                  context.tr('Under the DPDP Act 2023, optional analytics are enabled by default and you can turn them off anytime without affecting bookings or core services.'),
                   style: HeyLaneType.caption(color: muted),
                 ),
                 const SizedBox(height: 12),
@@ -376,7 +547,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 SwitchListTile.adaptive(
                   contentPadding: EdgeInsets.zero,
                   title: Text(context.tr('Screen-Time Analytics'), style: HeyLaneType.body(color: text)),
-                  subtitle: Text(context.tr('Helps improve app navigation. Off by default.'), style: HeyLaneType.caption(color: muted)),
+                  subtitle: Text(context.tr('Helps improve app navigation. On by default.'), style: HeyLaneType.caption(color: muted)),
                   value: screenTimeConsent,
                   onChanged: busy
                       ? null
@@ -405,7 +576,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 SwitchListTile.adaptive(
                   contentPadding: EdgeInsets.zero,
                   title: Text(context.tr('Cart Funnel Analytics'), style: HeyLaneType.body(color: text)),
-                  subtitle: Text(context.tr('Diagnoses checkout drop-offs. Off by default.'), style: HeyLaneType.caption(color: muted)),
+                  subtitle: Text(context.tr('Diagnoses checkout drop-offs. On by default.'), style: HeyLaneType.caption(color: muted)),
                   value: cartConsent,
                   onChanged: busy
                       ? null
@@ -579,7 +750,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _buildTopBar(context, profile, lang, isDark, textColor),
-            const SizedBox(height: 24),
+            const SizedBox(height: 8),
             _buildUserHeader(context, profile, isDark, textColor, mutedColor),
             const SizedBox(height: 24),
             _buildStatTiles(context, profile, dashboard, lang, cardColor, borderColor, mutedColor),
@@ -601,7 +772,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   Widget _buildTopBar(BuildContext context, dynamic profile, String lang, bool isDark, Color textColor) {
     return SizedBox(
-      height: 48,
+      height: 40,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -628,27 +799,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ),
             ),
           ),
-          Semantics(
-            label: context.tr('Edit profile'),
-            button: true,
-            child: GestureDetector(
-              onTap: () {
-                HapticFeedback.lightImpact();
-                _showEditProfileSheet(context, profile, isDark);
-              },
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
-                alignment: Alignment.centerRight,
-                child: Text(
-                  _tr('edit', lang),
-                  style: HeyLaneType.body(color: context.heyLane.accent).copyWith(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 15,
-                  ),
-                ),
-              ),
-            ),
-          ),
         ],
       ),
     );
@@ -665,7 +815,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         GestureDetector(
           onTap: () {
             HapticFeedback.lightImpact();
-            _showAvatarPickerSheet(context, isDark);
+            _showEditProfileSheet(context, profile, isDark);
           },
           child: Stack(
             clipBehavior: Clip.none,
@@ -699,7 +849,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     shape: BoxShape.circle,
                     border: Border.all(color: context.heyLane.background, width: 2),
                   ),
-                  child: const Icon(Icons.camera_alt_rounded, size: 13, color: Colors.white),
+                  child: const Icon(Icons.edit_rounded, size: 13, color: Colors.white),
                 ),
               ),
             ],
@@ -740,8 +890,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     Color borderColor,
     Color mutedColor,
   ) {
-    final visitsCount = dashboard?.recentVisits.length ?? 0;
-    final activePasses = dashboard?.wallets.where((w) => w.target > 0 && w.points >= w.target).length ?? 0;
+    final visitsCount = profile?.placesVisited ?? (dashboard?.recentVisits.length ?? 0);
+    final activePasses = profile?.activePasses ??
+        (dashboard?.wallets.where((w) => w.target > 0 && w.points >= w.target).length ?? 0);
+    final vibesShared = profile?.vibesShared ?? 0;
 
     return Row(
       children: [
@@ -783,7 +935,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         const SizedBox(width: 8),
         Expanded(
           child: _StatTile(
-            number: '0',
+            number: '$vibesShared',
             label: _tr('vibes_shared', lang),
             cardColor: cardColor,
             borderColor: borderColor,
@@ -843,6 +995,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       borderColor: borderColor,
       mutedColor: mutedColor,
       children: [
+        _ProfileRow(
+          icon: HeyLaneIconName.uiCalendar,
+          iconColor: HeyLaneColors.emerald,
+          title: context.tr('Bookings & Orders'),
+          value: context.tr('Hotel, Café & Salon'),
+          textColor: textColor,
+          mutedColor: mutedColor,
+          dividerColor: borderColor,
+          iconBg: context.heyLane.background,
+          onTap: () {
+            Navigator.of(context, rootNavigator: true).push(
+              MaterialPageRoute(builder: (_) => const MyBookingsScreen()),
+            );
+          },
+        ),
         _ProfileRow(
           icon: HeyLaneIconName.uiBookmark,
           iconColor: HeyLaneColors.gold,
@@ -943,32 +1110,24 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           textColor: textColor,
           dividerColor: borderColor,
           iconBg: iconBg,
-          onChanged: (val) => setState(() => _contactsOn = val),
+          onChanged: _toggleContactsPermission,
         ),
         _ProfileRow(
           icon: HeyLaneIconName.uiLocate,
           iconColor: HeyLaneColors.gold,
           title: _tr('location', lang),
-          value: (ref.watch(userLocationProvider).location?.shortLabel.isNotEmpty ?? false)
-              ? ref.watch(userLocationProvider).location!.shortLabel
-              : context.tr('Set location'),
-          textColor: textColor,
-          mutedColor: mutedColor,
-          dividerColor: borderColor,
-          iconBg: iconBg,
-          onTap: () => showCafeLocationSheet(context),
-        ),
-        _ProfileRow(
-          icon: HeyLaneIconName.uiPhone,
-          iconColor: HeyLaneColors.emerald,
-          title: _tr('phone_number', lang),
-          value: profile != null ? _maskPhone(profile.phone) : context.tr('Not set'),
+          value: () {
+            final loc = ref.watch(userLocationProvider).location;
+            if (loc == null) return context.tr('Set location');
+            if (loc.shortLabel.isNotEmpty) return loc.shortLabel;
+            return loc.label;
+          }(),
           showDivider: false,
           textColor: textColor,
           mutedColor: mutedColor,
           dividerColor: borderColor,
           iconBg: iconBg,
-          onTap: () => _showEditProfileSheet(context, profile, isDark),
+          onTap: () => showCafeLocationSheet(context),
         ),
       ],
     );
@@ -1022,11 +1181,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       label: context.tr('Run a business? HeyLane Business: billing, chat and passes'),
       button: true,
       child: GestureDetector(
-        onTap: () {
+        onTap: () async {
           HapticFeedback.lightImpact();
-          ScaffoldMessenger.of(context).showSnackBar(
-             SnackBar(content: Text(context.tr('HeyLane Business portal: app.heylane.in'))),
-          );
+          final uri = Uri.parse('https://app.heylane.in');
+          final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+          if (!launched && context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(context.tr('HeyLane Business portal: app.heylane.in'))),
+            );
+          }
         },
         child: Container(
           height: 64,

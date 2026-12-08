@@ -224,122 +224,254 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
       builder: (context, snapshot) {
         final data = snapshot.data ?? <String, dynamic>{};
         final items =
-            (data['items'] as List?)?.whereType<Map>() ?? const <Map>[];
+            ((data['items'] as List?)?.whereType<Map>() ?? const <Map>[])
+                .toList();
         final branchId = data['branchId']?.toString();
-        final previewItems = items.take(4).toList();
+        final recommendedItems = items.take(20).toList();
+        final menuPreviewItems = items.take(5).toList();
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 12,
-              children: [
-                Text('Menu', style: HeyLaneType.title2(color: context.heyLane.text)),
-                OutlinedButton(
-                  onPressed: () => _openMenu(order: false, branchId: branchId),
-                  child: const Text('View Menu'),
-                ),
-                FilledButton(
-                  onPressed: () => _openMenu(order: true, branchId: branchId),
-                  child: const Text('Order'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
             if (snapshot.connectionState == ConnectionState.waiting)
-              const Center(child: CircularProgressIndicator())
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 24),
+                child: Center(child: CircularProgressIndicator()),
+              )
             else if (snapshot.hasError)
               const Text('Could not load the menu. Try opening it again.')
-            else if (previewItems.isEmpty)
+            else if (items.isEmpty)
               const Text('No menu items available yet.')
-            else
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: previewItems.length,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  mainAxisSpacing: 12,
-                  crossAxisSpacing: 12,
-                  childAspectRatio: 0.84,
-                ),
-                itemBuilder: (context, idx) {
-                  final item = previewItems[idx];
-                  final imgUrl = (item['imageUrl'] ?? item['image'] ?? item['photoUrl'] ?? '')
-                      .toString()
-                      .trim();
-                  final name = item['name']?.toString() ?? '';
-                  final cat = item['categoryName']?.toString() ?? '';
-                  final price = item['price'];
-                  return GestureDetector(
-                    onTap: () => _openMenu(order: false, branchId: branchId),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: context.heyLane.surface,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: context.heyLane.border),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: imgUrl.isNotEmpty
-                                ? HeyLaneNetworkImage(
-                                    url: imgUrl,
-                                    width: double.infinity,
-                                    fit: BoxFit.cover,
-                                  )
-                                : Container(
-                                    width: double.infinity,
-                                    color: context.heyLane.surfaceMuted,
-                                    alignment: Alignment.center,
-                                    child: Icon(
-                                      Icons.restaurant_menu_rounded,
-                                      size: 28,
-                                      color: context.heyLane.muted,
-                                    ),
-                                  ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: HeyLaneType.label(color: context.heyLane.text),
-                                ),
-                                const SizedBox(height: 2),
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        cat,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: HeyLaneType.caption(color: context.heyLane.muted),
+            else ...[
+              // 1. Recommended Items (up to 20 side-scrolling photos)
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Recommended',
+                    style: HeyLaneType.title2(color: context.heyLane.text),
+                  ),
+                  Text(
+                    '${recommendedItems.length} items',
+                    style: HeyLaneType.caption(color: context.heyLane.muted),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 168,
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: recommendedItems.length,
+                  itemBuilder: (context, idx) {
+                    final item = recommendedItems[idx];
+                    final imgUrl =
+                        (item['imageUrl'] ?? item['image'] ?? item['photoUrl'] ?? '')
+                            .toString()
+                            .trim();
+                    final name = item['name']?.toString() ?? '';
+                    final price = item['price'];
+                    return GestureDetector(
+                      onTap: () => _openMenu(order: false, branchId: branchId),
+                      child: Container(
+                        width: 132,
+                        margin: EdgeInsets.only(
+                          right: idx == recommendedItems.length - 1 ? 0 : 12,
+                        ),
+                        decoration: BoxDecoration(
+                          color: context.heyLane.surface,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: context.heyLane.border),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: imgUrl.isNotEmpty
+                                  ? HeyLaneNetworkImage(
+                                      url: imgUrl,
+                                      width: double.infinity,
+                                      fit: BoxFit.cover,
+                                    )
+                                  : Container(
+                                      width: double.infinity,
+                                      color: context.heyLane.surfaceMuted,
+                                      alignment: Alignment.center,
+                                      child: Icon(
+                                        Icons.restaurant_menu_rounded,
+                                        size: 26,
+                                        color: context.heyLane.muted,
                                       ),
                                     ),
-                                    if (price is num)
-                                      Text(
-                                        '₹${price.toStringAsFixed(0)}',
-                                        style: HeyLaneType.label(color: HeyLaneColors.emerald),
-                                      ),
-                                  ],
-                                ),
-                              ],
                             ),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(9, 7, 9, 8),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: HeyLaneType.caption(color: context.heyLane.text)
+                                        .copyWith(fontWeight: FontWeight.w700),
+                                  ),
+                                  if (price is num) ...[
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      '₹${price.toStringAsFixed(0)}',
+                                      style: HeyLaneType.caption(color: HeyLaneColors.emerald)
+                                          .copyWith(fontWeight: FontWeight.w700),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 24),
+
+              // 2. Menu (5 items side-by-side + 2 bottom buttons)
+              Text('Menu', style: HeyLaneType.title2(color: context.heyLane.text)),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 158,
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: menuPreviewItems.length,
+                  itemBuilder: (context, idx) {
+                    final item = menuPreviewItems[idx];
+                    final imgUrl =
+                        (item['imageUrl'] ?? item['image'] ?? item['photoUrl'] ?? '')
+                            .toString()
+                            .trim();
+                    final name = item['name']?.toString() ?? '';
+                    final cat = item['categoryName']?.toString() ?? '';
+                    final price = item['price'];
+                    return GestureDetector(
+                      onTap: () => _openMenu(order: false, branchId: branchId),
+                      child: Container(
+                        width: 146,
+                        margin: EdgeInsets.only(
+                          right: idx == menuPreviewItems.length - 1 ? 0 : 12,
+                        ),
+                        decoration: BoxDecoration(
+                          color: context.heyLane.surface,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: context.heyLane.border),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: imgUrl.isNotEmpty
+                                  ? HeyLaneNetworkImage(
+                                      url: imgUrl,
+                                      width: double.infinity,
+                                      fit: BoxFit.cover,
+                                    )
+                                  : Container(
+                                      width: double.infinity,
+                                      color: context.heyLane.surfaceMuted,
+                                      alignment: Alignment.center,
+                                      child: Icon(
+                                        Icons.restaurant_menu_rounded,
+                                        size: 26,
+                                        color: context.heyLane.muted,
+                                      ),
+                                    ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(10, 7, 10, 9),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: HeyLaneType.label(color: context.heyLane.text),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          cat,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: HeyLaneType.caption(color: context.heyLane.muted),
+                                        ),
+                                      ),
+                                      if (price is num)
+                                        Text(
+                                          '₹${price.toStringAsFixed(0)}',
+                                          style: HeyLaneType.label(color: HeyLaneColors.emerald),
+                                        ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 50,
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: context.heyLane.text,
+                          side: BorderSide(color: context.heyLane.border),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
                           ),
-                        ],
+                        ),
+                        onPressed: () => _openMenu(order: false, branchId: branchId),
+                        child: const Text(
+                          'View All Menu',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
                       ),
                     ),
-                  );
-                },
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: SizedBox(
+                      height: 50,
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: HeyLaneColors.emerald,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        onPressed: () => _openMenu(order: true, branchId: branchId),
+                        child: const Text(
+                          'Order',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
+            ],
             const SizedBox(height: 24),
             if (widget.reviewSection != null) widget.reviewSection!,
             const SizedBox(height: 24),

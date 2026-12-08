@@ -11,6 +11,9 @@ export function LoyaltyRewardsPage() {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [masterTerms, setMasterTerms] = useState('');
+  const [savingTerms, setSavingTerms] = useState(false);
+  const [termsSavedMsg, setTermsSavedMsg] = useState('');
   const [form, setForm] = useState({
     code: '',
     discountType: 'PERCENTAGE',
@@ -19,13 +22,36 @@ export function LoyaltyRewardsPage() {
   });
   async function load() {
     try {
-      const data = await adminService.getLoyaltyCatalog();
+      const [data, settings] = await Promise.all([
+        adminService.getLoyaltyCatalog(),
+        adminService.getSettings().catch(() => ({})),
+      ]);
       setItems(Array.isArray(data) ? data : data.items || []);
+      if (settings && typeof settings.masterPassTerms === 'string') {
+        setMasterTerms(settings.masterPassTerms);
+      }
       setError('');
     } catch (e) {
       setError(apiError(e));
     } finally {
       setLoading(false);
+    }
+  }
+  async function saveMasterTerms(e) {
+    e.preventDefault();
+    setSavingTerms(true);
+    setTermsSavedMsg('');
+    try {
+      const current = await adminService.getSettings().catch(() => ({}));
+      await adminService.updateSystemSettings({
+        ...(current && typeof current === 'object' ? current : {}),
+        masterPassTerms: masterTerms.trim(),
+      });
+      setTermsSavedMsg('Master Pass Terms & Conditions saved.');
+    } catch (err) {
+      setError(apiError(err));
+    } finally {
+      setSavingTerms(false);
     }
   }
   useEffect(() => {
@@ -120,6 +146,33 @@ export function LoyaltyRewardsPage() {
             </tbody>
           </table>
         </div>
+      </section>
+      <section className="panel">
+        <div className="panel-heading">
+          <div>
+            <h2>Master Panel Pass Terms &amp; Conditions</h2>
+            <p>Platform-wide rules displayed in the customer app Passes section alongside each business&apos;s own rules.</p>
+          </div>
+        </div>
+        <form onSubmit={saveMasterTerms} className="modal-form">
+          <label className="field-label" style={{ display: 'block', marginBottom: 8 }}>
+            <span>Platform Pass &amp; Loyalty Rules</span>
+            <textarea
+              rows={4}
+              maxLength={4000}
+              style={{ width: '100%', marginTop: 6, padding: 10, borderRadius: 10, border: '1px solid #cbd5e1' }}
+              value={masterTerms}
+              onChange={(e) => setMasterTerms(e.target.value)}
+              placeholder="Enter platform-wide pass & loyalty terms and conditions..."
+            />
+          </label>
+          {termsSavedMsg && <p style={{ color: '#047857', fontWeight: 600 }}>{termsSavedMsg}</p>}
+          <div className="form-actions">
+            <Button type="submit" isLoading={savingTerms}>
+              Save Master Terms
+            </Button>
+          </div>
+        </form>
       </section>
       <Modal
         isOpen={open}

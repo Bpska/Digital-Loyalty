@@ -155,7 +155,7 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
               final weekendRate = (rawWeekend is num ? rawWeekend : num.tryParse(rawWeekend.toString()) ?? price);
               final rawExtraAdult = rt['extraAdultCharge'] ?? 0;
               final extraAdultCharge = (rawExtraAdult is num ? rawExtraAdult : num.tryParse(rawExtraAdult.toString()) ?? 0);
-              final rawDesc = (rt['description'] ?? 'Comfortable stay with air conditioning & Wi-Fi').toString();
+              final rawDesc = (rt['description'] ?? '').toString();
               final cleanDesc = rawDesc.replaceAll(RegExp(r'\n?<!--PRICING_CONFIG:.*?-->'), '').trim();
               final rawMedia = rt['mediaAssets'] as List? ?? [];
               final images = rawMedia
@@ -175,7 +175,7 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
               return {
                 'id': rt['id'],
                 'name': rt['name'] ?? 'Room',
-                'description': cleanDesc.isNotEmpty ? cleanDesc : 'Comfortable stay with air conditioning & Wi-Fi',
+                'description': cleanDesc,
                 'bedType': rt['bedType'] ?? 'King Bed',
                 'sizeSqft': rt['sizeSqft'] ?? 320,
                 'baseOccupancy': rt['baseOccupancy'] ?? 2,
@@ -204,28 +204,10 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
       if (mounted) setState(() { _roomOptions = []; _isLoadingRooms = false; });
       return;
     }
-    // Default fallback room types if offline/connecting
     if (mounted) {
       setState(() {
         _propertyId = widget.businessId;
-        _roomOptions = [
-          {
-            'id': 'standard-deluxe',
-            'name': 'Deluxe Heritage Room',
-            'description': 'Private balcony, premium king bedding, and luxury rain shower.',
-            'bedType': 'King Bed',
-            'sizeSqft': 350,
-            'pricePerNight': 2499,
-          },
-          {
-            'id': 'executive-suite',
-            'name': 'Executive Ocean Suite',
-            'description': 'Panoramic views, complimentary breakfast & late checkout.',
-            'bedType': 'King Bed + Sofa',
-            'sizeSqft': 520,
-            'pricePerNight': 4299,
-          },
-        ];
+        _roomOptions = [];
         _isLoadingRooms = false;
       });
     }
@@ -824,6 +806,42 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
                       children: [
                         Text('₹${room['pricePerNight']}', style: HeyLaneType.title2(color: context.heyLane.accent)),
                         Text('/ night', style: HeyLaneType.caption(color: context.heyLane.muted)),
+                        const SizedBox(height: 6),
+                        GestureDetector(
+                          onTap: () {
+                            final roomIdx = _roomOptions.indexOf(room);
+                            if (roomIdx >= 0) setState(() => _selectedRoomIndex = roomIdx);
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => _HotelRoomDetailScreen(
+                                  businessName: widget.propertyName,
+                                  room: room,
+                                  nights: _nights,
+                                  tariff: _calculateRoomTariff(room),
+                                  onBookNow: () {
+                                    if (roomIdx >= 0) setState(() => _selectedRoomIndex = roomIdx);
+                                    Navigator.of(context).pop();
+                                  },
+                                ),
+                              ),
+                            );
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: HeyLaneColors.emerald,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: const Text(
+                              'View & Book',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   ],
@@ -1069,6 +1087,286 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
   String _formatDate(DateTime dt) {
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     return '${dt.day} ${months[dt.month - 1]} ${dt.year}';
+  }
+}
+
+class _HotelRoomDetailScreen extends StatefulWidget {
+  final String businessName;
+  final Map<String, dynamic> room;
+  final int nights;
+  final int tariff;
+  final VoidCallback onBookNow;
+
+  const _HotelRoomDetailScreen({
+    required this.businessName,
+    required this.room,
+    required this.nights,
+    required this.tariff,
+    required this.onBookNow,
+  });
+
+  @override
+  State<_HotelRoomDetailScreen> createState() => _HotelRoomDetailScreenState();
+}
+
+class _HotelRoomDetailScreenState extends State<_HotelRoomDetailScreen> {
+  final PageController _pageController = PageController();
+  int _pageIndex = 0;
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final r = widget.room;
+    final images = (r['images'] as List?)?.whereType<String>().where((u) => u.isNotEmpty).toList() ?? const <String>[];
+    final amenities = (r['amenities'] as List?)?.whereType<String>().where((a) => a.isNotEmpty).toList() ?? const <String>[];
+    final name = (r['name'] ?? 'Room').toString();
+    final desc = (r['description'] ?? '').toString().trim();
+    final bedType = (r['bedType'] ?? 'King Bed').toString();
+    final sizeSqft = (r['sizeSqft'] ?? 300).toString();
+    final pricePerNight = (r['pricePerNight'] as int?) ?? 0;
+    final gst = (widget.tariff * 0.12).round();
+    final total = widget.tariff + gst;
+
+    return Scaffold(
+      backgroundColor: context.heyLane.background,
+      body: Stack(
+        children: [
+          ListView(
+            padding: const EdgeInsets.only(bottom: 110),
+            children: [
+              if (images.isNotEmpty)
+                SizedBox(
+                  height: 300,
+                  child: Stack(
+                    children: [
+                      PageView.builder(
+                        controller: _pageController,
+                        itemCount: images.length,
+                        onPageChanged: (i) => setState(() => _pageIndex = i),
+                        itemBuilder: (_, i) => HeyLaneNetworkImage(
+                          url: images[i],
+                          width: double.infinity,
+                          height: 300,
+                          fit: BoxFit.cover,
+                          fallbackIcon: HeyLaneIconName.catStay,
+                        ),
+                      ),
+                      if (images.length > 1)
+                        Positioned(
+                          bottom: 14,
+                          left: 0,
+                          right: 0,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: List.generate(
+                              images.length,
+                              (i) => Container(
+                                width: _pageIndex == i ? 18 : 7,
+                                height: 7,
+                                margin: const EdgeInsets.symmetric(horizontal: 3),
+                                decoration: BoxDecoration(
+                                  color: _pageIndex == i ? Colors.white : Colors.white.withValues(alpha: 0.5),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                )
+              else
+                Container(
+                  height: 220,
+                  color: context.heyLane.surfaceMuted,
+                  alignment: Alignment.center,
+                  child: Icon(Icons.hotel_outlined, size: 54, color: context.heyLane.muted),
+                ),
+              Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(widget.businessName.toUpperCase(), style: HeyLaneType.overline(color: HeyLaneColors.emerald)),
+                    const SizedBox(height: 6),
+                    Text(name, style: HeyLaneType.title2(color: context.heyLane.text)),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        Chip(label: Text(bedType), visualDensity: VisualDensity.compact),
+                        Chip(label: Text('$sizeSqft sq.ft'), visualDensity: VisualDensity.compact),
+                      ],
+                    ),
+                    if (desc.isNotEmpty) ...[
+                      const SizedBox(height: 14),
+                      Text(desc, style: HeyLaneType.body(color: context.heyLane.muted)),
+                    ],
+                    if (amenities.isNotEmpty) ...[
+                      const SizedBox(height: 20),
+                      Text('Room Amenities & Services', style: HeyLaneType.title3(color: context.heyLane.text)),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: amenities
+                            .map((a) => Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: HeyLaneColors.emerald.withValues(alpha: 0.08),
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: Border.all(color: HeyLaneColors.emerald.withValues(alpha: 0.25)),
+                                  ),
+                                  child: Text(a, style: HeyLaneType.caption(color: HeyLaneColors.emerald)),
+                                ))
+                            .toList(),
+                      ),
+                    ],
+                    const SizedBox(height: 20),
+                    Text('Price Breakdown', style: HeyLaneType.title3(color: context.heyLane.text)),
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: HeyLaneElevation.cardDecoration(context, borderRadius: HeyLaneRadius.borderL),
+                      child: Column(
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text('₹$pricePerNight × ${widget.nights} night(s)', style: HeyLaneType.body(color: context.heyLane.muted)),
+                              Text('₹${widget.tariff}', style: HeyLaneType.label(color: context.heyLane.text)),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text('Taxes & GST (12%)', style: HeyLaneType.body(color: context.heyLane.muted)),
+                              Text('₹$gst', style: HeyLaneType.label(color: context.heyLane.text)),
+                            ],
+                          ),
+                          const Divider(height: 20),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text('Total Payable', style: HeyLaneType.title3(color: context.heyLane.text)),
+                              Text('₹$total', style: HeyLaneType.title2(color: HeyLaneColors.emerald)),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Text('Hotel Policies', style: HeyLaneType.title3(color: context.heyLane.text)),
+                    const SizedBox(height: 8),
+                    Text(
+                      '• Valid Government ID required at check-in.\n• Free cancellation as per property policy.\n• Pay at hotel or online at checkout.',
+                      style: HeyLaneType.caption(color: context.heyLane.muted),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          Positioned(
+            top: MediaQuery.of(context).padding.top + 10,
+            left: 16,
+            right: 16,
+            child: Container(
+              height: 46,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              decoration: BoxDecoration(
+                color: context.heyLane.surface.withValues(alpha: 0.92),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: context.heyLane.border),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.08),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  IconButton(
+                    icon: Icon(Icons.arrow_back_rounded, size: 20, color: context.heyLane.text),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                  Expanded(
+                    child: Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: HeyLaneType.label(color: context.heyLane.text),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: HeyLaneColors.emerald.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      '${widget.nights}N',
+                      style: HeyLaneType.caption(color: HeyLaneColors.emerald).copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: SafeArea(
+              top: false,
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
+                decoration: BoxDecoration(
+                  color: context.heyLane.surface,
+                  border: Border(top: BorderSide(color: context.heyLane.border)),
+                ),
+                child: Row(
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text('₹$total', style: HeyLaneType.title2(color: context.heyLane.text)),
+                        Text('incl. taxes', style: HeyLaneType.caption(color: context.heyLane.muted)),
+                      ],
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: SizedBox(
+                        height: 48,
+                        child: FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: HeyLaneColors.emerald,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                          ),
+                          onPressed: widget.onBookNow,
+                          child: const Text('Select Room & Book', style: TextStyle(fontWeight: FontWeight.w700)),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
