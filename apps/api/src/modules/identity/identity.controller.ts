@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import type { FastifyRequest } from 'fastify';
 import { CurrentPrincipal } from '../../common/auth/current-principal.decorator';
 import { Public } from '../../common/auth/public.decorator';
@@ -22,6 +23,7 @@ export class IdentityController {
   constructor(private readonly identity: IdentityService) {}
 
   @Public()
+  @Throttle({ default: { limit: 5, ttl: 60_000, blockDuration: 300_000 } })
   @Post('register/customer')
   @ApiOperation({ summary: 'Create a customer account and mobile device session' })
   registerCustomer(@Body() dto: RegisterCustomerDto, @Req() request: FastifyRequest) {
@@ -32,6 +34,7 @@ export class IdentityController {
   }
 
   @Public()
+  @Throttle({ default: { limit: 5, ttl: 60_000, blockDuration: 300_000 } })
   @Post('register/business')
   @ApiOperation({ summary: 'Create a business owner, business, membership, and device session' })
   registerBusiness(@Body() dto: RegisterBusinessDto, @Req() request: FastifyRequest) {
@@ -42,6 +45,7 @@ export class IdentityController {
   }
 
   @Public()
+  @Throttle({ default: { limit: 5, ttl: 60_000, blockDuration: 300_000 } })
   @Post('login')
   @ApiOperation({ summary: 'Authenticate with email and password' })
   login(@Body() dto: LoginDto, @Req() request: FastifyRequest) {
@@ -52,6 +56,7 @@ export class IdentityController {
   }
 
   @Public()
+  @Throttle({ default: { limit: 5, ttl: 60_000, blockDuration: 300_000 } })
   @Post('otp/send')
   @ApiOperation({ summary: 'Request OTP sign-in challenge for a registered business mobile number' })
   sendOtp(@Body() dto: SendOtpDto) {
@@ -59,6 +64,7 @@ export class IdentityController {
   }
 
   @Public()
+  @Throttle({ default: { limit: 5, ttl: 60_000, blockDuration: 300_000 } })
   @Post('otp/verify')
   @ApiOperation({ summary: 'Verify OTP code and authenticate business user' })
   verifyOtp(@Body() dto: VerifyOtpDto, @Req() request: FastifyRequest) {
@@ -76,6 +82,7 @@ export class IdentityController {
   }
 
   @Public()
+  @Throttle({ default: { limit: 5, ttl: 60_000, blockDuration: 300_000 } })
   @Post('forgot-password')
   @ApiOperation({ summary: 'Request password reset OTP for account email' })
   forgotPassword(@Body() dto: ForgotPasswordDto) {
@@ -83,6 +90,7 @@ export class IdentityController {
   }
 
   @Public()
+  @Throttle({ default: { limit: 5, ttl: 60_000, blockDuration: 300_000 } })
   @Post('reset-password')
   @ApiOperation({ summary: 'Confirm OTP and reset account password' })
   resetPassword(@Body() dto: ResetPasswordDto) {

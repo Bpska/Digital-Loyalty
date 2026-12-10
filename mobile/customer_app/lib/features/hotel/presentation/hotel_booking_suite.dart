@@ -9,6 +9,7 @@ import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
 import 'package:scanloyal_customer/theme/heylane_radius.dart';
 import 'package:scanloyal_customer/theme/heylane_elevation.dart';
+import 'package:scanloyal_customer/shared/widgets/heylane_image_gallery.dart';
 import 'package:scanloyal_customer/widgets/heylane_icon.dart';
 import 'package:scanloyal_customer/widgets/heylane_image.dart';
 import 'package:scanloyal_customer/widgets/heylane_button.dart';
@@ -1090,7 +1091,7 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
   }
 }
 
-class _HotelRoomDetailScreen extends StatefulWidget {
+class _HotelRoomDetailScreen extends StatelessWidget {
   final String businessName;
   final Map<String, dynamic> room;
   final int nights;
@@ -1106,22 +1107,8 @@ class _HotelRoomDetailScreen extends StatefulWidget {
   });
 
   @override
-  State<_HotelRoomDetailScreen> createState() => _HotelRoomDetailScreenState();
-}
-
-class _HotelRoomDetailScreenState extends State<_HotelRoomDetailScreen> {
-  final PageController _pageController = PageController();
-  int _pageIndex = 0;
-
-  @override
-  void dispose() {
-    _pageController.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final r = widget.room;
+    final r = room;
     final images = (r['images'] as List?)?.whereType<String>().where((u) => u.isNotEmpty).toList() ?? const <String>[];
     final amenities = (r['amenities'] as List?)?.whereType<String>().where((a) => a.isNotEmpty).toList() ?? const <String>[];
     final name = (r['name'] ?? 'Room').toString();
@@ -1129,8 +1116,8 @@ class _HotelRoomDetailScreenState extends State<_HotelRoomDetailScreen> {
     final bedType = (r['bedType'] ?? 'King Bed').toString();
     final sizeSqft = (r['sizeSqft'] ?? 300).toString();
     final pricePerNight = (r['pricePerNight'] as int?) ?? 0;
-    final gst = (widget.tariff * 0.12).round();
-    final total = widget.tariff + gst;
+    final gst = (tariff * 0.12).round();
+    final total = tariff + gst;
 
     return Scaffold(
       backgroundColor: context.heyLane.background,
@@ -1139,60 +1126,18 @@ class _HotelRoomDetailScreenState extends State<_HotelRoomDetailScreen> {
           ListView(
             padding: const EdgeInsets.only(bottom: 110),
             children: [
-              if (images.isNotEmpty)
-                SizedBox(
-                  height: 300,
-                  child: Stack(
-                    children: [
-                      PageView.builder(
-                        controller: _pageController,
-                        itemCount: images.length,
-                        onPageChanged: (i) => setState(() => _pageIndex = i),
-                        itemBuilder: (_, i) => HeyLaneNetworkImage(
-                          url: images[i],
-                          width: double.infinity,
-                          height: 300,
-                          fit: BoxFit.cover,
-                          fallbackIcon: HeyLaneIconName.catStay,
-                        ),
-                      ),
-                      if (images.length > 1)
-                        Positioned(
-                          bottom: 14,
-                          left: 0,
-                          right: 0,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: List.generate(
-                              images.length,
-                              (i) => Container(
-                                width: _pageIndex == i ? 18 : 7,
-                                height: 7,
-                                margin: const EdgeInsets.symmetric(horizontal: 3),
-                                decoration: BoxDecoration(
-                                  color: _pageIndex == i ? Colors.white : Colors.white.withValues(alpha: 0.5),
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                )
-              else
-                Container(
-                  height: 220,
-                  color: context.heyLane.surfaceMuted,
-                  alignment: Alignment.center,
-                  child: Icon(Icons.hotel_outlined, size: 54, color: context.heyLane.muted),
-                ),
+              HeyLaneImageGallery(
+                images: images,
+                height: 300,
+                emptyIcon: Icons.hotel_outlined,
+                fallbackIcon: HeyLaneIconName.catStay,
+              ),
               Padding(
                 padding: const EdgeInsets.all(20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(widget.businessName.toUpperCase(), style: HeyLaneType.overline(color: HeyLaneColors.emerald)),
+                    Text(businessName.toUpperCase(), style: HeyLaneType.overline(color: HeyLaneColors.emerald)),
                     const SizedBox(height: 6),
                     Text(name, style: HeyLaneType.title2(color: context.heyLane.text)),
                     const SizedBox(height: 10),
@@ -1239,8 +1184,8 @@ class _HotelRoomDetailScreenState extends State<_HotelRoomDetailScreen> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text('₹$pricePerNight × ${widget.nights} night(s)', style: HeyLaneType.body(color: context.heyLane.muted)),
-                              Text('₹${widget.tariff}', style: HeyLaneType.label(color: context.heyLane.text)),
+                              Text('₹$pricePerNight × $nights night(s)', style: HeyLaneType.body(color: context.heyLane.muted)),
+                              Text('₹$tariff', style: HeyLaneType.label(color: context.heyLane.text)),
                             ],
                           ),
                           const SizedBox(height: 8),
@@ -1314,7 +1259,7 @@ class _HotelRoomDetailScreenState extends State<_HotelRoomDetailScreen> {
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
-                      '${widget.nights}N',
+                      '${nights}N',
                       style: HeyLaneType.caption(color: HeyLaneColors.emerald).copyWith(fontWeight: FontWeight.w700),
                     ),
                   ),
@@ -1354,7 +1299,7 @@ class _HotelRoomDetailScreenState extends State<_HotelRoomDetailScreen> {
                             foregroundColor: Colors.white,
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
                           ),
-                          onPressed: widget.onBookNow,
+                          onPressed: onBookNow,
                           child: const Text('Select Room & Book', style: TextStyle(fontWeight: FontWeight.w700)),
                         ),
                       ),

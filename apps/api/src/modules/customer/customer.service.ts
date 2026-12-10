@@ -16,6 +16,7 @@ import { PrismaService } from '../../database/prisma.service';
 import { RedisCacheService } from '../../infrastructure/redis/redis-cache.service';
 import { PushNotificationService } from '../../infrastructure/push/push-notification.service';
 import { SupportService } from '../support/support.service';
+import { CustomerOrdersRepository } from './repositories/customer-orders.repository';
 import { activeCoupons, couponExpiry, resolveCoupon, couponDiscount } from '../phase7/coupon.rules';
 import { loadLoyaltyAnalytics } from '../phase7/loyalty.analytics';
 import type {
@@ -57,7 +58,17 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
   private statusCleanupTimer: NodeJS.Timeout | null = null;
   readonly chatEvents$ = new Subject<{ data: { type: string; businessId?: string; threadId?: string; payload?: any } }>();
 
-  constructor(private readonly prisma: PrismaService, private readonly cache: RedisCacheService, @Optional() private readonly push?: PushNotificationService, @Optional() private readonly support?: SupportService) { }
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cache: RedisCacheService,
+    @Optional() private readonly push?: PushNotificationService,
+    @Optional() private readonly support?: SupportService,
+    @Optional() private readonly ordersRepo?: CustomerOrdersRepository,
+  ) {}
+
+  private get ordersRepository(): CustomerOrdersRepository {
+    return this.ordersRepo ?? new CustomerOrdersRepository(this.prisma);
+  }
 
   async onModuleInit() {
     try {
@@ -1240,33 +1251,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
   }
 
   async listOrders(userId: string) {
-    const orders = await this.prisma.salesDocument.findMany({
-      where: {
-        OR: [{ customerId: userId }, { createdBy: userId }],
-        docType: { in: ['ORDER', 'INVOICE'] },
-      },
-      orderBy: { createdAt: 'desc' },
-      take: 50,
-      select: {
-        id: true,
-        businessId: true,
-        docNo: true,
-        status: true,
-        subtotal: true,
-        grandTotal: true,
-        createdAt: true,
-        diningTableId: true,
-        lines: {
-          select: {
-            id: true,
-            qty: true,
-            lineTotal: true,
-            kitchenStatus: true,
-            variant: { select: { name: true } },
-          },
-        },
-      },
-    });
+    const orders = await this.ordersRepository.findOrdersForCustomer(userId, 50);
     const names = await this.businessNames(orders.map((o) => o.businessId));
     return orders.map((order) => {
       const kitchenStatuses = order.lines.map((line) => line.kitchenStatus).filter(Boolean);
@@ -1298,14 +1283,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
   }
 
   async cancelOrder(userId: string, id: string, _reason?: string) {
-    const order = await this.prisma.salesDocument.findFirst({
-      where: {
-        id,
-        OR: [{ customerId: userId }, { createdBy: userId }],
-        docType: 'ORDER',
-      },
-      select: { id: true, status: true, businessId: true },
-    });
+    const order = await this.ordersRepository.findOrderForCancel(userId, id);
     if (!order) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Order not found', HttpStatus.NOT_FOUND);
     if (order.status === 'CANCELLED') {
       return { cancelled: true, id: order.id, status: 'CANCELLED' };
@@ -1313,23 +1291,13 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
     if (['PAID', 'FINALIZED', 'VOID'].includes(order.status)) {
       throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Completed or paid orders cannot be cancelled', HttpStatus.BAD_REQUEST);
     }
-    await this.prisma.salesDocument.update({
-      where: { id: order.id },
-      data: { status: 'CANCELLED' },
-    });
+    await this.ordersRepository.markOrderCancelled(order.id);
     await this.cache.delPattern(`customer:${userId}:*`);
     return { cancelled: true, id: order.id, status: 'CANCELLED' };
   }
 
   async order(userId: string, id: string) {
-    const order = await this.prisma.salesDocument.findFirst({
-      where: { id, createdBy: userId, docType: 'ORDER' },
-      select: {
-        id: true, docNo: true, status: true, version: true, subtotal: true, grandTotal: true,
-        createdAt: true, diningTableId: true,
-        lines: { select: { id: true, kitchenStatus: true } }
-      },
-    });
+    const order = await this.ordersRepository.findOrderDetail(userId, id);
     if (!order) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Order not found', HttpStatus.NOT_FOUND);
     const kitchenStatuses = order.lines.map((line) => line.kitchenStatus).filter(Boolean);
     const status = kitchenStatuses.includes('READY') ? 'READY'
@@ -2423,7 +2391,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
       this.prisma.auditLog.findMany({ where: { actorId: userId, action: { in: ['customer.notification.read', 'customer.notification.read-all', 'customer.notification.clear'] } }, orderBy: { createdAt: 'desc' }, take: 2000 }),
       this.getCustomerChatFeed(user.id, user.phone || undefined),
       user.phone ? this.getNotifications(user.phone) : Promise.resolve({ items: [] }),
-      this.prisma.hotelBooking.findMany({
+      this.prisma.hotelBooking?.findMany({
         where: {
           OR: [
             { customerUserId: userId },
@@ -2435,15 +2403,15 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
         include: { property: { select: { id: true, name: true, businessId: true } } },
         orderBy: { updatedAt: 'desc' },
         take: 20,
-      }).catch(() => []),
+      }).catch(() => []) ?? Promise.resolve([]),
     ]);
     const walletIds = wallets.map((w) => w.id);
     const loyaltyGifts = walletIds.length
-      ? await this.prisma.loyaltyTransaction.findMany({
+      ? await (this.prisma.loyaltyTransaction?.findMany({
         where: { walletId: { in: walletIds }, points: { gt: 0 }, createdAt: { gte: user.createdAt } },
         orderBy: { createdAt: 'desc' },
         take: 20,
-      }).catch(() => [])
+      }).catch(() => []) ?? Promise.resolve([]))
       : [];
     const loyaltyBizNames = await this.businessNames(loyaltyGifts.map((g) => g.businessId).filter(Boolean));
     const businessIds = new Set([
@@ -2568,6 +2536,11 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
 
   private async readLaneChatState(businessId?: string) {
     const key = businessId || 'default-business';
+    const redisKey = RedisCacheService.tenantKey(key, 'lane-chat');
+    const cached = await this.cache?.get?.<{ threads: any[]; statuses: any[]; campaigns: any[] }>(redisKey);
+    if (cached && typeof cached === 'object') {
+      return cached;
+    }
     try {
       if (businessId) {
         const branch = await this.prisma.branch.findFirst({
@@ -2583,7 +2556,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
               statuses: Array.isArray(meta.laneChat.statuses) ? meta.laneChat.statuses : [],
               campaigns: Array.isArray(meta.laneChat.campaigns) ? meta.laneChat.campaigns : [],
             };
-            this.laneChatStore.set(key, state);
+            await this.cache?.set?.(redisKey, state, 3600);
             return state;
           }
         }
@@ -2594,7 +2567,9 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
 
   private async saveLaneChatState(businessId: string | undefined, state: { threads: any[]; statuses: any[]; campaigns: any[] }) {
     const key = businessId || 'default-business';
+    const redisKey = RedisCacheService.tenantKey(key, 'lane-chat');
     this.laneChatStore.set(key, state);
+    await this.cache?.set?.(redisKey, state, 3600);
     try {
       if (businessId) {
         const branch = await this.prisma.branch.findFirst({

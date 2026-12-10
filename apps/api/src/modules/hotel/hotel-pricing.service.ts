@@ -53,6 +53,7 @@ export class HotelPricingService {
           business: { select: { id: true, name: true, category: true } },
         },
         orderBy: [{ starRating: 'desc' }, { createdAt: 'desc' }],
+        take: 50,
       });
     });
   }

@@ -11,6 +11,21 @@ export class RedisCacheService {
 
   constructor(@Inject(REDIS_CACHE) private readonly redis: Redis) {}
 
+  static tenantKey(tenantId: string, resource: string, id?: string): string {
+    return id ? `app:v1:tenant:${tenantId}:${resource}:${id}` : `app:v1:tenant:${tenantId}:${resource}`;
+  }
+
+  static globalKey(resource: string, id?: string): string {
+    return id ? `app:v1:global:${resource}:${id}` : `app:v1:global:${resource}`;
+  }
+
+  async invalidateTenant(tenantId: string, resource?: string): Promise<void> {
+    const pattern = resource
+      ? `app:v1:tenant:${tenantId}:${resource}*`
+      : `app:v1:tenant:${tenantId}:*`;
+    await this.delPattern(pattern);
+  }
+
   /**
    * Fetch item from cache by key.
    */

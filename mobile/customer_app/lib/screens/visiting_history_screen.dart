@@ -1,15 +1,12 @@
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
-import 'package:dio/dio.dart';
+import 'package:scanloyal_customer/features/chat/chat_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
-import 'package:scanloyal_customer/core/api/api_client.dart';
-import 'package:scanloyal_customer/core/config/app_environment.dart';
-import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
 import 'package:scanloyal_customer/features/dashboard/domain/dashboard_models.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_radius.dart';
@@ -57,51 +54,27 @@ class _VisitingHistoryScreenState extends ConsumerState<VisitingHistoryScreen> {
   }
 
   Future<void> _fetchDigitalBills() async {
-    final token = ref.read(sessionControllerProvider).asData?.value?.tokens.accessToken;
-    if (token == null || token.isEmpty) return;
-
     setState(() => _loading = true);
-    final dio = Dio(
-      BaseOptions(
-        connectTimeout: const Duration(seconds: 2),
-        receiveTimeout: const Duration(seconds: 5),
-        headers: {
-          'Authorization': 'Bearer $token',
-          'Accept': 'application/json',
-        },
-      ),
-    );
-
-    final candidates = <String>[
-      if (ApiClient.workingBaseUrl != null && ApiClient.workingBaseUrl!.isNotEmpty)
-        ApiClient.workingBaseUrl!,
-      ...AppEnvironment.candidateBaseUrls,
-    ];
-    final seen = <String>{};
-
-    for (final base in candidates.where((u) => u.isNotEmpty && seen.add(u))) {
-      try {
-        final res = await dio.get<Map<String, dynamic>>('$base/customer/digital-bills');
-        final data = res.data;
-        if (data != null && mounted) {
-          final bills = (data['bills'] as List? ?? const [])
-              .whereType<Map>()
-              .map((e) => Map<String, dynamic>.from(e))
-              .toList();
-          final visits = (data['visits'] as List? ?? const [])
-              .whereType<Map>()
-              .map((e) => Map<String, dynamic>.from(e))
-              .toList();
-          setState(() {
-            _apiBills = bills;
-            _apiVisits = visits;
-            _loading = false;
-          });
-          return;
-        }
-      } catch (_) {}
-    }
-
+    try {
+      final res = await LaneChatApiClient.request('GET', '/customer/digital-bills');
+      final data = res.data;
+      if (data is Map && mounted) {
+        final bills = (data['bills'] as List? ?? const [])
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+        final visits = (data['visits'] as List? ?? const [])
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+        setState(() {
+          _apiBills = bills;
+          _apiVisits = visits;
+          _loading = false;
+        });
+        return;
+      }
+    } catch (_) {}
     if (mounted) setState(() => _loading = false);
   }
 

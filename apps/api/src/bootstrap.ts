@@ -1,6 +1,7 @@
 import { parseByteRange } from './common/http/byte-range';
 import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
@@ -52,11 +53,13 @@ export async function createApplication(): Promise<NestFastifyApplication> {
     '.avi': 'video/x-msvideo',
     '.webm': 'video/webm',
   };
+  const config = app.get(ConfigService<Environment, true>);
+  const jwtService = app.get(JwtService);
   const fastifyInstance = app.getHttpAdapter().getInstance();
   fastifyInstance.route({
     method: ['GET', 'HEAD'],
     url: '/uploads/*',
-    handler: (req, reply) => {
+    handler: async (req, reply) => {
       const rawUrl = req.raw.url || '';
       const qIdx = rawUrl.indexOf('?');
       const cleanPath = (qIdx === -1 ? rawUrl : rawUrl.slice(0, qIdx)).replace(/^\/uploads\/+/, '');
@@ -69,8 +72,19 @@ export async function createApplication(): Promise<NestFastifyApplication> {
       if (!relPath || relPath.includes('\0') || relPath.includes('..') || relPath.toLowerCase().endsWith('.svg')) {
         return reply.code(403).send({ message: 'Forbidden' });
       }
-      if (relPath.startsWith('hotel/') && !req.headers.authorization) {
-        return reply.code(401).send({ message: 'Authentication required for hotel media' });
+      if (relPath.startsWith('hotel/')) {
+        const authHeader = req.headers.authorization || '';
+        const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+        if (!token) {
+          return reply.code(401).send({ message: 'Authentication required for hotel media' });
+        }
+        try {
+          await jwtService.verifyAsync(token, {
+            secret: config.get('JWT_ACCESS_SECRET', { infer: true }),
+          });
+        } catch {
+          return reply.code(401).send({ message: 'Invalid or expired token for hotel media' });
+        }
       }
       for (const root of uploadRoots) {
         const candidate = resolve(root, relPath);
@@ -140,7 +154,6 @@ export async function createApplication(): Promise<NestFastifyApplication> {
   }));
   app.enableShutdownHooks();
 
-  const config = app.get(ConfigService<Environment, true>);
   const origins = config.get('CORS_ORIGINS', { infer: true })
     .split(',')
     .map((origin) => origin.trim())
@@ -198,13 +211,15 @@ export async function createApplication(): Promise<NestFastifyApplication> {
     exposedHeaders: ['MCP-Protocol-Version', 'Mcp-Session-Id'],
   });
 
-  const swaggerConfig = new DocumentBuilder()
-    .setTitle('Logisaar Platform API')
-    .setDescription('Multi-tenant commerce, loyalty, and operations API')
-    .setVersion('1.0')
-    .addBearerAuth()
-    .build();
-  const document = SwaggerModule.createDocument(app, swaggerConfig);
-  SwaggerModule.setup('api/docs', app, document, { jsonDocumentUrl: 'api/docs/openapi.json' });
+  if (isDev || process.env.ENABLE_SWAGGER === 'true') {
+    const swaggerConfig = new DocumentBuilder()
+      .setTitle('Logisaar Platform API')
+      .setDescription('Multi-tenant commerce, loyalty, and operations API')
+      .setVersion('1.0')
+      .addBearerAuth()
+      .build();
+    const document = SwaggerModule.createDocument(app, swaggerConfig);
+    SwaggerModule.setup('api/docs', app, document, { jsonDocumentUrl: 'api/docs/openapi.json' });
+  }
   return app;
 }

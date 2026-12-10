@@ -10,7 +10,7 @@ import { resolveCoupon, couponDiscount, allocateCouponDiscount } from '../phase7
 import { calculateTax } from '../billing-core/tax-calculator';
 import type { CreateRestaurantOrderDto, CreateTableDto, OpenTableDto, ProvisionRestaurantDto, UpdateKitchenStatusDto, UpdateTableDto } from './dto/restaurant.dto';
 import { canTransitionKitchenTicket } from './restaurant-rules';
-import type { AttachModifierGroupDto, CreateModifierGroupDto, MergeSessionDto, TransferTableDto, UpsertRecipeDto } from './dto/restaurant-admin.dto';
+import type { AttachModifierGroupDto, CreateModifierGroupDto, MergeSessionDto, SettleBillDto, TransferTableDto, UpsertRecipeDto } from './dto/restaurant-admin.dto';
 import type { CreateZReportDto } from './dto/restaurant-erp.dto';
 const zero = () => new Prisma.Decimal(0);
 
@@ -130,43 +130,66 @@ export class RestaurantService {
 
       return tables.map((t) => {
         const session = sessions.find((s) => s.tableId === t.id);
-        const openDoc = openDocs.find(
+        const tableOpenDocs = openDocs.filter(
           (d) => d.diningTableId === t.id || (session && d.tableSessionId === session.id)
         );
         let activeOrder = null;
-        if (openDoc) {
-          const matchedUser = openDoc.customerId ? userMap.get(openDoc.customerId) : null;
-          const qrMeta = qrEventMap.get(openDoc.id);
-          activeOrder = {
-            id: openDoc.id,
-            documentId: openDoc.id,
-            kotId: openDoc.docNo || `#ORD-${openDoc.id.slice(-4).toUpperCase()}`,
-            openedAt: (session?.openedAt || openDoc.createdAt).toISOString(),
-            time: openDoc.createdAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
-            guestCount: session?.guestCount || t.capacity,
-            customerId: openDoc.customerId || null,
-            customerName: qrMeta?.customerName || matchedUser?.name || 'Walk-in Guest',
-            customerPhone: qrMeta?.customerPhone || matchedUser?.phone || '',
-            orderSource: qrMeta ? 'QR_TABLE' : 'STAFF',
-            items: openDoc.lines.map((l) => ({
+        if (tableOpenDocs.length > 0) {
+          // Chronological order (oldest first) so initial items appear first, followed by running-order additions
+          const chronological = [...tableOpenDocs].reverse();
+          const primaryDoc = tableOpenDocs[0]!;
+          const firstDoc = chronological[0]!;
+          const customerDoc =
+            chronological.find((d) => qrEventMap.has(d.id) || d.customerId) ?? primaryDoc;
+          const matchedUser = customerDoc.customerId ? userMap.get(customerDoc.customerId) : null;
+          const qrMeta = qrEventMap.get(customerDoc.id);
+          const docLabels = chronological.map(
+            (d) => d.docNo || `#ORD-${d.id.slice(-4).toUpperCase()}`
+          );
+          const allItems = chronological.flatMap((d) =>
+            d.lines.map((l) => ({
               id: l.id,
+              documentId: d.id,
               variantId: l.variantId,
               name: l.variant?.item?.name || 'Item',
               qty: Number(l.qty),
               price: Number(l.unitPrice),
-              total: Number(l.lineTotal)
-            })),
-            subtotal: Number(openDoc.subtotal),
-            tax: Number(openDoc.cgst.plus(openDoc.sgst).plus(openDoc.igst).plus(openDoc.cess)),
-            discountAmount: Number(openDoc.discountTotal),
-            couponCode: qrMeta?.couponCode || null,
-            total: Number(openDoc.grandTotal)
+              total: Number(l.lineTotal),
+            }))
+          );
+          const subtotalSum = chronological.reduce((sum, d) => sum + Number(d.subtotal), 0);
+          const taxSum = chronological.reduce(
+            (sum, d) => sum + Number(d.cgst.plus(d.sgst).plus(d.igst).plus(d.cess)),
+            0
+          );
+          const discountSum = chronological.reduce((sum, d) => sum + Number(d.discountTotal), 0);
+          const totalSum = chronological.reduce((sum, d) => sum + Number(d.grandTotal), 0);
+          const couponDoc = chronological.find((d) => qrEventMap.get(d.id)?.couponCode);
+
+          activeOrder = {
+            id: primaryDoc.id,
+            documentId: primaryDoc.id,
+            documentIds: chronological.map((d) => d.id),
+            kotId: docLabels.length > 1 ? docLabels.join(' + ') : (docLabels[0] ?? ''),
+            openedAt: (session?.openedAt || firstDoc.createdAt).toISOString(),
+            time: firstDoc.createdAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+            guestCount: session?.guestCount || t.capacity,
+            customerId: customerDoc.customerId || null,
+            customerName: qrMeta?.customerName || matchedUser?.name || 'Walk-in Guest',
+            customerPhone: qrMeta?.customerPhone || matchedUser?.phone || '',
+            orderSource: chronological.some((d) => qrEventMap.has(d.id)) ? 'QR_TABLE' : 'STAFF',
+            items: allItems,
+            subtotal: subtotalSum,
+            tax: taxSum,
+            discountAmount: discountSum,
+            couponCode: couponDoc ? qrEventMap.get(couponDoc.id)?.couponCode || null : null,
+            total: totalSum,
           };
         }
         return {
           ...t,
           status:
-            openDoc || session || t.status === 'OCCUPIED'
+            tableOpenDocs.length > 0 || session || t.status === 'OCCUPIED'
               ? 'OCCUPIED'
               : t.status === 'RESERVED'
               ? 'RESERVED'
@@ -245,19 +268,20 @@ export class RestaurantService {
     });
   }
 
-  async settleBill(businessId: string, actorId: string, dto: any) {
+  async settleBill(businessId: string, actorId: string, dto: SettleBillDto) {
     return this.db.forTenant(businessId, async (tx) => {
       const { tableId, invoiceNo, grandTotal, paymentMode, customerPhone, customerName, branchId } = dto;
       const bId = await this.resolveBranchId(tx, businessId, branchId);
 
       if (tableId) {
-        const openDoc = await tx.salesDocument.findFirst({
+        const openDocs = await tx.salesDocument.findMany({
           where: { businessId, diningTableId: tableId, status: 'OPEN' },
           orderBy: { createdAt: 'desc' }
         });
 
-        if (openDoc) {
-          let customerId = openDoc.customerId;
+        if (openDocs.length > 0) {
+          const primaryDoc = openDocs[0]!;
+          let customerId = openDocs.find((d) => d.customerId)?.customerId ?? null;
           if (!customerId && customerPhone) {
             const cleanPhone = String(customerPhone).replace(/\D/g, '');
             const matchedUser = await tx.user.findFirst({
@@ -271,16 +295,30 @@ export class RestaurantService {
             if (matchedUser) customerId = matchedUser.id;
           }
 
+          const combinedTotal = openDocs.reduce((sum, d) => sum + Number(d.grandTotal), 0);
           await tx.salesDocument.update({
-            where: { id: openDoc.id },
+            where: { id: primaryDoc.id },
             data: {
               status: 'PAID',
-              docNo: invoiceNo || openDoc.docNo,
-              paidTotal: new Prisma.Decimal(grandTotal || Number(openDoc.grandTotal)),
+              docNo: invoiceNo || primaryDoc.docNo,
+              paidTotal: new Prisma.Decimal(grandTotal || combinedTotal),
               balanceDue: new Prisma.Decimal(0),
               ...(customerId ? { customerId } : {})
             }
           });
+
+          // Reconcile all remaining open orders for this table session
+          for (const extraDoc of openDocs.slice(1)) {
+            await tx.salesDocument.update({
+              where: { id: extraDoc.id },
+              data: {
+                status: 'PAID',
+                paidTotal: extraDoc.grandTotal,
+                balanceDue: new Prisma.Decimal(0),
+                ...(customerId && !extraDoc.customerId ? { customerId } : {})
+              }
+            });
+          }
         }
 
         await tx.diningTable.updateMany({

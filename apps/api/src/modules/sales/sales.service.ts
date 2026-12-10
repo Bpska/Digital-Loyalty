@@ -10,7 +10,6 @@ import { TenantPrismaService } from '../../database/tenant-prisma.service';
 import { calculateTax } from '../billing-core/tax-calculator';
 import type { FinalizeSaleDto } from './dto/finalize-sale.dto';
 import type { CloseCashDrawerDto, OpenCashDrawerDto } from './dto/cash-drawer.dto';
-import { earnedPoints } from '../phase7/loyalty.rules';
 
 const money = (v: Prisma.Decimal.Value) => new Prisma.Decimal(v).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
 const zero = () => new Prisma.Decimal(0);

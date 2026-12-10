@@ -224,7 +224,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
         .map((url) => url.trim()).where((url) => url.isNotEmpty).toSet().toList();
     if (savedPhotos.isNotEmpty) return savedPhotos;
     if (_cafeDemoPhotos && isCafeOrDining) {
-      return List.generate(4, (index) => 'asset:assets/cafe/banner-${index + 1}.png');
+      return List.generate(4, (index) => 'asset:assets/cafe/banner-${index + 1}.jpg');
     }
     return const [];
   }

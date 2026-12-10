@@ -2,7 +2,7 @@
 
 
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsArray, IsBoolean, IsDateString, IsInt, IsNumber, IsObject, IsOptional, IsString, Length, Max, Min } from 'class-validator';
+import { IsArray, IsBoolean, IsDateString, IsInt, IsNumber, IsOptional, IsString } from 'class-validator';
 
 export class UpdateStorefrontProfileDto {
   @ApiPropertyOptional() @IsOptional() @IsString() coverImage?: string;

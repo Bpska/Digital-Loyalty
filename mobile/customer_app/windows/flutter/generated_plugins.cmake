@@ -10,7 +10,6 @@ list(APPEND FLUTTER_PLUGIN_LIST
   geolocator_windows
   permission_handler_windows
   printing
-  screen_brightness_windows
   url_launcher_windows
   share_plus
 )

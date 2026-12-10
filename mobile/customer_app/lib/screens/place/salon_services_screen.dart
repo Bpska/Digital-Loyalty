@@ -10,6 +10,7 @@ import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_radius.dart';
 import 'package:scanloyal_customer/theme/heylane_spacing.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
+import 'package:scanloyal_customer/shared/widgets/heylane_image_gallery.dart';
 import 'package:scanloyal_customer/widgets/heylane_image.dart';
 
 /// Full list of salon services grouped by category with search and appointment booking.
@@ -873,7 +874,7 @@ class _SalonServiceGridCard extends StatelessWidget {
   }
 }
 
-class _SalonServiceDetailScreen extends StatefulWidget {
+class _SalonServiceDetailScreen extends StatelessWidget {
   final String businessId;
   final String businessName;
   final Map<String, dynamic> service;
@@ -884,29 +885,15 @@ class _SalonServiceDetailScreen extends StatefulWidget {
     required this.service,
   });
 
-  @override
-  State<_SalonServiceDetailScreen> createState() => _SalonServiceDetailScreenState();
-}
-
-class _SalonServiceDetailScreenState extends State<_SalonServiceDetailScreen> {
-  final PageController _pageController = PageController();
-  int _pageIndex = 0;
-
-  @override
-  void dispose() {
-    _pageController.dispose();
-    super.dispose();
-  }
-
   List<String> _extractImages() {
     final urls = <String>[];
     final primary =
-        (widget.service['imageUrl'] ?? widget.service['image'] ?? widget.service['photoUrl'] ?? '')
+        (service['imageUrl'] ?? service['image'] ?? service['photoUrl'] ?? '')
             .toString()
             .trim();
     if (primary.isNotEmpty) urls.add(primary);
-    if (widget.service['media'] is List) {
-      for (final m in widget.service['media'] as List) {
+    if (service['media'] is List) {
+      for (final m in service['media'] as List) {
         if (m is Map && (m['kind'] ?? 'IMAGE') != 'VIDEO') {
           final u = (m['url'] ?? '').toString().trim();
           if (u.isNotEmpty && !urls.contains(u)) {
@@ -920,7 +907,7 @@ class _SalonServiceDetailScreenState extends State<_SalonServiceDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final s = widget.service;
+    final s = service;
     final images = _extractImages();
     final name = (s['name'] ?? '').toString().trim();
     final category = (s['category'] ?? 'Service').toString().trim();
@@ -944,7 +931,7 @@ class _SalonServiceDetailScreenState extends State<_SalonServiceDetailScreen> {
         backgroundColor: context.heyLane.surface,
         elevation: 0,
         title: Text(
-          widget.businessName,
+          businessName,
           style: HeyLaneType.label(color: context.heyLane.text),
         ),
       ),
@@ -954,55 +941,11 @@ class _SalonServiceDetailScreenState extends State<_SalonServiceDetailScreen> {
             child: ListView(
               padding: EdgeInsets.zero,
               children: [
-                if (images.isNotEmpty)
-                  SizedBox(
-                    height: 280,
-                    child: Stack(
-                      children: [
-                        PageView.builder(
-                          controller: _pageController,
-                          itemCount: images.length,
-                          onPageChanged: (i) => setState(() => _pageIndex = i),
-                          itemBuilder: (_, i) => HeyLaneNetworkImage(
-                            url: images[i],
-                            width: double.infinity,
-                            height: 280,
-                            fit: BoxFit.cover,
-                          ),
-                        ),
-                        if (images.length > 1)
-                          Positioned(
-                            bottom: 12,
-                            left: 0,
-                            right: 0,
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: List.generate(
-                                images.length,
-                                (i) => Container(
-                                  width: _pageIndex == i ? 18 : 7,
-                                  height: 7,
-                                  margin: const EdgeInsets.symmetric(horizontal: 3),
-                                  decoration: BoxDecoration(
-                                    color: _pageIndex == i
-                                        ? Colors.white
-                                        : Colors.white.withValues(alpha: 0.5),
-                                    borderRadius: BorderRadius.circular(999),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  )
-                else
-                  Container(
-                    height: 200,
-                    color: context.heyLane.surfaceMuted,
-                    alignment: Alignment.center,
-                    child: Icon(Icons.spa_outlined, size: 54, color: context.heyLane.muted),
-                  ),
+                HeyLaneImageGallery(
+                  images: images,
+                  height: 280,
+                  emptyIcon: Icons.spa_outlined,
+                ),
                 Padding(
                   padding: const EdgeInsets.all(20),
                   child: Column(
@@ -1121,9 +1064,9 @@ class _SalonServiceDetailScreenState extends State<_SalonServiceDetailScreen> {
                         onPressed: () {
                           showSalonBookingSheet(
                             context,
-                            businessId: widget.businessId,
-                            businessName: widget.businessName,
-                            service: widget.service,
+                            businessId: businessId,
+                            businessName: businessName,
+                            service: service,
                           );
                         },
                         child: const Text(

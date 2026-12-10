@@ -19,6 +19,8 @@ const PrivacyPolicy = React.lazy(() => import('./pages/privacy-policy.js'));
 const PrivacyCenter = React.lazy(() => import('./pages/privacy-center.jsx'));
 const TermsOfService = React.lazy(() => import('./pages/terms-of-service.js'));
 const DesignSystemPage = React.lazy(() => import('./pages/dev/design-system.jsx'));
+const PublicDirectoryPage = React.lazy(() => import('./modules/public-directory/pages/PublicDirectoryPage.jsx'));
+const PublicPlaceProfilePage = React.lazy(() => import('./modules/public-directory/pages/PublicPlaceProfilePage.jsx'));
 
 // ── Creator Partner Program Pages ─────────────────────────────────
 const CreatorAuth = React.lazy(() => import('./pages/creator-auth.jsx'));
@@ -71,6 +73,10 @@ export default function App() {
               <Route path="/privacy-policy" element={<PrivacyPolicy />} />
               <Route path="/privacy-center" element={<PrivacyCenter />} />
               <Route path="/terms-of-service" element={<TermsOfService />} />
+              <Route path="/directory" element={<PublicDirectoryPage />} />
+              <Route path="/in/:city" element={<PublicDirectoryPage />} />
+              <Route path="/in/:city/:category" element={<PublicDirectoryPage />} />
+              <Route path="/place/:slug" element={<PublicPlaceProfilePage />} />
               {import.meta.env.DEV && <Route path="/dev/design-system" element={<DesignSystemPage />} />}
 
               {/* KLYRO Business Admin Routes */}

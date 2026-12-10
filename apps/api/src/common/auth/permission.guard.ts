@@ -14,8 +14,9 @@ export class PermissionGuard implements CanActivate {
     if (required.length === 0) return true;
     const req = context.switchToHttp().getRequest<ContextualRequest>();
     const principal = req.context.principal;
-    if (principal?.platformRole === 'SUPER_ADMIN') return true;
-    if (!principal?.businessId) throw new DomainException(ErrorCode.AUTH_FORBIDDEN, 'Business membership is required', HttpStatus.FORBIDDEN);
+    if (!principal) throw new DomainException(ErrorCode.AUTH_TOKEN_INVALID, 'Authentication required', HttpStatus.UNAUTHORIZED);
+    if (principal.platformRole === 'SUPER_ADMIN') return true;
+    if (!principal.businessId) throw new DomainException(ErrorCode.AUTH_FORBIDDEN, 'Business membership is required', HttpStatus.FORBIDDEN);
     // The preceding staff panel guard authorizes the exact API operation.
     if (principal.staffPanel) return true;
     if (!principal.membershipRole || !Object.values(MembershipRole).includes(principal.membershipRole as MembershipRole) || !required.every((permission) => roleHasPermission(principal.membershipRole as MembershipRole, permission))) {

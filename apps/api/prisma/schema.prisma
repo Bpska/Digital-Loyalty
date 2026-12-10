@@ -1279,6 +1279,8 @@ model SalesDocument {
   @@index([businessId, branchId, createdAt, id])
   @@index([businessId, status, createdAt])
   @@index([businessId, customerId, createdAt])
+  @@index([customerId, createdAt])
+  @@index([createdBy, createdAt])
   @@map("sales_documents")
 }
 
@@ -2302,6 +2304,7 @@ model HotelBooking {
   @@unique([businessId, bookingNumber])
   @@index([businessId, propertyId, status, checkIn])
   @@index([customerUserId, createdAt])
+  @@index([guestPhone, createdAt])
   @@map("hotel_bookings")
 }
 

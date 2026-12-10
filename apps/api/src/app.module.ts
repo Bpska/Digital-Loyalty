@@ -2,6 +2,11 @@ import { BusinessNotificationsModule } from './modules/business-notifications/bu
 import { StaffPanelsModule } from './modules/staff-panels/staff-panels.module';
 import { StaffPanelGuard } from './common/auth/staff-panel.guard';
 import { Module } from '@nestjs/common';
+import { ThrottlerModule } from '@nestjs/throttler';
+import type Redis from 'ioredis';
+import { DistributedThrottlerGuard } from './common/throttling/distributed-throttler.guard';
+import { RedisThrottlerStorage } from './common/throttling/redis-throttler.storage';
+import { REDIS_CACHE } from './infrastructure/redis/redis.tokens';
 import { LeadsModule } from './modules/leads/leads.controller';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
@@ -15,6 +20,7 @@ import { GlobalExceptionFilter } from './common/http/global-exception.filter';
 import { validateEnvironment } from './config/environment';
 import { DatabaseModule } from './database/database.module';
 import { RedisModule } from './infrastructure/redis/redis.module';
+import { AsyncJobsModule } from './infrastructure/queues/async-jobs.module';
 import { OutboxModule } from './infrastructure/outbox/outbox.module';
 import { AppConfigModule } from './modules/app-config/app-config.module';
 import { BranchesModule } from './modules/branches/branches.module';
@@ -39,6 +45,7 @@ import { ActivityModule } from './modules/activity/activity.module';
 import { PrivacyModule } from './modules/privacy/privacy.module';
 import { SupportModule } from './modules/support/support.module';
 import { SystemHealthModule } from './modules/system-health/system-health.module';
+import { PublicDirectoryModule } from './modules/public-directory/public-directory.module';
 
 @Module({
   imports: [
@@ -77,6 +84,14 @@ import { SystemHealthModule } from './modules/system-health/system-health.module
     AuditModule,
     BusinessNotificationsModule,
     RedisModule,
+    AsyncJobsModule,
+    ThrottlerModule.forRootAsync({
+      inject: [REDIS_CACHE],
+      useFactory: (redis: Redis) => ({
+        throttlers: [{ name: 'default', ttl: 60_000, limit: 120 }],
+        storage: new RedisThrottlerStorage(redis),
+      }),
+    }),
     OutboxModule,
     IdentityModule,
     StaffPanelsModule,
@@ -102,8 +117,10 @@ import { SystemHealthModule } from './modules/system-health/system-health.module
     PrivacyModule,
     SupportModule,
     SystemHealthModule,
+    PublicDirectoryModule,
   ],
   providers: [
+    { provide: APP_GUARD, useClass: DistributedThrottlerGuard },
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_GUARD, useClass: StaffPanelGuard },
     { provide: APP_GUARD, useClass: PermissionGuard },

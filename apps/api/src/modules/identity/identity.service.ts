@@ -1,5 +1,5 @@
 import { getStaffPanelAccess } from '../staff-panels/staff-panel-access';
-import { createHash, randomBytes, createHmac, randomInt } from 'node:crypto';
+import { createHash, randomBytes, randomInt } from 'node:crypto';
 import { mkdir, writeFile, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { HttpStatus, Injectable, Optional } from '@nestjs/common';

@@ -1,6 +1,6 @@
-﻿import { Type } from 'class-transformer';
+import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Max, Min, Matches, ValidateNested } from 'class-validator';
+import { ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Length, Min, Matches, ValidateNested } from 'class-validator';
 class ModifierDto { @ApiProperty() @IsString() @Length(1,120) name!: string; @ApiProperty() @Matches(/^-?\d+(\.\d{1,2})?$/) priceDelta!: string; @ApiPropertyOptional() @IsOptional() @IsUUID() ingredientVariantId?: string; @ApiPropertyOptional() @IsOptional() @Matches(/^\d+(\.\d{1,4})?$/) ingredientQty?: string; }
 export class CreateModifierGroupDto { @ApiProperty() @IsString() @Length(1,120) name!: string; @ApiProperty() @IsIn(['SINGLE','MULTIPLE']) selectionMode!: 'SINGLE'|'MULTIPLE'; @ApiProperty() @IsInt() @Min(0) minSelections!: number; @ApiProperty() @IsInt() @Min(1) maxSelections!: number; @ApiProperty() @IsBoolean() isRequired!: boolean; @ApiProperty({type:[ModifierDto]}) @IsArray() @ArrayMinSize(1) @ValidateNested({each:true}) @Type(()=>ModifierDto) modifiers!: ModifierDto[]; }
 class RecipeLineDto { @ApiProperty() @IsUUID() ingredientVariantId!: string; @ApiProperty() @IsUUID() unitId!: string; @ApiProperty() @Matches(/^\d+(\.\d{1,4})?$/) quantity!: string; @ApiPropertyOptional() @IsOptional() @Matches(/^\d+(\.\d{1,4})?$/) wastagePct?: string; }
@@ -8,3 +8,12 @@ export class UpsertRecipeDto { @ApiProperty() @IsUUID() itemId!: string; @ApiPro
 export class AttachModifierGroupDto { @ApiProperty() @IsUUID() groupId!: string; @ApiPropertyOptional() @IsOptional() @IsInt() @Min(0) sortOrder?: number; }
 export class TransferTableDto { @ApiProperty() @IsUUID() targetTableId!: string; }
 export class MergeSessionDto { @ApiProperty() @IsUUID() sourceSessionId!: string; }
+export class SettleBillDto {
+  @ApiPropertyOptional() @IsOptional() @IsString() tableId?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() invoiceNo?: string;
+  @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsNumber() @Min(0) grandTotal?: number;
+  @ApiPropertyOptional() @IsOptional() @IsString() paymentMode?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() customerPhone?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() customerName?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() branchId?: string;
+}
