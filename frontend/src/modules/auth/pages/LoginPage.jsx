@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/shared/store/authStore';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 import { getCategoryLandingRoute } from '@/config/sidebarConfig';
+import { isRestroCafeCategory, isRestroHotelCategory, isHotelStayCategory } from '@/shared/utils/businessPanel';
 import HeyLaneAuthBrand from '../components/HeyLaneAuthBrand';
 import LoginOpeningIntro, { resolveIntroMode } from '../components/LoginOpeningIntro';
 import '../styles/heylane-auth.css';
@@ -24,66 +25,74 @@ const BRAND_POINTS = [
   },
 ];
 
-const DEMO_ACCOUNTS = [
-  {
-    key: 'cafe',
-    label: 'Café',
-    icon: '/assets/icons/duotone/cat-cafe.svg',
-    email: 'owner@restaurant.com',
-    password: 'restaurant123',
-    category: 'CAFE',
-    displayName: 'Sample Café',
-  },
-  {
-    key: 'restaurant',
-    label: 'Restaurant',
-    icon: '/assets/icons/duotone/cat-restaurant.svg',
-    email: 'owner@restaurant.com',
-    password: 'restaurant123',
-    category: 'RESTAURANT',
-    displayName: 'Sample Restaurant',
-  },
-  {
-    key: 'stay',
-    label: 'Stay',
-    icon: '/assets/icons/duotone/cat-stay.svg',
-    email: 'owner@hotel.com',
-    password: 'hotel123',
-    category: 'HOTEL',
-    displayName: 'Sample Guest House',
-  },
-  {
-    key: 'grocery',
-    label: 'Grocery & Kirana',
-    icon: '/assets/icons/duotone/cat-grocery.svg',
-    email: 'owner@kirana.com',
-    password: 'kirana123',
-    category: 'KIRANA',
-    displayName: 'Sample Kirana',
-  },
-  {
-    key: 'pharmacy',
-    label: 'Pharmacy',
-    icon: '/assets/icons/duotone/cat-pharmacy.svg',
-    email: 'owner@pharmacy.com',
-    password: 'pharm123',
-    category: 'PHARMACY',
-    displayName: 'Sample Pharmacy',
-  },
-  {
-    key: 'salon',
-    label: 'Salon',
-    icon: '/assets/icons/duotone/cat-salon.svg',
-    email: 'salon@heylane.com',
-    password: 'salon123',
-    category: 'SALON',
-    displayName: 'Sample Salon',
-  },
-];
+const SHOW_DEMO_ACCOUNTS = Boolean(
+  import.meta.env.DEV || import.meta.env.VITE_ENABLE_DEMO_ACCOUNTS === 'true',
+);
+
+const DEMO_ACCOUNTS = import.meta.env.DEV
+  ? [
+    {
+      key: 'cafe',
+      label: 'Café',
+      icon: '/assets/icons/duotone/cat-cafe.svg',
+      email: 'owner@restaurant.com',
+      password: 'restaurant123',
+      category: 'CAFE',
+      displayName: 'Sample Café',
+    },
+    {
+      key: 'restaurant',
+      label: 'Restaurant',
+      icon: '/assets/icons/duotone/cat-restaurant.svg',
+      email: 'owner@restaurant.com',
+      password: 'restaurant123',
+      category: 'RESTAURANT',
+      displayName: 'Sample Restaurant',
+    },
+    {
+      key: 'stay',
+      label: 'Stay',
+      icon: '/assets/icons/duotone/cat-stay.svg',
+      email: 'owner@hotel.com',
+      password: 'hotel123',
+      category: 'HOTEL',
+      displayName: 'Sample Guest House',
+    },
+    {
+      key: 'grocery',
+      label: 'Grocery & Kirana',
+      icon: '/assets/icons/duotone/cat-grocery.svg',
+      email: 'owner@kirana.com',
+      password: 'kirana123',
+      category: 'KIRANA',
+      displayName: 'Sample Kirana',
+    },
+    {
+      key: 'pharmacy',
+      label: 'Pharmacy',
+      icon: '/assets/icons/duotone/cat-pharmacy.svg',
+      email: 'owner@pharmacy.com',
+      password: 'pharm123',
+      category: 'PHARMACY',
+      displayName: 'Sample Pharmacy',
+    },
+    {
+      key: 'salon',
+      label: 'Salon',
+      icon: '/assets/icons/duotone/cat-salon.svg',
+      email: 'salon@heylane.com',
+      password: 'salon123',
+      category: 'SALON',
+      displayName: 'Sample Salon',
+    },
+  ]
+  : [];
 
 function iconForCategory(category) {
   const norm = String(category || '').toUpperCase();
-  if (norm.includes('HOTEL') || norm.includes('STAY') || norm.includes('RESORT')) return '/assets/icons/duotone/cat-stay.svg';
+  if (isRestroCafeCategory(norm)) return '/assets/icons/duotone/cat-cafe.svg';
+  if (isRestroHotelCategory(norm)) return '/assets/icons/duotone/cat-restaurant.svg';
+  if (isHotelStayCategory(norm)) return '/assets/icons/duotone/cat-stay.svg';
   if (norm.includes('KIRANA') || norm.includes('GROCERY') || norm.includes('RETAIL')) return '/assets/icons/duotone/cat-grocery.svg';
   if (norm.includes('PHARMACY') || norm.includes('CHEMIST')) return '/assets/icons/duotone/cat-pharmacy.svg';
   if (norm.includes('SALON') || norm.includes('SPA')) return '/assets/icons/duotone/cat-salon.svg';
@@ -93,7 +102,9 @@ function iconForCategory(category) {
 
 function labelForCategory(category) {
   const norm = String(category || '').toUpperCase();
-  if (norm.includes('HOTEL') || norm.includes('STAY')) return 'Stays';
+  if (isRestroCafeCategory(norm)) return 'Restro Café';
+  if (isRestroHotelCategory(norm)) return 'Restro Hotel';
+  if (isHotelStayCategory(norm)) return 'Stays';
   if (norm.includes('KIRANA') || norm.includes('GROCERY') || norm.includes('RETAIL')) return 'Grocery & Kirana';
   if (norm.includes('PHARMACY')) return 'Pharmacy';
   if (norm.includes('SALON')) return 'Salon';
@@ -258,7 +269,7 @@ export default function LoginPage() {
         else if (nextScreen === 'otp') otpRefs.current[0]?.focus({ preventScroll: true });
         else if (nextScreen === 'email') emailInputRef.current?.focus({ preventScroll: true });
         else if (nextScreen === 'forgot') forgotInputRef.current?.focus({ preventScroll: true });
-      } catch (_) {}
+      } catch (_) { }
     }, 30);
   }, []);
 
@@ -271,7 +282,7 @@ export default function LoginPage() {
         localStorage.removeItem('heylane_active_staff_panel');
         try {
           localStorage.setItem('hl_biz_intro_seen', '1');
-        } catch (_) {}
+        } catch (_) { }
         window.dispatchEvent(new Event('heylane_staff_panel_changed'));
       }
       setRole(staffPanel ? 'STAFF' : 'OWNER');
@@ -306,7 +317,10 @@ export default function LoginPage() {
           : [];
 
       if (list.length > 1) {
-        setBusinesses(list);
+        setBusinesses(list.map((b) => ({
+          ...b,
+          staffPanel: authUser?.staffPanel && authUser.staffPanel.businessId === b.id ? authUser.staffPanel : null,
+        })));
         go('branch', false);
         return;
       }
@@ -370,23 +384,10 @@ export default function LoginPage() {
       setVerifyingOtp(true);
       setOtpErr('');
       try {
-        if (code !== '123456') {
-          await new Promise((r) => setTimeout(r, 350));
-          const nextWrong = wrongCount + 1;
-          setWrongCount(nextWrong);
-          if (nextWrong >= 3) {
-            setLimited(true);
-            setLimitSecs(582);
-            setOtpExpiredOrLimited(true);
-            setOtpErr('Too many tries. Wait 10 minutes, then send a new code.');
-          } else {
-            setOtpErr("That code doesn't match. Check the WhatsApp message and try again.");
-            setOtpDigits(['', '', '', '', '', '']);
-            window.setTimeout(() => otpRefs.current[0]?.focus(), 20);
-          }
+        if (!code || String(code).trim().length < 6) {
+          setOtpErr('Enter the 6-digit verification code.');
           return;
         }
-
         const ok = await verifyOtp(phone.trim(), code);
         if (!ok) {
           const storeErr = useAuthStore.getState().error;
@@ -685,7 +686,7 @@ export default function LoginPage() {
                         inputMode="numeric"
                         autoComplete={i === 0 ? 'one-time-code' : 'off'}
                         maxLength={1}
-                        aria-label={t("Digit {0}", {"0": i + 1})}
+                        aria-label={t("Digit {0}", { "0": i + 1 })}
                         value={digit}
                         disabled={verifyingOtp || otpExpiredOrLimited}
                         onChange={(e) => handleOtpInput(i, e.target.value)}
@@ -727,7 +728,9 @@ export default function LoginPage() {
                       onClick={() => handleResend('Code sent by SMS to the same number')}
                     >{t("Get the code by SMS instead")}</button>
                   </div>
-                  <p className="help" style={{ marginTop: '12px' }}>{t("Verification code: 123456")}</p>
+                  {import.meta.env.DEV && (
+                    <p className="help" style={{ marginTop: '12px' }}>{t("Verification code: 123456")}</p>
+                  )}
                 </div>
               </section>
 
@@ -888,6 +891,7 @@ export default function LoginPage() {
                         type="button"
                         onClick={() =>
                           enterDestination({
+                            staffPanel: biz.staffPanel || null,
                             businessName: biz.name,
                             category: biz.category,
                           })
@@ -977,40 +981,42 @@ export default function LoginPage() {
                       onClick={() => navigate('/register-business')}
                     >{t("Register your business")}</button>
                   </p>
-                  <details className="demo" id="demo">
-                    <summary>
-                      <span className="lab">{t("Try a demo")}{' '}
-                        <span
-                          className="soon"
-                          style={{
-                            background: 'var(--hl-paper-2)',
-                            color: 'var(--hl-ink-2)',
-                            boxShadow: 'inset 0 0 0 1px var(--hl-hairline)',
-                          }}
-                        >{t("SAMPLE DATA")}</span>
-                      </span>
-                      <img src="/assets/icons/duotone/ui-chevron-down.svg" alt="" />
-                    </summary>
-                    <div className="grid">
-                      {DEMO_ACCOUNTS.map((demo) => (
-                        <button
-                          key={demo.key}
-                          type="button"
-                          disabled={offline || Boolean(demoLoadingKey)}
-                          onClick={() => handleDemoLogin(demo)}
-                        >
-                          <img src={demo.icon} alt="" />
-                          <span>{demoLoadingKey === demo.key ? t("Signing in...") : t(demo.label)}</span>
+                  {SHOW_DEMO_ACCOUNTS && DEMO_ACCOUNTS.length > 0 && (
+                    <details className="demo" id="demo">
+                      <summary>
+                        <span className="lab">{t("Try a demo")}{' '}
+                          <span
+                            className="soon"
+                            style={{
+                              background: 'var(--hl-paper-2)',
+                              color: 'var(--hl-ink-2)',
+                              boxShadow: 'inset 0 0 0 1px var(--hl-hairline)',
+                            }}
+                          >{t("SAMPLE DATA")}</span>
+                        </span>
+                        <img src="/assets/icons/duotone/ui-chevron-down.svg" alt="" />
+                      </summary>
+                      <div className="grid">
+                        {DEMO_ACCOUNTS.map((demo) => (
+                          <button
+                            key={demo.key}
+                            type="button"
+                            disabled={offline || Boolean(demoLoadingKey)}
+                            onClick={() => handleDemoLogin(demo)}
+                          >
+                            <img src={demo.icon} alt="" />
+                            <span>{demoLoadingKey === demo.key ? t("Signing in...") : t(demo.label)}</span>
+                          </button>
+                        ))}
+                        <button type="button" disabled aria-disabled="true">
+                          <img src="/assets/icons/duotone/cat-clinic.svg" alt="" />
+                          <span>{t("Clinic")}</span>
+                          <span className="soon">{t("SOON")}</span>
                         </button>
-                      ))}
-                      <button type="button" disabled aria-disabled="true">
-                        <img src="/assets/icons/duotone/cat-clinic.svg" alt="" />
-                        <span>{t("Clinic")}</span>
-                        <span className="soon">{t("SOON")}</span>
-                      </button>
-                      <p className="note">{t("Demo accounts are for staging only and are hidden in production.")}</p>
-                    </div>
-                  </details>
+                        <p className="note">{t("Demo accounts are for development and staging only.")}</p>
+                      </div>
+                    </details>
+                  )}
                 </div>
               )}
             </div>

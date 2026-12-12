@@ -21,21 +21,22 @@ export default function DigitalGrcPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
+  const [property, setProperty] = useState(null);
   const [grc, setGrc] = useState({
-    guestName: 'Capt. Vikramaditya Rath',
-    guestPhone: '+91 98110 54321',
-    guestEmail: 'rath.vikram@gmail.com',
-    arrivedFrom: 'New Delhi (Flight 402)',
-    goingTo: 'Bhubaneswar / Konark',
-    vehicleNumber: 'DL-01-AB-1234',
-    emergencyContact: 'Maj. General S. Rath',
-    emergencyPhone: '+91 98110 99999',
-    idType: 'PASSPORT',
-    idNumber: 'PXXXXX891',
-    roomNumber: '201',
-    roomType: 'Royal Ocean View Suite',
-    checkIn: '30 Oct 2026',
-    checkOut: '02 Nov 2026',
+    guestName: '',
+    guestPhone: '',
+    guestEmail: '',
+    arrivedFrom: '',
+    goingTo: '',
+    vehicleNumber: '',
+    emergencyContact: '',
+    emergencyPhone: '',
+    idType: 'AADHAAR',
+    idNumber: '',
+    roomNumber: '',
+    roomType: '',
+    checkIn: '',
+    checkOut: '',
     signatureData: null
   });
   const [toast, setToast] = useState('');
@@ -48,10 +49,30 @@ export default function DigitalGrcPage() {
     async function loadGrc() {
       setLoading(true);
       try {
-        const res = await hotelApi.getDigitalGrc(id);
-        if (res) setGrc(prev => ({ ...prev, ...res }));
+        const [res, bkRes] = await Promise.all([
+          hotelApi.getDigitalGrc(id).catch(() => null),
+          hotelApi.getBookingDetail(id).catch(() => null),
+        ]);
+        if (bkRes?.propertyId) {
+          const prop = await hotelApi.getProperty(bkRes.propertyId).catch(() => null);
+          if (prop) setProperty(prop);
+        }
+        const firstRoom = bkRes?.rooms?.[0]?.assignment?.room;
+        setGrc((prev) => ({
+          ...prev,
+          ...(bkRes ? {
+            guestName: bkRes.guestName || prev.guestName,
+            guestPhone: bkRes.guestPhone || prev.guestPhone,
+            guestEmail: bkRes.guestEmail || prev.guestEmail,
+            roomNumber: firstRoom?.number || prev.roomNumber,
+            roomType: firstRoom?.roomType?.name || prev.roomType,
+            checkIn: bkRes.checkIn ? String(bkRes.checkIn).slice(0, 10) : prev.checkIn,
+            checkOut: bkRes.checkOut ? String(bkRes.checkOut).slice(0, 10) : prev.checkOut,
+          } : {}),
+          ...(res || {}),
+        }));
       } catch (e) {
-        console.warn('GRC load fallback:', e);
+        console.warn('GRC load error:', e);
       } finally {
         setLoading(false);
       }
@@ -146,14 +167,13 @@ export default function DigitalGrcPage() {
         {/* Document Header */}
         <div className="text-center border-b-2 border-slate-900 pb-4">
           <div className="flex items-center justify-center gap-2 text-2xl font-serif font-black tracking-wide text-slate-900">
-            <span>🏨</span>
-            <span>KALINGA HERITAGE GUEST HOUSE</span>
+            <span>{(property?.name || 'Hotel Registration Card').toUpperCase()}</span>
           </div>
           <p className="text-xs uppercase font-bold text-slate-600 mt-1">
-            Chakratirtha Road, Near Sea Beach Light House, Puri, Odisha – 752002
+            {[property?.addressLine1, property?.city, property?.state, property?.postalCode].filter(Boolean).join(', ') || 'Property address not configured'}
           </p>
           <p className="text-[11px] text-slate-500">
-            Tel: +91 94370 12345 • Email: stay@kalingaheritage.in • GSTIN: 21AAAAA0000A1Z5
+            {property?.gstin ? `GSTIN: ${property.gstin}` : 'Configure GSTIN and address in Business Profile'}
           </p>
           <div className="inline-block mt-3 px-4 py-1 bg-slate-900 text-white text-xs font-bold tracking-widest uppercase rounded">
             Guest Registration Card (GRC) – Form F

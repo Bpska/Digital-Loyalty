@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { api } from "@/lib/api";
 import { getAuthAccessToken, setAuthAccessToken } from "@/core/api/httpClient";
+import { createSecureId } from "@/shared/utils/secureId";
 
 const getErrorMessage = (err, defaultMessage) => {
   const status = err?.status || err?.statusCode || err?.response?.status;
@@ -48,7 +49,7 @@ const getDeviceId = () => {
   if (typeof window === "undefined") return "web-client";
   let deviceId = localStorage.getItem("deviceId");
   if (!deviceId) {
-    deviceId = window.crypto?.randomUUID?.() || `web-${Date.now()}`;
+    deviceId = createSecureId();
     localStorage.setItem("deviceId", deviceId);
   }
   return deviceId;

@@ -8,12 +8,31 @@ export class UpsertRecipeDto { @ApiProperty() @IsUUID() itemId!: string; @ApiPro
 export class AttachModifierGroupDto { @ApiProperty() @IsUUID() groupId!: string; @ApiPropertyOptional() @IsOptional() @IsInt() @Min(0) sortOrder?: number; }
 export class TransferTableDto { @ApiProperty() @IsUUID() targetTableId!: string; }
 export class MergeSessionDto { @ApiProperty() @IsUUID() sourceSessionId!: string; }
+class SettleBillItemDto {
+  @ApiPropertyOptional() @IsOptional() @IsString() id?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() itemId?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() variantId?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() name?: string;
+  @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsNumber() @Min(0) qty?: number;
+  @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsNumber() @Min(0) quantity?: number;
+  @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsNumber() @Min(0) price?: number;
+  @ApiPropertyOptional() @IsOptional() @IsString() note?: string;
+}
 export class SettleBillDto {
   @ApiPropertyOptional() @IsOptional() @IsString() tableId?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() invoiceNo?: string;
   @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsNumber() @Min(0) grandTotal?: number;
   @ApiPropertyOptional() @IsOptional() @IsString() paymentMode?: string;
+  @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsNumber() @Min(0) cashTendered?: number;
+  @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsNumber() @Min(0) amountPaid?: number;
+  @ApiPropertyOptional() @IsOptional() @IsString() paymentReference?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() reference?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() couponCode?: string;
+  @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsNumber() @Min(0) discountAmount?: number;
+  @ApiPropertyOptional() @IsOptional() @IsString() idempotencyKey?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() checkoutId?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() customerPhone?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() customerName?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() branchId?: string;
+  @ApiPropertyOptional({ type: [SettleBillItemDto] }) @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => SettleBillItemDto) items?: SettleBillItemDto[];
 }

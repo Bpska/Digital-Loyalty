@@ -17,6 +17,7 @@ import { RedisCacheService } from '../../infrastructure/redis/redis-cache.servic
 import { PushNotificationService } from '../../infrastructure/push/push-notification.service';
 import { SupportService } from '../support/support.service';
 import { CustomerOrdersRepository } from './repositories/customer-orders.repository';
+import { isHotelStayCategory } from '../setup/industry-pack';
 import { activeCoupons, couponExpiry, resolveCoupon, couponDiscount } from '../phase7/coupon.rules';
 import { loadLoyaltyAnalytics } from '../phase7/loyalty.analytics';
 import type {
@@ -639,10 +640,13 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
     };
 
     const getBusinessType = (cat?: string | null, packs: Array<{ pack: string }> = []): string => {
-      if (packs.some(p => p.pack === 'HOTEL') || /hotel|resort|lodge|homestay|stay/i.test(cat ?? '')) return 'HOTEL';
-      if (packs.some(p => p.pack === 'CAFE') || /cafe|café|coffee|bakery|tea/i.test(cat ?? '')) return 'CAFE';
-      if (packs.some(p => p.pack === 'RESTAURANT') || /restaurant|food|dining|eatery/i.test(cat ?? '')) return 'RESTAURANT';
-      if (packs.some(p => p.pack === 'CLINIC') || /clinic|doctor|hospital/i.test(cat ?? '')) return 'CLINIC';
+      const rawCat = String(cat ?? '');
+      if (/restro[_ -]?caf[eé]/i.test(rawCat)) return 'CAFE';
+      if (/restro[_ -]?hotel/i.test(rawCat)) return 'RESTAURANT';
+      if (packs.some(p => p.pack === 'CAFE') || /cafe|café|coffee|bakery|tea/i.test(rawCat)) return 'CAFE';
+      if (packs.some(p => p.pack === 'RESTAURANT') || /restaurant|food|dining|eatery/i.test(rawCat)) return 'RESTAURANT';
+      if (packs.some(p => p.pack === 'HOTEL') || isHotelStayCategory(rawCat) || /hotel|resort|lodge|homestay|stay/i.test(rawCat)) return 'HOTEL';
+      if (packs.some(p => p.pack === 'CLINIC') || /clinic|doctor|hospital/i.test(rawCat)) return 'CLINIC';
       return 'RETAIL';
     };
 
@@ -3417,7 +3421,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
             : '');
 
     const resolvedCategory = String(branch?.business?.category || (hotelProperty ? 'HOTEL' : 'BUSINESS')).toUpperCase();
-    const isHotelCategory = /HOTEL|STAY|RESORT|LODGE|HOSTEL|VILLA|PALACE/.test(resolvedCategory) || Boolean(hotelProperty);
+    const isHotelCategory = isHotelStayCategory(resolvedCategory) || Boolean(hotelProperty);
 
     // Loyalty program & customer balance for this business
     let loyalty: Record<string, unknown> | null = null;

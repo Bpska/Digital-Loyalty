@@ -33,6 +33,13 @@ import { Input } from '@/shared/components/ui/input';
 import { httpClient, safeErrorMessage, getImageUrl } from '@/core/api/httpClient';
 import { useAuthStore } from '@/shared/store/authStore';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
+import {
+  brandFoodPanelText,
+  getFoodPanelBrand,
+  isFoodDiningCategory,
+  isHotelStayCategory,
+  isHybridFoodDiningCategory,
+} from '@/shared/utils/businessPanel';
 import { vibeApi, EMPTY_VIBE_DATA } from '@/modules/marketing/api/vibeApi';
 import BusinessHoursEditor from '../components/BusinessHoursEditor';
 import BusinessTaxSettings from '../components/BusinessTaxSettings';
@@ -103,7 +110,7 @@ const emptyState = () => ({
 
 const getCategoryPolicyProfile = (rawCategory) => {
   const cat = String(rawCategory || '').toUpperCase();
-  if (/HOTEL|STAY|RESORT|LODGE|HOSTEL|VILLA|PALACE/.test(cat)) {
+  if (isHotelStayCategory(cat)) {
     return {
       key: 'HOTEL',
       title: 'Hotel & Stay Policies',
@@ -121,16 +128,16 @@ const getCategoryPolicyProfile = (rawCategory) => {
       ],
     };
   }
-  if (/CAFE|CAFÉ|COFFEE|BAKERY|TEA|RESTAURANT|DINING|FOOD|EATERY|BAR/.test(cat)) {
+  if (isFoodDiningCategory(cat)) {
     return {
       key: 'CAFE',
-      title: 'Café & Dining Policies',
+      title: brandFoodPanelText('Café & Dining Policies', cat),
       showTimings: false,
       cancellationLabel: 'Order Cancellation & Takeaway Policy',
       cancellationPlaceholder: 'Orders cannot be cancelled once kitchen preparation starts',
       secondaryLabel: 'Table Reservation & Seating Policy',
       secondaryPlaceholder: 'Reserved tables are held for 15 mins; walk-ins welcome',
-      rulesLabel: 'Café Rules & Dining Guidelines',
+      rulesLabel: brandFoodPanelText('Café Rules & Dining Guidelines', cat),
       rulesPlaceholder: 'Outside food and beverages are not permitted.\nLaptops welcome during off-peak hours.\nAllergy info available on request.',
       presets: [
         { title: 'Outside Food', description: 'Outside food and beverages are not permitted inside the seating area.' },
@@ -215,12 +222,19 @@ const getCategoryFacilityProfile = (rawCategory) => {
       ],
     };
   }
-  if (/CAFE|CAFÉ|COFFEE|BAKERY|TEA|RESTAURANT|DINING|FOOD|EATERY|BAR/.test(cat)) {
+  if (isFoodDiningCategory(cat)) {
+    const isHybridDining = isHybridFoodDiningCategory(cat);
     return {
-      label: 'Café Amenities',
-      placeholder: 'Add custom café amenity (e.g. Rooftop Patio, Board Games)',
+      label: brandFoodPanelText(isHybridDining ? 'Café & Dining Amenities' : 'Café Amenities', cat),
+      placeholder: brandFoodPanelText(
+        isHybridDining
+          ? 'Add custom amenity (e.g. Rooftop Patio, Family Dining, Live Kitchen)'
+          : 'Add custom café amenity (e.g. Rooftop Patio, Board Games)',
+        cat,
+      ),
       presets: [
         'Free WiFi',
+        ...(isHybridDining ? ['Full Dining Menu', 'Family & Group Seating', 'Live Kitchen & Chef Specials', 'Valet Parking'] : []),
         'Outdoor Seating',
         'Parking Available',
         'AC Dining Area',
@@ -235,7 +249,7 @@ const getCategoryFacilityProfile = (rawCategory) => {
       ],
     };
   }
-  if (/HOTEL|STAY|RESORT|LODGE|HOSTEL|VILLA|PALACE/.test(cat)) {
+  if (isHotelStayCategory(cat)) {
     return {
       label: 'Hotel Facilities',
       placeholder: 'Add custom hotel facility (e.g. EV Charging, Rooftop Lounge)',
@@ -482,7 +496,7 @@ export default function HeyLanePageEditor() {
           branchList[0] ||
           activeBranchFromStore;
 
-        if (primary && /HOTEL|STAY|RESORT|LODGE|HOSTEL/i.test(primary.business?.category || user?.business?.category || user?.businessCategory || '')) {
+        if (primary && isHotelStayCategory(primary.business?.category || user?.business?.category || user?.businessCategory || '')) {
           try {
             const response = await httpClient.get('/business/hotel/storefront');
             primary = hotelProfileSource(primary, response?.data ?? response);
@@ -494,12 +508,12 @@ export default function HeyLanePageEditor() {
         if (primary && primary.id) {
           setBranchId(primary.id);
           setRegisteredName(primary.business?.name || user?.business?.name || primary.name || '');
-          setRegisteredCategory(
+          const nextCat =
             primary.business?.category ||
             user?.business?.category ||
             user?.businessCategory ||
-            'BUSINESS'
-          );
+            'BUSINESS';
+          setRegisteredCategory(nextCat);
           const meta = primary.metadata || {};
           const isGenericBranchName =
             !primary.name ||
@@ -508,7 +522,7 @@ export default function HeyLanePageEditor() {
             meta.storefrontName ||
             (!isGenericBranchName ? primary.name : null) ||
             user?.business?.name ||
-            'My Café';
+            getFoodPanelBrand(nextCat).defaultBusinessName;
           const loadedForm = {
             name: resolvedCafeName,
             phone: primary.phone || user?.phone || '',
@@ -750,7 +764,7 @@ export default function HeyLanePageEditor() {
 
       const parsedLat = parseFloat(form.latitude);
       const parsedLng = parseFloat(form.longitude);
-      const cleanCafeName = form.name.trim() || user?.business?.name || 'My Café';
+      const cleanCafeName = form.name.trim() || user?.business?.name || getFoodPanelBrand(registeredCategory).defaultBusinessName;
 
       const payload = {
         ...(branchId ? {} : { name: cleanCafeName }),
@@ -767,7 +781,7 @@ export default function HeyLanePageEditor() {
           tagline: form.tagline,
           description: form.description,
           logoUrl: form.logoUrl,
-          ...(/HOTEL|STAY|RESORT|LODGE|HOSTEL/i.test(registeredCategory) ? { hotelStarRating: form.hotelStarRating, hotelContactEmail: form.hotelContactEmail } : {}),
+          ...(isHotelStayCategory(registeredCategory) ? { hotelStarRating: form.hotelStarRating, hotelContactEmail: form.hotelContactEmail } : {}),
           coverPhotos: resolvedCovers,
           highlightPhotos: resolvedHighlights,
           facilities: Array.isArray(form.facilities) ? form.facilities : [],
@@ -992,7 +1006,7 @@ export default function HeyLanePageEditor() {
                     </p>
                   </div>
                 </div>
-                {/HOTEL|STAY|RESORT|LODGE|HOSTEL/i.test(registeredCategory) && <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {isHotelStayCategory(registeredCategory) && <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div><FieldLabel>Hotel star category</FieldLabel><select aria-label="Hotel star category" value={form.hotelStarRating} onChange={(event) => setMeta('hotelStarRating', event.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="">Not specified</option>{[1, 2, 3, 4, 5].map((rating) => <option key={rating} value={rating}>{rating} star{rating === 1 ? '' : 's'}</option>)}</select></div>
                   <div><FieldLabel>Hotel contact email</FieldLabel><Input type="email" aria-label="Hotel contact email" value={form.hotelContactEmail} onChange={(event) => setMeta('hotelContactEmail', event.target.value)} placeholder="Enter hotel contact email (e.g. reservations@hotel.com)" /></div>
                 </div>}

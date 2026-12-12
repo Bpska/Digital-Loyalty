@@ -16,7 +16,7 @@ function PersistentAlert({ item }) {
   const Icon = notificationIcon(item.kind);
   return <article ref={panelRef} className="business-live-alert" data-notification-id={item.id} aria-label={item.title}>
     <div className="business-live-alert-icon"><Icon size={20} /></div>
-    <div className="business-live-alert-content"><span className="business-live-alert-label"><BellRing size={11} />New from the app</span><h3>{item.title}</h3><p>{item.message}</p><div className="business-live-alert-actions"><button type="button" onClick={() => navigate(item.link)}><CalendarCheck size={13} />{item.kind === 'CAFE' ? 'View order' : 'View booking'}</button><time dateTime={item.createdAt}>{notificationTime(item.createdAt)}</time></div></div>
+    <div className="business-live-alert-content"><span className="business-live-alert-label"><BellRing size={11} />New from the app</span><h3>{item.title}</h3><p>{item.message}</p><div className="business-live-alert-actions"><button type="button" onClick={() => { void useBusinessNotificationStore.getState().dismiss(item.id); navigate(item.link); }}><CalendarCheck size={13} />{item.kind === 'CAFE' ? 'View order' : 'View booking'}</button><time dateTime={item.createdAt}>{notificationTime(item.createdAt)}</time></div></div>
     <button type="button" className="business-live-alert-close" aria-label={`Dismiss ${item.title}`} onClick={close}><X size={16} /></button>
   </article>;
 }
@@ -49,7 +49,8 @@ export default function BusinessNotificationHost({ scope, panelOpen }) {
   useEffect(() => { if (scope && panelOpen) void useBusinessNotificationStore.getState().markRead(); }, [scope, panelOpen, items]);
   useEffect(() => { if (scope) sound.current?.notify(items.filter(item => !item.dismissed).map(item => item.id)); }, [scope, items]);
   if (!scope) return null;
-  const alerts = activeScope === scope ? items.filter(item => !item.dismissed) : [];
+  const allAlerts = activeScope === scope ? items.filter(item => !item.dismissed) : [];
+  const alerts = allAlerts.slice(0, 3);
   return <div className="business-live-alert-stack" role="region" aria-label="New app bookings and orders" aria-live="polite" aria-relevant="additions">
     {soundBlocked && alerts.length > 0 && <button className="business-alert-enable-sound" type="button" onClick={() => sound.current?.unlock()}><Volume2 size={14} />Enable notification sound</button>}
     {error && alerts.length > 0 && <p className="business-notification-sync-error">{error}</p>}

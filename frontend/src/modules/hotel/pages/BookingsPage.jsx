@@ -240,7 +240,35 @@ export default function HotelBookingsListPage() {
         actionSlot={
           <div className="flex items-center gap-2">
             <button
-              onClick={() => showToast('Exporting bookings CSV ledger...')}
+              type="button"
+              onClick={() => {
+                const rows = filteredBookings.length ? filteredBookings : bookings;
+                const csvCell = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+                const header = 'Booking Number,Guest Name,Phone,Room Type,Room Number,Check-In,Check-Out,Nights,Channel,Total (INR),Paid (INR),Balance Due (INR),Status\n';
+                const body = rows.map((b) => [
+                  csvCell(b.id),
+                  csvCell(b.guestName),
+                  csvCell(b.phone),
+                  csvCell(b.roomType),
+                  csvCell(b.roomNumber),
+                  csvCell(b.checkInDate),
+                  csvCell(b.checkOutDate),
+                  b.nights,
+                  csvCell(b.sourceChannel),
+                  Number(b.grandTotal || 0).toFixed(2),
+                  Number(b.paidAmount || 0).toFixed(2),
+                  Number(b.balanceDue || 0).toFixed(2),
+                  csvCell(b.status),
+                ].join(',')).join('\n');
+                const blob = new Blob([`\uFEFF${header}${body}`], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `hotel-bookings-${new Date().toISOString().slice(0, 10)}.csv`;
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                showToast(`Exported ${rows.length} bookings to CSV.`);
+              }}
               className="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-700 border border-slate-700 transition"
             >
               <FileText className="h-4 w-4 text-slate-400" />
@@ -342,15 +370,15 @@ export default function HotelBookingsListPage() {
               placeholder="Search guest, room, phone..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-56 rounded-xl border border-slate-200 pl-9 pr-3 py-1.5 text-xs font-semibold text-slate-900 focus:ring-2 focus:ring-teal-500 focus:outline-none"
+              className="w-full sm:w-56 rounded-xl border border-slate-200 pl-9 pr-3 py-1.5 text-xs font-semibold text-slate-900 focus:ring-2 focus:ring-teal-500 focus:outline-none"
             />
           </div>
         </div>
       </div>
 
-      {/* 4. Bookings Master Table */}
+      {/* 4. Bookings Master Table + Responsive Mobile Cards */}
       <div className="rounded-2xl bg-white shadow-sm border border-slate-200 overflow-hidden">
-        <div className="overflow-x-auto">
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-slate-50 text-[11px] font-black uppercase tracking-wider text-slate-500 border-b border-slate-200">
@@ -474,6 +502,72 @@ export default function HotelBookingsListPage() {
               )}
             </tbody>
           </table>
+        </div>
+        <div className="md:hidden divide-y divide-slate-100">
+          {filteredBookings.length === 0 ? (
+            <div className="py-10 px-4 text-center text-slate-400 text-xs">
+              No reservations found matching your criteria.
+            </div>
+          ) : (
+            filteredBookings.map((b) => (
+              <article key={b.id} className="p-4 space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <Link to={`/hotel/bookings/${b.id}`} className="font-mono text-xs font-black text-teal-700 hover:underline block truncate">
+                      {b.id}
+                    </Link>
+                    <h3 className="font-extrabold text-sm text-slate-900 truncate">{b.guestName}</h3>
+                    <p className="text-[11px] text-slate-500">{b.phone || 'Phone not provided'}</p>
+                  </div>
+                  <div className="shrink-0">{getStatusBadge(b.status)}</div>
+                </div>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div className="min-w-0">
+                    <span className="block text-[10px] font-bold uppercase text-slate-400">Stay</span>
+                    <span className="font-bold text-slate-800">{b.checkInDate} → {b.checkOutDate}</span>
+                    <span className="block text-[10px] text-slate-500">{b.nights} Nights ({b.adults} Adults)</span>
+                  </div>
+                  <div className="min-w-0">
+                    <span className="block text-[10px] font-bold uppercase text-slate-400">Room</span>
+                    <span className="font-black text-slate-900">Room #{b.roomNumber}</span>
+                    <span className="block text-[10px] text-slate-500 truncate">{b.roomType || 'Standard'}</span>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between border-t border-slate-100 pt-2 text-xs font-mono">
+                  <span className="font-bold text-slate-800">Total ₹{Number(b.grandTotal || 0).toLocaleString('en-IN')}</span>
+                  {Number(b.balanceDue || 0) > 0 ? (
+                    <span className="text-rose-600 font-black">Due ₹{Number(b.balanceDue).toLocaleString('en-IN')}</span>
+                  ) : (
+                    <span className="text-emerald-600 font-bold">Settled (₹0)</span>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <Link
+                    to={`/hotel/bookings/${b.id}`}
+                    className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700"
+                  >
+                    Details
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDrawerBooking(b);
+                      setDrawerTab('grc');
+                    }}
+                    className="px-3 py-1.5 rounded-xl border border-teal-200 bg-teal-50 text-xs font-bold text-teal-700"
+                  >
+                    Actions
+                  </button>
+                  <Link
+                    to={`/hotel/bookings/${b.id}/folio`}
+                    className="px-3 py-1.5 rounded-xl bg-teal-600 text-white text-xs font-bold"
+                  >
+                    Folio
+                  </Link>
+                </div>
+              </article>
+            ))
+          )}
         </div>
       </div>
 

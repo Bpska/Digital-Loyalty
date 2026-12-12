@@ -88,9 +88,48 @@ export class ApiError extends Error {
   }
 }
 
+export function extractValidationDetails(err) {
+  const candidates = [
+    err?.details?.details,
+    err?.details,
+    err?.response?.data?.error?.details,
+    err?.response?.data?.details,
+    err?.error?.details,
+  ];
+  for (const candidate of candidates) {
+    if (Array.isArray(candidate) && candidate.length > 0) {
+      return candidate.filter((item) => typeof item === 'string' && item.trim()).map((item) => item.trim());
+    }
+  }
+  return [];
+}
+
+export function extractFieldErrors(err, fieldKeys = []) {
+  const details = extractValidationDetails(err);
+  const map = {};
+  for (const msg of details) {
+    const firstToken = msg.split(/\s+/)[0];
+    if (!fieldKeys.length || fieldKeys.includes(firstToken)) {
+      map[firstToken] = map[firstToken] ? `${map[firstToken]}; ${msg}` : msg;
+    }
+  }
+  return map;
+}
+
 export function safeErrorMessage(err, defaultMsg = 'An unexpected error occurred') {
   if (!err) return defaultMsg;
   if (typeof err === 'string') return err;
+  const detailList = extractValidationDetails(err);
+  if (detailList.length > 0) {
+    const baseMsg =
+      (typeof err.message === 'string' && err.message) ||
+      (typeof err.error?.message === 'string' && err.error.message) ||
+      (typeof err.response?.data?.error?.message === 'string' && err.response.data.error.message) ||
+      '';
+    if (!baseMsg || /validation failed/i.test(baseMsg)) {
+      return detailList.join('. ');
+    }
+  }
   if (err.message && typeof err.message === 'string' && err.message !== '[object Object]') {
     return err.message;
   }

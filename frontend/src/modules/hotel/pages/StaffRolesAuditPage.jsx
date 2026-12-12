@@ -62,11 +62,11 @@ function HotelStaffDirectory() {
           <button type="button" onClick={load} className="text-sm font-semibold text-emerald-700">Refresh</button>
         </div>
         <input aria-label="Search staff" placeholder="Search by name, email, or role" value={query} onChange={event => setQuery(event.target.value)} className="w-full rounded-lg border border-slate-300 p-2 text-sm" />
-        {loading ? <p className="text-sm text-slate-500">Loading staff?</p> : records.length === 0 ? <p className="text-sm text-slate-500">No staff records found.</p> : (
+        {loading ? <p className="text-sm text-slate-500">Loading staff...</p> : records.length === 0 ? <p className="text-sm text-slate-500">No staff records found.</p> : (
           <div className="overflow-x-auto"><table className="w-full text-left text-sm">
             <thead><tr className="border-b text-slate-500">{['Name', 'Email', 'Role', 'Status', 'Actions'].map(label => <th key={label} className="p-3">{label}</th>)}</tr></thead>
             <tbody>{records.map(member => <tr key={member.id} className="border-b border-slate-100">
-              <td className="p-3">{member.name || '?'}</td><td className="p-3">{member.email}</td><td className="p-3">{member.role}</td>
+              <td className="p-3">{member.name || '—'}</td><td className="p-3">{member.email}</td><td className="p-3">{member.role}</td>
               <td className="p-3">{member.pending ? 'Invited' : member.isActive ? 'Active' : 'Inactive'}</td>
               <td className="p-3">{!member.pending && member.role !== 'OWNER' && <button type="button" onClick={() => remove(member)} className="text-red-700">Remove</button>}</td>
             </tr>)}</tbody>
@@ -80,10 +80,10 @@ function HotelStaffDirectory() {
             <input type={field === 'email' ? 'email' : field === 'phone' ? 'tel' : 'text'} required={field !== 'phone'} value={form[field]} onChange={event => setForm(previous => ({ ...previous, [field]: event.target.value }))} className="mt-1 block w-full rounded-lg border border-slate-300 p-2" />
           </label>)}
           <label className="text-sm font-medium text-slate-700">Role<select value={form.role} onChange={event => setForm(previous => ({ ...previous, role: event.target.value }))} className="mt-1 block w-full rounded-lg border border-slate-300 p-2">
-            {['STAFF', 'MANAGER', 'CASHIER', 'KITCHEN', 'ADMIN'].map(role => <option key={role}>{role}</option>)}
+            {['STAFF', 'MANAGER', 'RECEPTIONIST', 'HOUSEKEEPING', 'CONCIERGE', 'MAINTENANCE', 'CASHIER', 'CHEF', 'ACCOUNTANT', 'ADMIN'].map(role => <option key={role}>{role}</option>)}
           </select></label>
         </div>
-        <button disabled={saving} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{saving ? 'Saving?' : 'Add staff member'}</button>
+        <button disabled={saving} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{saving ? 'Saving...' : 'Add staff member'}</button>
       </form>
     </div>
   );

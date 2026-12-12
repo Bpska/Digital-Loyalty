@@ -2,12 +2,13 @@ import React, { forwardRef, useEffect, useImperativeHandle, useState } from 'rea
 import { CheckCircle2, Percent, Receipt, Loader2 } from 'lucide-react';
 import { httpClient, safeErrorMessage } from '@/core/api/httpClient';
 import { GST_STATES } from '../utils/gstStates';
+import { isFoodDiningCategory, isHotelStayCategory } from '@/shared/utils/businessPanel';
 
 const fieldClass = 'mt-1.5 h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100';
 const initial = { registration: 'UNREGISTERED', gstin: '', stateCode: '', defaultGstRate: 0, priceIncludesTax: false };
 const BusinessTaxSettings = forwardRef(function BusinessTaxSettings({ category = '', onSavingChange, onMessage }, ref) {
-  const isHotel = /HOTEL|STAY|RESORT|LODGE|HOSTEL/i.test(category);
-  const isCafe = /CAFE|CAFÉ|COFFEE|RESTAURANT|DINING|BAKERY/i.test(category);
+  const isHotel = isHotelStayCategory(category);
+  const isCafe = isFoodDiningCategory(category);
   const priceLabel = isHotel ? 'room or service' : isCafe ? 'menu item' : 'service';
   const [form, setForm] = useState(initial);
   const [loading, setLoading] = useState(true);

@@ -18,6 +18,9 @@ import {
 } from 'lucide-react';
 import QRCode from 'qrcode';
 import { jsPDF } from 'jspdf';
+import { useMockSessionStore } from '@/shared/store/mockSessionStore';
+import { useAuthStore } from '@/shared/store/authStore';
+import { brandFoodPanelText } from '@/shared/utils/businessPanel';
 
 // Fallback culinary icons when no food image is provided
 const getItemEmoji = (name = '', category = '') => {
@@ -41,6 +44,10 @@ export default function CafeTaxInvoiceReceipt({
   nextTableLabel = 'Next Table'
 }) {
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState('');
+  const businessCategory = useMockSessionStore((s) => s.businessCategory);
+  const userCategory = useAuthStore((s) => s.user?.businessCategory || s.user?.business?.category);
+  const resolvedCategory = businessCategory || userCategory || 'CAFE';
+  const t = (text) => brandFoodPanelText(text, resolvedCategory);
 
   useEffect(() => {
     if (receipt?.invoiceNo) {
@@ -91,14 +98,14 @@ export default function CafeTaxInvoiceReceipt({
       doc.setFontSize(7.5);
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(140, 109, 91);
-      doc.text('— Cafe Billing System —', pageWidth / 2, y, { align: 'center' });
+      doc.text(t('— Cafe Billing System —'), pageWidth / 2, y, { align: 'center' });
       y += 5;
 
       // Cafe Info
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(11);
       doc.setTextColor(62, 26, 10);
-      doc.text(String(receipt.branchName || 'Puri Sea Beach Resort').toUpperCase(), pageWidth / 2, y, { align: 'center' });
+      doc.text(String(receipt.branchName || 'CAFE TAX INVOICE').toUpperCase(), pageWidth / 2, y, { align: 'center' });
       y += 4;
 
       doc.setFontSize(7);
@@ -109,7 +116,7 @@ export default function CafeTaxInvoiceReceipt({
         doc.text(addrLines, pageWidth / 2, y, { align: 'center' });
         y += addrLines.length * 3.5;
       }
-      doc.text(`Phone: ${receipt.phone || '+91 98765 43210'}  |  GSTIN: ${receipt.gstin || 'Not registered'}`, pageWidth / 2, y, { align: 'center' });
+      doc.text(`Phone: ${receipt.phone || 'N/A'}  |  GSTIN: ${receipt.gstin || 'Not registered'}`, pageWidth / 2, y, { align: 'center' });
       y += 5;
 
       // TAX INVOICE Pill
@@ -152,7 +159,7 @@ export default function CafeTaxInvoiceReceipt({
       doc.setTextColor(125, 98, 82);
       doc.text('Cashier :', 50, y);
       doc.setTextColor(43, 20, 9);
-      doc.text(doc.splitTextToSize(receipt.cashier || 'Owner / Cashier', 26)[0], 64, y);
+      doc.text(doc.splitTextToSize(receipt.cashier || 'Staff', 26)[0], 64, y);
       y += 4;
 
       doc.setTextColor(125, 98, 82);
@@ -189,9 +196,9 @@ export default function CafeTaxInvoiceReceipt({
         doc.setFont('helvetica', 'bold');
         doc.text(itemName, 12, y);
         doc.setFont('helvetica', 'normal');
-        doc.text(`${qty} × Rs. ${price}`, 52, y, { align: 'center' });
+        doc.text(`${qty} × Rs. ${price.toFixed(2)}`, 52, y, { align: 'center' });
         doc.setFont('helvetica', 'bold');
-        doc.text(`Rs. ${amount}`, pageWidth - 6, y, { align: 'right' });
+        doc.text(`Rs. ${amount.toFixed(2)}`, pageWidth - 6, y, { align: 'right' });
 
         y += 4;
         doc.setDrawColor(241, 228, 220);
@@ -323,7 +330,7 @@ export default function CafeTaxInvoiceReceipt({
             <div className="flex items-center justify-center gap-2.5 mt-1">
               <span className="h-[1px] w-12 bg-[#EAD8CD]"></span>
               <span className="text-[11px] font-semibold text-[#8C6D5B] tracking-wide">
-                Café Billing System
+                {t('Café Billing System')}
               </span>
               <span className="h-[1px] w-12 bg-[#EAD8CD]"></span>
             </div>
@@ -336,20 +343,24 @@ export default function CafeTaxInvoiceReceipt({
             </div>
             <div className="flex-1 min-w-0 pr-8">
               <h2 className="font-black text-lg sm:text-xl text-[#3E1A0A] tracking-tight leading-snug truncate">
-                {receipt.branchName || 'Puri Sea Beach Resort'}
+                {receipt.branchName || 'Tax Invoice'}
               </h2>
-              <p className="text-[11px] text-[#55382B] flex items-center gap-1 mt-0.5 leading-tight">
-                <MapPin className="w-3.5 h-3.5 text-[#8B3E12] shrink-0" />
-                <span className="truncate">
-                  {receipt.address || 'Shop 4-5, Ground Floor, Central Square, Bengaluru - 560001'}
-                </span>
-              </p>
+              {receipt.address && (
+                <p className="text-[11px] text-[#55382B] flex items-center gap-1 mt-0.5 leading-tight">
+                  <MapPin className="w-3.5 h-3.5 text-[#8B3E12] shrink-0" />
+                  <span className="break-words">{receipt.address}</span>
+                </p>
+              )}
               <div className="flex items-center gap-2 text-[10px] text-[#55382B] font-medium mt-1 flex-wrap">
-                <span className="flex items-center gap-1">
-                  <Phone className="w-3 h-3 text-[#8B3E12] shrink-0" />
-                  Phone: {receipt.phone || '+91 98765 43210'}
-                </span>
-                <span className="text-[#CDB5A5]">|</span>
+                {receipt.phone && (
+                  <>
+                    <span className="flex items-center gap-1">
+                      <Phone className="w-3 h-3 text-[#8B3E12] shrink-0" />
+                      Phone: {receipt.phone}
+                    </span>
+                    <span className="text-[#CDB5A5]">|</span>
+                  </>
+                )}
                 <span className="font-bold text-[#3E1A0A]">
                   GSTIN: {receipt.gstin || 'Not registered'}
                 </span>
@@ -409,7 +420,7 @@ export default function CafeTaxInvoiceReceipt({
                   <span className="text-[#7D6252] w-[70px] shrink-0">Cashier</span>
                   <span className="text-[#7D6252]">:</span>
                   <span className="text-[#3E1A0A] font-medium">
-                    {receipt.cashier || 'Owner / Cashier'}
+                    {receipt.cashier || 'Staff'}
                   </span>
                 </div>
               </div>
@@ -444,10 +455,10 @@ export default function CafeTaxInvoiceReceipt({
                       <span className="font-bold text-[#2B1409] text-[13px]">{it.name}</span>
                     </div>
                     <span className="w-28 text-center text-[#4A200D] font-medium text-xs">
-                      {qty} × ₹{price}
+                      {qty} × ₹{price.toFixed(2)}
                     </span>
                     <span className="w-24 text-right pr-2 font-black text-[#2B1409] text-[13px]">
-                      ₹{amount}
+                      ₹{amount.toFixed(2)}
                     </span>
                   </div>
                 );

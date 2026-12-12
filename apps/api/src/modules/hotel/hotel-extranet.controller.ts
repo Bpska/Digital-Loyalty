@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Headers, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentPrincipal } from '../../common/auth/current-principal.decorator';
 import { RequirePermission } from '../../common/auth/require-permission.decorator';
@@ -160,8 +160,8 @@ export class HotelExtranetController {
 
   @Post('packages')
   @RequirePermission('catalogue:manage')
-  createPackage(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: CreatePackageDto, @Query('propertyId') propertyId?: string) {
-    return this.service.createPackage(p.businessId!, propertyId, dto);
+  createPackage(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: CreatePackageDto, @Query('propertyId') propertyId?: string, @Headers('idempotency-key') idempotencyKey?: string) {
+    return this.service.createPackage(p.businessId!, propertyId, dto, idempotencyKey);
   }
 
   @Delete('packages/:id')
@@ -223,8 +223,8 @@ export class HotelExtranetController {
   // ── Room Category Pricing & Optional Add-on Charges ─────────────
   @Get('room-pricing')
   @RequirePermission('catalogue:read')
-  getRoomPricing(@CurrentPrincipal() p: AuthPrincipal, @Query('propertyId') propertyId?: string) {
-    return this.service.getRoomPricing(p.businessId!, propertyId);
+  getRoomPricing(@CurrentPrincipal() p: AuthPrincipal, @Query('propertyId') propertyId?: string, @Query('checkIn') checkIn?: string, @Query('checkOut') checkOut?: string) {
+    return this.service.getRoomPricing(p.businessId!, propertyId, checkIn, checkOut);
   }
 
   @Post('room-pricing')
@@ -379,8 +379,8 @@ export class HotelExtranetController {
 
   @Post('operations/expenses')
   @RequirePermission('billing:create')
-  createExpense(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: CreatePropertyExpenseDto, @Query('propertyId') propertyId?: string) {
-    return this.service.createExpense(p.businessId!, propertyId, dto, p.userId);
+  createExpense(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: CreatePropertyExpenseDto, @Query('propertyId') propertyId?: string, @Headers('idempotency-key') idempotencyKey?: string) {
+    return this.service.createExpense(p.businessId!, propertyId, dto, p.userId, idempotencyKey);
   }
 
   @Delete('operations/expenses/:id')
@@ -397,8 +397,8 @@ export class HotelExtranetController {
 
   @Post('operations/maintenance')
   @RequirePermission('orders:update')
-  createMaintenance(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: CreateMaintenanceTicketDto, @Query('propertyId') propertyId?: string) {
-    return this.service.createMaintenanceTicket(p.businessId!, propertyId, dto, p.userId);
+  createMaintenance(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: CreateMaintenanceTicketDto, @Query('propertyId') propertyId?: string, @Headers('idempotency-key') idempotencyKey?: string) {
+    return this.service.createMaintenanceTicket(p.businessId!, propertyId, dto, p.userId, idempotencyKey);
   }
 
   @Patch('operations/maintenance/:id')

@@ -5,6 +5,7 @@ import {
   Search, Package, Calendar, Clock, ArrowRight, UserCheck
 } from 'lucide-react';
 import { hotelApi } from '../api/hotelApi';
+import { safeErrorMessage, extractFieldErrors } from '@/core/api/apiError';
 
 const SEVERITY_COLORS = {
   LOW: 'bg-slate-100 text-slate-700 border-slate-200',
@@ -24,12 +25,18 @@ export default function HotelMaintenancePage() {
   const [activeTab, setActiveTab] = useState('tickets'); // 'tickets' | 'lost_found'
   const [tickets, setTickets] = useState([]);
   const [lostFoundItems, setLostFoundItems] = useState([]);
+  const [rooms, setRooms] = useState([]);
+  const [properties, setProperties] = useState([]);
+  const [selectedPropertyId, setSelectedPropertyId] = useState('');
   const [loading, setLoading] = useState(true);
 
   // New ticket modal
   const [showTicketModal, setShowTicketModal] = useState(false);
+  const [ticketSubmitting, setTicketSubmitting] = useState(false);
+  const [ticketError, setTicketError] = useState('');
+  const [ticketFieldErrors, setTicketFieldErrors] = useState({});
   const [ticketForm, setTicketForm] = useState({
-    roomNumber: '104',
+    roomNumber: '',
     issueDescription: '',
     severity: 'MEDIUM',
     isOutOfOrder: false,
@@ -40,54 +47,91 @@ export default function HotelMaintenancePage() {
   // New lost & found modal
   const [showLfModal, setShowLfModal] = useState(false);
   const [lfForm, setLfForm] = useState({
-    roomNumber: '101',
+    roomNumber: '',
     itemName: '',
-    locationFound: 'Bedside Table',
-    foundBy: 'Housekeeping',
+    locationFound: '',
+    foundBy: '',
   });
 
   const [notification, setNotification] = useState(null);
 
   useEffect(() => {
-    loadData();
+    let active = true;
+    const initialize = async () => {
+      try {
+        const props = await hotelApi.getProperties();
+        if (!active) return;
+        setProperties(Array.isArray(props) ? props : []);
+        const cachedId = localStorage.getItem('klyro_selected_hotel_property_id');
+        const propertyId = props?.some(property => property.id === cachedId) ? cachedId : props?.[0]?.id || '';
+        setSelectedPropertyId(propertyId);
+        if (propertyId) localStorage.setItem('klyro_selected_hotel_property_id', propertyId);
+        await loadData(propertyId);
+      } catch (err) {
+        if (active) showNotice(safeErrorMessage(err, 'Could not load hotel maintenance data.'), 'error');
+        if (active) setLoading(false);
+      }
+    };
+    initialize();
+    return () => { active = false; };
   }, []);
 
-  const loadData = async () => {
+  const loadData = async (propertyId = selectedPropertyId) => {
     try {
-      const [tData, lfData] = await Promise.all([
-        hotelApi.getMaintenance(),
-        hotelApi.getLostFound(),
+      const [tData, lfData, operations] = await Promise.all([
+        hotelApi.getMaintenance(propertyId),
+        hotelApi.getLostFound(propertyId),
+        hotelApi.getOperationsDashboard(propertyId),
       ]);
       setTickets(tData || []);
       setLostFoundItems(lfData || []);
+      setRooms(operations?.rooms || []);
     } catch (err) {
-      console.error(err);
+      showNotice(safeErrorMessage(err, 'Could not refresh hotel maintenance data.'), 'error');
     } finally {
       setLoading(false);
     }
   };
 
-  const showNotice = (msg) => {
-    setNotification(msg);
-    setTimeout(() => setNotification(null), 4000);
+  const showNotice = (msg, type = 'success') => {
+    setNotification({ message: msg, type });
+    setTimeout(() => setNotification(null), 5000);
   };
 
   const handleCreateTicket = async (e) => {
     e.preventDefault();
+    if (ticketSubmitting) return;
+    setTicketError('');
+    setTicketFieldErrors({});
+    const errs = {};
+    if (!ticketForm.roomNumber?.trim()) errs.roomNumber = 'Please select a room.';
+    if (!ticketForm.issueDescription?.trim()) errs.issueDescription = 'Please describe the maintenance issue.';
+    if (ticketForm.isOutOfOrder && ticketForm.oooStartDate && ticketForm.oooEndDate && ticketForm.oooEndDate < ticketForm.oooStartDate) {
+      errs.oooEndDate = 'Block end date must be on or after the block start date.';
+    }
+    if (Object.keys(errs).length > 0) {
+      setTicketFieldErrors(errs);
+      setTicketError(Object.values(errs)[0]);
+      return;
+    }
+
+    setTicketSubmitting(true);
     try {
-      await hotelApi.createMaintenance(ticketForm);
-      setTickets((prev) => [
-        {
-          id: 'mt-' + Date.now(),
-          ...ticketForm,
-          status: 'OPEN',
-          reportedBy: 'Front Desk',
-        },
-        ...prev,
-      ]);
+      const payload = {
+        roomNumber: ticketForm.roomNumber.trim(),
+        issueDescription: ticketForm.issueDescription.trim(),
+        severity: ticketForm.severity || 'MEDIUM',
+        isOutOfOrder: Boolean(ticketForm.isOutOfOrder),
+        ...(ticketForm.isOutOfOrder && ticketForm.oooStartDate ? { oooStartDate: ticketForm.oooStartDate } : {}),
+        ...(ticketForm.isOutOfOrder && ticketForm.oooEndDate ? { oooEndDate: ticketForm.oooEndDate } : {}),
+      };
+      await hotelApi.createMaintenance(payload, selectedPropertyId);
+      await loadData(selectedPropertyId);
       setShowTicketModal(false);
+      const roomNo = payload.roomNumber;
+      const wasOoo = payload.isOutOfOrder;
       setTicketForm({
-        roomNumber: '104',
+        roomNumber: '',
         issueDescription: '',
         severity: 'MEDIUM',
         isOutOfOrder: false,
@@ -95,70 +139,49 @@ export default function HotelMaintenancePage() {
         oooEndDate: '',
       });
       showNotice(
-        ticketForm.isOutOfOrder
-          ? `Maintenance ticket created and Room ${ticketForm.roomNumber} blocked as Out-of-Order across channels!`
-          : `Maintenance ticket created for Room ${ticketForm.roomNumber}.`
+        wasOoo
+          ? `Maintenance ticket created and Room ${roomNo} blocked as Out-of-Order.`
+          : `Maintenance ticket created for Room ${roomNo}.`,
+        'success',
       );
     } catch (err) {
-      console.error(err);
+      setTicketFieldErrors(extractFieldErrors(err, ['roomNumber', 'issueDescription', 'severity', 'oooStartDate', 'oooEndDate']));
+      setTicketError(safeErrorMessage(err, 'Could not create the maintenance ticket. Your entries are still available to retry.'));
+    } finally {
+      setTicketSubmitting(false);
     }
   };
 
   const handleResolveTicket = async (id, roomNum) => {
     try {
       await hotelApi.updateMaintenance(id, { status: 'RESOLVED', isOutOfOrder: false });
-      setTickets((prev) =>
-        prev.map((t) => (t.id === id ? { ...t, status: 'RESOLVED', isOutOfOrder: false } : t))
-      );
-      showNotice(`Ticket marked Resolved! Room ${roomNum} restored to Active inventory.`);
+      await loadData(selectedPropertyId);
+      showNotice(`Ticket for Room ${roomNum} resolved. Maintenance block removed; verify cleaning and inspection readiness before check-in.`, 'success');
     } catch (err) {
-      console.error(err);
+      showNotice(safeErrorMessage(err, 'Could not resolve the maintenance ticket.'), 'error');
     }
   };
 
   const handleCreateLostFound = async (e) => {
     e.preventDefault();
     try {
-      await hotelApi.createLostFound(lfForm);
-      setLostFoundItems((prev) => [
-        {
-          id: 'lf-' + Date.now(),
-          ...lfForm,
-          status: 'FOUND',
-          guestName: null,
-          guestPhone: null,
-        },
-        ...prev,
-      ]);
+      await hotelApi.createLostFound(lfForm, selectedPropertyId);
+      await loadData(selectedPropertyId);
       setShowLfModal(false);
       setLfForm({
-        roomNumber: '101',
+        roomNumber: '',
         itemName: '',
-        locationFound: 'Bedside Table',
-        foundBy: 'Housekeeping',
+        locationFound: '',
+        foundBy: '',
       });
-      showNotice('Lost item cataloged into register successfully!');
+      showNotice('Lost item cataloged into register successfully!', 'success');
     } catch (err) {
-      console.error(err);
+      showNotice(safeErrorMessage(err, 'Could not save the found item. Your entries are still available to retry.'), 'error');
     }
   };
 
-  const handleClaimLostFound = (id, itemName) => {
-    const guestName = prompt(`Enter Guest Name claiming "${itemName}":`, 'Capt. Vikramaditya Rath');
-    if (!guestName) return;
-    setLostFoundItems((prev) =>
-      prev.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              status: 'CLAIMED',
-              guestName,
-              claimedAt: new Date().toISOString().replace('T', ' ').substring(0, 16),
-            }
-          : item
-      )
-    );
-    showNotice(`Item handover recorded to guest ${guestName}.`);
+  const handleClaimLostFound = () => {
+    showNotice('Claim handover recording is not enabled for this register. No item status was changed.', 'error');
   };
 
   return (
@@ -177,13 +200,30 @@ export default function HotelMaintenancePage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {properties.length > 1 && (
+            <select
+              aria-label="Hotel property"
+              value={selectedPropertyId}
+              onChange={(e) => {
+                const nextId = e.target.value;
+                setSelectedPropertyId(nextId);
+                localStorage.setItem('klyro_selected_hotel_property_id', nextId);
+                loadData(nextId);
+              }}
+              className="px-3 py-2.5 border border-slate-200 rounded-xl text-xs font-semibold bg-white"
+            >
+              {properties.map((p) => (
+                <option key={p.id} value={p.id}>{p.name} {p.city ? `· ${p.city}` : ''}</option>
+              ))}
+            </select>
+          )}
           {activeTab === 'tickets' ? (
             <button
-              onClick={() => setShowTicketModal(true)}
+              onClick={() => { setTicketError(''); setTicketFieldErrors({}); setShowTicketModal(true); }}
               className="px-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-sm font-semibold flex items-center gap-2 shadow-sm transition"
             >
-              <Plus className="w-4 h-4" /> Raise Repair Ticket
+              <Plus className="w-4 h-4" /> Raise Repair / OOO Ticket
             </button>
           ) : (
             <button
@@ -197,9 +237,20 @@ export default function HotelMaintenancePage() {
       </div>
 
       {notification && (
-        <div className="p-4 bg-teal-50 border border-teal-200 text-teal-800 rounded-xl flex items-center gap-2 animate-fadeIn">
-          <CheckCircle2 className="w-5 h-5 text-teal-600" />
-          <span className="text-sm font-medium">{notification}</span>
+        <div
+          role={notification.type === 'error' ? 'alert' : 'status'}
+          className={`p-4 rounded-xl flex items-center gap-2 border ${
+            notification.type === 'error'
+              ? 'bg-rose-50 border-rose-200 text-rose-800'
+              : 'bg-teal-50 border-teal-200 text-teal-800'
+          }`}
+        >
+          {notification.type === 'error' ? (
+            <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0" />
+          ) : (
+            <CheckCircle2 className="w-5 h-5 text-teal-600 shrink-0" />
+          )}
+          <span className="text-sm font-medium">{notification.message}</span>
         </div>
       )}
 
@@ -365,16 +416,25 @@ export default function HotelMaintenancePage() {
             </div>
 
             <form onSubmit={handleCreateTicket} className="space-y-4 text-sm">
+              {ticketError && (
+                <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                  <span>{ticketError}</span>
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-bold text-slate-600 uppercase">Room Number *</label>
-                  <input
-                    type="text"
+                  <select
                     value={ticketForm.roomNumber}
                     onChange={(e) => setTicketForm({ ...ticketForm, roomNumber: e.target.value })}
-                    className="w-full mt-1 px-3.5 py-2 border border-slate-200 rounded-xl font-bold"
+                    className={`w-full mt-1 px-3.5 py-2 border rounded-xl font-bold ${ticketFieldErrors.roomNumber ? 'border-rose-400' : 'border-slate-200'}`}
                     required
-                  />
+                  >
+                    <option value="">Choose a room</option>
+                    {rooms.map(room => <option key={room.id} value={room.number}>Room #{room.number} · {room.roomType?.name || room.roomTypeName || ''}</option>)}
+                  </select>
+                  {ticketFieldErrors.roomNumber && <p className="text-[11px] text-rose-600 mt-1">{ticketFieldErrors.roomNumber}</p>}
                 </div>
                 <div>
                   <label className="text-xs font-bold text-slate-600 uppercase">Severity *</label>
@@ -397,10 +457,11 @@ export default function HotelMaintenancePage() {
                   value={ticketForm.issueDescription}
                   onChange={(e) => setTicketForm({ ...ticketForm, issueDescription: e.target.value })}
                   placeholder="Detail the issue (e.g., Geyser not heating, washroom faucet dripping)..."
-                  className="w-full mt-1 p-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-500"
+                  className={`w-full mt-1 p-3 border rounded-xl focus:ring-2 focus:ring-teal-500 ${ticketFieldErrors.issueDescription ? 'border-rose-400' : 'border-slate-200'}`}
                   rows={3}
                   required
                 />
+                {ticketFieldErrors.issueDescription && <p className="text-[11px] text-rose-600 mt-1">{ticketFieldErrors.issueDescription}</p>}
               </div>
 
               <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
@@ -419,22 +480,24 @@ export default function HotelMaintenancePage() {
                 {ticketForm.isOutOfOrder && (
                   <div className="grid grid-cols-2 gap-3 pt-2">
                     <div>
-                      <label className="text-xs text-slate-500">Block Start Date</label>
+                      <label className="text-xs text-slate-500">Block Start Date (Optional)</label>
                       <input
                         type="date"
                         value={ticketForm.oooStartDate}
                         onChange={(e) => setTicketForm({ ...ticketForm, oooStartDate: e.target.value })}
-                        className="w-full mt-1 px-3 py-1.5 border rounded-lg text-xs"
+                        className={`w-full mt-1 px-3 py-1.5 border rounded-lg text-xs ${ticketFieldErrors.oooStartDate ? 'border-rose-400' : ''}`}
                       />
+                      {ticketFieldErrors.oooStartDate && <p className="text-[11px] text-rose-600 mt-1">{ticketFieldErrors.oooStartDate}</p>}
                     </div>
                     <div>
-                      <label className="text-xs text-slate-500">Block End Date</label>
+                      <label className="text-xs text-slate-500">Block End Date (Optional)</label>
                       <input
                         type="date"
                         value={ticketForm.oooEndDate}
                         onChange={(e) => setTicketForm({ ...ticketForm, oooEndDate: e.target.value })}
-                        className="w-full mt-1 px-3 py-1.5 border rounded-lg text-xs"
+                        className={`w-full mt-1 px-3 py-1.5 border rounded-lg text-xs ${ticketFieldErrors.oooEndDate ? 'border-rose-400' : ''}`}
                       />
+                      {ticketFieldErrors.oooEndDate && <p className="text-[11px] text-rose-600 mt-1">{ticketFieldErrors.oooEndDate}</p>}
                     </div>
                   </div>
                 )}
@@ -443,16 +506,18 @@ export default function HotelMaintenancePage() {
               <div className="flex justify-end gap-2 pt-3 border-t">
                 <button
                   type="button"
+                  disabled={ticketSubmitting}
                   onClick={() => setShowTicketModal(false)}
-                  className="px-4 py-2 border rounded-xl text-slate-600 hover:bg-slate-50"
+                  className="px-4 py-2 border rounded-xl text-slate-600 hover:bg-slate-50 disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-teal-600 text-white rounded-xl font-semibold hover:bg-teal-700"
+                  disabled={ticketSubmitting}
+                  className="px-5 py-2 bg-teal-600 text-white rounded-xl font-semibold hover:bg-teal-700 disabled:opacity-60"
                 >
-                  Create Ticket
+                  {ticketSubmitting ? 'Saving...' : 'Create Ticket'}
                 </button>
               </div>
             </form>
@@ -475,13 +540,15 @@ export default function HotelMaintenancePage() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-bold text-slate-600 uppercase">Room Number *</label>
-                  <input
-                    type="text"
+                  <select
                     value={lfForm.roomNumber}
                     onChange={(e) => setLfForm({ ...lfForm, roomNumber: e.target.value })}
                     className="w-full mt-1 px-3.5 py-2 border border-slate-200 rounded-xl font-bold"
                     required
-                  />
+                  >
+                    <option value="">Choose a room</option>
+                    {rooms.map(room => <option key={room.id} value={room.number}>Room #{room.number} · {room.roomType?.name || room.roomTypeName || ''}</option>)}
+                  </select>
                 </div>
                 <div>
                   <label className="text-xs font-bold text-slate-600 uppercase">Found By Staff *</label>

@@ -211,7 +211,12 @@ final class _DualOriginFailoverInterceptor extends Interceptor {
     final isCloud404 =
         err.response?.statusCode == 404 && req.baseUrl.contains('heylane.in');
 
-    if ((isConnectionFailure || isCloud404) &&
+    final upperMethod = req.method.toUpperCase();
+    final isReadOrLoginFailover =
+        const {'GET', 'HEAD', 'OPTIONS'}.contains(upperMethod) ||
+        req.path.endsWith('/auth/login');
+    if (isReadOrLoginFailover &&
+        (isConnectionFailure || isCloud404) &&
         req.extra['failoverTried'] != true) {
       req.extra['failoverTried'] = true;
       final currentBase = req.baseUrl;

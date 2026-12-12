@@ -49,9 +49,9 @@ export function getHotelRoutes() {
       <Route path="/hotel/staff" element={<SalonAllStaffPage />} />
       <Route path="/hotel/weekly-report" element={<HotelWeeklyReportPage />} />
       <Route path="/hotel/staff/new" element={<SalonAddStaffPage />} />
-      <Route path="/hotel/staff/attendance" element={<SalonStaffAttendancePage />} />
+      <Route path="/hotel/staff/attendance" element={<SalonStaffAttendancePage industryLabel="hotel" />} />
       <Route path="/hotel/staff/salary" element={<SalonStaffSalaryPage />} />
-      <Route path="/hotel/staff/salary/:staffId" element={<SalonStaffSalaryDetailsPage />} />
+      <Route path="/hotel/staff/salary/:staffId" element={<SalonStaffSalaryDetailsPage industryLabel="hotel" />} />
       {/* ── Hotel PMS Home & Dashboard ── */}
       <Route path="/hotel" element={<Navigate to="/hotel/dashboard" replace />} />
       <Route path="/hotel/dashboard" element={<HotelDashboardPage />} />
@@ -116,7 +116,7 @@ export function getHotelRoutes() {
       <Route path="/hotel/loyalty" element={<Navigate to="/customers/loyalty" replace />} />
 
       {/* Redirects for removed subsections */}
-      <Route path="/hotel/finance/payouts-commissions" element={<Navigate to="/hotel/finance/guest-bills" replace />} />
+      <Route path="/hotel/finance/payouts-commissions" element={<Navigate to="/hotel/payouts" replace />} />
       <Route path="/hotel/finance/shift-handover" element={<Navigate to="/hotel/finance/guest-bills" replace />} />
       <Route path="/hotel/finance/hotel-expenses" element={<Navigate to="/hotel/finance/guest-bills" replace />} />
       <Route path="/hotel/finance/performance-reports" element={<Navigate to="/hotel/finance/guest-bills" replace />} />

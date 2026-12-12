@@ -6,6 +6,8 @@ import BusinessGstSummary from '../components/BusinessGstSummary';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, NavLink } from 'react-router-dom';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
+import { useAuthStore } from '@/shared/store/authStore';
+import { brandFoodPanelText } from '@/shared/utils/businessPanel';
 import {
   Barcode,
   Search,
@@ -101,9 +103,12 @@ export default function FastBillingPosTerminal() {
       return null;
     }
   })();
+  const businessCategory = useMockSessionStore((s) => s.businessCategory);
   const operatorName = currentUser?.name || 'Cashier Counter';
   const operatorInitials = operatorName.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() || 'POS';
   const branchName = activeBranch?.name || currentUser?.business?.name || currentUser?.businessName || 'Main Store Flagship';
+  const terminalCategory = businessCategory || currentUser?.businessCategory || currentUser?.business?.category || 'CAFE';
+  const t = (text) => brandFoodPanelText(text, terminalCategory);
 
   useEffect(() => {
     let active = true;
@@ -785,7 +790,7 @@ export default function FastBillingPosTerminal() {
                     <div className="font-black text-sm uppercase tracking-wider text-black">
                       {branchName || 'LOGISAAR RESTAURANT & CAFE'}
                     </div>
-                    <div className="text-[10px] text-slate-700">Café & Restaurant POS Terminal</div>
+                    <div className="text-[10px] text-slate-700">{t('Café & Restaurant POS Terminal')}</div>
                     <div className="text-[10px] text-slate-700">GSTIN: {settledInvoice.gstin || "Not registered"}</div>
                   </div>
 

@@ -43,8 +43,9 @@ import { emptyNutrition, editNutrition, saveNutrition } from '../utils/menuNutri
 import SwitchComparisonSection from '../components/SwitchComparisonSection';
 import { fetchBranchHighlightPhotos, updateBranchHighlightPhotos } from '@/shared/utils/highlightsHelper';
 import { getImageUrl } from '@/core/api/httpClient';
+import { useAuthStore } from '@/shared/store/authStore';
+import { brandFoodPanelText, getFoodItemTypes, isHybridFoodDiningCategory } from '@/shared/utils/businessPanel';
 
-const PRESET_ITEM_TYPES = ['Beverage', 'Food / Prepared Dish', 'Bakery', 'Snacks', 'Dessert'];
 const CUSTOM_ITEM_TYPE_KEY = '__CUSTOM__';
 
 /** Official Indian FSSAI Veg (green circle in square) & Non-Veg (brown-red triangle in square) marks. */
@@ -72,6 +73,11 @@ function FssaiMark({ isVeg = true, size = 16 }) {
 export default function AddItemPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const { user } = useAuthStore();
+  const businessCategory = useMockSessionStore((s) => s.businessCategory) || user?.businessCategory || user?.business?.category || 'CAFE';
+  const t = (text) => brandFoodPanelText(text, businessCategory);
+  const isHybridDining = isHybridFoodDiningCategory(businessCategory);
+  const itemTypeOptions = getFoodItemTypes(businessCategory);
 
   const [categories, setCategories] = useState([]);
   const [items, setItems] = useState([]);
@@ -193,10 +199,10 @@ export default function AddItemPage() {
       const match =
         paramCatId || paramCatName
           ? activeCats.find(
-              (c) =>
-                c.id === paramCatId ||
-                (paramCatName && c.name?.toLowerCase().includes(paramCatName.toLowerCase()))
-            )
+            (c) =>
+              c.id === paramCatId ||
+              (paramCatName && c.name?.toLowerCase().includes(paramCatName.toLowerCase()))
+          )
           : null;
 
       if (match) {
@@ -211,9 +217,11 @@ export default function AddItemPage() {
       const savedItems = await inventoryApi.getItems({ isActive: 'all' });
       setItems(Array.isArray(savedItems) ? savedItems.map(item => {
         const details = item.variants?.[0]?.attributes?.menu || {};
-        return { ...item, ...details, categoryName: item.category?.name || '',
+        return {
+          ...item, ...details, categoryName: item.category?.name || '',
           sellingPrice: details.sellingPrice || item.variants?.[0]?.prices?.[0]?.price || item.mrp || '',
-          status: item.isActive ? 'Available' : 'Unavailable', foodPreference: details.foodPreference || (item.isVeg === false ? 'Non-Vegetarian' : 'Vegetarian') };
+          status: item.isActive ? 'Available' : 'Unavailable', foodPreference: details.foodPreference || (item.isVeg === false ? 'Non-Vegetarian' : 'Vegetarian')
+        };
       }) : []);
     } catch (err) {
       setItems([]);
@@ -280,7 +288,7 @@ export default function AddItemPage() {
     setEditingId(null);
     setItemName('');
     setItemImage('');
-    setItemCategory(activeCategory?.name || (categories[0]?.name ?? 'Coffee & Hot Beverages'));
+    setItemCategory(activeCategory?.name || (categories[0]?.name ?? (isHybridDining ? 'Starters & Appetizers' : 'Coffee & Hot Beverages')));
     setItemDescription('');
     setItemType('Beverage');
     setCustomItemType('');
@@ -317,7 +325,7 @@ export default function AddItemPage() {
     setItemCategory(it.categoryName || activeCategory?.name || '');
     setItemDescription(it.description || '');
     const loadedType = String(it.itemType || 'Beverage').trim();
-    if (PRESET_ITEM_TYPES.includes(loadedType)) {
+    if (itemTypeOptions.includes(loadedType)) {
       setItemType(loadedType);
       setCustomItemType('');
     } else {
@@ -469,8 +477,8 @@ export default function AddItemPage() {
       discountPercent !== '' && Number(discountPercent) > 0
         ? Math.max(1, Math.round(Number(sellingPrice) * (1 - Number(discountPercent) / 100) * 100) / 100)
         : discountedPrice
-        ? Number(discountedPrice)
-        : null;
+          ? Number(discountedPrice)
+          : null;
 
     let savedNutrition;
     try { savedNutrition = saveNutrition(nutrition); }
@@ -557,7 +565,7 @@ export default function AddItemPage() {
           setHighlightPhotos(hlRes.highlightPhotos);
           const resolvedUrl = hlRes.added[0] || hlRes.highlightPhotos.at(-1);
           if (savedItemId && resolvedUrl && itemImage.startsWith('data:')) {
-            await inventoryApi.updateItem(savedItemId, { ...payload, image: resolvedUrl }).catch(() => {});
+            await inventoryApi.updateItem(savedItemId, { ...payload, image: resolvedUrl }).catch(() => { });
           }
           toastText = 'Item saved and photo added to Profile Highlights!';
         } catch (hlErr) {
@@ -569,11 +577,11 @@ export default function AddItemPage() {
           enabled: switchEnabled,
           ...(switchEnabled
             ? {
-                headline: switchHeadline.trim(),
-                cons: cleanCons,
-                pros: cleanPros,
-                alternativeProductIds: switchAlternativeIds.filter((id) => id !== savedItemId),
-              }
+              headline: switchHeadline.trim(),
+              cons: cleanCons,
+              pros: cleanPros,
+              alternativeProductIds: switchAlternativeIds.filter((id) => id !== savedItemId),
+            }
             : {}),
         });
         if (switchEnabled) {
@@ -610,7 +618,7 @@ export default function AddItemPage() {
       });
       setHighlightPhotos(res.highlightPhotos);
       if (!inHighlights && it.image.startsWith('data:') && res.added[0]) {
-        await inventoryApi.updateItem(it.id, { image: res.added[0] }).catch(() => {});
+        await inventoryApi.updateItem(it.id, { image: res.added[0] }).catch(() => { });
         setItems((prev) => prev.map((row) => (row.id === it.id ? { ...row, image: res.added[0] } : row)));
       }
       showToast(
@@ -649,7 +657,7 @@ export default function AddItemPage() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[#EAE1D5]">
           <div>
             <PageBreadcrumbTrail className="flex items-center gap-2 text-xs text-[#9B5123] font-semibold mb-1 uppercase tracking-wider">
-              <span>☕ Café Panel</span>
+              <span>{t('☕ Café Panel')}</span>
               <span className="text-[#C5B7A8]">/</span>
               <span>1. Inventory System</span>
               <span className="text-[#C5B7A8]">/</span>
@@ -657,7 +665,7 @@ export default function AddItemPage() {
             </PageBreadcrumbTrail>
             <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-[#231812] flex items-center gap-2.5">
               <Coffee className="w-7 h-7 text-[#B45F28]" />
-              <span>Café Menu Items</span>
+              <span>{t('Café Menu Items')}</span>
             </h1>
             <p className="text-xs text-[#6B5B50] mt-1 max-w-2xl">
               First select any category below to view its items, then click <strong>+ Add Item</strong> to add new menu creations under that category.
@@ -751,19 +759,17 @@ export default function AddItemPage() {
                   <button
                     type="button"
                     onClick={() => setSelectedCategoryId('ALL')}
-                    className={`h-[70px] p-3.5 rounded-2xl border text-left transition-all duration-200 flex items-center justify-between gap-3 ${
-                      isAllSelected
+                    className={`h-[70px] p-3.5 rounded-2xl border text-left transition-all duration-200 flex items-center justify-between gap-3 ${isAllSelected
                         ? 'bg-gradient-to-br from-[#FFF8EE] to-[#FDF3E5] border-[#C87941] shadow-md ring-2 ring-[#C87941]/40'
                         : 'bg-white border-[#EBE2D5] hover:border-[#D5C6B5] hover:bg-[#FAF6EF] shadow-2xs'
-                    }`}
+                      }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div
-                        className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
-                          isAllSelected
+                        className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors ${isAllSelected
                             ? 'bg-[#F6EDE2] border border-[#DE9463] text-[#8D4B20]'
                             : 'bg-[#FAF7F2] border border-[#EBE2D5] text-[#4A3B32]'
-                        }`}
+                          }`}
                       >
                         <Layers className="w-5 h-5" />
                       </div>
@@ -799,16 +805,14 @@ export default function AddItemPage() {
                       key={cat.id}
                       type="button"
                       onClick={() => setSelectedCategoryId(cat.id)}
-                      className={`h-[70px] p-3.5 rounded-2xl border text-left transition-all duration-200 flex items-center justify-between gap-3 ${
-                        isSelected
+                      className={`h-[70px] p-3.5 rounded-2xl border text-left transition-all duration-200 flex items-center justify-between gap-3 ${isSelected
                           ? 'bg-gradient-to-br from-[#FFF8EE] to-[#FDF3E5] border-[#C87941] shadow-md ring-2 ring-[#C87941]/40'
                           : 'bg-white border-[#EBE2D5] hover:border-[#D5C6B5] hover:bg-[#FAF6EF] shadow-2xs'
-                      }`}
+                        }`}
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-xl shrink-0 transition-colors ${
-                          isSelected ? 'bg-[#F6EDE2] border border-[#DE9463] text-[#8D4B20]' : 'bg-[#FAF7F2] border border-[#EBE2D5] text-[#4A3B32]'
-                        }`}>
+                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-xl shrink-0 transition-colors ${isSelected ? 'bg-[#F6EDE2] border border-[#DE9463] text-[#8D4B20]' : 'bg-[#FAF7F2] border border-[#EBE2D5] text-[#4A3B32]'
+                          }`}>
                           {cat.icon || '☕'}
                         </div>
                         <div className="min-w-0">
@@ -856,7 +860,7 @@ export default function AddItemPage() {
                 </div>
                 <p className="text-xs text-[#6B5B50] mt-0.5">
                   {isAllSelected
-                    ? 'Showing all menu items across every café category.'
+                    ? t('Showing all menu items across every café category.')
                     : activeCategory?.description || 'Showing all products configured under this menu category.'}
                 </p>
               </div>
@@ -907,7 +911,7 @@ export default function AddItemPage() {
               <p className="text-xs text-[#6B5B50] max-w-sm mx-auto">
                 {isAllSelected ? (
                   <>
-                    Click the <strong>Add Item</strong> button to add a new menu creation to your café catalogue.
+                    {t('Click the')} <strong>Add Item</strong> {t('button to add a new menu creation to your café catalogue.')}
                   </>
                 ) : (
                   <>
@@ -937,183 +941,180 @@ export default function AddItemPage() {
                       key={it.id}
                       className="min-h-[194px] p-4 rounded-2xl bg-[#FCFAF7] hover:bg-white border border-[#EBE2D5] hover:border-[#D5C6B5] transition-all shadow-2xs hover:shadow-sm flex flex-col justify-between gap-3 group"
                     >
-                    <div>
-                      {/* Top Bar: Food Preference & Status */}
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="flex items-center gap-1.5">
-                          {it.foodPreference === 'Non-Vegetarian' || it.foodPreference === 'Contains Egg' ? (
-                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#FDF0EE] text-[#9A2D23] border border-[#F8C8C1] inline-flex items-center gap-1">
-                              <FssaiMark isVeg={false} size={13} />
-                              <span>Non-Veg</span>
-                            </span>
-                          ) : (
-                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#EAF7ED] text-[#1E6B35] border border-[#BCE8C6] inline-flex items-center gap-1">
-                              <FssaiMark isVeg={true} size={13} />
-                              <span>Veg</span>
-                            </span>
-                          )}
+                      <div>
+                        {/* Top Bar: Food Preference & Status */}
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center gap-1.5">
+                            {it.foodPreference === 'Non-Vegetarian' || it.foodPreference === 'Contains Egg' ? (
+                              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#FDF0EE] text-[#9A2D23] border border-[#F8C8C1] inline-flex items-center gap-1">
+                                <FssaiMark isVeg={false} size={13} />
+                                <span>Non-Veg</span>
+                              </span>
+                            ) : (
+                              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#EAF7ED] text-[#1E6B35] border border-[#BCE8C6] inline-flex items-center gap-1">
+                                <FssaiMark isVeg={true} size={13} />
+                                <span>Veg</span>
+                              </span>
+                            )}
 
-                          <span className="px-1.5 py-0.5 rounded text-[9px] font-mono text-[#69584C] bg-[#F4EDE2] border border-[#EAE0D2]">
-                            {it.servingSize || 'Standard'}
-                          </span>
-                          {isAllSelected && it.categoryName && (
-                            <span className="px-1.5 py-0.5 rounded text-[9px] font-bold text-[#8D4B20] bg-[#FDF3E5] border border-[#E9D2B8] truncate max-w-[115px]">
-                              {it.categoryName}
+                            <span className="px-1.5 py-0.5 rounded text-[9px] font-mono text-[#69584C] bg-[#F4EDE2] border border-[#EAE0D2]">
+                              {it.servingSize || 'Standard'}
                             </span>
-                          )}
-                        </div>
-
-                        <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${
-                          it.status === 'Available'
-                            ? 'bg-[#EAF7ED] text-[#1E6B35] border border-[#BCE8C6]'
-                            : 'bg-[#F1EBE4] text-[#7A695C] border border-[#DFD3C6]'
-                        }`}>
-                          {it.status}
-                        </span>
-                      </div>
-
-                      {/* Image / Icon + Title */}
-                      <div className="flex items-start gap-3">
-                        {it.image ? (
-                          <img
-                            src={it.image.startsWith('data:') ? it.image : getImageUrl(it.image)}
-                            alt={it.name}
-                            className="w-12 h-12 rounded-xl object-cover border border-[#DECFC0] shrink-0"
-                          />
-                        ) : (
-                          <div className="w-12 h-12 rounded-xl bg-[#F6EDE2] border border-[#E8DAC8] text-[#A7541E] flex items-center justify-center text-2xl shrink-0">
-                            {it.icon || '☕'}
+                            {isAllSelected && it.categoryName && (
+                              <span className="px-1.5 py-0.5 rounded text-[9px] font-bold text-[#8D4B20] bg-[#FDF3E5] border border-[#E9D2B8] truncate max-w-[115px]">
+                                {it.categoryName}
+                              </span>
+                            )}
                           </div>
-                        )}
-                        <div className="min-w-0">
-                          <h4 className="font-bold text-[#231812] text-sm truncate">{it.name}</h4>
-                          <p className="text-[11px] text-[#6B5B50] line-clamp-2 mt-0.5 leading-snug">
-                            {it.description || 'Delicious handcrafted café creation.'}
-                          </p>
-                        </div>
-                      </div>
 
-                      {/* Pricing Display */}
-                      <div className="mt-3 flex items-baseline gap-2">
-                        {hasDiscount ? (
-                          <>
+                          <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${it.status === 'Available'
+                              ? 'bg-[#EAF7ED] text-[#1E6B35] border border-[#BCE8C6]'
+                              : 'bg-[#F1EBE4] text-[#7A695C] border border-[#DFD3C6]'
+                            }`}>
+                            {it.status}
+                          </span>
+                        </div>
+
+                        {/* Image / Icon + Title */}
+                        <div className="flex items-start gap-3">
+                          {it.image ? (
+                            <img
+                              src={it.image.startsWith('data:') ? it.image : getImageUrl(it.image)}
+                              alt={it.name}
+                              className="w-12 h-12 rounded-xl object-cover border border-[#DECFC0] shrink-0"
+                            />
+                          ) : (
+                            <div className="w-12 h-12 rounded-xl bg-[#F6EDE2] border border-[#E8DAC8] text-[#A7541E] flex items-center justify-center text-2xl shrink-0">
+                              {it.icon || '☕'}
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <h4 className="font-bold text-[#231812] text-sm truncate">{it.name}</h4>
+                            <p className="text-[11px] text-[#6B5B50] line-clamp-2 mt-0.5 leading-snug">
+                              {it.description || t('Delicious handcrafted café creation.')}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Pricing Display */}
+                        <div className="mt-3 flex items-baseline gap-2">
+                          {hasDiscount ? (
+                            <>
+                              <span className="text-base font-extrabold text-[#231812]">
+                                ₹{it.discountedPrice}
+                              </span>
+                              <span className="text-xs text-[#9C8C80] line-through">
+                                ₹{it.sellingPrice}
+                              </span>
+                              <span className="text-[10px] font-bold text-[#1E6B35] bg-[#EAF7ED] border border-[#BCE8C6] px-1.5 py-0.5 rounded">
+                                SAVE ₹{it.sellingPrice - it.discountedPrice}
+                              </span>
+                            </>
+                          ) : (
                             <span className="text-base font-extrabold text-[#231812]">
-                              ₹{it.discountedPrice}
-                            </span>
-                            <span className="text-xs text-[#9C8C80] line-through">
                               ₹{it.sellingPrice}
                             </span>
-                            <span className="text-[10px] font-bold text-[#1E6B35] bg-[#EAF7ED] border border-[#BCE8C6] px-1.5 py-0.5 rounded">
-                              SAVE ₹{it.sellingPrice - it.discountedPrice}
-                            </span>
-                          </>
-                        ) : (
-                          <span className="text-base font-extrabold text-[#231812]">
-                            ₹{it.sellingPrice}
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Ingredients & Customizations Preview */}
-                      {it.ingredients?.length > 0 && (
-                        <div className="mt-2 text-[10px] text-[#6B5B50] truncate">
-                          <span className="text-[#7E6D62] font-semibold">Ingredients: </span>
-                          <span>{it.ingredients.join(', ')}</span>
-                        </div>
-                      )}
-
-                      {it.customizations?.length > 0 && (
-                        <div className="mt-2 flex flex-wrap gap-1">
-                          {it.customizations.slice(0, 3).map((cust) => (
-                            <span
-                              key={cust}
-                              className="px-1.5 py-0.5 rounded text-[9px] bg-[#F6EDE2] text-[#8D4B20] border border-[#E8DAC8]"
-                            >
-                              +{cust}
-                            </span>
-                          ))}
-                          {it.customizations.length > 3 && (
-                            <CountBadge count={it.customizations.length - 3} className="px-1.5 py-0.5 rounded text-[9px] bg-[#F1EBE4] text-[#7A695C]">
-                              +{it.customizations.length - 3} more
-                            </CountBadge>
                           )}
                         </div>
-                      )}
-                    </div>
 
-                    {/* Bottom Actions */}
-                    <div className="pt-2 border-t border-[#EAE1D5] flex items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-1 text-[10px] text-[#7E6D62]">
-                        {(it.availableChannels || ['Dine-in']).map((ch) => (
-                          <span key={ch} className="px-1 rounded bg-[#F4EDE2] border border-[#EAE0D2]">
-                            {ch === 'Dine-in' && '🍽️'}
-                            {ch === 'Takeaway' && '🥡'}
-                            {ch === 'Online Ordering' && '🌐'}
-                          </span>
-                        ))}
-                        {it.isSwitchEligible && (
-                          <span
-                            className={`px-1.5 py-0.5 rounded-full text-[9px] font-extrabold ${
-                              it.switchApproved
-                                ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                                : 'bg-amber-100 text-amber-800 border border-amber-200'
-                            }`}
-                          >
-                            {it.switchApproved ? 'Live' : 'In review'}
-                          </span>
+                        {/* Ingredients & Customizations Preview */}
+                        {it.ingredients?.length > 0 && (
+                          <div className="mt-2 text-[10px] text-[#6B5B50] truncate">
+                            <span className="text-[#7E6D62] font-semibold">Ingredients: </span>
+                            <span>{it.ingredients.join(', ')}</span>
+                          </div>
                         )}
-                        {!it.isSwitchEligible && it.switchRejectionReason && (
-                          <span
-                            title={it.switchRejectionReason}
-                            className="px-1.5 py-0.5 rounded-full text-[9px] font-extrabold bg-rose-100 text-rose-800 border border-rose-200 max-w-[140px] truncate"
-                          >
-                            Rejected: {it.switchRejectionReason}
-                          </span>
-                        )}
-                      </div>
 
-                      <div className="flex items-center gap-1">
-                        {it.image && (
-                          <button
-                            type="button"
-                            disabled={highlightingItemId === it.id}
-                            onClick={() => handleToggleItemHighlights(it)}
-                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold border transition-colors ${
-                              highlightPhotos.includes(it.image)
-                                ? 'bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100'
-                                : 'bg-white border-[#DECFC0] text-[#7E6D62] hover:text-[#231812] hover:border-amber-400'
-                            }`}
-                            title={highlightPhotos.includes(it.image) ? 'In Highlights (click to remove)' : 'Add item photo to Highlights'}
-                          >
-                            {highlightingItemId === it.id ? (
-                              <Loader2 className="w-3 h-3 animate-spin" />
-                            ) : highlightPhotos.includes(it.image) ? (
-                              <Check className="w-3 h-3 text-amber-700" />
-                            ) : (
-                              <Sparkles className="w-3 h-3 text-amber-600" />
+                        {it.customizations?.length > 0 && (
+                          <div className="mt-2 flex flex-wrap gap-1">
+                            {it.customizations.slice(0, 3).map((cust) => (
+                              <span
+                                key={cust}
+                                className="px-1.5 py-0.5 rounded text-[9px] bg-[#F6EDE2] text-[#8D4B20] border border-[#E8DAC8]"
+                              >
+                                +{cust}
+                              </span>
+                            ))}
+                            {it.customizations.length > 3 && (
+                              <CountBadge count={it.customizations.length - 3} className="px-1.5 py-0.5 rounded text-[9px] bg-[#F1EBE4] text-[#7A695C]">
+                                +{it.customizations.length - 3} more
+                              </CountBadge>
                             )}
-                            <span>{highlightPhotos.includes(it.image) ? 'In Highlights' : 'Highlight'}</span>
-                          </button>
+                          </div>
                         )}
-                        <button
-                          onClick={() => handleOpenEditModal(it)}
-                          className="p-1.5 rounded-lg text-[#7E6D62] hover:text-[#231812] hover:bg-[#F2EAE0] transition-colors"
-                          title="Edit Item"
-                        >
-                          <Edit3 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => handleDeleteItem(it)}
-                          className="p-1.5 rounded-lg text-[#7E6D62] hover:text-[#9A2D23] hover:bg-[#FDF0EE] transition-colors"
-                          title="Delete Item"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                      </div>
+
+                      {/* Bottom Actions */}
+                      <div className="pt-2 border-t border-[#EAE1D5] flex items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-1 text-[10px] text-[#7E6D62]">
+                          {(it.availableChannels || ['Dine-in']).map((ch) => (
+                            <span key={ch} className="px-1 rounded bg-[#F4EDE2] border border-[#EAE0D2]">
+                              {ch === 'Dine-in' && '🍽️'}
+                              {ch === 'Takeaway' && '🥡'}
+                              {ch === 'Online Ordering' && '🌐'}
+                            </span>
+                          ))}
+                          {it.isSwitchEligible && (
+                            <span
+                              className={`px-1.5 py-0.5 rounded-full text-[9px] font-extrabold ${it.switchApproved
+                                  ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                                  : 'bg-amber-100 text-amber-800 border border-amber-200'
+                                }`}
+                            >
+                              {it.switchApproved ? 'Live' : 'In review'}
+                            </span>
+                          )}
+                          {!it.isSwitchEligible && it.switchRejectionReason && (
+                            <span
+                              title={it.switchRejectionReason}
+                              className="px-1.5 py-0.5 rounded-full text-[9px] font-extrabold bg-rose-100 text-rose-800 border border-rose-200 max-w-[140px] truncate"
+                            >
+                              Rejected: {it.switchRejectionReason}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-1">
+                          {it.image && (
+                            <button
+                              type="button"
+                              disabled={highlightingItemId === it.id}
+                              onClick={() => handleToggleItemHighlights(it)}
+                              className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold border transition-colors ${highlightPhotos.includes(it.image)
+                                  ? 'bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100'
+                                  : 'bg-white border-[#DECFC0] text-[#7E6D62] hover:text-[#231812] hover:border-amber-400'
+                                }`}
+                              title={highlightPhotos.includes(it.image) ? 'In Highlights (click to remove)' : 'Add item photo to Highlights'}
+                            >
+                              {highlightingItemId === it.id ? (
+                                <Loader2 className="w-3 h-3 animate-spin" />
+                              ) : highlightPhotos.includes(it.image) ? (
+                                <Check className="w-3 h-3 text-amber-700" />
+                              ) : (
+                                <Sparkles className="w-3 h-3 text-amber-600" />
+                              )}
+                              <span>{highlightPhotos.includes(it.image) ? 'In Highlights' : 'Highlight'}</span>
+                            </button>
+                          )}
+                          <button
+                            onClick={() => handleOpenEditModal(it)}
+                            className="p-1.5 rounded-lg text-[#7E6D62] hover:text-[#231812] hover:bg-[#F2EAE0] transition-colors"
+                            title="Edit Item"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => handleDeleteItem(it)}
+                            className="p-1.5 rounded-lg text-[#7E6D62] hover:text-[#9A2D23] hover:bg-[#FDF0EE] transition-colors"
+                            title="Delete Item"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
               </div>
             </div>
           )}
@@ -1151,524 +1152,524 @@ export default function AddItemPage() {
             {/* Modal Form with 4 Sections */}
             <form onSubmit={handleSubmitItem} className="category-dialog-form">
               <div className="category-dialog-fields space-y-4">
-              {errorMessage && (
-                <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 shrink-0" />
-                  <span>{errorMessage}</span>
-                </div>
-              )}
+                {errorMessage && (
+                  <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>{errorMessage}</span>
+                  </div>
+                )}
 
-              {/* ── 1. BASIC INFORMATION ── */}
-              <div className="item-dialog-section space-y-4 p-4 rounded-2xl border">
-                <div className="flex items-center justify-between pb-2 border-b">
-                  <span className="text-xs font-extrabold uppercase tracking-wider">
-                    1. Basic Information
-                  </span>
-                  <span className="text-[10px]">Core item details</span>
-                </div>
-
-                {/* Item Name */}
-                <div className="space-y-1">
-                  <label className="text-xs font-bold uppercase tracking-wider">
-                    Item Name <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    aria-label="Item name" value={itemName}
-                    onChange={(e) => setItemName(e.target.value)}
-                    placeholder="e.g. Cappuccino"
-                    className="w-full px-3.5 py-2.5 rounded-xl border text-xs font-semibold focus:outline-none shadow-2xs"
-                    required
-                  />
-                </div>
-
-                {/* Category & Item Type */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <label className="text-xs font-bold uppercase tracking-wider">
-                      Category <span className="text-rose-500">*</span>
-                    </label>
-                    <select
-                      aria-label="Item category" value={itemCategory}
-                      onChange={(e) => setItemCategory(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl border text-xs font-semibold focus:outline-none shadow-2xs"
-                      required
-                    >
-                      {((!isEditing && activeCategory) ? [activeCategory] : categories).map((cat) => (
-                        <option key={cat.id} value={cat.name}>
-                          {cat.name}
-                        </option>
-                      ))}
-                    </select>
+                {/* ── 1. BASIC INFORMATION ── */}
+                <div className="item-dialog-section space-y-4 p-4 rounded-2xl border">
+                  <div className="flex items-center justify-between pb-2 border-b">
+                    <span className="text-xs font-extrabold uppercase tracking-wider">
+                      1. Basic Information
+                    </span>
+                    <span className="text-[10px]">Core item details</span>
                   </div>
 
+                  {/* Item Name */}
                   <div className="space-y-1">
                     <label className="text-xs font-bold uppercase tracking-wider">
-                      Item Type <span className="text-rose-500">*</span>
+                      Item Name <span className="text-rose-500">*</span>
                     </label>
-                    <select
-                      aria-label="Item type" value={itemType}
-                      onChange={(e) => {
-                        const next = e.target.value;
-                        setItemType(next);
-                        if (next !== CUSTOM_ITEM_TYPE_KEY) setCustomItemType('');
-                      }}
+                    <input
+                      type="text"
+                      aria-label="Item name" value={itemName}
+                      onChange={(e) => setItemName(e.target.value)}
+                      placeholder={isHybridDining ? 'e.g. Cappuccino, Paneer Tikka or Margherita Pizza' : 'e.g. Cappuccino'}
                       className="w-full px-3.5 py-2.5 rounded-xl border text-xs font-semibold focus:outline-none shadow-2xs"
                       required
-                    >
-                      {PRESET_ITEM_TYPES.map((typeName) => (
-                        <option key={typeName} value={typeName}>{typeName}</option>
-                      ))}
-                      <option value={CUSTOM_ITEM_TYPE_KEY}>Custom Item Type...</option>
-                    </select>
-                    {itemType === CUSTOM_ITEM_TYPE_KEY && (
+                    />
+                  </div>
+
+                  {/* Category & Item Type */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold uppercase tracking-wider">
+                        Category <span className="text-rose-500">*</span>
+                      </label>
+                      <select
+                        aria-label="Item category" value={itemCategory}
+                        onChange={(e) => setItemCategory(e.target.value)}
+                        className="w-full px-3.5 py-2.5 rounded-xl border text-xs font-semibold focus:outline-none shadow-2xs"
+                        required
+                      >
+                        {((!isEditing && activeCategory) ? [activeCategory] : categories).map((cat) => (
+                          <option key={cat.id} value={cat.name}>
+                            {cat.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold uppercase tracking-wider">
+                        Item Type <span className="text-rose-500">*</span>
+                      </label>
+                      <select
+                        aria-label="Item type" value={itemType}
+                        onChange={(e) => {
+                          const next = e.target.value;
+                          setItemType(next);
+                          if (next !== CUSTOM_ITEM_TYPE_KEY) setCustomItemType('');
+                        }}
+                        className="w-full px-3.5 py-2.5 rounded-xl border text-xs font-semibold focus:outline-none shadow-2xs"
+                        required
+                      >
+                        {itemTypeOptions.map((typeName) => (
+                          <option key={typeName} value={typeName}>{typeName}</option>
+                        ))}
+                        <option value={CUSTOM_ITEM_TYPE_KEY}>Custom Item Type...</option>
+                      </select>
+                      {itemType === CUSTOM_ITEM_TYPE_KEY && (
+                        <input
+                          type="text"
+                          aria-label="Custom item type"
+                          value={customItemType}
+                          onChange={(e) => setCustomItemType(e.target.value)}
+                          placeholder={isHybridDining ? 'Enter custom type (e.g. Cold Brew, Wood-Fired Pizza, Tandoori)' : 'Enter custom type (e.g. Cold Brew, Sandwich)'}
+                          required
+                          className="mt-1.5 w-full px-3.5 py-2 rounded-xl border text-xs font-semibold focus:outline-none shadow-2xs"
+                        />
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Item Image Upload */}
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold uppercase tracking-wider">
+                      Item Image <span className="text-rose-500">*</span>
+                    </label>
+                    <div className="flex items-center gap-3">
+                      <label className="cursor-pointer px-3.5 py-2 rounded-xl border text-xs font-semibold flex items-center gap-2 transition-colors shadow-2xs">
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>Upload Item Photo</span>
+                        <input
+                          type="file" aria-label="Upload item photo"
+                          accept="image/*"
+                          onChange={handleImageFileChange}
+                          className="sr-only"
+                        />
+                      </label>
+                      {itemImage ? (
+                        <div className="flex items-center gap-2">
+                          <img
+                            src={itemImage.startsWith('data:') ? itemImage : getImageUrl(itemImage)}
+                            alt="Preview"
+                            className="w-9 h-9 rounded-lg object-cover border"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setItemImage('')}
+                            className="text-[10px] text-rose-600 hover:underline"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="text-[11px] italic">No file chosen (Category icon will represent this item)</span>
+                      )}
+                    </div>
+                    {itemImage && (
+                      <label className="mt-2 flex items-center gap-2.5 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={addToHighlights}
+                          onChange={(e) => setAddToHighlights(e.target.checked)}
+                          className="h-4 w-4 rounded border-amber-400 accent-amber-600"
+                        />
+                        <span className="text-xs font-semibold text-[#231812] flex items-center gap-1.5">
+                          <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                          Add this item photo to Profile Highlights
+                        </span>
+                      </label>
+                    )}
+                  </div>
+
+                  {/* Item Description */}
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold uppercase tracking-wider">
+                      Item Description
+                    </label>
+                    <textarea
+                      rows={2}
+                      aria-label="Item description" value={itemDescription}
+                      onChange={(e) => setItemDescription(e.target.value)}
+                      placeholder={
+                        isHybridDining
+                          ? 'Freshly prepared gourmet dish or signature handcrafted beverage, made fresh to order.'
+                          : 'Freshly brewed espresso blended with steamed milk and creamy milk foam, served hot.'
+                      }
+                      className="w-full px-3.5 py-2 rounded-xl border text-xs focus:outline-none resize-none font-normal shadow-2xs"
+                    />
+                  </div>
+
+                  {/* Food Preference & Serving Size */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold uppercase tracking-wider">
+                        Food Preference
+                      </label>
+                      <div className="grid grid-cols-2 gap-2 pt-0.5">
+                        {['Vegetarian', 'Non-Vegetarian'].map((pref) => {
+                          const isSel = foodPreference === pref;
+                          const isVeg = pref === 'Vegetarian';
+                          return (
+                            <button
+                              key={pref}
+                              type="button"
+                              onClick={() => setFoodPreference(pref)} aria-pressed={isSel} data-item-choice
+                              className={`py-2 px-2.5 rounded-xl text-xs font-semibold border transition-all inline-flex items-center justify-center gap-2 ${isSel
+                                  ? 'border-2 font-bold shadow-2xs'
+                                  : ''
+                                }`}
+                            >
+                              <FssaiMark isVeg={isVeg} size={16} />
+                              <span>{pref}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between">
+                        <label className="text-xs font-bold uppercase tracking-wider">
+                          Serving Size
+                        </label>
+                        <span className="text-[10px]">e.g. 180 ml, 250 ml, 1 Pc</span>
+                      </div>
                       <input
                         type="text"
-                        aria-label="Custom item type"
-                        value={customItemType}
-                        onChange={(e) => setCustomItemType(e.target.value)}
-                        placeholder="Enter custom type (e.g. Cold Brew, Sandwich)"
-                        required
-                        className="mt-1.5 w-full px-3.5 py-2 rounded-xl border text-xs font-semibold focus:outline-none shadow-2xs"
+                        aria-label="Serving size" value={servingSize}
+                        onChange={(e) => setServingSize(e.target.value)}
+                        placeholder="180 ml"
+                        className="w-full px-3.5 py-2 rounded-xl border text-xs font-semibold focus:outline-none shadow-2xs"
                       />
-                    )}
+                      <div className="flex flex-wrap gap-1 pt-1">
+                        {['180 ml', '240 ml', '300 ml', '1 Piece', 'Regular'].map((sz) => (
+                          <button
+                            key={sz}
+                            type="button"
+                            onClick={() => setServingSize(sz)} aria-pressed={servingSize === sz} data-item-choice
+                            className="px-1.5 py-0.5 rounded text-[10px] border"
+                          >
+                            {sz}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   </div>
                 </div>
 
-                {/* Item Image Upload */}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold uppercase tracking-wider">
-                    Item Image <span className="text-rose-500">*</span>
-                  </label>
-                  <div className="flex items-center gap-3">
-                    <label className="cursor-pointer px-3.5 py-2 rounded-xl border text-xs font-semibold flex items-center gap-2 transition-colors shadow-2xs">
-                      <Upload className="w-3.5 h-3.5" />
-                      <span>Upload Item Photo</span>
-                      <input
-                        type="file" aria-label="Upload item photo"
-                        accept="image/*"
-                        onChange={handleImageFileChange}
-                        className="sr-only"
-                      />
-                    </label>
-                    {itemImage ? (
-                      <div className="flex items-center gap-2">
-                        <img
-                          src={itemImage.startsWith('data:') ? itemImage : getImageUrl(itemImage)}
-                          alt="Preview"
-                          className="w-9 h-9 rounded-lg object-cover border"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setItemImage('')}
-                          className="text-[10px] text-rose-600 hover:underline"
-                        >
-                          Remove
-                        </button>
-                      </div>
-                    ) : (
-                      <span className="text-[11px] italic">No file chosen (Category icon will represent this item)</span>
-                    )}
+                {/* ── 2. PRICING DETAILS ── */}
+                <div className="item-dialog-section space-y-3 p-4 rounded-2xl border">
+                  <div className="flex items-center justify-between pb-2 border-b">
+                    <span className="text-xs font-extrabold uppercase tracking-wider">
+                      2. Pricing Details
+                    </span>
+                    <span className="text-[10px]">Customer tariff in INR (₹)</span>
                   </div>
-                  {itemImage && (
-                    <label className="mt-2 flex items-center gap-2.5 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={addToHighlights}
-                        onChange={(e) => setAddToHighlights(e.target.checked)}
-                        className="h-4 w-4 rounded border-amber-400 accent-amber-600"
-                      />
-                      <span className="text-xs font-semibold text-[#231812] flex items-center gap-1.5">
-                        <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-                        Add this item photo to Profile Highlights
-                      </span>
-                    </label>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold uppercase tracking-wider">
+                        Selling Price (₹) <span className="text-rose-500">*</span>
+                      </label>
+                      <div className="relative">
+                        <span className="absolute left-3.5 top-2.5 text-xs font-bold">₹</span>
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          aria-label="Selling price" value={sellingPrice}
+                          onChange={(e) => {
+                            const nextSp = e.target.value;
+                            setSellingPrice(nextSp);
+                            const spVal = Number(nextSp);
+                            const pctVal = Number(discountPercent);
+                            if (spVal > 0 && discountPercent !== '' && pctVal > 0 && pctVal < 100) {
+                              const finalVal = Math.max(1, Math.round(spVal * (1 - pctVal / 100) * 100) / 100);
+                              setDiscountedPrice(String(finalVal));
+                            } else if (!nextSp) {
+                              setDiscountedPrice('');
+                            }
+                          }}
+                          placeholder="120"
+                          className="w-full pl-8 pr-3 py-2.5 rounded-xl border text-sm font-bold focus:outline-none shadow-2xs"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between">
+                        <label className="text-xs font-bold uppercase tracking-wider">
+                          Discount (%)
+                        </label>
+                        <span className="text-[10px]">0–99%</span>
+                      </div>
+                      <div className="relative">
+                        <input
+                          type="number"
+                          min="0"
+                          max="99"
+                          step="0.5"
+                          aria-label="Discount percentage"
+                          value={discountPercent}
+                          onChange={(e) => {
+                            const nextPct = e.target.value;
+                            setDiscountPercent(nextPct);
+                            const spVal = Number(sellingPrice);
+                            const pctVal = Number(nextPct);
+                            if (nextPct === '' || pctVal <= 0) {
+                              setDiscountedPrice('');
+                            } else if (spVal > 0 && pctVal > 0 && pctVal < 100) {
+                              const finalVal = Math.max(1, Math.round(spVal * (1 - pctVal / 100) * 100) / 100);
+                              setDiscountedPrice(String(finalVal));
+                            }
+                          }}
+                          placeholder="15"
+                          className="w-full pl-3.5 pr-8 py-2.5 rounded-xl border text-sm font-bold focus:outline-none shadow-2xs"
+                        />
+                        <span className="absolute right-3.5 top-2.5 text-xs font-bold">%</span>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between">
+                        <label className="text-xs font-bold uppercase tracking-wider">
+                          Final Price (₹)
+                        </label>
+                        <span className="text-[10px]">After discount</span>
+                      </div>
+                      <div className="relative">
+                        <span className="absolute left-3.5 top-2.5 text-xs font-bold">₹</span>
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          aria-label="Discounted price" value={discountedPrice}
+                          onChange={(e) => {
+                            const nextDp = e.target.value;
+                            setDiscountedPrice(nextDp);
+                            const spVal = Number(sellingPrice);
+                            const dpVal = Number(nextDp);
+                            if (spVal > 0 && dpVal > 0 && dpVal < spVal) {
+                              const derivedPct = Math.round(((spVal - dpVal) / spVal) * 1000) / 10;
+                              setDiscountPercent(String(derivedPct));
+                            } else if (nextDp === '') {
+                              setDiscountPercent('');
+                            }
+                          }}
+                          placeholder="102"
+                          className="w-full pl-8 pr-3 py-2.5 rounded-xl border text-sm font-bold focus:outline-none shadow-2xs"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  {Number(sellingPrice) > 0 && Number(discountedPrice) > 0 && Number(discountedPrice) < Number(sellingPrice) && (
+                    <p className="text-[11px] font-semibold text-[#15803D]">
+                      Customer pays ₹{discountedPrice} ({discountPercent || Math.round(((Number(sellingPrice) - Number(discountedPrice)) / Number(sellingPrice)) * 100)}% off ₹{sellingPrice})
+                    </p>
                   )}
                 </div>
 
-                {/* Item Description */}
-                <div className="space-y-1">
-                  <label className="text-xs font-bold uppercase tracking-wider">
-                    Item Description
-                  </label>
-                  <textarea
-                    rows={2}
-                    aria-label="Item description" value={itemDescription}
-                    onChange={(e) => setItemDescription(e.target.value)}
-                    placeholder="Freshly brewed espresso blended with steamed milk and creamy milk foam, served hot."
-                    className="w-full px-3.5 py-2 rounded-xl border text-xs focus:outline-none resize-none font-normal shadow-2xs"
-                  />
+                <MenuNutritionEditor value={nutrition} onChange={setNutrition} />
+
+                {/* ── 3. INGREDIENTS (OPTIONAL) & CUSTOMIZATION OPTIONS ── */}
+                <div className="item-dialog-section space-y-4 p-4 rounded-2xl border">
+                  <div className="flex items-center justify-between pb-2 border-b">
+                    <span className="text-xs font-extrabold uppercase tracking-wider">
+                      3. Ingredients & Customization Options (Optional)
+                    </span>
+                    <span className="text-[10px]">Recipe notes & barista modifiers</span>
+                  </div>
+
+                  {/* Ingredients Tag Input */}
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold uppercase tracking-wider">
+                      Ingredients
+                    </label>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        aria-label="Ingredient" value={ingredientInput}
+                        onChange={(e) => setIngredientInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleAddIngredient(e);
+                          }
+                        }}
+                        placeholder="e.g. Coffee beans, Milk, Drinking water (Press Enter to add)"
+                        className="min-w-0 flex-1 px-3.5 py-2 rounded-xl border text-xs focus:outline-none shadow-2xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleAddIngredient}
+                        className="px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors"
+                      >
+                        + Add
+                      </button>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {ingredientsList.map((ing) => (
+                        <span
+                          key={ing}
+                          className="px-2.5 py-1 rounded-lg text-xs border flex items-center gap-1.5 shadow-2xs"
+                        >
+                          <span>• {ing}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveIngredient(ing)}
+                            className="hover:text-rose-600 font-bold ml-1"
+                          >
+                            ×
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Customization Options */}
+                  <div className="space-y-1.5 pt-2 border-t">
+                    <label className="text-xs font-bold uppercase tracking-wider block">
+                      Customization Options
+                    </label>
+                    <p className="text-[11px]">
+                      Modifiers offered on billing and dine-in tablet ordering:
+                    </p>
+
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {customizationsList.map((cust) => (
+                        <span
+                          key={cust}
+                          className="px-2.5 py-1 rounded-lg text-xs border flex items-center gap-1.5 font-medium shadow-2xs"
+                        >
+                          <span>{cust}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveCustomization(cust)}
+                            className="hover:text-rose-600 font-bold ml-1"
+                          >
+                            ×
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+
+                    {/* Quick Preset Buttons for Customizations */}
+                    <div className="pt-1 flex flex-wrap gap-1">
+                      {commonCustomizations.map((c) => (
+                        <button
+                          key={c}
+                          type="button"
+                          onClick={() => handleAddCustomization(c)}
+                          className="px-2 py-0.5 rounded text-[10px] border transition-colors"
+                        >
+                          + {c}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
 
-                {/* Food Preference & Serving Size */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="space-y-1">
+                {/* ── 4. AVAILABILITY ── */}
+                <div className="item-dialog-section space-y-4 p-4 rounded-2xl border">
+                  <div className="flex items-center justify-between pb-2 border-b">
+                    <span className="text-xs font-extrabold uppercase tracking-wider">
+                      4. Availability
+                    </span>
+                    <span className="text-[10px]">Stock status & sales channels</span>
+                  </div>
+
+                  {/* Item Status */}
+                  <div className="space-y-1.5">
                     <label className="text-xs font-bold uppercase tracking-wider">
-                      Food Preference
+                      Item Status <span className="text-rose-500">*</span>
                     </label>
-                    <div className="grid grid-cols-2 gap-2 pt-0.5">
-                      {['Vegetarian', 'Non-Vegetarian'].map((pref) => {
-                        const isSel = foodPreference === pref;
-                        const isVeg = pref === 'Vegetarian';
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setItemStatus('Available')} aria-pressed={itemStatus === 'Available'} data-category-status
+                        className={`py-2 rounded-xl text-xs font-bold border transition-all flex items-center justify-center gap-1.5 ${itemStatus === 'Available'
+                            ? '   shadow-sm'
+                            : '   '
+                          }`}
+                      >
+                        <Check className="w-3.5 h-3.5" />
+                        <span>Available</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setItemStatus('Unavailable')} aria-pressed={itemStatus === 'Unavailable'} data-category-status
+                        className={`py-2 rounded-xl text-xs font-bold border transition-all flex items-center justify-center gap-1.5 ${itemStatus === 'Unavailable'
+                            ? '   shadow-sm'
+                            : '   '
+                          }`}
+                      >
+                        <X className="w-3.5 h-3.5" />
+                        <span>Unavailable</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Available For (Channels) */}
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold uppercase tracking-wider">
+                      Available For
+                    </label>
+                    <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-2">
+                      {channelOptions.map((ch) => {
+                        const isChecked = availableFor.includes(ch);
                         return (
                           <button
-                            key={pref}
+                            key={ch}
                             type="button"
-                            onClick={() => setFoodPreference(pref)} aria-pressed={isSel} data-item-choice
-                            className={`py-2 px-2.5 rounded-xl text-xs font-semibold border transition-all inline-flex items-center justify-center gap-2 ${
-                              isSel
-                                ? 'border-2 font-bold shadow-2xs'
-                                : ''
-                            }`}
+                            onClick={() => toggleAvailableChannel(ch)} aria-pressed={isChecked} data-category-channel
+                            className={`p-2.5 rounded-xl border text-xs font-semibold text-center transition-all flex items-center justify-center gap-1.5 ${isChecked
+                                ? '  border-2  font-bold shadow-xs'
+                                : '   '
+                              }`}
                           >
-                            <FssaiMark isVeg={isVeg} size={16} />
-                            <span>{pref}</span>
+                            {ch === 'Dine-in' && '🍽️'}
+                            {ch === 'Takeaway' && '🥡'}
+                            {ch === 'Online Ordering' && '🌐'}
+                            <span>{ch}</span>
+                            {isChecked && <Check className="w-3 h-3 shrink-0 ml-1" />}
                           </button>
                         );
                       })}
                     </div>
                   </div>
-
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between">
-                      <label className="text-xs font-bold uppercase tracking-wider">
-                        Serving Size
-                      </label>
-                      <span className="text-[10px]">e.g. 180 ml, 250 ml, 1 Pc</span>
-                    </div>
-                    <input
-                      type="text"
-                      aria-label="Serving size" value={servingSize}
-                      onChange={(e) => setServingSize(e.target.value)}
-                      placeholder="180 ml"
-                      className="w-full px-3.5 py-2 rounded-xl border text-xs font-semibold focus:outline-none shadow-2xs"
-                    />
-                    <div className="flex flex-wrap gap-1 pt-1">
-                      {['180 ml', '240 ml', '300 ml', '1 Piece', 'Regular'].map((sz) => (
-                        <button
-                          key={sz}
-                          type="button"
-                          onClick={() => setServingSize(sz)} aria-pressed={servingSize === sz} data-item-choice
-                          className="px-1.5 py-0.5 rounded text-[10px] border"
-                        >
-                          {sz}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* ── 2. PRICING DETAILS ── */}
-              <div className="item-dialog-section space-y-3 p-4 rounded-2xl border">
-                <div className="flex items-center justify-between pb-2 border-b">
-                  <span className="text-xs font-extrabold uppercase tracking-wider">
-                    2. Pricing Details
-                  </span>
-                  <span className="text-[10px]">Customer tariff in INR (₹)</span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="space-y-1">
-                    <label className="text-xs font-bold uppercase tracking-wider">
-                      Selling Price (₹) <span className="text-rose-500">*</span>
-                    </label>
-                    <div className="relative">
-                      <span className="absolute left-3.5 top-2.5 text-xs font-bold">₹</span>
-                      <input
-                        type="number"
-                        min="0"
-                        step="1"
-                        aria-label="Selling price" value={sellingPrice}
-                        onChange={(e) => {
-                          const nextSp = e.target.value;
-                          setSellingPrice(nextSp);
-                          const spVal = Number(nextSp);
-                          const pctVal = Number(discountPercent);
-                          if (spVal > 0 && discountPercent !== '' && pctVal > 0 && pctVal < 100) {
-                            const finalVal = Math.max(1, Math.round(spVal * (1 - pctVal / 100) * 100) / 100);
-                            setDiscountedPrice(String(finalVal));
-                          } else if (!nextSp) {
-                            setDiscountedPrice('');
-                          }
-                        }}
-                        placeholder="120"
-                        className="w-full pl-8 pr-3 py-2.5 rounded-xl border text-sm font-bold focus:outline-none shadow-2xs"
-                        required
-                      />
-                    </div>
-                  </div>
+                {/* Section 5: Switch Comparison */}
+                <div className="item-dialog-switch">
+                  <SwitchComparisonSection
+                    enabled={switchEnabled}
+                    onToggleEnabled={setSwitchEnabled}
+                    headline={switchHeadline}
+                    onChangeHeadline={setSwitchHeadline}
+                    cons={switchCons}
+                    onChangeCons={setSwitchCons}
+                    pros={switchPros}
+                    onChangePros={setSwitchPros}
+                    alternativeProductIds={switchAlternativeIds}
+                    onChangeAlternatives={setSwitchAlternativeIds}
+                    allProducts={items}
+                    currentProductId={editingId}
+                    currentProductName={itemName}
+                    currentProductImage={itemImage}
+                    proSuggestions={[foodPreference, itemType, ...ingredientsList, ...customizationsList].filter(Boolean)}
+                    statusMeta={editingSwitchMeta}
+                    validationErrors={switchValidationErrors}
+                  />
 
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between">
-                      <label className="text-xs font-bold uppercase tracking-wider">
-                        Discount (%)
-                      </label>
-                      <span className="text-[10px]">0–99%</span>
-                    </div>
-                    <div className="relative">
-                      <input
-                        type="number"
-                        min="0"
-                        max="99"
-                        step="0.5"
-                        aria-label="Discount percentage"
-                        value={discountPercent}
-                        onChange={(e) => {
-                          const nextPct = e.target.value;
-                          setDiscountPercent(nextPct);
-                          const spVal = Number(sellingPrice);
-                          const pctVal = Number(nextPct);
-                          if (nextPct === '' || pctVal <= 0) {
-                            setDiscountedPrice('');
-                          } else if (spVal > 0 && pctVal > 0 && pctVal < 100) {
-                            const finalVal = Math.max(1, Math.round(spVal * (1 - pctVal / 100) * 100) / 100);
-                            setDiscountedPrice(String(finalVal));
-                          }
-                        }}
-                        placeholder="15"
-                        className="w-full pl-3.5 pr-8 py-2.5 rounded-xl border text-sm font-bold focus:outline-none shadow-2xs"
-                      />
-                      <span className="absolute right-3.5 top-2.5 text-xs font-bold">%</span>
-                    </div>
-                  </div>
-
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between">
-                      <label className="text-xs font-bold uppercase tracking-wider">
-                        Final Price (₹)
-                      </label>
-                      <span className="text-[10px]">After discount</span>
-                    </div>
-                    <div className="relative">
-                      <span className="absolute left-3.5 top-2.5 text-xs font-bold">₹</span>
-                      <input
-                        type="number"
-                        min="0"
-                        step="0.5"
-                        aria-label="Discounted price" value={discountedPrice}
-                        onChange={(e) => {
-                          const nextDp = e.target.value;
-                          setDiscountedPrice(nextDp);
-                          const spVal = Number(sellingPrice);
-                          const dpVal = Number(nextDp);
-                          if (spVal > 0 && dpVal > 0 && dpVal < spVal) {
-                            const derivedPct = Math.round(((spVal - dpVal) / spVal) * 1000) / 10;
-                            setDiscountPercent(String(derivedPct));
-                          } else if (nextDp === '') {
-                            setDiscountPercent('');
-                          }
-                        }}
-                        placeholder="102"
-                        className="w-full pl-8 pr-3 py-2.5 rounded-xl border text-sm font-bold focus:outline-none shadow-2xs"
-                      />
-                    </div>
-                  </div>
                 </div>
-                {Number(sellingPrice) > 0 && Number(discountedPrice) > 0 && Number(discountedPrice) < Number(sellingPrice) && (
-                  <p className="text-[11px] font-semibold text-[#15803D]">
-                    Customer pays ₹{discountedPrice} ({discountPercent || Math.round(((Number(sellingPrice) - Number(discountedPrice)) / Number(sellingPrice)) * 100)}% off ₹{sellingPrice})
-                  </p>
-                )}
-              </div>
-
-              <MenuNutritionEditor value={nutrition} onChange={setNutrition} />
-
-              {/* ── 3. INGREDIENTS (OPTIONAL) & CUSTOMIZATION OPTIONS ── */}
-              <div className="item-dialog-section space-y-4 p-4 rounded-2xl border">
-                <div className="flex items-center justify-between pb-2 border-b">
-                  <span className="text-xs font-extrabold uppercase tracking-wider">
-                    3. Ingredients & Customization Options (Optional)
-                  </span>
-                  <span className="text-[10px]">Recipe notes & barista modifiers</span>
-                </div>
-
-                {/* Ingredients Tag Input */}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold uppercase tracking-wider">
-                    Ingredients
-                  </label>
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      aria-label="Ingredient" value={ingredientInput}
-                      onChange={(e) => setIngredientInput(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          handleAddIngredient(e);
-                        }
-                      }}
-                      placeholder="e.g. Coffee beans, Milk, Drinking water (Press Enter to add)"
-                      className="min-w-0 flex-1 px-3.5 py-2 rounded-xl border text-xs focus:outline-none shadow-2xs"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleAddIngredient}
-                      className="px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors"
-                    >
-                      + Add
-                    </button>
-                  </div>
-
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {ingredientsList.map((ing) => (
-                      <span
-                        key={ing}
-                        className="px-2.5 py-1 rounded-lg text-xs border flex items-center gap-1.5 shadow-2xs"
-                      >
-                        <span>• {ing}</span>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveIngredient(ing)}
-                          className="hover:text-rose-600 font-bold ml-1"
-                        >
-                          ×
-                        </button>
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Customization Options */}
-                <div className="space-y-1.5 pt-2 border-t">
-                  <label className="text-xs font-bold uppercase tracking-wider block">
-                    Customization Options
-                  </label>
-                  <p className="text-[11px]">
-                    Modifiers offered on billing and dine-in tablet ordering:
-                  </p>
-
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {customizationsList.map((cust) => (
-                      <span
-                        key={cust}
-                        className="px-2.5 py-1 rounded-lg text-xs border flex items-center gap-1.5 font-medium shadow-2xs"
-                      >
-                        <span>{cust}</span>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveCustomization(cust)}
-                          className="hover:text-rose-600 font-bold ml-1"
-                        >
-                          ×
-                        </button>
-                      </span>
-                    ))}
-                  </div>
-
-                  {/* Quick Preset Buttons for Customizations */}
-                  <div className="pt-1 flex flex-wrap gap-1">
-                    {commonCustomizations.map((c) => (
-                      <button
-                        key={c}
-                        type="button"
-                        onClick={() => handleAddCustomization(c)}
-                        className="px-2 py-0.5 rounded text-[10px] border transition-colors"
-                      >
-                        + {c}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* ── 4. AVAILABILITY ── */}
-              <div className="item-dialog-section space-y-4 p-4 rounded-2xl border">
-                <div className="flex items-center justify-between pb-2 border-b">
-                  <span className="text-xs font-extrabold uppercase tracking-wider">
-                    4. Availability
-                  </span>
-                  <span className="text-[10px]">Stock status & sales channels</span>
-                </div>
-
-                {/* Item Status */}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold uppercase tracking-wider">
-                    Item Status <span className="text-rose-500">*</span>
-                  </label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setItemStatus('Available')} aria-pressed={itemStatus === 'Available'} data-category-status
-                      className={`py-2 rounded-xl text-xs font-bold border transition-all flex items-center justify-center gap-1.5 ${
-                        itemStatus === 'Available'
-                          ? '   shadow-sm'
-                          : '   '
-                      }`}
-                    >
-                      <Check className="w-3.5 h-3.5" />
-                      <span>Available</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setItemStatus('Unavailable')} aria-pressed={itemStatus === 'Unavailable'} data-category-status
-                      className={`py-2 rounded-xl text-xs font-bold border transition-all flex items-center justify-center gap-1.5 ${
-                        itemStatus === 'Unavailable'
-                          ? '   shadow-sm'
-                          : '   '
-                      }`}
-                    >
-                      <X className="w-3.5 h-3.5" />
-                      <span>Unavailable</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Available For (Channels) */}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold uppercase tracking-wider">
-                    Available For
-                  </label>
-                  <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-2">
-                    {channelOptions.map((ch) => {
-                      const isChecked = availableFor.includes(ch);
-                      return (
-                        <button
-                          key={ch}
-                          type="button"
-                          onClick={() => toggleAvailableChannel(ch)} aria-pressed={isChecked} data-category-channel
-                          className={`p-2.5 rounded-xl border text-xs font-semibold text-center transition-all flex items-center justify-center gap-1.5 ${
-                            isChecked
-                              ? '  border-2  font-bold shadow-xs'
-                              : '   '
-                          }`}
-                        >
-                          {ch === 'Dine-in' && '🍽️'}
-                          {ch === 'Takeaway' && '🥡'}
-                          {ch === 'Online Ordering' && '🌐'}
-                          <span>{ch}</span>
-                          {isChecked && <Check className="w-3 h-3 shrink-0 ml-1" />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-
-              {/* Section 5: Switch Comparison */}
-              <div className="item-dialog-switch">
-              <SwitchComparisonSection
-                enabled={switchEnabled}
-                onToggleEnabled={setSwitchEnabled}
-                headline={switchHeadline}
-                onChangeHeadline={setSwitchHeadline}
-                cons={switchCons}
-                onChangeCons={setSwitchCons}
-                pros={switchPros}
-                onChangePros={setSwitchPros}
-                alternativeProductIds={switchAlternativeIds}
-                onChangeAlternatives={setSwitchAlternativeIds}
-                allProducts={items}
-                currentProductId={editingId}
-                currentProductName={itemName}
-                currentProductImage={itemImage}
-                proSuggestions={[foodPreference, itemType, ...ingredientsList, ...customizationsList].filter(Boolean)}
-                statusMeta={editingSwitchMeta}
-                validationErrors={switchValidationErrors}
-              />
-
-              </div>
               </div>
               {/* Form Action Buttons */}
               <div className="category-dialog-actions">

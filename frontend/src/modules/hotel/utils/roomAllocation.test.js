@@ -8,6 +8,7 @@ const assigned = (status, assignmentStatus = 'ACTIVE', overrides = {}) => ({ ...
 
 test('room state distinguishes green availability/occupancy, cleaning and pending arrival', () => {
   assert.equal(roomAllocationState(room, [], booking).key, 'available');
+  assert.equal(roomAllocationState({ ...room, housekeepingStatus: 'INSPECTED' }, [], booking).key, 'available');
   assert.equal(roomAllocationState(room, [assigned('CHECKED_IN')], booking).key, 'occupied');
   assert.equal(roomAllocationState(room, [assigned('CONFIRMED')], booking).key, 'pending');
   assert.equal(roomAllocationState({ ...room, housekeepingStatus: 'DIRTY' }, [], booking).key, 'cleaning');

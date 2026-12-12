@@ -11,6 +11,7 @@ import { ErrorCode } from '../../common/errors/error-codes';
 import { TenantPrismaService } from '../../database/tenant-prisma.service';
 import type { CreateBranchDto } from './dto/create-branch.dto';
 import type { UpdateBranchDto } from './dto/update-branch.dto';
+import { isHotelStayCategory } from '../setup/industry-pack';
 
 const branchSelect = {
   id: true,
@@ -275,9 +276,16 @@ export class BranchesService {
       });
       if (!exists) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Branch not found', HttpStatus.NOT_FOUND);
       if (dto.isPrimary) await tx.branch.updateMany({ where: { businessId, isPrimary: true, id: { not: branchId } }, data: { isPrimary: false } });
+      if (dto.metadata && typeof dto.metadata === 'object') {
+        const meta = dto.metadata as Record<string, unknown>;
+        const rawVpa = typeof meta.upiVpa === 'string' ? meta.upiVpa.trim() : typeof meta.upiId === 'string' ? meta.upiId.trim() : undefined;
+        if (rawVpa && !/^[a-zA-Z0-9._-]{2,256}@[a-zA-Z0-9.-]{2,64}$/.test(rawVpa)) {
+          throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Enter a valid UPI ID (e.g. merchant@bank)', HttpStatus.BAD_REQUEST);
+        }
+      }
       const data = { ...dto, ...(dto.metadata === undefined ? {} : { metadata: { ...(exists.metadata as Prisma.JsonObject || {}), ...dto.metadata } }) } as Prisma.BranchUpdateInput;
       const branch = await tx.branch.update({ where: { id: branchId }, data, select: branchSelect });
-      if (/HOTEL|STAY|RESORT|LODGE|HOSTEL/i.test(branch.business?.category || '')) {
+      if (isHotelStayCategory(branch.business?.category)) {
         const metadata = (dto.metadata || {}) as Record<string, unknown>;
         if (metadata.hotelStarRating !== undefined && metadata.hotelStarRating !== '' && (!Number.isInteger(Number(metadata.hotelStarRating)) || Number(metadata.hotelStarRating) < 1 || Number(metadata.hotelStarRating) > 5)) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Hotel star category must be between 1 and 5', HttpStatus.BAD_REQUEST);
         if (typeof metadata.hotelContactEmail === 'string' && metadata.hotelContactEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(metadata.hotelContactEmail.trim())) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Enter a valid hotel contact email', HttpStatus.BAD_REQUEST);

@@ -72,7 +72,7 @@ export default function FrontDeskTodayPage() {
               vipStatus: b.isVip ? 'VIP Gold' : null,
               persons: personsText,
               mealPlan: firstRoom?.ratePlanId ? 'EP (Room Only)' : 'EP (Room Only)',
-              city: b.property?.city || 'Puri'
+              city: b.property?.city || ''
             };
           });
           setBookings(formatted);

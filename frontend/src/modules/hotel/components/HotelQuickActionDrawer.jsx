@@ -355,7 +355,11 @@ export default function HotelQuickActionDrawer({
 
               <div className="flex gap-1.5 overflow-x-auto text-[10px]">
                 <button
-                  onClick={() => setChatMessage('Here are directions to our hotel: Opposite Light House, VIP Road, Puri.')}
+                  onClick={() => {
+                    const property = booking.property || {};
+                    const address = [property.addressLine1, property.addressLine2, property.city, property.state, property.postalCode].filter(Boolean).join(', ');
+                    setChatMessage(address ? `Here are directions to our hotel: ${address}.` : 'The hotel address is not available in this booking view. Please contact the front desk for directions.');
+                  }}
                   className="bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg whitespace-nowrap font-medium"
                 >
                   📍 Send Location

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { useAuthStore } from './authStore';
+import { isHotelStayCategory, isFoodDiningCategory, isRestroCafeCategory, isRestroHotelCategory } from '../utils/businessPanel';
 
 export const ROLES = {
   OWNER: {
@@ -199,14 +200,14 @@ const getStoredUserCategory = () => {
 
 const getCategoryModules = (cat) => {
   const norm = String(cat || '').toUpperCase();
-  if (norm === 'HOTEL' || norm.includes('HOTEL') || norm.includes('RESORT') || norm.includes('LODGE')) {
+  if (isHotelStayCategory(norm)) {
     return { restaurant: false, hotel: true, retail: false, pharmacy: false, clinic: false };
   }
-  if (norm === 'RESTAURANT' || norm.includes('REST') || norm.includes('DINE')) {
-    return { restaurant: true, hotel: false, retail: false, pharmacy: false, clinic: false };
-  }
-  if (norm === 'CAFE' || norm.includes('CAFE') || norm.includes('COFFEE') || norm.includes('BAKERY')) {
+  if (norm === 'CAFE' || isRestroCafeCategory(norm) || (norm.includes('CAFE') && !norm.includes('REST'))) {
     return { restaurant: true, hotel: false, retail: true, pharmacy: false, clinic: false };
+  }
+  if (isFoodDiningCategory(norm)) {
+    return { restaurant: true, hotel: false, retail: false, pharmacy: false, clinic: false };
   }
   if (norm === 'PHARMACY' || norm.includes('PHARM')) {
     return { restaurant: false, hotel: false, retail: false, pharmacy: true, clinic: true };
@@ -301,20 +302,20 @@ export const useMockSessionStore = create((set, get) => ({
   setBusinessCategory: (rawCategory) => {
     const category = String(rawCategory || 'CAFE').trim().toUpperCase();
     let tunedModules = { ...get().modules };
-    if (category === 'CAFE' || category.includes('CAFE')) {
+    if (isHotelStayCategory(category)) {
+      tunedModules = { restaurant: false, hotel: true, retail: false, pharmacy: false, clinic: false };
+    } else if (isRestroHotelCategory(category) || category === 'RESTAURANT') {
       tunedModules = { restaurant: true, hotel: false, retail: false, pharmacy: false, clinic: false };
+    } else if (category === 'CAFE' || isRestroCafeCategory(category) || category.includes('CAFE')) {
+      tunedModules = { restaurant: true, hotel: false, retail: true, pharmacy: false, clinic: false };
     } else if (category === 'CUSTOM') {
       tunedModules = { restaurant: true, hotel: false, retail: true, pharmacy: true, clinic: false };
-    } else if (category === 'HOTEL' || category.includes('HOTEL') || category.includes('RESORT') || category.includes('LODGE')) {
-      tunedModules = { restaurant: false, hotel: true, retail: false, pharmacy: false, clinic: false };
     } else if (category === 'PHARMACY' || category.includes('PHARMACY')) {
       tunedModules = { restaurant: false, hotel: false, retail: false, pharmacy: true, clinic: true };
     } else if (category === 'KIRANA' || category === 'RETAIL' || category.includes('KIRANA')) {
       tunedModules = { restaurant: false, hotel: false, retail: true, pharmacy: false, clinic: false };
     } else if (category === 'SALON' || category.includes('SALON') || category.includes('SPA') || category.includes('PARLOUR')) {
       tunedModules = { restaurant: false, hotel: false, retail: false, pharmacy: false, clinic: false, salon: true };
-    } else if (category === 'RESTAURANT') {
-      tunedModules = { restaurant: true, hotel: false, retail: false, pharmacy: false, clinic: false };
     }
     set({ businessCategory: category, modules: tunedModules });
     saveSession(get());

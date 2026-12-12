@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:dio/dio.dart';
 import 'package:scanloyal_customer/core/preview/owner_preview_runtime.dart';
@@ -14,6 +15,8 @@ import 'package:scanloyal_customer/widgets/heylane_icon.dart';
 import 'package:scanloyal_customer/widgets/heylane_image.dart';
 import 'package:scanloyal_customer/widgets/heylane_button.dart';
 import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
+import 'package:scanloyal_customer/features/hotel/presentation/hotel_booking_controller.dart';
+import 'package:scanloyal_customer/features/hotel/domain/hotel_models.dart';
 
 /// HotelBookingSuite: Complete Interactive Hotel Booking Flow for Customer App
 /// - Select Check-in and Check-out dates
@@ -59,6 +62,10 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
   List<Map<String, dynamic>> _roomOptions = [];
   bool _isLoadingRooms = true;
   String? _propertyId;
+  HotelQuote? _priceQuote;
+  bool _isPricing = false;
+  String? _priceError;
+  int _quoteRequestVersion = 0;
 
   @override
   void initState() {
@@ -110,8 +117,12 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
         // Fast single-property rooms endpoint first (avoids downloading all hotels)
         dynamic matched;
         try {
+          final branchId = widget.branchId?.trim();
           final res = await dio.get<dynamic>(
             '$base/public/hotels/properties/${widget.businessId}/rooms',
+            queryParameters: (branchId != null && branchId.isNotEmpty)
+                ? {'branchId': branchId}
+                : null,
           );
           if (res.data is Map && (res.data as Map).isNotEmpty) {
             matched = res.data;
@@ -119,16 +130,19 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
         } on DioException catch (e) {
           if (e.response?.statusCode == 404) {
             // Backward-compatible fallback if older backend lacks /rooms route
+            final branchId = widget.branchId?.trim();
             final res = await dio.get<dynamic>('$base/public/hotels/properties');
             if (res.data is List && (res.data as List).isNotEmpty) {
               final list = res.data as List;
               for (final p in list) {
-                if (p['businessId'] == widget.businessId) {
+                if (p['businessId'] == widget.businessId &&
+                    (branchId == null ||
+                        branchId.isEmpty ||
+                        p['branchId'] == branchId)) {
                   matched = p;
                   break;
                 }
               }
-              matched ??= list.first;
             }
           } else {
             rethrow;
@@ -149,13 +163,12 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
                   rt['basePrice'] ??
                   rt['baseRate'] ??
                   (firstPlan is Map ? (firstPlan['basePrice'] ?? firstPlan['price']) : null) ??
-                  (nestedPlan is Map ? (nestedPlan['basePrice'] ?? nestedPlan['price']) : null) ??
-                  2499;
-              final price = (rawPrice is num ? rawPrice : num.tryParse(rawPrice.toString()) ?? 2499);
+                  (nestedPlan is Map ? (nestedPlan['basePrice'] ?? nestedPlan['price']) : null);
+              final price = rawPrice is num ? rawPrice : num.tryParse(rawPrice?.toString() ?? '');
               final rawWeekend = rt['weekendRate'] ?? price;
               final weekendRate = (rawWeekend is num ? rawWeekend : num.tryParse(rawWeekend.toString()) ?? price);
-              final rawExtraAdult = rt['extraAdultCharge'] ?? 0;
-              final extraAdultCharge = (rawExtraAdult is num ? rawExtraAdult : num.tryParse(rawExtraAdult.toString()) ?? 0);
+              final rawExtraAdult = rt['extraAdultCharge'];
+              final extraAdultCharge = rawExtraAdult is num ? rawExtraAdult : num.tryParse(rawExtraAdult?.toString() ?? '');
               final rawDesc = (rt['description'] ?? '').toString();
               final cleanDesc = rawDesc.replaceAll(RegExp(r'\n?<!--PRICING_CONFIG:.*?-->'), '').trim();
               final rawMedia = rt['mediaAssets'] as List? ?? [];
@@ -175,16 +188,17 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
                   .toList();
               return {
                 'id': rt['id'],
-                'name': rt['name'] ?? 'Room',
+                'ratePlanId': firstPlan is Map ? (firstPlan['ratePlanId'] ?? (nestedPlan is Map ? nestedPlan['id'] : null)) : (nestedPlan is Map ? nestedPlan['id'] : null),
+                'name': rt['name'] ?? '',
                 'description': cleanDesc,
-                'bedType': rt['bedType'] ?? 'King Bed',
-                'sizeSqft': rt['sizeSqft'] ?? 320,
-                'baseOccupancy': rt['baseOccupancy'] ?? 2,
-                'maxAdults': rt['maxAdults'] ?? 2,
-                'maxOccupancy': rt['maxOccupancy'] ?? 3,
-                'pricePerNight': price.round(),
-                'weekendRate': weekendRate.round(),
-                'extraAdultCharge': extraAdultCharge.round(),
+                'bedType': rt['bedType'] ?? '',
+                'sizeSqft': rt['sizeSqft'],
+                'baseOccupancy': rt['baseOccupancy'],
+                'maxAdults': rt['maxAdults'],
+                'maxOccupancy': rt['maxOccupancy'],
+                'pricePerNight': price?.round(),
+                'weekendRate': weekendRate?.round(),
+                'extraAdultCharge': extraAdultCharge?.round(),
                 'images': images,
                 'amenities': amenities,
               };
@@ -195,6 +209,7 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
 
           if (mounted) {
             setState(() => _isLoadingRooms = false);
+            if (_roomOptions.isNotEmpty) unawaited(_refreshQuote());
           }
           return;
         }
@@ -207,7 +222,6 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
     }
     if (mounted) {
       setState(() {
-        _propertyId = widget.businessId;
         _roomOptions = [];
         _isLoadingRooms = false;
       });
@@ -216,55 +230,62 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
 
   int get _nights {
     final diff = _checkOutDate.difference(_checkInDate).inDays;
-    return diff > 0 ? diff : 1;
+    return diff > 0 ? diff : 0;
   }
 
-  int get _selectedRoomPrice {
-    if (_roomOptions.isEmpty) return 0;
-    final idx = _selectedRoomIndex.clamp(0, _roomOptions.length - 1);
-    return (_roomOptions[idx]['pricePerNight'] as int?) ?? 0;
-  }
+  String _formatMoney(num? value) => value == null ? '—' : '₹${value.toStringAsFixed(2)}';
 
-  int _calculateRoomTariff(Map<String, dynamic> room) {
-    final weekdayRate = (room['pricePerNight'] as int?) ?? 0;
-    final weekendRate = (room['weekendRate'] as int?) ?? weekdayRate;
-    final baseOcc = (room['baseOccupancy'] as int?) ?? 2;
-    final extraAdultRate = (room['extraAdultCharge'] as int?) ?? 0;
-
-    int nightsTotal = 0;
-    for (int i = 0; i < _nights; i++) {
-      final day = _checkInDate.add(Duration(days: i));
-      final isWeekend = day.weekday == DateTime.friday || day.weekday == DateTime.saturday;
-      nightsTotal += isWeekend ? weekendRate : weekdayRate;
+  Future<void> _refreshQuote() async {
+    final requestVersion = ++_quoteRequestVersion;
+    if (_roomOptions.isEmpty || _propertyId == null || _nights < 1) {
+      if (mounted) setState(() {
+        _priceQuote = null;
+        _isPricing = false;
+        _priceError = _nights < 1 ? 'Choose a valid check-out date.' : null;
+      });
+      return;
     }
 
-    final roomsSubtotal = nightsTotal * _roomsCount;
-    final includedAdults = baseOcc * _roomsCount;
-    final extraAdults = _adultsCount > includedAdults ? (_adultsCount - includedAdults) : 0;
-    final extraAdultTotal = extraAdults * extraAdultRate * _nights;
-    return roomsSubtotal + extraAdultTotal;
-  }
+    final room = _roomOptions[_selectedRoomIndex.clamp(0, _roomOptions.length - 1)];
+    final roomTypeId = room['id']?.toString();
+    final ratePlanId = room['ratePlanId']?.toString();
+    if (roomTypeId == null || roomTypeId.isEmpty || ratePlanId == null || ratePlanId.isEmpty) {
+      if (mounted) setState(() {
+        _priceQuote = null;
+        _isPricing = false;
+        _priceError = 'This room category has no active rate plan.';
+      });
+      return;
+    }
 
-  double _gstRateForPerNight(int perRoomNight) {
-    if (perRoomNight <= 1000) return 0.0;
-    if (perRoomNight <= 7500) return 0.12;
-    return 0.18;
+    setState(() {
+      _priceQuote = null;
+      _isPricing = true;
+      _priceError = null;
+    });
+    try {
+      final adultsPerRoom = (_adultsCount / _roomsCount).ceil();
+      final quote = await ref.read(hotelRepositoryProvider).getQuote(
+        propertyId: _propertyId!,
+        checkIn: _checkInDate.toIso8601String().substring(0, 10),
+        checkOut: _checkOutDate.toIso8601String().substring(0, 10),
+        rooms: [QuoteRoomItem(roomTypeId: roomTypeId, ratePlanId: ratePlanId, count: _roomsCount, adults: adultsPerRoom)],
+      );
+      if (!mounted || requestVersion != _quoteRequestVersion) return;
+      setState(() {
+        _priceQuote = quote;
+        _isPricing = false;
+        _priceError = null;
+      });
+    } catch (_) {
+      if (!mounted || requestVersion != _quoteRequestVersion) return;
+      setState(() {
+        _priceQuote = null;
+        _isPricing = false;
+        _priceError = 'Date-specific pricing is unavailable. Retry the price check before booking.';
+      });
+    }
   }
-
-  int get _baseTariff {
-    if (_roomOptions.isEmpty) return 0;
-    final idx = _selectedRoomIndex.clamp(0, _roomOptions.length - 1);
-    return _calculateRoomTariff(_roomOptions[idx]);
-  }
-
-  int get _taxAmount {
-    final perRoomNight = (_nights > 0 && _roomsCount > 0)
-        ? (_baseTariff / (_nights * _roomsCount)).round()
-        : _selectedRoomPrice;
-    return (_baseTariff * _gstRateForPerNight(perRoomNight)).round();
-  }
-
-  int get _totalAmount => _baseTariff + _taxAmount;
 
   Future<void> _selectDates(BuildContext context) async {
     final now = DateTime.now();
@@ -293,102 +314,67 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
         _checkInDate = picked.start;
         _checkOutDate = picked.end;
       });
+      await _refreshQuote();
     }
   }
 
   Future<void> _confirmBooking() async {
     final guestName = _guestNameController.text.trim();
     final guestPhone = _guestPhoneController.text.trim();
-
-    if (guestName.isEmpty) {
-      _showToast('Please enter guest name');
+    if (OwnerPreviewRuntime.current != null) {
+      _showToast('Reservations cannot be created from owner preview. Use the customer booking flow.');
       return;
     }
-    if (guestPhone.replaceAll(RegExp(r'\D'), '').length < 10) {
-      _showToast('Please enter a valid 10-digit mobile number');
+    if (guestName.isEmpty) { _showToast('Enter the guest name.'); return; }
+    if (guestPhone.replaceAll(RegExp(r'\D'), '').length < 10) { _showToast('Enter a valid mobile number.'); return; }
+    if (_propertyId == null || _roomOptions.isEmpty) { _showToast('No published rooms are available for this property.'); return; }
+    final room = _roomOptions[_selectedRoomIndex.clamp(0, _roomOptions.length - 1)];
+    final roomTypeId = room['id']?.toString();
+    final ratePlanId = room['ratePlanId']?.toString();
+    if (roomTypeId == null || ratePlanId == null || roomTypeId.isEmpty || ratePlanId.isEmpty) {
+      _showToast('This room category has no active rate plan. Contact the property.');
       return;
     }
 
     setState(() => _isSubmitting = true);
-
-    final dio = OwnerPreviewRuntime.current?.createDio() ?? Dio(
-      BaseOptions(
-        connectTimeout: const Duration(seconds: 2),
-        receiveTimeout: const Duration(seconds: 6),
-      ),
-    );
-    final candidates = _orderedBaseUrls();
-    final propId = _propertyId ?? widget.businessId;
-
-    final payload = {
-      if (OwnerPreviewRuntime.current != null) '_previewTotal': _totalAmount,
-      'checkIn': _checkInDate.toIso8601String().sliceSafe(0, 10),
-      'checkOut': _checkOutDate.toIso8601String().sliceSafe(0, 10),
-      'guestName': guestName,
-      'guestPhone': guestPhone.startsWith('+') ? guestPhone : '+91${guestPhone.replaceAll(RegExp(r'\D'), '')}',
-      'guestEmail': _guestEmailController.text.trim().isNotEmpty ? _guestEmailController.text.trim() : null,
-      if (_roomOptions.isNotEmpty && _roomOptions[_selectedRoomIndex]['id'] != null)
-        'roomTypeId': _roomOptions[_selectedRoomIndex]['id'],
-      'adults': _adultsCount,
-      'tariff': _baseTariff,
-      'specialRequests': _requestsController.text.trim().isNotEmpty
-          ? '${_requestsController.text.trim()} ($_roomsCount ${_roomsCount == 1 ? 'room' : 'rooms'})'
-          : 'App Booking ($_roomsCount ${_roomsCount == 1 ? 'room' : 'rooms'})',
-    };
-
-    bool booked = false;
-
-    for (final base in candidates) {
-      try {
-        final res = await dio.post<Map<String, dynamic>>(
-          '$base/public/hotels/$propId/book',
-          data: payload,
-          options: Options(
-            headers: {'Content-Type': 'application/json'},
-            receiveTimeout: const Duration(seconds: 6),
-          ),
-        );
-
-        if (res.data != null) {
-          setState(() {
-            _confirmedBooking = res.data;
-            _isSubmitting = false;
-          });
-          booked = true;
-          break;
-        }
-      } catch (err) {
-        // Continue fallback candidate
-      }
-    }
-
-    if (!booked) {
-      if (OwnerPreviewRuntime.current != null) {
-        if (mounted) setState(() => _isSubmitting = false);
-        _showToast('Preview booking could not be completed. Please try again.');
-        return;
-      }
-      // Local fallback confirmation so UX continues smoothly if network drops
-      final generatedBookingId = 'HTL-${DateTime.now().year}-${DateTime.now().millisecondsSinceEpoch.toString().sliceSafe(-6, null).toUpperCase()}';
+    try {
+      final dateFormat = (DateTime value) => value.toIso8601String().substring(0, 10);
+      final checkIn = dateFormat(_checkInDate);
+      final checkOut = dateFormat(_checkOutDate);
+      final adultsPerRoom = (_adultsCount / _roomsCount).ceil();
+      final controller = ref.read(hotelBookingControllerProvider.notifier);
+      final quote = await controller.requestQuote(
+        propertyId: _propertyId!,
+        checkIn: checkIn,
+        checkOut: checkOut,
+        rooms: [QuoteRoomItem(roomTypeId: roomTypeId, ratePlanId: ratePlanId, count: _roomsCount, adults: adultsPerRoom)],
+      );
+      if (quote == null) throw StateError(controller.lastErrorMessage ?? 'The property could not price these dates.');
+      final hold = await controller.createHold(quoteId: quote.quoteId, signature: quote.signature);
+      if (hold == null) throw StateError(controller.lastErrorMessage ?? 'The rooms could not be held.');
+      final booking = await controller.confirmBooking(
+        holdId: hold.holdId,
+        guestName: guestName,
+        guestPhone: guestPhone,
+        guestEmail: _guestEmailController.text.trim().isEmpty ? null : _guestEmailController.text.trim(),
+        specialRequests: _requestsController.text.trim().isEmpty ? null : _requestsController.text.trim(),
+      );
+      if (booking == null) throw StateError(controller.lastErrorMessage ?? 'The reservation could not be saved.');
+      if (!mounted) return;
       setState(() {
-        _confirmedBooking = {
-          'bookingNumber': generatedBookingId,
-          'status': 'CONFIRMED',
-          'guestName': guestName,
-          'guestPhone': guestPhone,
-          'checkIn': payload['checkIn'],
-          'checkOut': payload['checkOut'],
-          'nightsCount': _nights,
-          'grandTotal': _totalAmount,
-          'roomTypeName': _roomOptions[_selectedRoomIndex]['name'],
-        };
+        _priceQuote = quote;
+        _confirmedBooking = booking.toJson();
         _isSubmitting = false;
       });
+      _showToast(booking.status == 'PENDING_PAYMENT'
+          ? 'Reservation saved. Complete the requested advance payment to confirm it.'
+          : 'Reservation saved successfully.');
+    } catch (err) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      final msg = err is StateError ? err.message : 'The reservation was not confirmed. Review the dates and availability, then try again.';
+      _showToast(msg);
     }
-
-    _showToast(OwnerPreviewRuntime.current != null
-        ? 'Preview booking complete. No real reservation was created.'
-        : '🎉 Booking confirmed! The front desk has received your reservation.');
   }
 
   void _showToast(String message) {
@@ -405,13 +391,13 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
   void _showRoomDetailsSheet(int index, Map<String, dynamic> room) {
     final images = (room['images'] as List?)?.whereType<String>().toList() ?? const <String>[];
     final amenities = (room['amenities'] as List?)?.whereType<String>().toList() ?? const <String>[];
-    final price = (room['pricePerNight'] as int?) ?? 0;
-    final roomBase = _calculateRoomTariff(room);
-    final perRoomNight = (_nights > 0 && _roomsCount > 0)
-        ? (roomBase / (_nights * _roomsCount)).round()
-        : price;
-    final roomTax = (roomBase * _gstRateForPerNight(perRoomNight)).round();
-    final roomTotal = roomBase + roomTax;
+    final price = (room['pricePerNight'] as num?)?.toDouble();
+    final isSelectedRoom = _selectedRoomIndex == index && _priceQuote != null;
+    final roomBaseText = isSelectedRoom
+        ? _formatMoney(_priceQuote!.subtotal)
+        : (price != null ? _formatMoney(price * _nights * _roomsCount) : 'On quote');
+    final roomTaxText = isSelectedRoom ? _formatMoney(_priceQuote!.taxTotal) : 'Calculated by server';
+    final roomTotalText = isSelectedRoom ? _formatMoney(_priceQuote!.grandTotal) : roomBaseText;
 
     showModalBottomSheet<void>(
       context: context,
@@ -489,24 +475,24 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('$_roomsCount × $_nights ${_nights == 1 ? 'Night' : 'Nights'} @ ₹$price', style: HeyLaneType.body(color: context.heyLane.secondaryText)),
-                          Text('₹$roomBase', style: HeyLaneType.label(color: context.heyLane.text)),
+                          Text('$_roomsCount × $_nights ${_nights == 1 ? 'Night' : 'Nights'} @ ${_formatMoney(price)}', style: HeyLaneType.body(color: context.heyLane.secondaryText)),
+                          Text(roomBaseText, style: HeyLaneType.label(color: context.heyLane.text)),
                         ],
                       ),
                       const SizedBox(height: 6),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Taxes & GST (12%)', style: HeyLaneType.body(color: context.heyLane.secondaryText)),
-                          Text('₹$roomTax', style: HeyLaneType.label(color: context.heyLane.text)),
+                          Text('Taxes & GST', style: HeyLaneType.body(color: context.heyLane.secondaryText)),
+                          Text(roomTaxText, style: HeyLaneType.label(color: context.heyLane.text)),
                         ],
                       ),
                       const Divider(height: 18),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Total Payable', style: HeyLaneType.title3(color: context.heyLane.text)),
-                          Text('₹$roomTotal', style: HeyLaneType.title2(color: context.heyLane.accent)),
+                          Text(isSelectedRoom ? 'Total Payable' : 'Estimated Base', style: HeyLaneType.title3(color: context.heyLane.text)),
+                          Text(roomTotalText, style: HeyLaneType.title2(color: context.heyLane.accent)),
                         ],
                       ),
                     ],
@@ -514,9 +500,10 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
                 ),
                 const SizedBox(height: 16),
                 HeyLaneButton.primary(
-                  label: 'Select This Room • ₹$roomTotal',
+                  label: 'Select This Room • $roomTotalText',
                   onPressed: () {
                     setState(() => _selectedRoomIndex = index);
+                    unawaited(_refreshQuote());
                     Navigator.of(ctx).pop();
                   },
                 ),
@@ -629,7 +616,7 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
                         children: [
                           GestureDetector(
                             onTap: () {
-                              if (_adultsCount > 1) setState(() => _adultsCount--);
+                              if (_adultsCount > 1) { setState(() => _adultsCount--); unawaited(_refreshQuote()); }
                             },
                             child: Container(
                               width: 24,
@@ -647,7 +634,7 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
                           ),
                           GestureDetector(
                             onTap: () {
-                              if (_adultsCount < 10) setState(() => _adultsCount++);
+                              if (_adultsCount < 10) { setState(() => _adultsCount++); unawaited(_refreshQuote()); }
                             },
                             child: Container(
                               width: 24,
@@ -666,7 +653,7 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
                         children: [
                           GestureDetector(
                             onTap: () {
-                              if (_roomsCount > 1) setState(() => _roomsCount--);
+                              if (_roomsCount > 1) { setState(() => _roomsCount--); unawaited(_refreshQuote()); }
                             },
                             child: Container(
                               width: 24,
@@ -684,7 +671,7 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
                           ),
                           GestureDetector(
                             onTap: () {
-                              if (_roomsCount < 5) setState(() => _roomsCount++);
+                              if (_roomsCount < 5) { setState(() => _roomsCount++); unawaited(_refreshQuote()); }
                             },
                             child: Container(
                               width: 24,
@@ -730,6 +717,7 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
             return GestureDetector(
               onTap: () {
                 setState(() => _selectedRoomIndex = index);
+                unawaited(_refreshQuote());
                 _showRoomDetailsSheet(index, room);
               },
               child: AnimatedContainer(
@@ -805,7 +793,10 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        Text('₹${room['pricePerNight']}', style: HeyLaneType.title2(color: context.heyLane.accent)),
+                        Text(
+                          room['pricePerNight'] != null ? '₹${room['pricePerNight']}' : 'Quote',
+                          style: HeyLaneType.title2(color: context.heyLane.accent),
+                        ),
                         Text('/ night', style: HeyLaneType.caption(color: context.heyLane.muted)),
                         const SizedBox(height: 6),
                         GestureDetector(
@@ -818,7 +809,9 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
                                   businessName: widget.propertyName,
                                   room: room,
                                   nights: _nights,
-                                  tariff: _calculateRoomTariff(room),
+                                  tariff: (_selectedRoomIndex == roomIdx && _priceQuote != null)
+                                      ? (_priceQuote!.grandTotal / (_nights > 0 ? _nights : 1)).round()
+                                      : ((room['pricePerNight'] as num?)?.round() ?? 0),
                                   onBookNow: () {
                                     if (roomIdx >= 0) setState(() => _selectedRoomIndex = roomIdx);
                                     Navigator.of(context).pop();
@@ -912,7 +905,7 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
 
         const SizedBox(height: 20),
 
-        // Tariff Summary Breakdown
+        // Tariff Summary Breakdown (Server-Authoritative Quote)
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
@@ -921,46 +914,80 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
           ),
           child: Column(
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text('$_roomsCount × $_nights Nights × ₹$_selectedRoomPrice', style: HeyLaneType.body(color: HeyLaneColors.textSoftOnDark)),
-                  Text('₹$_baseTariff', style: HeyLaneType.body(color: HeyLaneColors.textOnDark)),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text('Taxes & Hospitality GST (12%)', style: HeyLaneType.body(color: HeyLaneColors.textSoftOnDark)),
-                  Text('₹$_taxAmount', style: HeyLaneType.body(color: HeyLaneColors.textOnDark)),
-                ],
-              ),
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 10),
-                child: Divider(color: Color(0x33F4F3EE), height: 1),
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+              if (_isPricing)
+                Row(
+                  children: [
+                    const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: HeyLaneColors.white)),
+                    const SizedBox(width: 10),
+                    Text('Fetching live server room tariff & taxes…', style: HeyLaneType.body(color: HeyLaneColors.textSoftOnDark)),
+                  ],
+                )
+              else if (_priceError != null) ...[
+                Text(_priceError!, style: HeyLaneType.body(color: HeyLaneColors.gold)),
+                const SizedBox(height: 10),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedButton(
+                    onPressed: _refreshQuote,
+                    style: OutlinedButton.styleFrom(foregroundColor: HeyLaneColors.white, side: const BorderSide(color: HeyLaneColors.gold)),
+                    child: const Text('Retry Price Check'),
+                  ),
+                ),
+              ] else ...[
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('$_roomsCount ${_roomsCount == 1 ? 'Room' : 'Rooms'} × $_nights ${_nights == 1 ? 'Night' : 'Nights'}', style: HeyLaneType.body(color: HeyLaneColors.textSoftOnDark)),
+                    Text(_formatMoney(_priceQuote?.subtotal), style: HeyLaneType.body(color: HeyLaneColors.textOnDark)),
+                  ],
+                ),
+                if ((_priceQuote?.discountTotal ?? 0) > 0) ...[
+                  const SizedBox(height: 6),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('Total Payable', style: HeyLaneType.caption(color: HeyLaneColors.gold)),
-                      Text('₹$_totalAmount', style: HeyLaneType.title1(color: HeyLaneColors.textOnDark)),
+                      Text('Promotional Discount', style: HeyLaneType.body(color: HeyLaneColors.emerald)),
+                      Text('-${_formatMoney(_priceQuote!.discountTotal)}', style: HeyLaneType.body(color: HeyLaneColors.emerald)),
                     ],
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: HeyLaneColors.emerald.withValues(alpha: 0.25),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: HeyLaneColors.emerald),
-                    ),
-                    child: Text('Pay at Check-In', style: HeyLaneType.caption(color: context.heyLane.accent).copyWith(fontWeight: FontWeight.bold)),
-                  ),
                 ],
-              ),
+                const SizedBox(height: 6),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('Taxes & Hospitality GST', style: HeyLaneType.body(color: HeyLaneColors.textSoftOnDark)),
+                    Text(_formatMoney(_priceQuote?.taxTotal), style: HeyLaneType.body(color: HeyLaneColors.textOnDark)),
+                  ],
+                ),
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 10),
+                  child: Divider(color: Color(0x33F4F3EE), height: 1),
+                ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Total Payable', style: HeyLaneType.caption(color: HeyLaneColors.gold)),
+                        Text(_formatMoney(_priceQuote?.grandTotal), style: HeyLaneType.title1(color: HeyLaneColors.textOnDark)),
+                      ],
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: HeyLaneColors.emerald.withValues(alpha: 0.25),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: HeyLaneColors.emerald),
+                      ),
+                      child: Text(
+                        (_priceQuote?.paymentMode ?? '') == 'PARTIAL_ADVANCE' ? 'Advance Required' : 'Pay at Check-In',
+                        style: HeyLaneType.caption(color: context.heyLane.accent).copyWith(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
@@ -969,8 +996,8 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
 
         // Reserve Button
         HeyLaneButton.primary(
-          label: _isSubmitting ? 'Confirming with Hotel…' : 'Reserve Room (Pay at Hotel)',
-          onPressed: _isSubmitting ? null : _confirmBooking,
+          label: _isSubmitting ? 'Confirming with Hotel…' : 'Reserve Room (${_formatMoney(_priceQuote?.grandTotal)})',
+          onPressed: (_isSubmitting || _isPricing || _priceQuote == null || _priceError != null) ? null : _confirmBooking,
         ),
       ],
     );
@@ -979,7 +1006,8 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
   // Confirmation Card
   Widget _buildConfirmationCard() {
     final b = _confirmedBooking!;
-    final bookingNum = b['bookingNumber'] ?? 'HTL-${DateTime.now().millisecondsSinceEpoch.toString().sliceSafe(-8, null)}';
+    final bookingNum = (b['bookingNumber'] ?? '').toString().trim();
+    final confirmedTotal = num.tryParse(b['grandTotal']?.toString() ?? '') ?? _priceQuote?.grandTotal;
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -1028,14 +1056,15 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
           Divider(color: context.heyLane.border, height: 1),
           const SizedBox(height: 14),
 
-          _buildReceiptRow('Booking ID', bookingNum),
+          _buildReceiptRow('Booking ID', bookingNum.isNotEmpty ? bookingNum : (b['id']?.toString() ?? '')),
           _buildReceiptRow('Hotel Property', widget.propertyName),
           _buildReceiptRow('Room Type', _roomOptions[_selectedRoomIndex]['name'] as String),
+          _buildReceiptRow('Rooms', '$_roomsCount'),
           _buildReceiptRow('Check-in', _formatDate(_checkInDate)),
           _buildReceiptRow('Check-out', _formatDate(_checkOutDate)),
           _buildReceiptRow('Guests', '$_adultsCount Adults'),
           _buildReceiptRow('Primary Guest', _guestNameController.text),
-          _buildReceiptRow('Total Amount', '₹$_totalAmount (Pay at Hotel)'),
+          _buildReceiptRow('Total Amount', '${_formatMoney(confirmedTotal)} (${(b['paymentMode'] ?? 'PAY_AT_HOTEL') == 'PARTIAL_ADVANCE' ? 'Partial Advance' : 'Pay at Hotel'})'),
 
           const SizedBox(height: 18),
           Container(
@@ -1090,7 +1119,6 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
     return '${dt.day} ${months[dt.month - 1]} ${dt.year}';
   }
 }
-
 class _HotelRoomDetailScreen extends StatelessWidget {
   final String businessName;
   final Map<String, dynamic> room;

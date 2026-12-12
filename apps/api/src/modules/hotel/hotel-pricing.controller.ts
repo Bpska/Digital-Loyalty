@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiHeader, ApiTags } from '@nestjs/swagger';
 import { CurrentPrincipal } from '../../common/auth/current-principal.decorator';
 import { Public } from '../../common/auth/public.decorator';
@@ -13,7 +13,7 @@ export class PublicHotelPricingController {
   @Public() @Get('offers') offers(){return this.pricing.publicOffers();}
   @Public() @Get('flagships') flagships(){return this.pricing.publicFlagships();}
   @Public() @Get('properties') properties(){return this.pricing.publicProperties();}
-  @Public() @Get('properties/:id/rooms') propertyRooms(@Param('id') id:string){return this.pricing.publicPropertyRooms(id);}
+  @Public() @Get('properties/:id/rooms') propertyRooms(@Param('id') id:string, @Query('branchId') branchId?: string){return this.pricing.publicPropertyRooms(id, branchId);}
   @Public() @Get('properties/:id') property(@Param('id') id:string){return this.pricing.publicProperty(id);}
   @Public() @Post(':propertyId/quotes') quote(@Param('propertyId',ParseUUIDPipe) propertyId:string,@Body() dto:CreateHotelQuoteDto){return this.pricing.quote(propertyId,dto);}
   @Public() @Post('quotes/:quoteId/verify') verify(@Param('quoteId',ParseUUIDPipe) quoteId:string,@Body() dto:VerifyHotelQuoteDto){return this.pricing.verify(quoteId,dto.signature);}

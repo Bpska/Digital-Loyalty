@@ -183,6 +183,9 @@ async function ensureBusinessDefaults(businessId: string, pack: IndustryPack) {
 }
 
 async function seedDemoPanels() {
+  if (process.env.NODE_ENV === 'production' || process.env.ALLOW_DEMO_SEED !== 'true') {
+    throw new Error('Refusing to seed demo credentials outside explicit ALLOW_DEMO_SEED=true non-production environments.');
+  }
   for (const spec of DEMO_BUSINESSES) {
     const user = await upsertUser(spec.email, spec.name, spec.phone, spec.password, 'NONE');
 

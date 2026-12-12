@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { StaffLink as Link } from '@/shared/components/navigation/StaffLink';
+import { createSecureId } from '@/shared/utils/secureId';
 import {
   Trophy,
   Shield,
@@ -32,6 +33,8 @@ import { loyaltyApi } from '@/modules/loyalty/api/loyaltyApi';
 import SavedLoyaltyProgramCard from '@/modules/loyalty/components/SavedLoyaltyProgramCard';
 import QRCode from 'qrcode';
 import { useAuthStore } from '@/store/authStore';
+import { useMockSessionStore } from '@/store/mockSessionStore';
+import { brandFoodPanelText, isFoodDiningCategory, isHybridFoodDiningCategory } from '@/shared/utils/businessPanel';
 
 const inputClass =
   'mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500';
@@ -40,18 +43,20 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
   const location = useLocation();
   const navigate = useNavigate();
   const { user } = useAuthStore();
+  const businessCategory = useMockSessionStore((s) => s.businessCategory);
   const businessId = user?.businessId || user?.business?.id || user?.memberships?.[0]?.business?.id;
 
-  const isCafeMode = useMemo(() => {
-    const raw = String(
-      user?.businessCategory ||
-      user?.business?.category ||
-      'CAFE',
-    )
-      .trim()
-      .toUpperCase();
-    return raw.includes('CAFE') || raw.includes('COFFEE') || raw.includes('BAKERY') || raw === 'RESTAURANT';
-  }, [user]);
+  const rawCategory = String(
+    user?.businessCategory ||
+    user?.business?.category ||
+    businessCategory ||
+    'CAFE',
+  )
+    .trim()
+    .toUpperCase();
+  const isCafeMode = useMemo(() => isFoodDiningCategory(rawCategory), [rawCategory]);
+  const isHybridDining = useMemo(() => isHybridFoodDiningCategory(rawCategory), [rawCategory]);
+  const t = (text) => brandFoodPanelText(text, rawCategory);
 
   const defaultProgramTitle = useMemo(() => {
     const bizName = user?.business?.name || user?.memberships?.[0]?.business?.name;
@@ -320,7 +325,7 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
     if (!newReward.title.trim()) { setError('Enter a reward title.'); return; }
     const pts = Number(newReward.points);
     if (!Number.isFinite(pts) || pts < 1 || pts > 1000000) { setError('Reward points must be at least 1.'); return; }
-    const item = { id: crypto.randomUUID(), title: newReward.title.trim(), points: pts, category: newReward.category || 'Perk', desc: newReward.desc.trim() };
+    const item = { id: createSecureId(), title: newReward.title.trim(), points: pts, category: newReward.category || 'Perk', desc: newReward.desc.trim() };
     return saveCatalogue({ rewards: [item, ...rewardsList] }, 'Reward published.', () => {
       setNewReward({ title: '', points: 150, category: isCafeMode ? 'Beverages' : 'Services', desc: '' });
       setShowAddRewardModal(false);
@@ -341,7 +346,7 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
     const minSpend = Number(newCoupon.minSpend || 0);
     if (!Number.isFinite(minSpend) || minSpend < 0) { setError('Minimum spend cannot be negative.'); return; }
     if (couponsList.some((c) => c.code === code)) { setError('This promo code already exists.'); return; }
-    const item = { id: crypto.randomUUID(), code, discountType: newCoupon.discountType, discountValue: dVal, minSpend, expiry: newCoupon.expiry, desc: newCoupon.desc.trim() };
+    const item = { id: createSecureId(), code, discountType: newCoupon.discountType, discountValue: dVal, minSpend, expiry: newCoupon.expiry, desc: newCoupon.desc.trim() };
     return saveCatalogue({ coupons: [item, ...couponsList] }, 'Coupon published.', () => {
       setNewCoupon({ code: '', discountType: 'PERCENT', discountValue: 10, minSpend: 0, expiry: '', desc: '' });
       setShowAddCouponModal(false);
@@ -359,37 +364,37 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
   const headerMeta = useMemo(() => {
     if (activeSection === 'REWARDS') {
       return {
-        badge: isCafeMode ? 'Café Perks' : 'Subsection 4.3',
-        title: isCafeMode ? 'Café Rewards & Coffee Perks' : 'Rewards Catalogue & Perks',
+        badge: isCafeMode ? t('Café Perks') : 'Subsection 4.3',
+        title: isCafeMode ? t('Café Rewards & Coffee Perks') : 'Rewards Catalogue & Perks',
         desc: isCafeMode
-          ? 'Define redeemable café perks including free handcrafted beverages, bakery desserts, and combo upgrades.'
+          ? t('Define redeemable café perks including free handcrafted beverages, bakery desserts, and combo upgrades.')
           : 'Create the rewards customers can unlock with loyalty points.'
       };
     }
     if (activeSection === 'COUPONS') {
       return {
-        badge: isCafeMode ? 'Café Offers' : 'Subsection 4.4',
+        badge: isCafeMode ? t('Café Offers') : 'Subsection 4.4',
         title: 'Offers & Promo Codes',
         desc: isCafeMode
-          ? 'Create happy-hour offers, combo discount vouchers, and café counter promo codes.'
+          ? t('Create happy-hour offers, combo discount vouchers, and café counter promo codes.')
           : 'Create and publish discount promo codes, percentage discounts, and minimum stay thresholds.'
       };
     }
     if (activeSection === 'QR_POSTER') {
       return {
         badge: isCafeMode ? 'Table & Counter QR' : 'Subsection 4.5',
-        title: isCafeMode ? 'Café Loyalty QR Standee' : 'QR Code Poster & Check-in Standee',
+        title: isCafeMode ? t('Café Loyalty QR Standee') : 'QR Code Poster & Check-in Standee',
         desc: isCafeMode
-          ? 'Print counter & table standees so café guests can scan and join your coffee rewards club.'
+          ? t('Print counter & table standees so café guests can scan and join your coffee rewards club.')
           : 'Generate a branch check-in QR code for customers to scan in the HeyLane app.'
       };
     }
     return {
-      badge: isCafeMode ? 'Café Loyalty' : 'Subsection 4.1',
+      badge: isCafeMode ? t('Café Loyalty') : 'Subsection 4.1',
       title: 'Loyalty Program & Points Config',
       desc: 'Base earn rate per ₹100 spent, redemption point worth, minimum point redemption thresholds, and validity periods.'
     };
-  }, [activeSection, isCafeMode]);
+  }, [activeSection, isCafeMode, rawCategory]);
 
   return (
     <div className="space-y-6 pb-20 font-sans">
@@ -493,7 +498,7 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
                           required
                           value={form.name}
                           onChange={setField('name')}
-                          placeholder={isCafeMode ? 'e.g. Café Coffee & Rewards Club' : 'e.g. Business Rewards Club'}
+                          placeholder={isCafeMode ? t('e.g. Café Coffee & Rewards Club') : 'e.g. Business Rewards Club'}
                           className={inputClass}
                         />
                       </div>
@@ -514,7 +519,7 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
                             className={inputClass}
                           />
                           <p className="text-[11px] text-slate-500">
-                            ₹1,000 {isCafeMode ? 'café order' : 'reservation'} earns <strong>{earnPreview} points</strong>.
+                            ₹1,000 {isCafeMode ? t('café order') : 'reservation'} earns <strong>{earnPreview} points</strong>.
                           </p>
                         </div>
 
@@ -593,7 +598,7 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
                       <div className="pt-3 flex items-center justify-between border-t border-slate-100">
                         <span className="text-[11px] text-slate-500 font-medium">
                           {isCafeMode
-                            ? 'Changes apply immediately to Café POS counter & QR table bills.'
+                            ? t('Changes apply immediately to Café POS counter & QR table bills.')
                             : 'Saved rules are used by customer loyalty and billing.'}
                         </span>
                         <button
@@ -714,7 +719,7 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
                   </div>
                   <div className="space-y-3 text-xs text-slate-700">
                     <div className="flex items-center justify-between p-3 rounded-xl bg-white border border-amber-100">
-                      <span>{isCafeMode ? 'Guest Café Bill Total' : 'Example Bill Total'}</span>
+                      <span>{isCafeMode ? t('Guest Café Bill Total') : 'Example Bill Total'}</span>
                       <strong className="text-slate-900">{isCafeMode ? '₹500' : '₹5,000'}</strong>
                     </div>
                     <div className="flex items-center justify-between p-3 rounded-xl bg-white border border-amber-100">
@@ -732,7 +737,7 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
                   </div>
                   <p className="text-[11px] text-slate-600 leading-relaxed font-medium">
                     {isCafeMode
-                      ? 'Drives repeat café visits: guests come back regularly to redeem their earned coffee points on beverages, snacks, and combos.'
+                      ? t('Drives repeat café visits: guests come back regularly to redeem their earned coffee points on beverages, snacks, and combos.')
                       : 'Example calculation using the earn rate and redemption value entered in this form.'}
                   </p>
                 </div>
@@ -797,7 +802,7 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-base font-black text-slate-900">
-                  {isCafeMode ? 'Café Rewards & Perks Catalogue' : 'Business Rewards & Perks Catalogue'}
+                  {isCafeMode ? t('Café Rewards & Perks Catalogue') : 'Business Rewards & Perks Catalogue'}
                 </h2>
                 <p className="text-xs text-slate-500">
                   {isCafeMode
@@ -862,7 +867,7 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
                 <h2 className="text-base font-black text-slate-900">Promotional Discounts & Promo Codes</h2>
                 <p className="text-xs text-slate-500">
                   {isCafeMode
-                    ? 'Active promo codes applied at Café POS counter billing or QR table orders.'
+                    ? t('Active promo codes applied at Café POS counter billing or QR table orders.')
                     : 'Active promo codes applied at front-desk billing or direct online reservation checkouts.'}
                 </p>
               </div>
@@ -933,11 +938,11 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
             <div className="space-y-4">
               <div>
                 <h2 className="text-base font-black text-slate-900">
-                  {isCafeMode ? 'Café Counter & Table QR Standee Poster' : 'Branch QR Standee Poster'}
+                  {isCafeMode ? t('Café Counter & Table QR Standee Poster') : 'Branch QR Standee Poster'}
                 </h2>
                 <p className="text-xs text-slate-500">
                   {isCafeMode
-                    ? 'Place this standee at your café billing counter and dining tables. Guests scan with any camera app to join your loyalty club and earn coffee points.'
+                    ? t('Place this standee at your café billing counter and dining tables. Guests scan with any camera app to join your loyalty club and earn coffee points.')
                     : 'Customers scan the branch check-in QR in the HeyLane app. Points follow your saved program settings.'}
                 </p>
               </div>
@@ -985,7 +990,7 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
             <div className="rounded-3xl border-2 border-slate-900 bg-linear-to-b from-slate-900 via-slate-900 to-indigo-950 p-8 text-white text-center space-y-6 shadow-2xl max-w-sm mx-auto">
               <div className="space-y-1">
                 <span className="rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30 px-3 py-1 text-[10px] font-black tracking-widest uppercase">
-                  {isCafeMode ? 'Café Rewards Club' : 'Business Rewards Club'}
+                  {isCafeMode ? t('Café Rewards Club') : 'Business Rewards Club'}
                 </span>
                 <h3 className="text-xl font-black text-white pt-2">{form.name}</h3>
                 <p className="text-xs">{branches.find((b) => b.id === branchId)?.name}</p>
@@ -1026,7 +1031,13 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
                   <input
                     type="text"
                     required
-                    placeholder={isCafeMode ? 'e.g. Free Cappuccino or Chocolate Brownie' : 'e.g. Free Welcome Cocktail at Rooftop Bar'}
+                    placeholder={
+                      isCafeMode
+                        ? isHybridDining
+                          ? 'e.g. Free Cappuccino, Starter or Chocolate Brownie'
+                          : 'e.g. Free Cappuccino or Chocolate Brownie'
+                        : 'e.g. Free Welcome Cocktail at Rooftop Bar'
+                    }
                     value={newReward.title}
                     onChange={(e) => setNewReward({ ...newReward, title: e.target.value })}
                     className={inputClass}
@@ -1054,6 +1065,8 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
                       {isCafeMode ? (
                         <>
                           <option value="Beverages">Beverages</option>
+                          {isHybridDining && <option value="Food & Main Course">Food &amp; Main Course</option>}
+                          {isHybridDining && <option value="Starters & Appetizers">Starters &amp; Appetizers</option>}
                           <option value="Desserts & Bakery">Desserts & Bakery</option>
                           <option value="Quick Snacks">Quick Snacks</option>
                           <option value="Combo Meals">Combo Meals</option>
@@ -1172,7 +1185,7 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
                   <label className="text-xs font-bold text-slate-700">Description</label>
                   <textarea
                     rows="2"
-                    placeholder={isCafeMode ? 'Details and eligible café menu items...' : 'Details and eligible room categories...'}
+                    placeholder={isCafeMode ? t('Details and eligible café menu items...') : 'Details and eligible room categories...'}
                     value={newCoupon.desc}
                     onChange={(e) => setNewCoupon({ ...newCoupon, desc: e.target.value })}
                     className={inputClass}

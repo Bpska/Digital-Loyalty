@@ -2,6 +2,19 @@
 export const staffPanelCatalog = {
   "SALON": [
     {
+      "id": "salon-overview",
+      "label": "Salon Dashboard",
+      "description": "Live revenue, KPIs, appointments & stylist analytics",
+      "items": [
+        {
+          "id": "salon-dashboard",
+          "label": "Salon Control Dashboard",
+          "path": "/salon/dashboard",
+          "description": "Real-time revenue, bookings, top services & payroll"
+        }
+      ]
+    },
+    {
       "id": "discovery-explore",
       "label": "Discovery & Storefront",
       "description": "Manage your public salon page & map visibility",
@@ -23,19 +36,6 @@ export const staffPanelCatalog = {
           "label": "Lane Chat™",
           "path": "/salon/lane-chat",
           "description": "Client appointment messages & broadcasts"
-        }
-      ]
-    },
-    {
-      "id": "salon-overview",
-      "label": "Salon Dashboard",
-      "description": "Live revenue, KPIs, appointments & stylist analytics",
-      "items": [
-        {
-          "id": "salon-dashboard",
-          "label": "Salon Control Dashboard",
-          "path": "/salon/dashboard",
-          "description": "Real-time revenue, bookings, top services & payroll"
         }
       ]
     },
@@ -167,6 +167,19 @@ export const staffPanelCatalog = {
   ],
   "CAFE": [
     {
+      "id": "cafe-overview",
+      "label": "Operations Dashboard",
+      "description": "Live sales, KPIs, table occupancy & analytics",
+      "items": [
+        {
+          "id": "cafe-dashboard",
+          "label": "Café Control Dashboard",
+          "path": "/restaurant/dashboard",
+          "description": "Real-time sales, top items & operational metrics"
+        }
+      ]
+    },
+    {
       "id": "discovery-explore",
       "label": "Discovery & Storefront",
       "description": "Manage your public café page & map visibility",
@@ -182,19 +195,6 @@ export const staffPanelCatalog = {
           "label": "Lane Vibe™ & Reviews",
           "path": "/lane-vibe",
           "description": "Customer ratings, ambience pulse & feedback"
-        }
-      ]
-    },
-    {
-      "id": "cafe-overview",
-      "label": "Operations Dashboard",
-      "description": "Live sales, KPIs, table occupancy & analytics",
-      "items": [
-        {
-          "id": "cafe-dashboard",
-          "label": "Café Control Dashboard",
-          "path": "/restaurant/dashboard",
-          "description": "Real-time sales, top items & operational metrics"
         }
       ]
     },
@@ -362,31 +362,6 @@ export const staffPanelCatalog = {
     }
   ],
   "HOTEL": [
-    {
-      "id": "discovery-explore",
-      "label": "Discovery & Storefront",
-      "description": "Manage your public hotel storefront, gallery & city pulse",
-      "items": [
-        {
-          "id": "lane-map-global",
-          "label": "Lane Map™ Explorer",
-          "path": "/hotel/lane-map",
-          "description": "View live neighbourhood map & hotel discovery pin"
-        },
-        {
-          "id": "lane-vibe",
-          "label": "Lane Vibe™ & Reviews",
-          "path": "/hotel/lane-vibe",
-          "description": "Guest ratings, stay ambience & reputation pulse"
-        },
-        {
-          "id": "lane-chat",
-          "label": "Lane Chat™ & Guest Inbox",
-          "path": "/hotel/inbox",
-          "description": "Direct guest messages, pre-arrival queries & broadcasts"
-        }
-      ]
-    },
     {
       "id": "hotel-overview",
       "label": "Hotel Dashboard",
@@ -638,6 +613,31 @@ export const staffPanelCatalog = {
           "label": "Staff Login Panels",
           "path": "/settings/staff-panels",
           "description": "Create staff logins with selected feature access"
+        }
+      ]
+    },
+    {
+      "id": "discovery-explore",
+      "label": "Discovery & Storefront",
+      "description": "Manage your public hotel storefront, gallery & city pulse",
+      "items": [
+        {
+          "id": "lane-map-global",
+          "label": "Lane Map™ Explorer",
+          "path": "/hotel/lane-map",
+          "description": "View live neighbourhood map & hotel discovery pin"
+        },
+        {
+          "id": "lane-vibe",
+          "label": "Lane Vibe™ & Reviews",
+          "path": "/hotel/lane-vibe",
+          "description": "Guest ratings, stay ambience & reputation pulse"
+        },
+        {
+          "id": "lane-chat",
+          "label": "Lane Chat™ & Guest Inbox",
+          "path": "/hotel/inbox",
+          "description": "Direct guest messages, pre-arrival queries & broadcasts"
         }
       ]
     }

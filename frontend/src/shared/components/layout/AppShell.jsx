@@ -19,6 +19,7 @@ import { useCafeThemeStore, applyCafeThemeToDocument } from '@/shared/store/cafe
 import { useCafeFontStore, applyCafeFontToDocument } from '@/shared/store/cafeFontStore';
 import { useNavigate } from 'react-router-dom';
 import { getStaffPrimaryRoute } from '@/config/sidebarConfig';
+import { isFoodDiningCategory, isHotelStayCategory, normalizeBusinessCategory } from '@/shared/utils/businessPanel';
 import { Menu } from 'lucide-react';
 
 export default function AppShell() {
@@ -82,21 +83,20 @@ export default function AppShell() {
   }, [user?.membershipRole, setRole]);
 
   // Determine active category directly from user profile, store or storage
-  const userRealCategory = (
+  const userRealCategory = normalizeBusinessCategory(
     user?.businessCategory ||
     user?.business?.category ||
     user?.memberships?.[0]?.business?.category ||
     ''
-  ).toUpperCase();
-  const isUserCafe = userRealCategory.includes('CAFE') || userRealCategory.includes('COFFEE') || userRealCategory.includes('BAKERY');
+  );
   const isHotelPath = pathname.startsWith('/hotel') || pathname.startsWith('/reports/hotel');
   const isRestaurantPath = pathname.startsWith('/restaurant');
   const isCafePath = pathname.startsWith('/cafe');
   const isKiranaPath = pathname.startsWith('/kirana');
   const isSalonPath = pathname.startsWith('/salon');
-  const activeCategory = (
-    (isCafePath ? 'CAFE' : null) ||
-    (isRestaurantPath ? (isUserCafe ? 'CAFE' : 'RESTAURANT') : null) ||
+  const activeCategory = normalizeBusinessCategory(
+    (isCafePath ? (isFoodDiningCategory(userRealCategory) ? userRealCategory : 'CAFE') : null) ||
+    (isRestaurantPath ? (isFoodDiningCategory(userRealCategory) ? userRealCategory : 'RESTAURANT') : null) ||
     (isSalonPath ? 'SALON' : null) ||
     (isKiranaPath ? 'KIRANA' : null) ||
     (isHotelPath ? 'HOTEL' : null) ||
@@ -104,7 +104,7 @@ export default function AppShell() {
     businessCategory ||
     (typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : null) ||
     'CAFE'
-  ).toUpperCase();
+  );
   const showBusinessBreadcrumbs = Boolean(getOwnerPanelKind(activeCategory));
   const notificationScope = notificationOwnerKey(user, activeCategory);
 
@@ -131,14 +131,14 @@ export default function AppShell() {
     // If staff panel is active, restrict navigation strictly to their assigned sections
     if (activeStaffPanel) return;
 
-    if (activeCategory === 'HOTEL' || activeCategory.includes('HOTEL') || activeCategory.includes('RESORT') || activeCategory.includes('LODGE')) {
+    if (isHotelStayCategory(activeCategory)) {
       const isGenericRoute =
         pathname === '/dashboard' ||
         pathname === '/dashboard/business';
       if (isGenericRoute) {
         navigate('/hotel/dashboard', { replace: true });
       }
-    } else if (activeCategory === 'RESTAURANT' || activeCategory.includes('REST') || activeCategory.includes('DINE')) {
+    } else if (isFoodDiningCategory(activeCategory)) {
       const isNonDiningRoute =
         pathname === '/dashboard' ||
         pathname === '/dashboard/today' ||

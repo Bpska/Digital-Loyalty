@@ -23,6 +23,7 @@ import { SetupService } from '../src/modules/setup/setup.service';
 import { SetupController } from '../src/modules/setup/setup.controller';
 import { BranchesService } from '../src/modules/branches/branches.service';
 import { BranchesController } from '../src/modules/branches/branches.controller';
+import { BusinessWeeklyReportService } from '../src/modules/reports/business-weekly-report.service';
 
 const database = process.env.DINING_TEST_DATABASE_URL;
 const integration = database ? describe : describe.skip;
@@ -82,6 +83,7 @@ integration('Dining HTTP integration with real PostgreSQL and authentication', (
       providers: [
         { provide: DiningService, useValue: new DiningService(runtime, tenant, restaurant) },
         { provide: RestaurantService, useValue: restaurant },
+        { provide: BusinessWeeklyReportService, useValue: new BusinessWeeklyReportService(tenant) },
         { provide: CatalogueService, useValue: new CatalogueService(tenant) },
         { provide: SetupService, useValue: new SetupService(tenant) },
         { provide: BranchesService, useValue: new BranchesService(tenant) },
@@ -117,24 +119,35 @@ integration('Dining HTTP integration with real PostgreSQL and authentication', (
   afterAll(async () => {
     if (app) await app.close();
     if (runtime && runtime !== prisma) await runtime.$disconnect();
-    // Only delete fixtures owned by this run; never truncate a configured database.
-    if (prisma) {
-      for (const businessId of businessIds) {
-        await prisma.kitchenOrderTicketLine.deleteMany({ where: { businessId } });
-        await prisma.kitchenOrderTicket.deleteMany({ where: { businessId } });
-        await prisma.salesDocument.deleteMany({ where: { businessId } });
-        await prisma.tableSession.deleteMany({ where: { businessId } });
-        await prisma.diningTable.deleteMany({ where: { businessId } });
-        await prisma.kitchenStation.deleteMany({ where: { businessId } });
-        await prisma.priceListItem.deleteMany({ where: { businessId } });
-        await prisma.item.deleteMany({ where: { businessId } });
-        await prisma.itemCategory.deleteMany({ where: { businessId } });
-        await prisma.billingTerminal.deleteMany({ where: { businessId } });
-        await prisma.stockLocation.deleteMany({ where: { businessId } });
-        await prisma.business.delete({ where: { id: businessId } });
+    // Only delete fixtures owned by this run on the isolated dining_integration DB.
+    if (prisma && database && new URL(database).pathname.includes('dining_integration')) {
+      try {
+        await prisma.$executeRawUnsafe('ALTER TABLE billing_payments DISABLE TRIGGER USER');
+        await prisma.$executeRawUnsafe('ALTER TABLE sales_lines DISABLE TRIGGER USER');
+        await prisma.$executeRawUnsafe('ALTER TABLE sales_documents DISABLE TRIGGER USER');
+        for (const businessId of businessIds) {
+          await prisma.kitchenOrderTicketLine.deleteMany({ where: { businessId } });
+          await prisma.kitchenOrderTicket.deleteMany({ where: { businessId } });
+          await prisma.billingPayment.deleteMany({ where: { businessId } });
+          await prisma.salesLine.deleteMany({ where: { businessId } });
+          await prisma.salesDocument.deleteMany({ where: { businessId } });
+          await prisma.tableSession.deleteMany({ where: { businessId } });
+          await prisma.diningTable.deleteMany({ where: { businessId } });
+          await prisma.kitchenStation.deleteMany({ where: { businessId } });
+          await prisma.priceListItem.deleteMany({ where: { businessId } });
+          await prisma.item.deleteMany({ where: { businessId } });
+          await prisma.itemCategory.deleteMany({ where: { businessId } });
+          await prisma.billingTerminal.deleteMany({ where: { businessId } });
+          await prisma.stockLocation.deleteMany({ where: { businessId } });
+          await prisma.business.delete({ where: { id: businessId } });
+        }
+        await prisma.user.deleteMany({ where: { id: { in: users } } });
+      } finally {
+        await prisma.$executeRawUnsafe('ALTER TABLE billing_payments ENABLE TRIGGER USER').catch(() => {});
+        await prisma.$executeRawUnsafe('ALTER TABLE sales_lines ENABLE TRIGGER USER').catch(() => {});
+        await prisma.$executeRawUnsafe('ALTER TABLE sales_documents ENABLE TRIGGER USER').catch(() => {});
+        await prisma.$disconnect();
       }
-      await prisma.user.deleteMany({ where: { id: { in: users } } });
-      await prisma.$disconnect();
     }
   });
 
@@ -226,5 +239,57 @@ integration('Dining HTTP integration with real PostgreSQL and authentication', (
     await prisma.business.update({ where: { id: f.businessId }, data: { status: 'SUSPENDED' } });
     expect((await request('GET', '/customer/dining/businesses')).body.items.some((b: any) => b.businessId === f.businessId)).toBe(false);
     expect((await request('GET', `/customer/dining/businesses/${f.businessId}/menu?branchId=${f.branchId}`)).status).toBe(404);
+  });
+
+  it('settles multiple unpaid orders at a table atomically, settles takeaway orders, and frees tables when cancelled', async () => {
+    const f = fixtures[1]!;
+    const table2 = await request('POST', '/business/restaurant/tables', f.token, { branchId: f.branchId, name: 'Multi-order Table', code: 'M2', capacity: 4 });
+    expect(table2.status).toBe(201);
+    // Reactivate table + item/category if needed via fresh category & item for CAFE fixture[0]? Let's use f (RESTAURANT, still active) after creating a fresh category/item since previous test deactivated categoryId.
+    const cat = await request('POST', '/business/catalogue/categories', f.token, { name: 'Integration Mains' });
+    expect(cat.status).toBe(201);
+    const item = await request('POST', '/business/catalogue/items', f.token, { name: 'Masala Chai', kind: 'RECIPE', baseUnitId: f.unitId, categoryId: cat.body.id, kitchenStationId: f.stationId, sellingPrice: '100.00', tracksStock: false, isVeg: true, menuDetails: { description: 'Hot chai', availableChannels: ['Dine-in', 'Takeaway'] } });
+    expect(item.status).toBe(201);
+    const variantId = item.body.variants[0].id;
+
+    // Two consecutive QR orders on the same table (CF-03)
+    const o1 = await request('POST', '/customer/dining/orders', customer, { businessId: f.businessId, branchId: f.branchId, tableId: table2.body.id, items: [{ variantId, quantity: 1 }] }, 'multi-1');
+    const o2 = await request('POST', '/customer/dining/orders', customer, { businessId: f.businessId, branchId: f.branchId, tableId: table2.body.id, items: [{ variantId, quantity: 2 }] }, 'multi-2');
+    expect(o1.status).toBe(201);
+    expect(o2.status).toBe(201);
+
+    const tables = await request('GET', `/business/restaurant/tables?branchId=${f.branchId}`, f.token);
+    const activeTable = tables.body.find((t: any) => t.id === table2.body.id);
+    expect(activeTable.activeOrder).toMatchObject({ orderCount: 2, total: 300 });
+
+    // Insufficient cash tender must be rejected (CF-01)
+    expect((await request('POST', '/business/restaurant/bills/settle', f.token, { branchId: f.branchId, tableId: table2.body.id, paymentMode: 'CASH', cashTendered: 200 }, 'underpay')).status).toBe(400);
+
+    // Full multi-order table settlement (CF-03)
+    const settleTable = await request('POST', '/business/restaurant/bills/settle', f.token, { branchId: f.branchId, tableId: table2.body.id, paymentMode: 'CASH', cashTendered: 300 }, 'settle-multi');
+    expect(settleTable.status).toBe(201);
+    expect(settleTable.body.documentIds).toHaveLength(2);
+    expect(Number(settleTable.body.grandTotal)).toBe(300);
+
+    // Cancel a ticket and verify table frees back to AVAILABLE (CF-07)
+    const o3 = await request('POST', '/customer/dining/orders', customer, { businessId: f.businessId, branchId: f.branchId, tableId: table2.body.id, items: [{ variantId, quantity: 1 }] }, 'cancel-sync');
+    expect(o3.status).toBe(201);
+    const kdsAfter = await request('GET', `/business/restaurant/kitchen?branchId=${f.branchId}`, f.token);
+    const openTicket = kdsAfter.body.find((t: any) => t.documentId === o3.body.id);
+    expect(openTicket).toBeDefined();
+    expect((await request('POST', `/business/restaurant/kitchen/${openTicket.id}/status`, f.token, { status: 'CANCELLED' })).status).toBe(201);
+    const tablesAfterCancel = await request('GET', `/business/restaurant/tables?branchId=${f.branchId}`, f.token);
+    const freedTable = tablesAfterCancel.body.find((t: any) => t.id === table2.body.id);
+    expect(freedTable.status).toBe('AVAILABLE');
+    expect(freedTable.activeOrder).toBeNull();
+
+    // Takeaway settlement (CF-02)
+    const takeaway = await request('POST', '/business/restaurant/bills/settle', f.token, { branchId: f.branchId, paymentMode: 'CASH', cashTendered: 200, items: [{ variantId, qty: 2 }] }, 'takeaway-1');
+    expect(takeaway.status).toBe(201);
+    expect(Number(takeaway.body.grandTotal)).toBe(200);
+    const bills = await request('GET', `/business/restaurant/bills?branchId=${f.branchId}`, f.token);
+    expect(bills.status).toBe(200);
+    expect(Array.isArray(bills.body)).toBe(true);
+    expect(bills.body.some((b: any) => b.id === takeaway.body.documentId)).toBe(true);
   });
 });

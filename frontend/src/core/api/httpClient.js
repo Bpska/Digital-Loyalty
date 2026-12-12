@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { ENV } from '../config/env';
 import { ApiError, safeErrorMessage } from './apiError';
+import { createSecureId } from '@/shared/utils/secureId';
 
 export { ApiError, safeErrorMessage };
 export const API_URL = ENV.VITE_API_URL;
@@ -12,9 +13,19 @@ export const API_URL = ENV.VITE_API_URL;
  */
 export const getImageUrl = (url) => {
   if (!url) return null;
-  if (url.startsWith('http://') || url.startsWith('https://')) return url;
-  const baseUrl = API_URL.replace('/api/v1', '');
-  return `${baseUrl}${url}`;
+  const trimmed = String(url).trim();
+  if (!trimmed) return null;
+  if (
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('data:') ||
+    trimmed.startsWith('blob:')
+  ) {
+    return trimmed;
+  }
+  const baseUrl = API_URL.replace('/api/v1', '').replace(/\/+$/, '');
+  const normalizedPath = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  return `${baseUrl}${normalizedPath}`;
 };
 
 /**
@@ -88,10 +99,7 @@ httpClient.interceptors.request.use(
       }
       if (!config.headers['Idempotency-Key']) {
         if (!config._idempotencyKey) {
-          config._idempotencyKey =
-            typeof crypto !== 'undefined' && crypto.randomUUID
-              ? crypto.randomUUID()
-              : `${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
+          config._idempotencyKey = createSecureId();
         }
         config.headers['Idempotency-Key'] = config._idempotencyKey;
       }

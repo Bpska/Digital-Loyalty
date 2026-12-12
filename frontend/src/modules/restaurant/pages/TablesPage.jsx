@@ -43,6 +43,7 @@ import {
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 import { restaurantApi } from '../api/restaurantApi';
 import { useAuthStore } from '@/shared/store/authStore';
+import { brandFoodPanelText, getFoodPanelBrand } from '@/shared/utils/businessPanel';
 import httpClient from '@/core/api/httpClient';
 
 // Custom Dining Table Emblem SVG
@@ -502,6 +503,8 @@ function ScopedTableManagementHub() {
   const navigate = useNavigate();
   const { user } = useAuthStore();
   const branch = useMockSessionStore((s) => s.getActiveBranch());
+  const businessCategory = useMockSessionStore((s) => s.businessCategory) || user?.businessCategory || user?.business?.category || '';
+  const foodBrand = getFoodPanelBrand(businessCategory);
 
   const [tables, setTables] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -631,7 +634,7 @@ function ScopedTableManagementHub() {
             tenant?.name ||
             user?.business?.name ||
             branchName ||
-            'Café Floor',
+            `${foodBrand.shortName} Floor`,
         );
       } catch {}
     })();
@@ -1033,7 +1036,7 @@ function ScopedTableManagementHub() {
     [tables, getEffectiveStatus, mergeModalTable?.id],
   );
 
-  const outletDisplay = liveOutletLabel || branch?.name || user?.business?.name || 'Café Floor';
+  const outletDisplay = liveOutletLabel || branch?.name || user?.business?.name || `${foodBrand.shortName} Floor`;
   const selectedStatus = selectedTable ? getEffectiveStatus(selectedTable) : 'AVAILABLE';
   const selectedCode = selectedTable
     ? selectedTable.code ||
@@ -1058,7 +1061,7 @@ function ScopedTableManagementHub() {
             className="inline-flex items-center gap-1.5 font-bold text-[#4A200D] hover:text-[#B84A14] transition-colors"
           >
             <Home className="w-3.5 h-3.5 text-[#5A2912]" />
-            <span>Café Operations</span>
+            <span>{brandFoodPanelText('Café Operations', businessCategory)}</span>
           </Link>
           <ChevronRight className="w-3.5 h-3.5 text-[#B49B8A]" />
           <span className="font-extrabold text-[#2B1409]">Table Management</span>
@@ -1643,7 +1646,7 @@ function ScopedTableManagementHub() {
           {loading ? (
             <div className="flex-1 flex flex-col items-center justify-center py-20 text-[#8C6D5B] gap-2">
               <RefreshCw className="w-6 h-6 animate-spin text-[#B85219]" />
-              <span className="text-xs font-semibold">Loading live café floor plan...</span>
+              <span className="text-xs font-semibold">{brandFoodPanelText('Loading live café floor plan...', businessCategory)}</span>
             </div>
           ) : filteredTables.length === 0 ? (
             <div className="flex-1 flex flex-col items-center justify-center text-center py-16 px-4 rounded-2xl border border-dashed border-[#E5D3C1] bg-[#FAF4EC]/55 space-y-3">
@@ -2647,7 +2650,7 @@ function ScopedTableManagementHub() {
                 <div>
                   <h3 className="text-base font-extrabold text-[#3B1A0B]">Manage Dining Areas</h3>
                   <p className="text-[11px] text-[#7D6252]">
-                    Add café zones like Ground Floor, Balcony, Terrace, or Rooftop.
+                    {brandFoodPanelText('Add café zones like Ground Floor, Balcony, Terrace, or Rooftop.', businessCategory)}
                   </p>
                 </div>
               </div>
@@ -2976,7 +2979,7 @@ function ScopedTableManagementHub() {
             <div className="flex items-center justify-between pb-3 border-b border-[#F2E5D7]">
               <div className="text-left">
                 <span className="text-[10px] font-extrabold text-[#9A5B2F] uppercase tracking-wider block">
-                  Café Table QR Stand
+                  {brandFoodPanelText('Café Table QR Stand', businessCategory)}
                 </span>
                 <h3 className="text-base font-black text-[#3B1A0B]">
                   {qrModal.tableName} {qrModal.tableCode ? `(${qrModal.tableCode})` : ''}

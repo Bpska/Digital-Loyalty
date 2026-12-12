@@ -6,6 +6,7 @@ import { useMockSessionStore, ROLES } from '@/store/mockSessionStore';
 import { useAuthStore } from '@/store/authStore';
 import { getImageUrl } from '@/core/api/httpClient';
 import { getSidebarGroupsForCategory, INDUSTRY_PANELS, SIDEBAR_GROUPS, getStaffPrimaryRoute } from '@/config/sidebarConfig';
+import { isFoodDiningCategory, isRestroCafeCategory, isRestroHotelCategory, normalizeBusinessCategory } from '@/shared/utils/businessPanel';
 import {
   ChevronDown,
   ChevronRight,
@@ -92,21 +93,20 @@ export default function AppSidebar({
   const activeBranch = getActiveBranch();
 
   // Determine active business category (CAFE, RESTAURANT, HOTEL, PHARMACY, KIRANA)
-  const userRealCategory = (
+  const userRealCategory = normalizeBusinessCategory(
     user?.businessCategory ||
     user?.business?.category ||
     user?.memberships?.[0]?.business?.category ||
     ''
-  ).toUpperCase();
-  const isUserCafe = userRealCategory.includes('CAFE') || userRealCategory.includes('COFFEE') || userRealCategory.includes('BAKERY');
+  );
   const isHotelPath = pathname.startsWith('/hotel') || pathname.startsWith('/reports/hotel');
   const isRestaurantPath = pathname.startsWith('/restaurant');
   const isCafePath = pathname.startsWith('/cafe');
   const isKiranaPath = pathname.startsWith('/kirana');
   const isSalonPath = pathname.startsWith('/salon');
-  const activeCategory = (
-    (isCafePath ? 'CAFE' : null) ||
-    (isRestaurantPath ? (isUserCafe ? 'CAFE' : 'RESTAURANT') : null) ||
+  const activeCategory = normalizeBusinessCategory(
+    (isCafePath ? (isFoodDiningCategory(userRealCategory) ? userRealCategory : 'CAFE') : null) ||
+    (isRestaurantPath ? (isFoodDiningCategory(userRealCategory) ? userRealCategory : 'RESTAURANT') : null) ||
     (isSalonPath ? 'SALON' : null) ||
     (isKiranaPath ? 'KIRANA' : null) ||
     (isHotelPath ? 'HOTEL' : null) ||
@@ -114,9 +114,15 @@ export default function AppSidebar({
     storeCategory ||
     (typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : null) ||
     'CAFE'
-  ).toUpperCase();
+  );
 
-  const panelInfo = INDUSTRY_PANELS[activeCategory] || INDUSTRY_PANELS.CAFE;
+  const panelInfo =
+    INDUSTRY_PANELS[activeCategory] ||
+    (isRestroCafeCategory(activeCategory)
+      ? INDUSTRY_PANELS.RESTRO_CAFE
+      : isRestroHotelCategory(activeCategory)
+        ? INDUSTRY_PANELS.RESTRO_HOTEL
+        : INDUSTRY_PANELS.CAFE);
   const rawSidebarGroups = getSidebarGroupsForCategory(activeCategory, modules);
 
   // Active Staff Panel listener (Filters sidebar when logged in as cashier, kitchen chef, etc.)

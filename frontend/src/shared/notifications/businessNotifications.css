@@ -2,7 +2,7 @@
   --alert-surface: var(--cafe-section-bg, #fff); --alert-text: var(--cafe-text, #111827); --alert-muted: var(--cafe-muted-text, #64748b); --alert-border: var(--cafe-border, #e4e4e7); --alert-accent: var(--cafe-accent, #007f5f); --alert-page: var(--cafe-page-bg, #f6f7f8); --alert-on-accent: var(--cafe-accent-text, #fff);
   color: var(--alert-text); font-family: var(--cafe-font-ui, inherit);
 }
-.business-live-alert-stack { position: fixed; top: 78px; right: 18px; z-index: 48; width: min(420px, calc(100vw - 24px)); max-height: calc(100dvh - 96px); display: flex; flex-direction: column; gap: 10px; overflow-y: auto; padding: 4px 6px 12px; pointer-events: none; scrollbar-width: thin; }
+.business-live-alert-stack { position: fixed; top: 78px; right: 18px; z-index: 40; width: min(390px, calc(100vw - 24px)); max-height: min(460px, calc(100dvh - 110px)); display: flex; flex-direction: column; gap: 10px; overflow-y: auto; padding: 4px 6px 12px; pointer-events: none; scrollbar-width: thin; }
 .business-live-alert { position: relative; display: flex; gap: 12px; flex-shrink: 0; padding: 16px 38px 16px 16px; border: 1px solid color-mix(in srgb, var(--alert-accent) 28%, var(--alert-border)); border-radius: 17px; background: var(--alert-surface); color: var(--alert-text); box-shadow: 0 8px 30px #0f172a20; pointer-events: auto; animation: business-alert-enter 420ms cubic-bezier(.22,1,.36,1) both; }
 .business-live-alert-icon, .business-notification-kind { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 38px; height: 38px; border-radius: 12px; color: var(--alert-accent); background: color-mix(in srgb, var(--alert-accent) 9%, var(--alert-surface)); }
 .business-live-alert-content { flex: 1; min-width: 0; }

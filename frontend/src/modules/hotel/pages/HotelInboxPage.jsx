@@ -58,12 +58,12 @@ export default function HotelInboxPage({ initialTab = 'messages' }) {
     bookingConfirmed: {
       active: true,
       channel: 'App Notification & WhatsApp',
-      content: 'Namaste {guest_name}! Your booking at {hotel_name} is confirmed. Here are directions: Opposite Light House, VIP Road, Puri. Complete your digital e-KYC before arrival for zero-wait check-in: {kyc_link}'
+      content: 'Your booking at {hotel_name} is confirmed, {guest_name}. Hotel address: {hotel_address}. Contact the front desk if you need help before arrival.'
     },
     checkedIn: {
       active: true,
       channel: 'In-App Message & SMS',
-      content: 'Welcome to Room #{room_number}! Your high-speed Wi-Fi network is "{wifi_network}" (Password: {wifi_password}). Complimentary buffet breakfast is served 7:30 to 10:30 AM at the rooftop deck.'
+      content: 'Welcome to Room #{room_number}, {guest_name}. Please contact the front desk for Wi-Fi details or help during your stay.'
     },
     checkedOut: {
       active: true,
@@ -73,6 +73,17 @@ export default function HotelInboxPage({ initialTab = 'messages' }) {
   });
 
   const [previewTab, setPreviewTab] = useState('bookingConfirmed');
+  const [hotelProperty, setHotelProperty] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    hotelApi.getProperties().then(properties => {
+      if (!active) return;
+      const selectedId = localStorage.getItem('klyro_selected_hotel_property_id');
+      setHotelProperty(properties?.find(property => property.id === selectedId) || properties?.[0] || null);
+    }).catch(() => { if (active) setHotelProperty(null); });
+    return () => { active = false; };
+  }, []);
 
   // Sync tab with route changes
   useEffect(() => {
@@ -170,7 +181,13 @@ export default function HotelInboxPage({ initialTab = 'messages' }) {
 
   const handleSendMessage = async () => {
     if (!inputText.trim() || !activeThreadId) return;
+    const hasEmptyFallback = !hotelProperty?.name || !hotelProperty?.addressLine1 || !hotelProperty?.city;
     const msgText = inputText.trim();
+    const unresolved = ['{hotel_name}', '{hotel_address}', '{wifi_network}', '{wifi_password}', '{room_number}', '{guest_name}'].filter((tag) => msgText.includes(tag));
+    if (unresolved.length > 0) {
+      setError(`Cannot send unresolved placeholder(s): ${unresolved.join(', ')}. ${hasEmptyFallback ? 'Complete your Business Profile first.' : 'Replace the tag before sending.'}`);
+      return;
+    }
     const newMsg = {
       id: `m-${Date.now()}`,
       sender: 'HOTEL',
@@ -201,7 +218,33 @@ export default function HotelInboxPage({ initialTab = 'messages' }) {
 
   // Quick action insert helpers
   const handleInsertSnippet = (snippet) => {
-    setInputText(snippet);
+    let text = snippet;
+    const hotelAddress = [hotelProperty?.addressLine1, hotelProperty?.addressLine2, hotelProperty?.city, hotelProperty?.state, hotelProperty?.postalCode].filter(Boolean).join(', ');
+    if (text.includes('{hotel_address}')) {
+      if (!hotelAddress) {
+        setError('Property address is missing in Business Profile. Complete it before inserting location.');
+        return;
+      }
+      text = text.replace(/{hotel_address}/g, hotelAddress);
+    }
+    if (text.includes('{hotel_name}')) {
+      if (!hotelProperty?.name) {
+        setError('Property name is missing in Business Profile.');
+        return;
+      }
+      text = text.replace(/{hotel_name}/g, hotelProperty.name);
+    }
+    if (text.includes('{wifi_network}') || text.includes('{wifi_password}')) {
+      if (!hotelProperty?.wifiSsid) {
+        setError('Wi-Fi network details are not configured in Business Profile.');
+        return;
+      }
+      text = text
+        .replace(/{wifi_network}/g, hotelProperty.wifiSsid)
+        .replace(/{wifi_password}/g, hotelProperty.wifiPassword || 'Ask Front Desk');
+    }
+    setError('');
+    setInputText(text);
   };
 
   // Insert variable into template
@@ -230,12 +273,21 @@ export default function HotelInboxPage({ initialTab = 'messages' }) {
   const activeThread = threads.find(t => t.id === activeThreadId) || threads[0];
   const activeMessages = activeThreadId ? (messagesMap[activeThreadId] || []) : [];
 
-  // Leave unavailable template values visible as placeholders instead of inventing guest data.
-  const getSimulatedPreview = () => {
+  const getPreviewDetails = () => {
     const template = autoTemplates[previewTab]?.content || '';
-    return template
+    const hotelAddress = [hotelProperty?.addressLine1, hotelProperty?.addressLine2, hotelProperty?.city, hotelProperty?.state, hotelProperty?.postalCode].filter(Boolean).join(', ');
+    const rendered = template
       .replace(/{guest_name}/g, activeThread?.guestName || '{guest_name}')
-      .replace(/{room_number}/g, activeThread?.roomNumber || '{room_number}');
+      .replace(/{room_number}/g, activeThread?.roomNumber || '{room_number}')
+      .replace(/{hotel_name}/g, hotelProperty?.name || '{hotel_name}')
+      .replace(/{hotel_address}/g, hotelAddress || '{hotel_address}')
+      .replace(/{wifi_network}/g, hotelProperty?.wifiSsid || '{wifi_network}')
+      .replace(/{wifi_password}/g, hotelProperty?.wifiPassword || '{wifi_password}');
+    const missingFields = [];
+    if (rendered.includes('{hotel_name}')) missingFields.push('Hotel Name');
+    if (rendered.includes('{hotel_address}')) missingFields.push('Hotel Address / City');
+    if (rendered.includes('{wifi_network}') || rendered.includes('{wifi_password}')) missingFields.push('Wi-Fi Settings');
+    return { rendered, missingFields, hotelAddress };
   };
 
   return (
@@ -455,14 +507,14 @@ export default function HotelInboxPage({ initialTab = 'messages' }) {
                       <span>Wi-Fi</span>
                     </button>
                     <button
-                      onClick={() => handleInsertSnippet('☕ Breakfast is served hot between 7:30 AM and 10:30 AM at the Rooftop Restaurant deck.')}
+                      onClick={() => handleInsertSnippet('Breakfast is served daily. Please contact the front desk for dining timings.')}
                       className="px-2.5 py-1 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg text-[11px] font-bold flex items-center gap-1 shrink-0 transition"
                     >
                       <Coffee className="w-3 h-3 text-amber-600" />
                       <span>Breakfast</span>
                     </button>
                     <button
-                      onClick={() => handleInsertSnippet('🚕 AC cab to Konark Sun Temple or Airport can be booked at the front desk desk.')}
+                      onClick={() => handleInsertSnippet(`Local taxi & airport transfers${hotelProperty?.city ? ` in ${hotelProperty.city}` : ''} can be booked at the front desk.`)}
                       className="px-2.5 py-1 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg text-[11px] font-bold flex items-center gap-1 shrink-0 transition"
                     >
                       <Car className="w-3 h-3 text-purple-600" />
@@ -804,27 +856,44 @@ export default function HotelInboxPage({ initialTab = 'messages' }) {
                   {/* App Header */}
                   <div className="p-2 bg-white rounded-xl border border-slate-200/80 shadow-xs flex items-center gap-2 my-2">
                     <div className="w-7 h-7 rounded-lg bg-teal-600 text-white font-black text-[10px] flex items-center justify-center">
-                      KP
+                      {(hotelProperty?.name || 'HT').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || 'HT'}
                     </div>
-                    <div>
-                      <h5 className="font-black text-[11px] text-slate-900 leading-tight">Message preview</h5>
-                      <span className="text-[9px] text-teal-700 font-bold">Official PMS Channel • Verified</span>
+                    <div className="min-w-0">
+                      <h5 className="font-black text-[11px] text-slate-900 leading-tight truncate">{hotelProperty?.name || 'Business Profile Not Set'}</h5>
+                      <span className="text-[9px] text-teal-700 font-bold truncate block">
+                        {[hotelProperty?.city, hotelProperty?.state].filter(Boolean).join(', ') || 'Location not configured'}
+                      </span>
                     </div>
                   </div>
 
-                  {/* Message Bubble Preview */}
-                  <div className="flex-1 flex flex-col justify-end py-2">
-                    <div className="bg-white border border-teal-200 rounded-2xl p-3 shadow-xs space-y-1 text-slate-800 text-[11px] leading-relaxed">
-                      <div className="flex items-center gap-1 text-[9px] font-black text-teal-700 uppercase">
-                        <Sparkles className="w-2.5 h-2.5" />
-                        <span>
-                          {previewTab === 'bookingConfirmed' ? 'Confirmation Alert' : previewTab === 'checkedIn' ? 'Check-In Welcome' : 'Departure & Invoice'}
-                        </span>
-                      </div>
-                      <p className="font-medium whitespace-pre-wrap">{getSimulatedPreview()}</p>
-                      <span className="text-[9px] text-slate-400 block text-right mt-1">Just now</span>
-                    </div>
-                  </div>
+                  {/* Missing Business Profile Warning */}
+                  {(() => {
+                    const previewInfo = getPreviewDetails();
+                    return (
+                      <>
+                        {previewInfo.missingFields.length > 0 && (
+                          <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-2 text-[10px] text-amber-900 mb-2">
+                            <strong>Missing Business Profile info:</strong> {previewInfo.missingFields.join(', ')}.{' '}
+                            <Link to="/settings/business" className="underline font-bold">
+                              Update Business Profile
+                            </Link>
+                          </div>
+                        )}
+                        <div className="flex-1 flex flex-col justify-end py-2">
+                          <div className="bg-white border border-teal-200 rounded-2xl p-3 shadow-xs space-y-1 text-slate-800 text-[11px] leading-relaxed">
+                            <div className="flex items-center gap-1 text-[9px] font-black text-teal-700 uppercase">
+                              <Sparkles className="w-2.5 h-2.5" />
+                              <span>
+                                {previewTab === 'bookingConfirmed' ? 'Confirmation Alert' : previewTab === 'checkedIn' ? 'Check-In Welcome' : 'Departure & Invoice'}
+                              </span>
+                            </div>
+                            <p className="font-medium whitespace-pre-wrap">{previewInfo.rendered}</p>
+                            <span className="text-[9px] text-slate-400 block text-right mt-1">Just now</span>
+                          </div>
+                        </div>
+                      </>
+                    );
+                  })()}
 
                   {/* Reply bar mock */}
                   <div className="p-2 bg-white rounded-xl border border-slate-200 text-slate-400 text-[10px] flex items-center justify-between">

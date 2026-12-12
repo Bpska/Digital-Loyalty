@@ -4,15 +4,53 @@
  * Imports ONLY from the shared API client — never from other modules.
  */
 import { apiClient } from '@/shared/api/client';
+import { createSecureId } from '@/shared/utils/secureId';
 
-// Hotel reads gracefully fall back to empty collections/null on 404 or auth expiry
+const pendingOperationKeys = new Map();
+const idempotentPost = async (path, body, key) => {
+  const fingerprint = `${path}:${JSON.stringify(body ?? null)}`;
+  const operationKey = key || pendingOperationKeys.get(fingerprint) || createSecureId();
+  if (!key) pendingOperationKeys.set(fingerprint, operationKey);
+  try {
+    const response = await apiClient.post(path, body, { headers: { 'Idempotency-Key': operationKey } });
+    if (!key) pendingOperationKeys.delete(fingerprint);
+    return response;
+  } catch (error) {
+    throw error;
+  }
+};
+const idempotentPatch = async (path, body, key) => {
+  const fingerprint = `PATCH:${path}:${JSON.stringify(body ?? null)}`;
+  const operationKey = key || pendingOperationKeys.get(fingerprint) || createSecureId();
+  if (!key) pendingOperationKeys.set(fingerprint, operationKey);
+  try {
+    const response = await apiClient.patch(path, body, { headers: { 'Idempotency-Key': operationKey } });
+    if (!key) pendingOperationKeys.delete(fingerprint);
+    return response;
+  } catch (error) {
+    throw error;
+  }
+};
+const idempotentPut = async (path, body, key) => {
+  const fingerprint = `PUT:${path}:${JSON.stringify(body ?? null)}`;
+  const operationKey = key || pendingOperationKeys.get(fingerprint) || createSecureId();
+  if (!key) pendingOperationKeys.set(fingerprint, operationKey);
+  try {
+    const response = await apiClient.put(path, body, { headers: { 'Idempotency-Key': operationKey } });
+    if (!key) pendingOperationKeys.delete(fingerprint);
+    return response;
+  } catch (error) {
+    throw error;
+  }
+};
+
+// Hotel reads gracefully fall back only on 404; auth failures must surface so UI can re-authenticate
 const safeApiCall = async (request, fallback = null) => {
   try {
     const response = await request();
     return response?.success === true && 'data' in response ? response.data : response;
   } catch (err) {
-    if (err?.statusCode === 401 || err?.status === 401 || err?.code === 'AUTH_TOKEN_INVALID' || err?.code === 'HL-AUTH-002') {
-      console.warn('[hotelApi] Auth expired/unauthorized on endpoint');
+    if (err?.statusCode === 404 || err?.status === 404) {
       return fallback;
     }
     throw err;
@@ -39,8 +77,8 @@ export const hotelApi = {
   getBookingDetail: (id) => safeApiCall(() => apiClient.get(`/business/hotel/bookings/${id}`), null),
   getExtensionQuote: (id, data) => safeApiCall(() => apiClient.post(`/business/hotel/bookings/${id}/extension-quote`, data)),
   extendStay: (id, data) => apiClient.post(`/business/hotel/bookings/${id}/extend`, data),
-  createBusinessBooking: (data) => apiClient.post('/business/hotel/bookings', data),
-  updateBookingStatus: (id, payload) => apiClient.patch(`/business/hotel/bookings/${id}/status`, payload),
+  createBusinessBooking: (data, key) => apiClient.post('/business/hotel/bookings', data, { headers: { 'Idempotency-Key': key } }),
+  updateBookingStatus: (id, payload, key) => idempotentPatch(`/business/hotel/bookings/${id}/status`, payload, key),
 
   // ── 4. Room Types & Rooms ──────────────────────────────────────────
   createRoomType: (propertyId, data) => apiClient.post(`/business/hotel/properties/${propertyId}/room-types`, data),
@@ -64,17 +102,17 @@ export const hotelApi = {
   assignRooms: (bookingId, assignments, reason) =>
     apiClient.post(`/business/hotel/operations/bookings/${bookingId}/assign-rooms`, { assignments, reason }),
   checkInGuest: (bookingId, payload = { identityVerified: true }) =>
-    apiClient.post(`/business/hotel/operations/bookings/${bookingId}/check-in`, payload),
+    idempotentPost(`/business/hotel/operations/bookings/${bookingId}/check-in`, payload),
 
   // ── 7. Folio & Payments ────────────────────────────────────────────
   getFolio: (bookingId) =>
     safeApiCall(() => apiClient.get(`/business/hotel/operations/bookings/${bookingId}/folio`)),
-  addCharge: (bookingId, charge) =>
-    apiClient.post(`/business/hotel/operations/bookings/${bookingId}/folio/charges`, charge),
-  addPayment: (bookingId, payment) =>
-    apiClient.post(`/business/hotel/operations/bookings/${bookingId}/folio/payments`, payment),
-  checkOutFolio: (bookingId) =>
-    apiClient.post(`/business/hotel/operations/bookings/${bookingId}/check-out`),
+  addCharge: (bookingId, charge, key) =>
+    idempotentPost(`/business/hotel/operations/bookings/${bookingId}/folio/charges`, charge, key),
+  addPayment: (bookingId, payment, key) =>
+    idempotentPost(`/business/hotel/operations/bookings/${bookingId}/folio/payments`, payment, key),
+  checkOutFolio: (bookingId, key) =>
+    idempotentPost(`/business/hotel/operations/bookings/${bookingId}/check-out`, undefined, key),
 
   // ── 8. Housekeeping ────────────────────────────────────────────────
   getHousekeepingBoard: (propertyId) =>
@@ -82,7 +120,7 @@ export const hotelApi = {
   createHousekeepingTask: (data) =>
     apiClient.post('/business/hotel/operations/housekeeping', data),
   updateHousekeepingTask: (id, update) =>
-    apiClient.put(`/business/hotel/operations/housekeeping/${id}`, update),
+    idempotentPut(`/business/hotel/operations/housekeeping/${id}`, update),
 
   // ── 9. ARI (Availability, Rates, Inventory) Calendar ───────────────
   getAriCalendar: (propertyId, params) =>
@@ -160,12 +198,12 @@ export const hotelApi = {
     safeApiCall(() => apiClient.get('/business/hotel/front-desk/revenue-analytics', { params: { propertyId, startDate, endDate, roomTypeId } })),
 
   // ── Room Category Pricing & Add-on Charges (AC, TV, etc.) ─────────
-  getRoomPricing: (propertyId) =>
-    safeApiCall(() => apiClient.get('/business/hotel/room-pricing', { params: { propertyId } }), []),
+  getRoomPricing: (propertyId, checkIn, checkOut) =>
+    safeApiCall(() => apiClient.get('/business/hotel/room-pricing', { params: { propertyId, checkIn, checkOut } }), []),
   updateRoomPricing: (data, propertyId) =>
     apiClient.post('/business/hotel/room-pricing', data, { params: { propertyId } }),
-  getRoomTypes: async (propertyId) => {
-    const list = await hotelApi.getRoomPricing(propertyId);
+  getRoomTypes: async (propertyId, checkIn, checkOut) => {
+    const list = await hotelApi.getRoomPricing(propertyId, checkIn, checkOut);
     if (Array.isArray(list) && list.length > 0) return list;
     const prop = await hotelApi.getProperty(propertyId);
     return prop?.roomTypes || [];

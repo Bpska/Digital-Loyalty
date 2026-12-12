@@ -75,6 +75,8 @@ final class HotelBookingState {
 }
 
 final class HotelBookingController extends Notifier<HotelBookingState> {
+  String? get lastErrorMessage => state.errorMessage;
+
   @override
   HotelBookingState build() {
     return const HotelBookingState();
@@ -172,6 +174,7 @@ final class HotelBookingController extends Notifier<HotelBookingState> {
         specialRequests: specialRequests,
       );
       state = state.copyWith(isLoading: false, activeBooking: booking);
+      ref.invalidate(customerBookingsProvider);
       return booking;
     } catch (e) {
       state = state.copyWith(isLoading: false, errorMessage: e.toString());

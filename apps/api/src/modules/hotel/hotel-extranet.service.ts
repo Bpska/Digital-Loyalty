@@ -1,6 +1,10 @@
 import { BadRequestException, HttpStatus, Injectable, NotImplementedException } from '@nestjs/common';
+import { createHash } from 'node:crypto';
 import { frontDeskRevenueDates, hotelRevenuePeriod } from './hotel-revenue-period';
+import { hotelDateKey, hotelDayWindow, hotelLocalMidnight, shiftHotelDateKey } from './hotel-local-dates';
 import { buildHotelWeeklyReport, hotelReportWeek } from './hotel-weekly-report';
+import { applyHotelSeasonalRate } from './hotel-seasonal-pricing';
+import { hotelRoomReadiness } from './hotel-room-readiness';
 import { Prisma } from '@prisma/client';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -147,14 +151,60 @@ export class HotelExtranetService {
     return { url: `/uploads/hotel/${fileName}`, kind: mediaKind };
   }
 
+  private async resolveActorName(tx: any, userId?: string): Promise<string> {
+    if (!userId) return 'Staff';
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)) {
+      return userId;
+    }
+    const actor = await tx.user.findUnique({ where: { id: userId }, select: { name: true, email: true } });
+    return actor?.name?.trim() || actor?.email?.trim() || 'Staff';
+  }
+
+  private async runIdempotent<T>(
+    tx: any,
+    businessId: string,
+    key: string | undefined,
+    scope: string,
+    payload: unknown,
+    work: () => Promise<T>,
+  ): Promise<T> {
+    if (!key) return work();
+    const hash = createHash('sha256').update(JSON.stringify({ scope, payload })).digest('hex');
+    const replay = await tx.idempotencyKey.findUnique({ where: { businessId_key: { businessId, key } } });
+    if (replay) {
+      if (replay.requestHash !== hash) {
+        throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Idempotency-Key conflict', HttpStatus.CONFLICT);
+      }
+      return replay.responseBody as T;
+    }
+    const result = await work();
+    const json = JSON.parse(JSON.stringify(result)) as Prisma.InputJsonValue;
+    await tx.idempotencyKey.create({
+      data: {
+        id: uuidv7(),
+        businessId,
+        key,
+        requestHash: hash,
+        statusCode: 200,
+        responseBody: json,
+        expiresAt: new Date(Date.now() + 86400000),
+      },
+    });
+    return result;
+  }
+
   async addMediaAsset(businessId: string, propertyId: string | undefined, dto: CreateMediaAssetDto) {
+    const cleanUrl = String(dto.url || '').trim();
+    if (!cleanUrl.startsWith('/uploads/') && !/^https?:\/\//i.test(cleanUrl)) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Media URL must reference an uploaded asset or valid http(s) URL.', HttpStatus.BAD_REQUEST);
+    }
     return this.db.forTenant(businessId, async (tx) => {
       const propId = await this.getActivePropertyId(tx, businessId, propertyId);
       return tx.propertyMediaAsset.create({
         data: {
           id: uuidv7(),
           propertyId: propId,
-          url: dto.url,
+          url: cleanUrl,
           roomTypeId: dto.roomTypeId ?? null,
           caption: dto.caption ?? null,
           tag: dto.tag ?? 'Exterior',
@@ -372,7 +422,7 @@ export class HotelExtranetService {
   }
 
   // ── Room Category Pricing & Optional Add-on Charges (AC, TV, Meals, etc.) ──
-  async getRoomPricing(businessId: string, propertyId?: string) {
+  async getRoomPricing(businessId: string, propertyId?: string, checkIn?: string, checkOut?: string) {
     return this.db.forTenant(businessId, async (tx) => {
       const propId = await this.getActivePropertyId(tx, businessId, propertyId);
       const roomTypes = await tx.hotelRoomType.findMany({
@@ -386,6 +436,29 @@ export class HotelExtranetService {
         orderBy: { sort: 'asc' },
       });
 
+      const dateRangeValid = Boolean(checkIn && checkOut && /^\d{4}-\d{2}-\d{2}$/.test(checkIn) && /^\d{4}-\d{2}-\d{2}$/.test(checkOut) && checkOut > checkIn);
+      const roomTypeIds = roomTypes.map((rt) => rt.id);
+      const [links, dateRates, seasonalRules] = dateRangeValid ? await Promise.all([
+        tx.hotelRoomTypeRatePlan.findMany({ where: { roomTypeId: { in: roomTypeIds }, ratePlan: { isActive: true } }, include: { ratePlan: true }, orderBy: { ratePlan: { createdAt: 'asc' } } }),
+        tx.hotelRateDay.findMany({ where: { propertyId: propId, roomTypeId: { in: roomTypeIds }, date: { gte: new Date(`${checkIn}T00:00:00.000Z`), lt: new Date(`${checkOut}T00:00:00.000Z`) } } }),
+        (tx as any).hotelSeasonalPricingRule.findMany({
+          where: {
+            propertyId: propId,
+            isActive: true,
+            startDate: { lt: new Date(`${checkOut}T00:00:00.000Z`) },
+            endDate: { gte: new Date(`${checkIn}T00:00:00.000Z`) },
+            OR: [{ roomTypeId: null }, { roomTypeId: { in: roomTypeIds } }],
+          },
+        }),
+      ]) : [[], [], []];
+      const normalizedSeasonalRules = (seasonalRules || []).map((rule: any) => ({
+        ...rule,
+        startDate: rule.startDate.toISOString().slice(0, 10),
+        endDate: rule.endDate.toISOString().slice(0, 10),
+      }));
+      const fallbackPlan = dateRangeValid && roomTypes.some((roomType) => !links.some((link) => link.roomTypeId === roomType.id))
+        ? await tx.hotelRatePlan.findFirst({ where: { propertyId: propId, isActive: true }, orderBy: { createdAt: 'asc' } })
+        : null;
       return roomTypes.map((rt) => {
         let pricing: any = {
           baseRate: 0,
@@ -418,10 +491,41 @@ export class HotelExtranetService {
           pricing.extraBedCharge = Number(extraPax.extraMattressCharge || pricing.extraBedCharge);
         }
 
+        const ratePlanId = links.find((link) => link.roomTypeId === rt.id)?.ratePlanId ?? fallbackPlan?.id;
+        const applicableRates = dateRates.filter((rate) => rate.roomTypeId === rt.id && rate.ratePlanId === ratePlanId);
+        const dateRateMap = Object.fromEntries(applicableRates.map((rate) => [rate.date.toISOString().slice(0, 10), Number(rate.basePrice)]));
+        const seasonalRates: Record<string, number> = {};
+        const appliedSeasonalRules: Array<{ name: string; minStayDays: number }> = [];
+        if (dateRangeValid) {
+          const stayNights = Math.max(1, Math.round((dateOnly(checkOut!).getTime() - dateOnly(checkIn!).getTime()) / 86400000));
+          for (const d = dateOnly(checkIn!); d < dateOnly(checkOut!); d.setUTCDate(d.getUTCDate() + 1)) {
+            const dk = d.toISOString().slice(0, 10);
+            const isWeekend = d.getUTCDay() === 0 || d.getUTCDay() === 6;
+            const dateOverride = Number(dateRateMap[dk] || 0);
+            const fallbackNightRate = isWeekend && Number(pricing.weekendRate || 0) > 0 ? Number(pricing.weekendRate) : Number(pricing.baseRate || 0);
+            const rawNightRate = dateOverride > 0 ? dateOverride : fallbackNightRate;
+            if (rawNightRate > 0) {
+              try {
+                const seasonal = applyHotelSeasonalRate(new Prisma.Decimal(rawNightRate), rt.id, dk, stayNights, normalizedSeasonalRules);
+                seasonalRates[dk] = Number(seasonal.basePrice.toFixed(2));
+                const matchedRule = seasonal.ruleId ? normalizedSeasonalRules.find((r: any) => r.id === seasonal.ruleId) : null;
+                if (matchedRule && !appliedSeasonalRules.some((r) => r.name === matchedRule.name)) {
+                  appliedSeasonalRules.push({ name: matchedRule.name, minStayDays: matchedRule.minStayDays });
+                }
+              } catch {
+                seasonalRates[dk] = rawNightRate;
+              }
+            }
+          }
+        }
         return {
           ...rt,
           cleanDescription: rt.description ? rt.description.replace(/\n?<!--PRICING_CONFIG:.*?-->/g, '').trim() : '',
           baseRate: pricing.baseRate ?? 0,
+          dateRates: dateRateMap,
+          seasonalRates,
+          appliedSeasonalRules,
+          hasDateRates: applicableRates.some((rate) => Number(rate.basePrice) > 0),
           pricing,
         };
       });
@@ -532,57 +636,92 @@ export class HotelExtranetService {
   async getPayoutLedger(businessId: string, propertyId?: string) {
     return this.db.forTenant(businessId, async (tx) => {
       const propId = await this.getActivePropertyId(tx, businessId, propertyId);
+      const property = await tx.hotelProperty.findFirst({
+        where: { id: propId, businessId },
+        select: { id: true, timeZone: true },
+      });
+      const timeZone = property?.timeZone || 'Asia/Kolkata';
+      const currentMonthKey = hotelDateKey(new Date(), timeZone).slice(0, 7);
 
-      // Auto-sync any completed or confirmed bookings into ledger rows if missing
-      const bookings = await tx.hotelBooking.findMany({
+      // Ledger rows represent recorded partner settlements. Cross-check real booking channel & payment state.
+      const rawLedgers = await tx.hotelPayoutLedger.findMany({
         where: { propertyId: propId },
         orderBy: { createdAt: 'desc' },
-        take: 50,
       });
 
-      let ledgers = await tx.hotelPayoutLedger.findMany({
-        where: { propertyId: propId },
-        orderBy: { createdAt: 'desc' },
-      });
-
-      const existingBookingIds = new Set(ledgers.map((l: any) => l.bookingId).filter(Boolean));
-      const missingBookings = bookings.filter((b: any) => !existingBookingIds.has(b.id));
-
-      if (missingBookings.length > 0) {
-        for (const b of missingBookings) {
-          const gross = Number(b.grandTotal || b.roomTotal || 0);
-          const disc = Number(b.discountTotal || 0);
-          const commRate = 15;
-          const commVal = Math.round((gross * commRate) / 100);
-          const commGst = Math.round(commVal * 0.18);
-          const tds = Math.round(gross * 0.01);
-          const net = b.paymentMode === 'PAY_AT_HOTEL' ? -(commVal + commGst) : gross - (commVal + commGst + tds);
-
-          await tx.hotelPayoutLedger.create({
-            data: {
-              id: uuidv7(),
+      const bookingIds = rawLedgers.map((l: any) => l.bookingId).filter(Boolean);
+      const bookingNumbers = rawLedgers.map((l: any) => l.bookingNumber).filter(Boolean);
+      const relatedBookings = (bookingIds.length > 0 || bookingNumbers.length > 0)
+        ? await tx.hotelBooking.findMany({
+            where: {
               propertyId: propId,
-              bookingId: b.id,
-              bookingNumber: b.bookingNumber,
-              guestName: b.guestName,
-              paymentMode: b.paymentMode === 'PAY_AT_HOTEL' ? 'PAY_AT_HOTEL' : 'APP_PREPAID',
-              grossAmount: new Prisma.Decimal(gross),
-              discountAmount: new Prisma.Decimal(disc),
-              commissionRate: new Prisma.Decimal(commRate),
-              commissionGst: new Prisma.Decimal(commGst),
-              taxDeduction: new Prisma.Decimal(tds),
-              netPayable: new Prisma.Decimal(net),
-              runningBalance: new Prisma.Decimal(net),
-              status: b.status === 'CONFIRMED' || b.status === 'CHECKED_IN' || b.status === 'CHECKED_OUT' || b.status === 'CLOSED' ? 'PENDING' : 'CANCELLED',
+              OR: [
+                ...(bookingIds.length > 0 ? [{ id: { in: bookingIds } }] : []),
+                ...(bookingNumbers.length > 0 ? [{ bookingNumber: { in: bookingNumbers } }] : []),
+              ],
             },
-          });
-        }
+            select: {
+              id: true,
+              bookingNumber: true,
+              channel: true,
+              status: true,
+              paymentMode: true,
+              paidAmount: true,
+              grandTotal: true,
+            },
+          })
+        : [];
 
-        ledgers = await tx.hotelPayoutLedger.findMany({
-          where: { propertyId: propId },
-          orderBy: { createdAt: 'desc' },
-        });
-      }
+      const byBookingId = new Map(relatedBookings.map((b) => [b.id, b]));
+      const byBookingNumber = new Map(relatedBookings.map((b) => [b.bookingNumber, b]));
+      const directChannels = new Set(['DIRECT', 'WALK_IN', 'PHONE']);
+
+      const ledgers = rawLedgers.map((l: any) => {
+        const linked = (l.bookingId && byBookingId.get(l.bookingId)) || (l.bookingNumber && byBookingNumber.get(l.bookingNumber)) || null;
+        const resolvedChannel = String(l.channel || linked?.channel || 'APP').toUpperCase();
+        const isDirectChannel = directChannels.has(resolvedChannel);
+        const grossAmount = Number(l.grossAmount || 0);
+        const discountAmount = Number(l.discountAmount || 0);
+        const rawRate = Number(l.commissionRate ?? 0);
+        const isNoShowWaived = linked?.status === 'NO_SHOW' && rawRate === 0;
+        const commissionEligible = !isDirectChannel && !isNoShowWaived && rawRate > 0;
+        const effectiveRate = commissionEligible ? rawRate : 0;
+        const commissionableBase = Math.max(0, grossAmount - discountAmount);
+        const commissionAmount = Number(((commissionableBase * effectiveRate) / 100).toFixed(2));
+        const commissionGst = commissionEligible ? Number(l.commissionGst || 0) : 0;
+        const resolvedPaymentMode = linked
+          ? (Number(linked.paidAmount || 0) >= Number(linked.grandTotal || 0) && Number(linked.grandTotal || 0) > 0
+              ? 'PREPAID'
+              : Number(linked.paidAmount || 0) > 0
+                ? 'PARTIAL_ADVANCE'
+                : 'PAY_AT_HOTEL')
+          : (l.paymentMode === 'APP_PREPAID' ? 'PREPAID' : l.paymentMode);
+        const paidAmount = linked ? Number(linked.paidAmount || 0) : (resolvedPaymentMode === 'PREPAID' ? grossAmount : 0);
+        const paymentStatus = linked
+          ? (paidAmount >= Number(linked.grandTotal || 0) && paidAmount > 0 ? 'PAID' : paidAmount > 0 ? 'PARTIAL' : 'UNPAID')
+          : (resolvedPaymentMode === 'PREPAID' ? 'PAID' : 'UNPAID');
+
+        return {
+          ...l,
+          date: hotelDateKey(l.createdAt, timeZone),
+          channel: resolvedChannel,
+          isDirectChannel,
+          commissionEligible,
+          commissionEligibilityReason: isDirectChannel
+            ? `Direct ${resolvedChannel} booking (0% OTA commission)`
+            : isNoShowWaived
+              ? 'Commission waived (Verified No-Show)'
+              : effectiveRate > 0
+                ? `${resolvedChannel} agreement (${effectiveRate}%)`
+                : 'No active commission agreement',
+          paymentMode: resolvedPaymentMode,
+          paymentStatus,
+          paidAmount,
+          commissionRate: effectiveRate,
+          commissionAmount,
+          commissionGst,
+        };
+      });
 
       const batches = await tx.hotelPayoutSettlementBatch.findMany({
         where: { propertyId: propId },
@@ -590,31 +729,30 @@ export class HotelExtranetService {
       });
 
       const pendingSettlement = ledgers.reduce((acc: number, cur: any) => {
+        if (!cur.commissionEligible || cur.isDirectChannel) return acc;
         return cur.status === 'PENDING' ? acc + Number(cur.netPayable || 0) : acc;
       }, 0);
 
       const settledThisMonth = ledgers
-        .filter((l: any) => l.status === 'SETTLED')
+        .filter((l: any) => l.status === 'SETTLED' && hotelDateKey(l.settledAt || l.updatedAt || l.createdAt, timeZone).slice(0, 7) === currentMonthKey)
         .reduce((acc: number, cur: any) => acc + Number(cur.netPayable || 0), 0);
 
       const commissionRetained = ledgers
-        .reduce((acc: number, cur: any) => {
-          const gross = Number(cur.grossAmount || 0);
-          const rate = Number(cur.commissionRate || 15);
-          return acc + Math.round((gross * rate) / 100);
-        }, 0);
+        .filter((l: any) => l.commissionEligible)
+        .reduce((acc: number, cur: any) => acc + Number(cur.commissionAmount || 0), 0);
 
       const platformGstPaid = ledgers
+        .filter((l: any) => l.commissionEligible)
         .reduce((acc: number, cur: any) => acc + Number(cur.commissionGst || 0), 0);
 
       return {
         ledgers,
         batches,
         walletSummary: {
-          pendingSettlement,
-          settledThisMonth,
-          commissionRetained,
-          platformGstPaid,
+          pendingSettlement: Number(pendingSettlement.toFixed(2)),
+          settledThisMonth: Number(settledThisMonth.toFixed(2)),
+          commissionRetained: Number(commissionRetained.toFixed(2)),
+          platformGstPaid: Number(platformGstPaid.toFixed(2)),
         },
       };
     });
@@ -789,6 +927,10 @@ export class HotelExtranetService {
       if (!booking) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Booking not found', HttpStatus.NOT_FOUND);
       if (booking.status !== 'CONFIRMED') throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Only confirmed bookings can be marked no-show', HttpStatus.CONFLICT);
       await tx.hotelBooking.update({ where: { id: booking.id }, data: { status: 'NO_SHOW' } });
+      await tx.hotelPayoutLedger.updateMany({
+        where: { propertyId: propId, bookingId: booking.id, status: 'PENDING' },
+        data: { commissionRate: 0, commissionGst: 0 },
+      });
       const claim = await tx.hotelBookingDisputeClaim.create({
         data: {
           id: uuidv7(),
@@ -828,35 +970,50 @@ export class HotelExtranetService {
 
   async resolveDispute(businessId: string, id: string, status?: string, postToFolio?: boolean) {
     return this.db.forTenant(businessId, async (tx) => {
-      const claim = await tx.hotelBookingDisputeClaim.findUnique({ where: { id } });
+      const claim = await tx.hotelBookingDisputeClaim.findFirst({ where: { id, property: { businessId } } });
       if (!claim) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Claim not found', HttpStatus.NOT_FOUND);
 
       if (postToFolio && claim.bookingId && !claim.postedToFolio) {
-        const folio = await tx.hotelFolio.findFirst({ where: { bookingId: claim.bookingId } });
+        const folio = await tx.hotelFolio.findFirst({ where: { bookingId: claim.bookingId, businessId } });
         if (folio) {
+          if (folio.status === 'CLOSED') {
+            throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Cannot post damage charges onto a closed folio.', HttpStatus.CONFLICT);
+          }
           const amt = Number(claim.amount || 0);
-          await tx.hotelFolioCharge.create({
-            data: {
-              id: uuidv7(),
-              businessId,
-              folioId: folio.id,
-              type: 'OTHER',
-              description: `Damage/Dispute Charge: ${claim.description || claim.type}`,
-              quantity: 1,
-              unitPrice: amt,
-              taxableValue: amt,
-              taxAmount: 0,
-              total: amt,
-              postedBy: uuidv7(),
-            },
-          });
-          await tx.hotelFolio.update({
-            where: { id: folio.id },
-            data: {
-              chargeTotal: { increment: amt },
-              balance: { increment: amt },
-            },
-          });
+          if (amt > 0) {
+            await tx.hotelFolioCharge.create({
+              data: {
+                id: uuidv7(),
+                businessId,
+                folioId: folio.id,
+                type: 'OTHER',
+                description: `Damage/Dispute Charge: ${claim.description || claim.type}`,
+                quantity: 1,
+                unitPrice: amt,
+                taxableValue: amt,
+                taxAmount: 0,
+                total: amt,
+                postedBy: uuidv7(),
+              },
+            });
+            const nextChargeTotal = Number(folio.chargeTotal || 0) + amt;
+            const nextBalance = Math.max(0, nextChargeTotal - Number(folio.paymentTotal || 0));
+            await tx.hotelFolio.update({
+              where: { id: folio.id },
+              data: {
+                chargeTotal: { increment: amt },
+                balance: nextBalance,
+                status: nextBalance > 0.009 ? 'OPEN' : 'SETTLED',
+              },
+            });
+            await tx.hotelBooking.update({
+              where: { id: claim.bookingId },
+              data: {
+                grandTotal: nextChargeTotal,
+                balanceAmount: nextBalance,
+              },
+            });
+          }
         }
       }
 
@@ -879,9 +1036,9 @@ export class HotelExtranetService {
       const startOfDay = new Date(bDate.getFullYear(), bDate.getMonth(), bDate.getDate());
       const endOfDay = new Date(bDate.getFullYear(), bDate.getMonth(), bDate.getDate(), 23, 59, 59, 999);
 
-      const [charges, payments, bookings] = await Promise.all([
+      const [charges, payments, bookings, expenses] = await Promise.all([
         tx.hotelFolioCharge.findMany({
-          where: { businessId, folio: { propertyId: propId }, createdAt: { gte: startOfDay, lte: endOfDay } },
+          where: { businessId, folio: { propertyId: propId }, createdAt: { gte: startOfDay, lte: endOfDay }, voidedAt: null },
         }),
         tx.hotelFolioPayment.findMany({
           where: { businessId, folio: { propertyId: propId }, createdAt: { gte: startOfDay, lte: endOfDay } },
@@ -889,12 +1046,17 @@ export class HotelExtranetService {
         tx.hotelBooking.findMany({
           where: { businessId, propertyId: propId },
         }),
+        tx.hotelPropertyExpense.findMany({
+          where: { propertyId: propId, expenseDate: { gte: new Date(`${bDate.toISOString().slice(0, 10)}T00:00:00.000Z`), lte: new Date(`${bDate.toISOString().slice(0, 10)}T00:00:00.000Z`) } },
+        }),
       ]);
 
       const roomCharges = charges.filter((c) => c.type === 'ACCOMMODATION');
       const roomRevenue = roomCharges.reduce((s, c) => s + Number(c.total || 0), 0);
       const totalRevenue = payments.reduce((s, p) => s + Number(p.amount || 0), 0);
       const taxCollected = charges.reduce((s, c) => s + Number(c.taxAmount || 0), 0);
+      const expenseTotal = expenses.reduce((s, ex) => s + Number(ex.amount || 0), 0);
+      const cashExpenses = expenses.filter((ex) => ex.paymentMethod === 'CASH').reduce((s, ex) => s + Number(ex.amount || 0), 0);
 
       const arrivalsProcessed = bookings.filter((b) => b.checkIn >= startOfDay && b.checkIn <= endOfDay && b.status === 'CHECKED_IN').length;
       const departuresSettled = bookings.filter((b) => b.checkOut >= startOfDay && b.checkOut <= endOfDay && b.status === 'CHECKED_OUT').length;
@@ -906,6 +1068,8 @@ export class HotelExtranetService {
         cashPayments: payments.filter((p) => p.method === 'CASH').reduce((s, p) => s + Number(p.amount || 0), 0),
         upiPayments: payments.filter((p) => p.method === 'UPI').reduce((s, p) => s + Number(p.amount || 0), 0),
         cardPayments: payments.filter((p) => p.method === 'CARD').reduce((s, p) => s + Number(p.amount || 0), 0),
+        expenseTotal,
+        cashExpenses,
         settledBy: userId,
         notes: dto.notes || 'Day-end audit reconciled successfully',
       };
@@ -1001,29 +1165,67 @@ export class HotelExtranetService {
     });
   }
 
-  async createExpense(businessId: string, propertyId: string | undefined, dto: CreatePropertyExpenseDto, userName: string) {
+  async createExpense(businessId: string, propertyId: string | undefined, dto: CreatePropertyExpenseDto, userId: string, idempotencyKey?: string) {
     return this.db.forTenant(businessId, async (tx) => {
       const propId = await this.getActivePropertyId(tx, businessId, propertyId);
-      return tx.hotelPropertyExpense.create({
-        data: {
-          id: uuidv7(),
-          propertyId: propId,
-          category: dto.category,
-          title: dto.title,
-          amount: dto.amount,
-          paymentMethod: dto.paymentMethod,
-          vendorName: dto.vendorName ?? null,
-          receiptUrl: dto.receiptUrl ?? null,
-          expenseDate: new Date(dto.expenseDate),
-          recordedBy: userName,
-        },
+      let expenseDate: Date;
+      try {
+        expenseDate = dateOnly(dto.expenseDate);
+      } catch {
+        throw new BadRequestException('Expense date must be a valid calendar date.');
+      }
+      if (!Number.isFinite(Number(dto.amount)) || Number(dto.amount) <= 0) {
+        throw new BadRequestException('Expense amount must be greater than zero.');
+      }
+      return this.runIdempotent(tx, businessId, idempotencyKey, 'hotel.expense.created', { propId, ...dto }, async () => {
+        const actorName = await this.resolveActorName(tx, userId);
+        const created = await tx.hotelPropertyExpense.create({
+          data: {
+            id: uuidv7(),
+            propertyId: propId,
+            category: dto.category.trim(),
+            title: dto.title.trim(),
+            amount: Number(dto.amount),
+            paymentMethod: dto.paymentMethod.trim(),
+            vendorName: dto.vendorName?.trim() || null,
+            receiptUrl: dto.receiptUrl?.trim() || null,
+            expenseDate,
+            recordedBy: actorName,
+          },
+        });
+        await tx.hotelSystemAuditLog.create({
+          data: {
+            id: uuidv7(),
+            propertyId: propId,
+            userName: actorName,
+            actionType: 'EXPENSE_CREATED',
+            entityType: 'PROPERTY_EXPENSE',
+            entityId: created.id,
+            afterJson: { userId, title: created.title, category: created.category, amount: Number(created.amount), paymentMethod: created.paymentMethod },
+          },
+        });
+        return created;
       });
     });
   }
 
   async deleteExpense(businessId: string, id: string) {
     return this.db.forTenant(businessId, async (tx) => {
-      return tx.hotelPropertyExpense.delete({ where: { id } });
+      const existing = await tx.hotelPropertyExpense.findFirst({ where: { id, property: { businessId } } });
+      if (!existing) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Expense voucher not found', HttpStatus.NOT_FOUND);
+      await tx.hotelPropertyExpense.delete({ where: { id } });
+      await tx.hotelSystemAuditLog.create({
+        data: {
+          id: uuidv7(),
+          propertyId: existing.propertyId,
+          userName: 'Staff User',
+          actionType: 'EXPENSE_DELETED',
+          entityType: 'PROPERTY_EXPENSE',
+          entityId: existing.id,
+          afterJson: { title: existing.title, amount: Number(existing.amount) },
+        },
+      });
+      return existing;
     });
   }
 
@@ -1037,43 +1239,183 @@ export class HotelExtranetService {
     });
   }
 
-  async createMaintenanceTicket(businessId: string, propertyId: string | undefined, dto: CreateMaintenanceTicketDto, userName: string) {
+  async createMaintenanceTicket(businessId: string, propertyId: string | undefined, dto: CreateMaintenanceTicketDto, userId: string, idempotencyKey?: string) {
     return this.db.forTenant(businessId, async (tx) => {
       const propId = await this.getActivePropertyId(tx, businessId, propertyId);
-      return tx.hotelRoomMaintenanceTicket.create({
-        data: {
-          id: uuidv7(),
-          propertyId: propId,
-          roomNumber: dto.roomNumber,
-          issueDescription: dto.issueDescription,
-          severity: dto.severity ?? 'MEDIUM',
-          isOutOfOrder: dto.isOutOfOrder ?? false,
-          oooStartDate: dto.oooStartDate ? new Date(dto.oooStartDate) : null,
-          oooEndDate: dto.oooEndDate ? new Date(dto.oooEndDate) : null,
-          reportedBy: userName,
-        },
+      const property = await tx.hotelProperty.findFirst({ where: { id: propId, businessId }, select: { businessId: true, timeZone: true } });
+      const roomNumber = dto.roomNumber.trim();
+      const room = await tx.hotelRoom.findFirst({ where: { propertyId: propId, number: roomNumber }, include: { property: { select: { businessId: true } } } });
+      if (!room) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Room not found for this property', HttpStatus.NOT_FOUND);
+      let startDate: Date | null = null;
+      let endDate: Date | null = null;
+      if (dto.oooStartDate) {
+        try { startDate = dateOnly(dto.oooStartDate); } catch { throw new BadRequestException('Block start date must be a valid calendar date.'); }
+      }
+      if (dto.oooEndDate) {
+        try { endDate = dateOnly(dto.oooEndDate); } catch { throw new BadRequestException('Block end date must be a valid calendar date.'); }
+      }
+      if (startDate && endDate && endDate < startDate) {
+        throw new BadRequestException('Block end date must be on or after the block start date.');
+      }
+
+      return this.runIdempotent(tx, businessId, idempotencyKey, 'hotel.maintenance.created', { propId, ...dto }, async () => {
+        const actorName = await this.resolveActorName(tx, userId);
+        await tx.$queryRaw(Prisma.sql`SELECT id FROM hotel_rooms WHERE id=${room.id}::uuid FOR UPDATE`);
+        if (dto.isOutOfOrder && room.status !== 'OUT_OF_ORDER') {
+          const effectiveBusinessId = room.property?.businessId ?? property?.businessId ?? businessId;
+          const todayKey = hotelDateKey(new Date(), property?.timeZone || 'Asia/Kolkata');
+          const effectiveStart = startDate ?? dateOnly(todayKey);
+          const dateFilter = endDate
+            ? { gte: effectiveStart, lte: endDate }
+            : { gte: effectiveStart };
+          const unavailable = await tx.$queryRaw<Array<{ count: bigint }>>(Prisma.sql`
+            SELECT COUNT(*)::bigint AS count
+            FROM hotel_inventory_days
+            WHERE business_id = ${effectiveBusinessId}::uuid
+              AND property_id = ${propId}::uuid
+              AND room_type_id = ${room.roomTypeId}::uuid
+              AND date >= ${effectiveStart}::date
+              ${endDate ? Prisma.sql`AND date <= ${endDate}::date` : Prisma.empty}
+              AND total - sold - held - blocked - out_of_order < 1
+          `);
+          if (Number(unavailable[0]?.count ?? 0) > 0) {
+            throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Room cannot be blocked because committed bookings use its remaining inventory during the selected period.', HttpStatus.CONFLICT);
+          }
+          await tx.hotelInventoryDay.updateMany({
+            where: { businessId: effectiveBusinessId, propertyId: propId, roomTypeId: room.roomTypeId, date: dateFilter },
+            data: { outOfOrder: { increment: 1 }, version: { increment: 1 } },
+          });
+          await tx.hotelRoom.update({ where: { id: room.id }, data: { status: 'OUT_OF_ORDER' } });
+          await tx.outboxEvent.create({ data: { id: uuidv7(), businessId: effectiveBusinessId, eventType: 'inventory.changed', aggregateId: propId, payload: { propertyId: propId, roomTypeId: room.roomTypeId, reason: 'MAINTENANCE_BLOCK' } } });
+        }
+        const ticket = await tx.hotelRoomMaintenanceTicket.create({
+          data: {
+            id: uuidv7(),
+            propertyId: propId,
+            roomNumber,
+            issueDescription: dto.issueDescription.trim(),
+            severity: dto.severity ?? 'MEDIUM',
+            isOutOfOrder: dto.isOutOfOrder ?? false,
+            oooStartDate: startDate,
+            oooEndDate: endDate,
+            reportedBy: actorName,
+          },
+        });
+        await tx.hotelSystemAuditLog.create({
+          data: {
+            id: uuidv7(),
+            propertyId: propId,
+            userName: actorName,
+            actionType: 'MAINTENANCE_CREATED',
+            entityType: 'MAINTENANCE_TICKET',
+            entityId: ticket.id,
+            afterJson: { userId, roomNumber: ticket.roomNumber, severity: ticket.severity, isOutOfOrder: ticket.isOutOfOrder },
+          },
+        });
+        return ticket;
       });
     });
   }
 
   async updateMaintenanceTicket(businessId: string, id: string, dto: UpdateMaintenanceTicketDto) {
     return this.db.forTenant(businessId, async (tx) => {
-      const ticket = await tx.hotelRoomMaintenanceTicket.findFirst({ where: { id, property: { businessId } }, select: { id: true } });
+      const ticket = await tx.hotelRoomMaintenanceTicket.findFirst({
+        where: { id, property: { businessId } },
+        select: {
+          id: true,
+          propertyId: true,
+          roomNumber: true,
+          status: true,
+          isOutOfOrder: true,
+          oooStartDate: true,
+          oooEndDate: true,
+          property: { select: { timeZone: true } },
+        },
+      });
       if (!ticket) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Maintenance ticket not found', HttpStatus.NOT_FOUND);
+      const nextStatus = dto.status ?? ticket.status;
+      const isClosingOrReleasing = nextStatus === 'RESOLVED' || nextStatus === 'CLOSED' || dto.isOutOfOrder === false;
       const data: any = {};
       if (dto.status !== undefined) {
         data.status = dto.status;
-        if (dto.status === 'RESOLVED') {
+        if (dto.status === 'RESOLVED' || dto.status === 'CLOSED') {
           data.resolvedAt = new Date();
         }
       }
       if (dto.isOutOfOrder !== undefined) {
         data.isOutOfOrder = dto.isOutOfOrder;
+      } else if (nextStatus === 'RESOLVED' || nextStatus === 'CLOSED') {
+        data.isOutOfOrder = false;
       }
-      return tx.hotelRoomMaintenanceTicket.update({
+
+      const updated = await tx.hotelRoomMaintenanceTicket.update({
         where: { id },
         data,
       });
+
+      if (ticket.isOutOfOrder && isClosingOrReleasing) {
+        const room = await tx.hotelRoom.findFirst({
+          where: { propertyId: ticket.propertyId, number: ticket.roomNumber },
+        });
+        if (room) {
+          await tx.$queryRaw(Prisma.sql`SELECT id FROM hotel_rooms WHERE id=${room.id}::uuid FOR UPDATE`);
+          const remainingBlocking = await tx.hotelRoomMaintenanceTicket.count({
+            where: {
+              propertyId: ticket.propertyId,
+              roomNumber: ticket.roomNumber,
+              id: { not: ticket.id },
+              isOutOfOrder: true,
+              status: { in: ['OPEN', 'IN_PROGRESS'] },
+            },
+          });
+          if (remainingBlocking === 0 && room.status === 'OUT_OF_ORDER') {
+            const todayKey = hotelDateKey(new Date(), ticket.property?.timeZone || 'Asia/Kolkata');
+            const effectiveStart = ticket.oooStartDate ?? dateOnly(todayKey);
+            await tx.$executeRaw(Prisma.sql`
+              UPDATE hotel_inventory_days
+              SET out_of_order = GREATEST(0, out_of_order - 1),
+                  version = version + 1
+              WHERE business_id = ${businessId}::uuid
+                AND property_id = ${ticket.propertyId}::uuid
+                AND room_type_id = ${room.roomTypeId}::uuid
+                AND date >= ${effectiveStart}::date
+                ${ticket.oooEndDate ? Prisma.sql`AND date <= ${ticket.oooEndDate}::date` : Prisma.empty}
+                AND out_of_order > 0
+            `);
+            // Restore room status to ACTIVE without overriding housekeepingStatus
+            // so dirty/uninspected rooms still require cleaning/inspection readiness.
+            await tx.hotelRoom.update({ where: { id: room.id }, data: { status: 'ACTIVE' } });
+            await tx.outboxEvent.create({
+              data: {
+                id: uuidv7(),
+                businessId,
+                eventType: 'inventory.changed',
+                aggregateId: ticket.propertyId,
+                payload: { propertyId: ticket.propertyId, roomTypeId: room.roomTypeId, reason: 'MAINTENANCE_RELEASED' },
+              },
+            });
+          }
+        }
+      }
+
+      const roomAfterUpdate = await tx.hotelRoom.findFirst({ where: { propertyId: ticket.propertyId, number: ticket.roomNumber } });
+      await tx.hotelSystemAuditLog.create({
+        data: {
+          id: uuidv7(),
+          propertyId: ticket.propertyId,
+          userName: 'Maintenance Staff',
+          actionType: 'MAINTENANCE_UPDATED',
+          entityType: 'MAINTENANCE_TICKET',
+          entityId: updated.id,
+          afterJson: {
+            roomNumber: updated.roomNumber,
+            status: updated.status,
+            isOutOfOrder: updated.isOutOfOrder,
+            readiness: roomAfterUpdate ? hotelRoomReadiness(roomAfterUpdate) : null,
+          },
+        },
+      });
+      return updated;
     });
   }
 
@@ -1188,57 +1530,59 @@ export class HotelExtranetService {
   async createSeasonalPricing(businessId: string, propertyId: string | undefined, dto: CreateSeasonalPricingDto) {
     return this.db.forTenant(businessId, async (tx) => {
       const propId = await this.getActivePropertyId(tx, businessId, propertyId);
-      const categoryIds = dto.roomTypeIds && dto.roomTypeIds.length > 0
+      const categoryIds = [...new Set(dto.roomTypeIds?.length
         ? dto.roomTypeIds.filter((id) => id && id !== 'ALL')
-        : (dto.roomTypeId && dto.roomTypeId !== 'ALL' ? [dto.roomTypeId] : []);
-
+        : (dto.roomTypeId && dto.roomTypeId !== 'ALL' ? [dto.roomTypeId] : []))];
       const adjType = dto.adjustmentType || 'PERCENT_INCREASE';
       const adjVal = Number(dto.adjustmentValue);
-
-      if (categoryIds.length === 0) {
-        return (tx as any).hotelSeasonalPricingRule.create({
-          data: {
-            id: uuidv7(),
-            propertyId: propId,
-            name: dto.name,
-            description: dto.description || null,
-            roomTypeId: null,
-            startDate: new Date(dto.startDate),
-            endDate: new Date(dto.endDate),
-            adjustmentType: adjType,
-            adjustmentValue: adjVal,
-            minStayDays: dto.minStayDays ?? 1,
-            isActive: true,
-          },
-        });
+      const minStayDays = dto.minStayDays ?? 1;
+      let startDate: Date; let endDate: Date;
+      try { startDate = dateOnly(dto.startDate); endDate = dateOnly(dto.endDate); }
+      catch { throw new BadRequestException('Season start and end must be valid calendar dates.'); }
+      if (endDate < startDate) throw new BadRequestException('Season end date must be on or after its start date.');
+      if (!dto.name?.trim()) throw new BadRequestException('A season name is required.');
+      if (!['FIXED_PRICE', 'FIXED_AMOUNT', 'PERCENT_INCREASE'].includes(adjType)) throw new BadRequestException('Choose a supported seasonal adjustment type.');
+      if (!Number.isFinite(adjVal) || adjVal <= 0 || (adjType === 'PERCENT_INCREASE' && adjVal > 500)) throw new BadRequestException('Enter a valid positive seasonal adjustment.');
+      if (!Number.isInteger(minStayDays) || minStayDays < 1) throw new BadRequestException('Minimum stay must be at least one night.');
+      if (categoryIds.length && await tx.hotelRoomType.count({ where: { propertyId: propId, id: { in: categoryIds } } }) !== categoryIds.length) {
+        throw new BadRequestException('One or more selected room categories do not belong to this property.');
       }
 
-      const created = await Promise.all(
-        categoryIds.map((cId) =>
-          (tx as any).hotelSeasonalPricingRule.create({
-            data: {
-              id: uuidv7(),
-              propertyId: propId,
-              name: dto.name,
-              description: dto.description || null,
-              roomTypeId: cId,
-              startDate: new Date(dto.startDate),
-              endDate: new Date(dto.endDate),
-              adjustmentType: adjType,
-              adjustmentValue: adjVal,
-              minStayDays: dto.minStayDays ?? 1,
-              isActive: true,
-            },
-          })
-        )
-      );
+      // Serialize seasonal writes per property so concurrent requests cannot
+      // create overlapping rules with an undefined pricing precedence.
+      await tx.$queryRaw`SELECT id FROM hotel_properties WHERE id = ${propId}::uuid FOR UPDATE`;
+      const overlap = await (tx as any).hotelSeasonalPricingRule.findFirst({
+        where: {
+          propertyId: propId,
+          isActive: true,
+          startDate: { lte: endDate },
+          endDate: { gte: startDate },
+          ...(categoryIds.length ? { OR: [{ roomTypeId: null }, { roomTypeId: { in: categoryIds } }] } : {}),
+        },
+        select: { id: true, name: true },
+      });
+      if (overlap) throw new BadRequestException(`This date range overlaps active seasonal pricing rule "${overlap.name}". Resolve the existing rule before adding another.`);
 
+      const targets = categoryIds.length ? categoryIds : [null];
+      const created = [];
+      for (const roomTypeId of targets) {
+        created.push(await (tx as any).hotelSeasonalPricingRule.create({
+          data: {
+            id: uuidv7(), propertyId: propId, name: dto.name.trim(), description: dto.description?.trim() || null,
+            roomTypeId, startDate, endDate, adjustmentType: adjType, adjustmentValue: adjVal, minStayDays, isActive: true,
+          },
+        }));
+      }
       return created[0];
     });
   }
 
   async deleteSeasonalPricing(businessId: string, id: string) {
     return this.db.forTenant(businessId, async (tx) => {
+      const current = await (tx as any).hotelSeasonalPricingRule.findFirst({
+        where: { id, property: { businessId } },
+      });
+      if (!current) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Seasonal pricing rule not found', HttpStatus.NOT_FOUND);
       return (tx as any).hotelSeasonalPricingRule.delete({ where: { id } });
     });
   }
@@ -1247,9 +1591,22 @@ export class HotelExtranetService {
     return this.db.forTenant(businessId, async (tx) => {
       const current = await (tx as any).hotelSeasonalPricingRule.findUnique({ where: { id } });
       if (!current) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Rule not found', HttpStatus.NOT_FOUND);
+      const nextActive = isActive !== undefined ? isActive : !current.isActive;
+      if (nextActive && !current.isActive) {
+        await tx.$queryRaw`SELECT id FROM hotel_properties WHERE id = ${current.propertyId}::uuid FOR UPDATE`;
+        const overlap = await (tx as any).hotelSeasonalPricingRule.findFirst({
+          where: {
+            propertyId: current.propertyId, isActive: true, id: { not: id },
+            startDate: { lte: current.endDate }, endDate: { gte: current.startDate },
+            ...(current.roomTypeId ? { OR: [{ roomTypeId: null }, { roomTypeId: current.roomTypeId }] } : {}),
+          },
+          select: { id: true, name: true },
+        });
+        if (overlap) throw new BadRequestException(`Cannot activate this rule because its dates overlap active seasonal pricing rule "${overlap.name}".`);
+      }
       return (tx as any).hotelSeasonalPricingRule.update({
         where: { id },
-        data: { isActive: isActive !== undefined ? isActive : !current.isActive },
+        data: { isActive: nextActive },
       });
     });
   }
@@ -1350,23 +1707,52 @@ export class HotelExtranetService {
     });
   }
 
-  async createPackage(businessId: string, propertyId: string | undefined, dto: CreatePackageDto) {
+  async createPackage(businessId: string, propertyId: string | undefined, dto: CreatePackageDto, idempotencyKey?: string) {
     return this.db.forTenant(businessId, async (tx) => {
       const propId = await this.getActivePropertyId(tx, businessId, propertyId);
-      return (tx as any).hotelPackage.create({
-        data: {
-          id: uuidv7(),
-          propertyId: propId,
-          name: dto.name,
-          description: dto.description || null,
-          roomTypeId: dto.roomTypeId || null,
-          price: dto.price,
-          durationNights: dto.durationNights ?? 1,
-          includedServices: dto.includedServices || [],
-          validFrom: dto.validFrom ? new Date(dto.validFrom) : null,
-          validTo: dto.validTo ? new Date(dto.validTo) : null,
-          isActive: true,
-        },
+      if (!dto.name?.trim()) {
+        throw new BadRequestException('Package name is required.');
+      }
+      if (!Number.isFinite(Number(dto.price)) || Number(dto.price) <= 0) {
+        throw new BadRequestException('Package price must be greater than zero.');
+      }
+      const durationNights = dto.durationNights ?? 1;
+      if (!Number.isInteger(durationNights) || durationNights < 1) {
+        throw new BadRequestException('Minimum stay nights must be a whole number of at least 1.');
+      }
+      if (dto.roomTypeId) {
+        const roomType = await tx.hotelRoomType.findFirst({ where: { id: dto.roomTypeId, propertyId: propId }, select: { id: true } });
+        if (!roomType) {
+          throw new BadRequestException('Selected room category does not belong to this property.');
+        }
+      }
+      let validFrom: Date | null = null;
+      let validTo: Date | null = null;
+      if (dto.validFrom) {
+        try { validFrom = dateOnly(dto.validFrom); } catch { throw new BadRequestException('Package validFrom must be a valid calendar date.'); }
+      }
+      if (dto.validTo) {
+        try { validTo = dateOnly(dto.validTo); } catch { throw new BadRequestException('Package validTo must be a valid calendar date.'); }
+      }
+      if (validFrom && validTo && validTo < validFrom) {
+        throw new BadRequestException('Package end date must be on or after the start date.');
+      }
+      return this.runIdempotent(tx, businessId, idempotencyKey, 'hotel.package.created', { propId, ...dto }, async () => {
+        return (tx as any).hotelPackage.create({
+          data: {
+            id: uuidv7(),
+            propertyId: propId,
+            name: dto.name.trim(),
+            description: dto.description?.trim() || null,
+            roomTypeId: dto.roomTypeId || null,
+            price: Number(dto.price),
+            durationNights,
+            includedServices: Array.isArray(dto.includedServices) ? dto.includedServices.map((s) => String(s).trim()).filter(Boolean) : [],
+            validFrom,
+            validTo,
+            isActive: dto.isActive ?? true,
+          },
+        });
       });
     });
   }
@@ -1413,7 +1799,12 @@ export class HotelExtranetService {
   }
 
   async getFrontDeskRevenueAnalytics(businessId:string,propertyId?:string,startDate?:string,endDate?:string,roomTypeId?:string){
-    const range=frontDeskRevenueDates(startDate,endDate);
+    const timeZone = await this.db.forTenant(businessId, async tx => {
+      const propId = await this.getActivePropertyId(tx, businessId, propertyId);
+      const property = await tx.hotelProperty.findFirst({ where: { id: propId, businessId }, select: { timeZone: true } });
+      return property?.timeZone || 'Asia/Kolkata';
+    });
+    const range=frontDeskRevenueDates(startDate,endDate,new Date(),timeZone);
     const data=await this.getRevenueAnalytics(businessId,propertyId,range.startDate,range.endDate,roomTypeId);
     if(!('period' in data))throw new BadRequestException('Choose a revenue date range.');
     const previousPeriodAvailable=data.period.previousStartDate>=range.earliestDate;
@@ -1424,13 +1815,21 @@ export class HotelExtranetService {
     return this.db.forTenant(businessId, async (tx) => {
       const propId = await this.getActivePropertyId(tx, businessId, propertyId);
       const now = new Date();
-      const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const startOfWeek = new Date(startOfToday);
-      startOfWeek.setDate(startOfWeek.getDate() - ((now.getDay() + 6) % 7));
-      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-      const startOfPrevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-      const endOfPrevMonth = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59, 999);
-      const startOfYear = new Date(now.getFullYear(), 0, 1);
+      const property = await tx.hotelProperty.findFirst({ where: { id: propId, businessId }, select: { timeZone: true } });
+      const timeZone = property?.timeZone || 'Asia/Kolkata';
+      const todayKey = hotelDateKey(now, timeZone);
+      const todayWindow = hotelDayWindow(now, timeZone);
+      const startOfToday = todayWindow.startOfToday;
+      const startOfTomorrow = todayWindow.startOfTomorrow;
+      const startOfWeek = todayWindow.startOfWeek;
+      const monthFirstKey = `${todayKey.slice(0, 7)}-01`;
+      const nextMonthFirstKey = new Date(Date.UTC(Number(todayKey.slice(0, 4)), Number(todayKey.slice(5, 7)), 1)).toISOString().slice(0, 10);
+      const startOfMonth = hotelLocalMidnight(monthFirstKey, timeZone);
+      const startOfNextMonth = hotelLocalMidnight(nextMonthFirstKey, timeZone);
+      const previousMonthKey = shiftHotelDateKey(monthFirstKey, -1).slice(0, 7);
+      const startOfPrevMonth = hotelLocalMidnight(`${previousMonthKey}-01`, timeZone);
+      const endOfPrevMonth = startOfMonth;
+      const startOfYear = hotelLocalMidnight(`${todayKey.slice(0, 4)}-01-01`, timeZone);
 
       const [bookings, folios, charges, payments, expenses, rooms, roomTypes] = await Promise.all([
         tx.hotelBooking.findMany({
@@ -1443,7 +1842,7 @@ export class HotelExtranetService {
           include: { charges: true, payments: true },
         }),
         tx.hotelFolioCharge.findMany({
-          where: { folio: { propertyId: propId } },
+          where: { folio: { propertyId: propId }, voidedAt: null },
           orderBy: { createdAt: 'desc' },
         }),
         tx.hotelFolioPayment.findMany({
@@ -1456,7 +1855,7 @@ export class HotelExtranetService {
         }),
         tx.hotelRoom.findMany({
           where: { propertyId: propId },
-          include: { assignments: { where: { status: 'ACTIVE' } }, roomType: true },
+          include: { assignments: { where: { status: 'ACTIVE', booking: { status: 'CHECKED_IN' } } }, roomType: true },
         }),
         tx.hotelRoomType.findMany({
           where: { propertyId: propId },
@@ -1465,28 +1864,27 @@ export class HotelExtranetService {
 
       if(startDate||endDate||roomTypeId){
         if(!startDate||!endDate)throw new BadRequestException('Choose both the start and end date.');
-        return hotelRevenuePeriod({bookings,folios,charges,payments,expenses,rooms,roomTypes},startDate,endDate,roomTypeId);
+        return hotelRevenuePeriod({bookings,folios,charges,payments,expenses,rooms,roomTypes},startDate,endDate,roomTypeId,timeZone);
       }
       const totalRooms = rooms.length;
       const occupiedRooms = rooms.filter((r) => r.assignments && r.assignments.length > 0).length;
       const occupancyRate = totalRooms > 0 ? Number(((occupiedRooms / totalRooms) * 100).toFixed(1)) : 0;
 
       // Revenue timeframes
-      const todayPayments = payments.filter((p) => p.createdAt >= startOfToday);
+      const todayPayments = payments.filter((p) => p.createdAt >= startOfToday && p.createdAt < startOfTomorrow);
       const todayRevenue = todayPayments.reduce((s, p) => s + Number(p.amount || 0), 0);
 
-      const yesterdayStart = new Date(startOfToday);
-      yesterdayStart.setDate(yesterdayStart.getDate() - 1);
+      const yesterdayStart = hotelLocalMidnight(shiftHotelDateKey(todayKey, -1), timeZone);
       const yesterdayPayments = payments.filter((p) => p.createdAt >= yesterdayStart && p.createdAt < startOfToday);
       const yesterdayRevenue = yesterdayPayments.reduce((s, p) => s + Number(p.amount || 0), 0);
 
       const weekPayments = payments.filter((p) => p.createdAt >= startOfWeek);
       const weekRevenue = weekPayments.reduce((s, p) => s + Number(p.amount || 0), 0);
 
-      const monthPayments = payments.filter((p) => p.createdAt >= startOfMonth);
+      const monthPayments = payments.filter((p) => p.createdAt >= startOfMonth && p.createdAt < startOfNextMonth);
       const monthRevenue = monthPayments.reduce((s, p) => s + Number(p.amount || 0), 0);
 
-      const prevMonthPayments = payments.filter((p) => p.createdAt >= startOfPrevMonth && p.createdAt <= endOfPrevMonth);
+      const prevMonthPayments = payments.filter((p) => p.createdAt >= startOfPrevMonth && p.createdAt < endOfPrevMonth);
       const prevMonthRevenue = prevMonthPayments.reduce((s, p) => s + Number(p.amount || 0), 0);
 
       const yearPayments = payments.filter((p) => p.createdAt >= startOfYear);
@@ -1499,10 +1897,12 @@ export class HotelExtranetService {
       const totalOtherRevenue = otherCharges.reduce((s, c) => s + Number(c.total || 0), 0);
       const totalDiscounts = bookings.reduce((s, b) => s + Number(b.discountTotal || 0), 0);
       const totalExpenses = expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+      const monthExpenses = expenses.filter((e) => e.expenseDate.toISOString().slice(0, 7) === todayKey.slice(0, 7)).reduce((s, e) => s + Number(e.amount || 0), 0);
 
       // ADR & RevPAR
-      const adr = occupiedRooms > 0 ? Math.round(todayRevenue / occupiedRooms) : 0;
-      const revpar = totalRooms > 0 ? Math.round(todayRevenue / totalRooms) : 0;
+      const currentDayMetrics = hotelRevenuePeriod({ bookings, folios, charges, payments, expenses, rooms, roomTypes }, todayKey, todayKey, undefined, timeZone).summary;
+      const adr = currentDayMetrics.adr;
+      const revpar = currentDayMetrics.revpar;
 
       // Source-wise analysis
       const sourceMap: Record<string, { count: number; value: number; collected: number; cancelled: number }> = {};
@@ -1557,38 +1957,42 @@ export class HotelExtranetService {
 
         return {
           id: p.id,
-          date: p.createdAt.toISOString().slice(0, 10),
-          time: p.createdAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          date: hotelDateKey(p.createdAt, timeZone),
+          time: p.createdAt.toLocaleTimeString('en-IN', { timeZone, hour: '2-digit', minute: '2-digit' }),
           bookingNumber: matchedBooking?.bookingNumber || '—',
-          guestName: matchedBooking?.guestName || 'Hotel Guest',
+          guestName: matchedBooking?.guestName || '',
           guestPhone: matchedBooking?.guestPhone || '—',
-          roomCategory: matchedRoomType?.name || 'Standard Room',
-          roomNumber: matchedBooking?.rooms?.[0]?.assignment?.room?.number || '101',
+          roomCategory: matchedRoomType?.name || '',
+          roomNumber: matchedBooking?.rooms?.[0]?.assignment?.room?.number || '',
           amount: Number(p.amount),
           method: p.method,
-          reference: p.reference || 'Folio Settlement',
+          reference: p.reference || '',
           channel: matchedBooking?.channel || 'DIRECT',
           status: 'SUCCESS',
         };
       });
 
-      // 14-day daily revenue trend
+      // Keep cash collection and recognized charges separate in the daily trend.
       const dailyTrend = [];
       for (let i = 13; i >= 0; i--) {
-        const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i, 0, 0, 0);
-        const dayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i, 23, 59, 59, 999);
-        const dayPayments = payments.filter((p) => p.createdAt >= dayStart && p.createdAt <= dayEnd);
+        const date = shiftHotelDateKey(todayKey, -i);
+        const dayStart = hotelLocalMidnight(date, timeZone);
+        const dayEnd = hotelLocalMidnight(shiftHotelDateKey(date, 1), timeZone);
+        const dayPayments = payments.filter((p) => p.createdAt >= dayStart && p.createdAt < dayEnd);
         const dayRev = dayPayments.reduce((s, p) => s + Number(p.amount || 0), 0);
-        const dayCharges = charges.filter((c) => c.createdAt >= dayStart && c.createdAt <= dayEnd);
+        const dayCharges = charges.filter((c) => c.createdAt >= dayStart && c.createdAt < dayEnd);
         const dayRoomRev = dayCharges.filter((c) => c.type === 'ACCOMMODATION').reduce((s, c) => s + Number(c.total || 0), 0);
         const dayOtherRev = dayCharges.filter((c) => c.type !== 'ACCOMMODATION').reduce((s, c) => s + Number(c.total || 0), 0);
-        const dayBookings = bookings.filter((b) => b.createdAt >= dayStart && b.createdAt <= dayEnd).length;
+        const dayBookings = bookings.filter((b) => b.createdAt >= dayStart && b.createdAt < dayEnd).length;
+        const labelDate = new Date(`${date}T12:00:00.000Z`);
 
         dailyTrend.push({
-          date: dayStart.toISOString().slice(0, 10),
-          dayLabel: dayStart.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }),
-          shortDay: dayStart.toLocaleDateString('en-IN', { weekday: 'short' }),
-          revenue: dayRev || (dayRoomRev + dayOtherRev),
+          date,
+          dayLabel: labelDate.toLocaleDateString('en-IN', { timeZone, weekday: 'short', day: 'numeric', month: 'short' }),
+          shortDay: labelDate.toLocaleDateString('en-IN', { timeZone, weekday: 'short' }),
+          revenue: dayRev,
+          collectedRevenue: dayRev,
+          recognizedRevenue: dayRoomRev + dayOtherRev,
           roomRevenue: dayRoomRev,
           otherRevenue: dayOtherRev,
           bookingsCount: dayBookings,
@@ -1598,16 +2002,19 @@ export class HotelExtranetService {
       // 6-month monthly revenue trend
       const monthlyTrend = [];
       for (let i = 5; i >= 0; i--) {
-        const mStart = new Date(now.getFullYear(), now.getMonth() - i, 1, 0, 0, 0);
-        const mEnd = new Date(now.getFullYear(), now.getMonth() - i + 1, 0, 23, 59, 59, 999);
-        const mPayments = payments.filter((p) => p.createdAt >= mStart && p.createdAt <= mEnd);
+        const monthFirst = new Date(Date.UTC(Number(todayKey.slice(0, 4)), Number(todayKey.slice(5, 7)) - 1 - i, 1));
+        const monthKey = monthFirst.toISOString().slice(0, 7);
+        const nextMonthFirst = new Date(Date.UTC(monthFirst.getUTCFullYear(), monthFirst.getUTCMonth() + 1, 1)).toISOString().slice(0, 10);
+        const mStart = hotelLocalMidnight(`${monthKey}-01`, timeZone);
+        const mEnd = hotelLocalMidnight(nextMonthFirst, timeZone);
+        const mPayments = payments.filter((p) => p.createdAt >= mStart && p.createdAt < mEnd);
         const mRev = mPayments.reduce((s, p) => s + Number(p.amount || 0), 0);
-        const mExpenses = expenses.filter((e) => e.expenseDate >= mStart && e.expenseDate <= mEnd).reduce((s, e) => s + Number(e.amount || 0), 0);
+        const mExpenses = expenses.filter((e) => e.expenseDate.toISOString().slice(0, 7) === monthKey).reduce((s, e) => s + Number(e.amount || 0), 0);
 
         monthlyTrend.push({
-          month: mStart.toISOString().slice(0, 7),
-          monthLabel: mStart.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }),
-          shortMonth: mStart.toLocaleDateString('en-IN', { month: 'short' }),
+          month: monthKey,
+          monthLabel: new Date(`${monthKey}-15T12:00:00.000Z`).toLocaleDateString('en-IN', { timeZone, month: 'short', year: 'numeric' }),
+          shortMonth: new Date(`${monthKey}-15T12:00:00.000Z`).toLocaleDateString('en-IN', { timeZone, month: 'short' }),
           revenue: mRev,
           expenses: mExpenses,
           netProfit: mRev - mExpenses,
@@ -1632,7 +2039,8 @@ export class HotelExtranetService {
           totalOtherRevenue,
           totalDiscounts,
           totalExpenses,
-          netOperatingResult: monthRevenue - totalExpenses,
+          monthExpenses,
+          netOperatingResult: monthRevenue - monthExpenses,
           occupancyRate,
           adr,
           revpar,

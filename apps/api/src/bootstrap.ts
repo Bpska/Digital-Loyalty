@@ -18,9 +18,11 @@ import type { Environment } from './config/environment';
 import { HttpTelemetryService } from './modules/system-health/http-telemetry.service';
 
 export async function createApplication(): Promise<NestFastifyApplication> {
+  const parsedHops = Number(process.env.TRUST_PROXY_HOPS ?? 1);
+  const trustProxy = Number.isInteger(parsedHops) && parsedHops >= 0 ? parsedHops : 1;
   const adapter = new FastifyAdapter({
     bodyLimit: 52_428_800, // 50MB limit to support image uploads & branch profile media
-    trustProxy: true,
+    trustProxy,
     requestIdHeader: 'x-request-id',
   });
   const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter, {
@@ -39,6 +41,7 @@ export async function createApplication(): Promise<NestFastifyApplication> {
   }
   const uploadRoots = [
     resolve(uploadsDir),
+    resolve(join(process.cwd(), 'apps', 'api', 'uploads')),
     resolve(join(process.cwd(), '..', '..', 'uploads')),
   ];
   const uploadMimeTypes: Record<string, string> = {

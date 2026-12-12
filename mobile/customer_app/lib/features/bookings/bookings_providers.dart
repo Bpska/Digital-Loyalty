@@ -229,6 +229,26 @@ List<Map<String, dynamic>> bookingCardsForThreads(
   return items;
 }
 
+String _normalizeHotelStatus(String raw) {
+  switch (raw.toUpperCase().trim()) {
+    case 'PENDING_PAYMENT':
+    case 'PENDING':
+      return 'pending';
+    case 'CONFIRMED':
+    case 'CHECKED_IN':
+    case 'IN_HOUSE':
+      return 'confirmed';
+    case 'CHECKED_OUT':
+    case 'COMPLETED':
+      return 'completed';
+    case 'CANCELLED':
+    case 'NO_SHOW':
+      return 'cancelled';
+    default:
+      return raw.toLowerCase().trim();
+  }
+}
+
 final bookingsStreamProvider = Provider.autoDispose
     .family<AsyncValue<List<Map<String, dynamic>>>, List<String>>((
       ref,

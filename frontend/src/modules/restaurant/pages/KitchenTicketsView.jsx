@@ -31,6 +31,7 @@ import {
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 import { restaurantApi } from '@/modules/restaurant/api/restaurantApi';
 import { useAuthStore } from '@/shared/store/authStore';
+import { brandFoodPanelText } from '@/shared/utils/businessPanel';
 import { tenantStorageKey } from '@/shared/api/tenantStorage';
 
 const NEXT_STATUS = {
@@ -58,6 +59,8 @@ export default function KitchenTicketsView(props) {
 function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders', isKds = false }) {
   const navigate = useNavigate();
   const activeBranch = useMockSessionStore((state) => state.getActiveBranch());
+  const businessCategory = useMockSessionStore((state) => state.businessCategory) || useAuthStore((state) => state.user?.businessCategory || state.user?.business?.category || '');
+  const resolvedTitle = brandFoodPanelText(title, businessCategory);
   const [tickets, setTickets] = useState([]);
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState('');
@@ -249,7 +252,7 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders', is
             className="inline-flex items-center gap-1.5 font-bold text-[#4A200D] hover:text-[#B84A14] transition-colors"
           >
             <Home className="w-3.5 h-3.5 text-[#5A2912]" />
-            <span>Café Operations</span>
+            <span>{brandFoodPanelText('Café Operations', businessCategory)}</span>
           </Link>
           <ChevronRight className="w-3.5 h-3.5 text-[#B49B8A]" />
           <Link

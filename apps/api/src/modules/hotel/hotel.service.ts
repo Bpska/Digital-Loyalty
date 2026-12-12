@@ -12,6 +12,7 @@ import { ErrorCode } from '../../common/errors/error-codes';
 import { TenantPrismaService } from '../../database/tenant-prisma.service';
 import type { CreatePolicyDto, CreatePropertyDto, CreateRatePlanDto, CreateRoomDto, CreateRoomTypeDto, SetAmenitiesDto, UpdatePropertyDto, UpdateRatePlanDto, UpdateRoomDto, UpdateRoomTypeDto } from './dto/hotel.dto';
 import { canPublishProperty, validateOccupancy } from './hotel-rules';
+import { hotelRoomReadiness } from './hotel-room-readiness';
 
 const includeProperty = {
   amenities: { include: { amenity: true } },
@@ -127,6 +128,14 @@ export class HotelService {
       const data={...details,name,bedType:details.bedType.trim()};
       const type=dto.roomTypeId?await tx.hotelRoomType.update({where:{id:dto.roomTypeId},data}):await tx.hotelRoomType.create({data:{id:uuidv7(),propertyId,...data}});
       const scope={propertyId,roomTypeId:type.id,roomId:null};
+      if(dto.amenityCodes!==undefined){
+        const presets=standardRoomAmenities.filter(option=>dto.amenityCodes!.includes(option.code));
+        if(presets.length)await tx.hotelAmenity.createMany({data:presets.map(option=>({id:uuidv7(),...option,isActive:true})),skipDuplicates:true});
+        const amenities=dto.amenityCodes.length?await tx.hotelAmenity.findMany({where:{code:{in:dto.amenityCodes},isActive:true},select:{id:true}}):[];
+        if(amenities.length!==dto.amenityCodes.length)throw new DomainException(ErrorCode.VALIDATION_FAILED,'One or more category amenities are unavailable.',HttpStatus.BAD_REQUEST);
+        await tx.hotelRoomTypeAmenity.deleteMany({where:{roomTypeId:type.id}});
+        if(amenities.length)await tx.hotelRoomTypeAmenity.createMany({data:amenities.map(amenity=>({roomTypeId:type.id,amenityId:amenity.id}))});
+      }
       if(removals.length)await tx.propertyMediaAsset.deleteMany({where:{...scope,id:{in:removals}}});
       if(dto.media.length){
         await tx.propertyMediaAsset.updateMany({where:scope,data:{isCover:false}});
@@ -153,7 +162,7 @@ export class HotelService {
       if(numbers.length!==dto.copies||numbers.some(number=>!number)||new Set(numbers).size!==numbers.length)throw new DomainException(ErrorCode.VALIDATION_FAILED,'Enter one unique room number for each copy.',HttpStatus.BAD_REQUEST);
       const duplicates=await tx.hotelRoom.findMany({where:{propertyId,number:{in:numbers}},select:{number:true}});
       if(duplicates.length)throw new DomainException(ErrorCode.VALIDATION_FAILED,`Room numbers already exist: ${duplicates.map(room=>room.number).join(', ')}`,HttpStatus.CONFLICT);
-      const data=numbers.map(number=>({id:uuidv7(),propertyId,roomTypeId:source.roomTypeId,number,floor:source.floor,usesOwnMedia:true,amenityCodes:source.amenityCodes??Prisma.DbNull}));
+      const data=numbers.map(number=>({id:uuidv7(),propertyId,roomTypeId:source.roomTypeId,number,floor:source.floor,usesOwnMedia:false,amenityCodes:Prisma.DbNull}));
       await tx.hotelRoom.createMany({data});
       await tx.hotelRoomType.update({where:{id:category.id},data:{totalRooms:{increment:data.length}}});
       await tx.hotelInventoryDay.updateMany({where:{businessId,propertyId,roomTypeId:category.id,date:{gte:new Date(new Date().toISOString().slice(0,10))}},data:{total:{increment:data.length},version:{increment:1}}});
@@ -187,6 +196,9 @@ export class HotelService {
       const duplicates=await tx.hotelRoom.findMany({where:{propertyId,number:{in:numbers},...(editingRoom?{id:{not:room!.id}}:{})},select:{number:true}});
       if(duplicates.length)throw new DomainException(ErrorCode.VALIDATION_FAILED,`Room numbers already exist: ${duplicates.map(item=>item.number).join(', ')}`,HttpStatus.CONFLICT);
       const mediaScope={propertyId,roomTypeId:type.id,roomId:roomMode?room!.id:null};
+      const inheritAmenities=creatingRooms?dto.inheritAmenities!==false:editingRoom?dto.inheritAmenities===true:false;
+      const useOwnMedia=roomMedia?Boolean(room!.usesOwnMedia):editingRoom?(dto.useOwnMedia??Boolean(room!.usesOwnMedia)):creatingRooms?Boolean(dto.useOwnMedia):true;
+      if(creatingRooms&&!useOwnMedia&&dto.media.length)throw new DomainException(ErrorCode.VALIDATION_FAILED,'Enable room-specific photos before uploading room media.',HttpStatus.BAD_REQUEST);
       const inherited=editingRoom&&!room!.usesOwnMedia;
       const previousScope=roomMode?{propertyId,roomTypeId:room!.roomTypeId,roomId:room!.usesOwnMedia?room!.id:null}:mediaScope;
       const allowedTags=new Set([...roomPhotoCategories.map(category=>category.tag),'VIDEO']);
@@ -199,7 +211,7 @@ export class HotelService {
       const referenced=[...edits,...removals];
       const existingMedia=referenced.length?await tx.propertyMediaAsset.findMany({where:{id:{in:referenced},...previousScope}}):[];
       if(existingMedia.length!==new Set(referenced).size)this.notFound('Room media');
-      if(!roomMedia){
+      if(!roomMedia&&!inheritAmenities){
         const presets=standardRoomAmenities.filter(option=>dto.amenityCodes.includes(option.code));
         if(presets.length)await tx.hotelAmenity.createMany({data:presets.map(option=>({id:uuidv7(),...option,isActive:true})),skipDuplicates:true});
         const amenities=await tx.hotelAmenity.findMany({where:{code:{in:dto.amenityCodes},isActive:true},select:{id:true}});
@@ -211,11 +223,12 @@ export class HotelService {
       }
       if(editingRoom){
         if(room!.roomTypeId!==type.id)await this.moveRoomCategory(tx,businessId,room!,type.id);
-        await tx.hotelRoom.update({where:{id:room!.id},data:{number:numbers[0]!,floor:dto.floor.trim(),roomTypeId:type.id,usesOwnMedia:true,amenityCodes:dto.amenityCodes}});
+        await tx.hotelRoom.update({where:{id:room!.id},data:{number:numbers[0]!,floor:dto.floor.trim(),roomTypeId:type.id,usesOwnMedia:useOwnMedia,amenityCodes:inheritAmenities?Prisma.DbNull:dto.amenityCodes}});
         await tx.propertyMediaAsset.updateMany({where:{propertyId,roomId:room!.id},data:{roomTypeId:type.id}});
+        if(!useOwnMedia)await tx.propertyMediaAsset.deleteMany({where:{propertyId,roomId:room!.id}});
       }
       if(removals.length&&!inherited)await tx.propertyMediaAsset.deleteMany({where:{id:{in:removals},...mediaScope}});
-      if(dto.media.length&&!creatingRooms){
+      if(dto.media.length&&!creatingRooms&&useOwnMedia){
         await tx.propertyMediaAsset.updateMany({where:mediaScope,data:{isCover:false}});
         for(const [sortOrder,media] of dto.media.entries()){
           const data={tag:media.tag,caption:media.caption??'',sortOrder,isCover:media.isCover};
@@ -223,10 +236,10 @@ export class HotelService {
           else await tx.propertyMediaAsset.create({data:{id:uuidv7(),...mediaScope,url:media.id?existingMedia.find(item=>item.id===media.id)!.url:media.url,...data}});
         }
       }
-      const roomData=creatingRooms?numbers.map(number=>({id:uuidv7(),propertyId,roomTypeId:type.id,number,floor:dto.floor.trim(),usesOwnMedia:true,amenityCodes:dto.amenityCodes})):[];
+      const roomData=creatingRooms?numbers.map(number=>({id:uuidv7(),propertyId,roomTypeId:type.id,number,floor:dto.floor.trim(),usesOwnMedia:useOwnMedia,amenityCodes:inheritAmenities?Prisma.DbNull:dto.amenityCodes})):[];
       if(roomData.length){
         await tx.hotelRoom.createMany({data:roomData});
-        if(dto.media.length)await tx.propertyMediaAsset.createMany({data:roomData.flatMap(room=>dto.media.map((media,sortOrder)=>({id:uuidv7(),propertyId,roomTypeId:type.id,roomId:room.id,url:media.url,tag:media.tag,caption:media.caption??'',isCover:media.isCover,sortOrder})))});
+        if(dto.media.length&&useOwnMedia)await tx.propertyMediaAsset.createMany({data:roomData.flatMap(room=>dto.media.map((media,sortOrder)=>({id:uuidv7(),propertyId,roomTypeId:type.id,roomId:room.id,url:media.url,tag:media.tag,caption:media.caption??'',isCover:media.isCover,sortOrder})))});
         await tx.hotelRoomType.update({where:{id:type.id},data:{totalRooms:{increment:roomData.length}}});
         await tx.hotelInventoryDay.updateMany({where:{businessId,propertyId,roomTypeId:type.id,date:{gte:new Date(new Date().toISOString().slice(0,10))}},data:{total:{increment:roomData.length},version:{increment:1}}});
       }
@@ -249,8 +262,36 @@ export class HotelService {
     await tx.hotelInventoryDay.updateMany({where:{businessId,propertyId:room.propertyId,roomTypeId:targetTypeId,date:{gte:today}},data:{total:{increment:1},...(blocked?{outOfOrder:{increment:1}}:{}),version:{increment:1}}});
   }
 
-  createRoom(businessId: string, actorId: string, key: string, propertyId: string, dto: CreateRoomDto) { return this.mutate(businessId, actorId, key, 'hotel.room.created', { propertyId, ...dto }, async (tx) => { const prop = await this.property(tx, businessId, propertyId); const effectiveBizId = prop.businessId || businessId; if (!await tx.hotelRoomType.findFirst({ where: { id: dto.roomTypeId, propertyId } })) this.notFound('Room type'); const room = await tx.hotelRoom.create({ data: { id: uuidv7(), propertyId, ...dto, usesOwnMedia: true } }); await tx.hotelRoomType.update({ where: { id: dto.roomTypeId }, data: { totalRooms: { increment: 1 } } }); await tx.hotelInventoryDay.updateMany({ where: { businessId: effectiveBizId, propertyId, roomTypeId: dto.roomTypeId, date: { gte: new Date(new Date().toISOString().slice(0, 10)) } }, data: { total: { increment: 1 }, version: { increment: 1 } } }); return room; }); }
-  updateRoom(businessId: string, actorId: string, key: string, id: string, dto: UpdateRoomDto) { return this.mutate(businessId, actorId, key, 'hotel.room.updated', { id, ...dto }, async (tx) => { let existing = await tx.hotelRoom.findFirst({ where: { id, property: { businessId } }, include: { property: true } }); if (!existing) this.notFound('Room'); if (dto.status && dto.status !== existing!.status) { const delta = dto.status === 'OUT_OF_ORDER' ? 1 : -1; if (delta > 0) { const unavailable = await tx.$queryRaw<Array<{ count: bigint }>>`SELECT COUNT(*)::bigint AS count FROM hotel_inventory_days WHERE business_id=${existing.property?.businessId ?? businessId}::uuid AND room_type_id=${existing!.roomTypeId}::uuid AND date >= CURRENT_DATE AND total - sold - held - blocked - out_of_order < 1`; if (Number(unavailable[0]?.count ?? 0) > 0) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Room cannot be taken out of order because one or more nights have no remaining availability', HttpStatus.CONFLICT); } await tx.hotelInventoryDay.updateMany({ where: { businessId: existing.property?.businessId ?? businessId, roomTypeId: existing!.roomTypeId, date: { gte: new Date(new Date().toISOString().slice(0, 10)) } }, data: { outOfOrder: delta > 0 ? { increment: 1 } : { decrement: 1 }, version: { increment: 1 } } }); await tx.outboxEvent.create({ data: { id: uuidv7(), businessId: existing.property?.businessId ?? businessId, eventType: 'inventory.changed', aggregateId: existing!.propertyId, payload: { propertyId: existing!.propertyId, roomTypeId: existing!.roomTypeId, reason: 'ROOM_STATUS_CHANGED' } } }); } return tx.hotelRoom.update({ where: { id }, data: dto }); }); }
+  createRoom(businessId: string, actorId: string, key: string, propertyId: string, dto: CreateRoomDto) { return this.mutate(businessId, actorId, key, 'hotel.room.created', { propertyId, ...dto }, async (tx) => { const prop = await this.property(tx, businessId, propertyId); const effectiveBizId = prop.businessId || businessId; if (!await tx.hotelRoomType.findFirst({ where: { id: dto.roomTypeId, propertyId } })) this.notFound('Room type'); const room = await tx.hotelRoom.create({ data: { id: uuidv7(), propertyId, ...dto, usesOwnMedia: false, amenityCodes: Prisma.DbNull } }); await tx.hotelRoomType.update({ where: { id: dto.roomTypeId }, data: { totalRooms: { increment: 1 } } }); await tx.hotelInventoryDay.updateMany({ where: { businessId: effectiveBizId, propertyId, roomTypeId: dto.roomTypeId, date: { gte: new Date(new Date().toISOString().slice(0, 10)) } }, data: { total: { increment: 1 }, version: { increment: 1 } } }); return room; }); }
+  updateRoom(businessId: string, actorId: string, key: string, id: string, dto: UpdateRoomDto) {
+    return this.mutate(businessId, actorId, key, 'hotel.room.updated', { id, ...dto }, async tx => {
+      await tx.$queryRaw(Prisma.sql`SELECT id FROM hotel_rooms WHERE id=${id}::uuid FOR UPDATE`);
+      const existing = await tx.hotelRoom.findFirst({ where: { id, property: { businessId } }, include: { property: true } });
+      if (!existing) this.notFound('Room');
+      if (dto.housekeepingStatus === 'INSPECTED') {
+        const proposedStatus = dto.status ?? existing!.status;
+        if (proposedStatus !== 'ACTIVE' || hotelRoomReadiness({ status: existing!.status, housekeepingStatus: existing!.housekeepingStatus }) !== 'READY') {
+          throw new DomainException(ErrorCode.VALIDATION_FAILED, 'A room must be active and cleaned before inspection can pass.', HttpStatus.CONFLICT);
+        }
+        const [assignments, activeTasks] = await Promise.all([
+          tx.hotelRoomAssignment.count({ where: { businessId, roomId: id, status: 'ACTIVE' } }),
+          tx.hotelHousekeepingTask.count({ where: { businessId, roomId: id, status: { in: ['TODO', 'IN_PROGRESS'] } } })
+        ]);
+        if (assignments) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'An assigned room cannot be passed for post-turnover inspection.', HttpStatus.CONFLICT);
+        if (activeTasks) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Complete the room cleaning task before inspection.', HttpStatus.CONFLICT);
+      }
+      if (dto.status && dto.status !== existing!.status) {
+        const delta = dto.status === 'OUT_OF_ORDER' ? 1 : -1;
+        if (delta > 0) {
+          const unavailable = await tx.$queryRaw<Array<{ count: bigint }>>`SELECT COUNT(*)::bigint AS count FROM hotel_inventory_days WHERE business_id=${existing!.property?.businessId ?? businessId}::uuid AND room_type_id=${existing!.roomTypeId}::uuid AND date >= CURRENT_DATE AND total - sold - held - blocked - out_of_order < 1`;
+          if (Number(unavailable[0]?.count ?? 0) > 0) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Room cannot be taken out of order because one or more nights have no remaining availability', HttpStatus.CONFLICT);
+        }
+        await tx.hotelInventoryDay.updateMany({ where: { businessId: existing!.property?.businessId ?? businessId, roomTypeId: existing!.roomTypeId, date: { gte: new Date(new Date().toISOString().slice(0, 10)) } }, data: { outOfOrder: delta > 0 ? { increment: 1 } : { decrement: 1 }, version: { increment: 1 } } });
+        await tx.outboxEvent.create({ data: { id: uuidv7(), businessId: existing!.property?.businessId ?? businessId, eventType: 'inventory.changed', aggregateId: existing!.propertyId, payload: { propertyId: existing!.propertyId, roomTypeId: existing!.roomTypeId, reason: 'ROOM_STATUS_CHANGED' } } });
+      }
+      return tx.hotelRoom.update({ where: { id }, data: dto });
+    });
+  }
   deleteRoom(businessId: string, id: string) { return this.db.forTenant(businessId, async (tx) => { let existing = await tx.hotelRoom.findFirst({ where: { id, property: { businessId } }, include: { assignments: { where: { status: 'ACTIVE' } } } }); if (!existing) this.notFound('Room'); if (existing.assignments?.length > 0) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Cannot delete room with active guest reservation', HttpStatus.CONFLICT); await tx.hotelHousekeepingTask.deleteMany({ where: { roomId: id } }); await tx.hotelRoomMaintenanceTicket.deleteMany({ where: { propertyId: existing.propertyId, roomNumber: existing.number } }); await tx.hotelRoomType.update({ where: { id: existing.roomTypeId }, data: { totalRooms: { decrement: 1 } } }); return tx.hotelRoom.delete({ where: { id } }); }); }
   deleteRoomType(businessId: string, id: string) { return this.db.forTenant(businessId, async (tx) => { let existing = await tx.hotelRoomType.findFirst({ where: { id, property: { businessId } }, include: { rooms: true } }); if (!existing) this.notFound('Room type'); if (existing.rooms?.length > 0) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Cannot delete room type assigned to active rooms. Delete or reassign rooms first.', HttpStatus.CONFLICT); await tx.hotelRoomTypeAmenity.deleteMany({ where: { roomTypeId: id } }); await tx.hotelRoomTypeRatePlan.deleteMany({ where: { roomTypeId: id } }); return tx.hotelRoomType.delete({ where: { id } }); }); }
   createRatePlan(businessId: string, actorId: string, key: string, propertyId: string, dto: CreateRatePlanDto) { return this.mutate(businessId, actorId, key, 'hotel.rate_plan.created', { propertyId, ...dto }, async (tx) => { await this.property(tx, businessId, propertyId); await this.validateRatePlan(tx, propertyId, dto); const { roomTypeIds, ...data } = dto; return tx.hotelRatePlan.create({ data: { id: uuidv7(), propertyId, ...data, advancePercent: data.advancePercent ?? 20, roomTypes: { create: [...new Set(roomTypeIds)].map((roomTypeId) => ({ roomTypeId })) } }, include: { roomTypes: true } }); }); }

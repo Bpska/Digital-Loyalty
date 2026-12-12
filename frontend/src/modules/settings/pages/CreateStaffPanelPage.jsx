@@ -18,7 +18,22 @@ const responseData = response => response?.data ?? response;
 
 function PanelForm({ panel, sections, presets, onClose, onSaved }) {
   const roles = Object.keys(presets);
-  const [form, setForm] = useState({ panelName: panel?.panelName || '', staffName: panel?.staffName || '', email: panel?.email || '', password: '', phone: panel?.phone || '', roleTag: panel?.roleTag || roles[0], allowedItems: panel?.allowedItems || [] });
+  const initialRole = panel?.roleTag || roles[0];
+  const knownIds = sections.flatMap(group => group.items.map(item => item.id));
+  const presetItemsFor = (role) => (
+    role === 'MANAGER'
+      ? knownIds.filter(id => id !== 'create-staff-panel')
+      : (presets[role] || []).filter(id => knownIds.includes(id))
+  );
+  const [form, setForm] = useState({
+    panelName: panel?.panelName || `${roleLabel(initialRole)} Panel`,
+    staffName: panel?.staffName || '',
+    email: panel?.email || '',
+    password: '',
+    phone: panel?.phone || '',
+    roleTag: initialRole,
+    allowedItems: panel?.allowedItems || presetItemsFor(initialRole),
+  });
   const [showPassword, setShowPassword] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -38,9 +53,9 @@ function PanelForm({ panel, sections, presets, onClose, onSaved }) {
     field('allowedItems', all ? form.allowedItems.filter(id => !ids.includes(id)) : [...new Set([...form.allowedItems, ...ids])]);
   }
   function preset(role) {
-    const known = sections.flatMap(group => group.items.map(item => item.id));
-    setForm(current => ({ ...current, roleTag: role, panelName: `${roleLabel(role)} Panel`, allowedItems: role === 'MANAGER' ? known.filter(id => id !== 'create-staff-panel') : (presets[role] || []).filter(id => known.includes(id)) }));
+    setForm(current => ({ ...current, roleTag: role, panelName: `${roleLabel(role)} Panel`, allowedItems: presetItemsFor(role) }));
   }
+  const hasEmptyPreset = (presets[form.roleTag] || []).length === 0 && form.roleTag !== 'MANAGER';
   async function save(event) {
     event.preventDefault(); if (saving) return;
     const staffErr = validatePersonName(form.staffName, 'Staff name', { min: 2, max: 160 });
@@ -56,7 +71,14 @@ function PanelForm({ panel, sections, presets, onClose, onSaved }) {
       const phoneErr = validateBasicPhone(form.phone, 'Phone number', { required: false, allowCountryPrefix: true });
       if (phoneErr) { setError(phoneErr); return; }
     }
-    if (!form.allowedItems.length) { setError('Select at least one section or subsection.'); return; }
+    if (!form.allowedItems.length) {
+      setError(
+        form.roleTag === 'CHEF'
+          ? 'No dedicated Hotel Kitchen module is configured in this panel. Assign approved operational features below before saving, or request module approval.'
+          : 'Select at least one operational feature or section below for this staff account before saving.',
+      );
+      return;
+    }
     setSaving(true); setError('');
     try {
       const payload = { ...form, panelName: form.panelName.trim(), staffName: form.staffName.trim(), email: form.email.trim().toLowerCase(), phone: form.phone.trim() };
@@ -81,8 +103,15 @@ function PanelForm({ panel, sections, presets, onClose, onSaved }) {
             <label>Login email<input aria-label="Login email" type="email" autoComplete="off" required maxLength={320} value={form.email} onChange={event => field('email', event.target.value)} className={inputClass} /></label>
             <label>{panel ? 'New password (optional)' : 'Login password'}<div className="relative"><input aria-label="Login password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" required={!panel} minLength={8} maxLength={128} value={form.password} onChange={event => field('password', event.target.value)} className={`${inputClass} pr-12`} /><button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(!showPassword)} className="staff-panel-password-toggle">{showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></div><span className="staff-panel-hint">At least 8 characters.{panel ? ' Leave blank to keep the current password.' : ''}</span></label>
             <label>Phone (optional)<input aria-label="Staff phone" type="tel" maxLength={20} value={form.phone} onChange={event => field('phone', event.target.value)} className={inputClass} /></label>
-            <label>Role<select aria-label="Staff role" value={form.roleTag} onChange={event => field('roleTag', event.target.value)} className={inputClass}>{roles.map(role => <option key={role} value={role}>{roleLabel(role)}</option>)}</select></label>
+            <label>Role<select aria-label="Staff role" value={form.roleTag} onChange={event => { const nextRole = event.target.value; if (!panel) preset(nextRole); else field('roleTag', nextRole); }} className={inputClass}>{roles.map(role => <option key={role} value={role}>{roleLabel(role)}</option>)}</select></label>
           </div>
+          {hasEmptyPreset && !form.allowedItems.length && (
+            <div role="note" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-900">
+              {form.roleTag === 'CHEF'
+                ? 'The Hotel Chef role has no default kitchen features assigned in this business panel (no standalone kitchen/KDS module exists for Hotel). Select explicit permitted operational features below to create this login.'
+                : 'General Staff accounts do not include default features. Select the specific operational responsibilities this staff member should access below before saving.'}
+            </div>
+          )}
           <section aria-label="Allowed staff features">
             <div className="staff-panel-access-heading"><div><h3>Allowed sections &amp; features</h3><p>Select a whole section or choose individual subsections.</p></div><span className="staff-panel-count">{form.allowedItems.length} selected</span></div>
             <div className="grid items-start gap-3 sm:grid-cols-2">{sections.map(group => {

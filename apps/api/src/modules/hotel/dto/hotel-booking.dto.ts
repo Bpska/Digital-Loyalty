@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { HotelBookingStatus } from '@prisma/client';
+import { HotelBookingChannel, HotelBookingStatus } from '@prisma/client';
 import { IsBoolean, IsEmail, IsEnum, IsNumber, IsOptional, IsPhoneNumber, IsString, IsUUID, Length, Matches, Min } from 'class-validator';
 
 export class CreateHotelHoldDto {
@@ -44,7 +44,8 @@ export class CreateBusinessHotelBookingDto {
   @ApiProperty() @IsNumber() @Min(0) totalAmount!: number;
   @ApiPropertyOptional() @IsOptional() @IsNumber() @Min(0) advanceAmount?: number;
   @ApiPropertyOptional() @IsOptional() @IsString() paymentMode?: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() channel?: string;
+  @ApiPropertyOptional({ enum: HotelBookingChannel }) @IsOptional() @IsEnum(HotelBookingChannel) channel?: HotelBookingChannel;
   @ApiPropertyOptional() @IsOptional() @IsString() specialRequests?: string;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() autoCheckIn?: boolean;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() identityVerified?: boolean;
 }

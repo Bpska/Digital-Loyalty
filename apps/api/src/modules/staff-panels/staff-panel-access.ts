@@ -1,4 +1,5 @@
 import { staffPanelCatalog } from './staff-panel-catalog';
+import { isHotelStayCategory } from '../setup/industry-pack';
 
 export const staffPanelSchema = `CREATE TABLE IF NOT EXISTS business_staff_panels (
   id UUID PRIMARY KEY,
@@ -12,12 +13,12 @@ export const staffPanelSchema = `CREATE TABLE IF NOT EXISTS business_staff_panel
 )`;
 
 export function panelSections(category: string) {
-  const key = /SALON|SPA|BEAUTY|PARLOUR/i.test(category) ? 'SALON' : /HOTEL|RESORT|LODGE|STAY/i.test(category) ? 'HOTEL' : 'CAFE';
+  const key = /SALON|SPA|BEAUTY|PARLOUR/i.test(category) ? 'SALON' : isHotelStayCategory(category) ? 'HOTEL' : 'CAFE';
   return staffPanelCatalog[key];
 }
 
 export function normalizeStaffItems(items: string[], category: string): string[] {
-  const aliases: Record<string, string> = /HOTEL|RESORT|LODGE|STAY/i.test(category)
+  const aliases: Record<string, string> = isHotelStayCategory(category)
     ? { 'hotel-frontdesk-checkin': 'hotel-frontdesk-bookings', 'hotel-frontdesk-guests': 'hotel-frontdesk-bookings', 'hotel-frontdesk-revenue-reports': 'hotel-frontdesk-revenue-dash', 'hotel-staff': 'hotel-staff-all', 'hotel-manage-staff': 'hotel-staff-all' }
     : { 'settings-staff': 'cafe-staff-all', 'billing-bill': 'billing-items' };
   return [...new Set(items.map(id => aliases[id] || id))];

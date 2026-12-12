@@ -26,10 +26,15 @@ export default function TableOrderTakingPage() {
   const [kotFiredSuccess, setKotFiredSuccess] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [pendingRecovery, setPendingRecovery] = useState(null);
 
   const table = tables.find((t) => t.id === id) || null;
   const session = sessions.find((s) => s.tableId === id) || null;
-  const firedLines = session ? tickets.filter((t) => t.sessionId === session.id).flatMap((t) => t.lines.map((l) => ({ ...l, kot: t.label }))) : [];
+  const firedLines = session
+    ? tickets
+        .filter((t) => t.sessionId === session.id && t.status !== 'CANCELLED')
+        .flatMap((t) => t.lines.map((l) => ({ ...l, kot: t.label, ticketStatus: t.status })))
+    : [];
   const elapsed = session ? Math.max(0, Math.floor((Date.now() - new Date(session.openedAt).getTime()) / 60000)) : 0;
   const blocker = orderBlocker(ctx);
 
@@ -59,13 +64,26 @@ export default function TableOrderTakingPage() {
     setBusy(true);
     setError('');
     try {
-      await placeKitchenOrder({ ctx, tableId: table.id, sessionId: session?.id, guestCount, lines: newOrderItems });
+      const activeSessId = session?.id || pendingRecovery?.sessionId;
+      await placeKitchenOrder({
+        ctx,
+        tableId: table.id,
+        sessionId: activeSessId,
+        existingDocumentId: pendingRecovery?.documentId || null,
+        guestCount,
+        lines: newOrderItems,
+      });
+      setPendingRecovery(null);
       setNewOrderItems([]);
       await reloadFloor();
       setKotFiredSuccess(true);
       setTimeout(() => setKotFiredSuccess(false), 3000);
     } catch (e) {
-      setError(e?.message || 'Could not send the order to the kitchen');
+      if (e?.recovery) {
+        setPendingRecovery(e.recovery);
+        await reloadFloor().catch(() => {});
+      }
+      setError(e?.error?.message || e?.message || 'Could not send the order to the kitchen');
     } finally {
       setBusy(false);
     }
@@ -266,11 +284,16 @@ export default function TableOrderTakingPage() {
                   In Kitchen ({firedLines.length} items)
                 </span>
                 {firedLines.map((item) => (
-                  <div key={item.id} className="p-2 rounded-lg bg-slate-900/60 border border-slate-800 text-xs opacity-80">
-                    <div className="font-semibold text-slate-200">{item.name}</div>
-                    <div className="text-[10px] text-slate-500 font-mono">
-                      {item.kot} • {item.qty} qty
+                  <div key={item.id} className="p-2 rounded-lg bg-slate-900/60 border border-slate-800 text-xs flex items-center justify-between gap-2">
+                    <div>
+                      <div className="font-semibold text-slate-200">{item.name}</div>
+                      <div className="text-[10px] text-slate-400 font-mono">
+                        {item.kot} • {item.qty} qty
+                      </div>
                     </div>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${item.ticketStatus === 'SERVED' ? 'bg-emerald-500/20 text-emerald-300' : item.ticketStatus === 'READY' ? 'bg-teal-500/20 text-teal-300' : 'bg-amber-500/20 text-amber-300'}`}>
+                      {item.ticketStatus}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -337,11 +360,12 @@ export default function TableOrderTakingPage() {
             </button>
 
             <button
-              disabled
-              title="No endpoint exists yet to bill and settle an open table order"
-              className="py-2.5 bg-slate-800 text-slate-500 font-bold rounded-xl text-xs"
+              type="button"
+              onClick={() => navigate('/pos/tables')}
+              disabled={firedLines.length === 0 && !session}
+              className="py-2.5 bg-teal-600 hover:bg-teal-500 disabled:bg-slate-800 disabled:text-slate-500 text-white font-bold rounded-xl text-xs transition-colors"
             >
-              Bill & Settle (not available yet)
+              Bill & Settle →
             </button>
           </div>
         </aside>

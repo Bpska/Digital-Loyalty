@@ -1,4 +1,5 @@
 import { api } from './api';
+import { createSecureId } from '@/shared/utils/secureId';
 
 /**
  * Unified Billing & Inventory API Client for NestJS Backend
@@ -136,14 +137,14 @@ export const billingApi = {
   },
 
   // --- Stock Ledger & Adjustments ---
-  async adjustStock(payload, idempotencyKey = crypto.randomUUID()) {
+  async adjustStock(payload, idempotencyKey = createSecureId()) {
     const res = await api.post('/business/catalogue/stock/adjust', payload, {
       headers: { 'Idempotency-Key': idempotencyKey },
     });
     return res?.data ?? res;
   },
 
-  async receiveStock(payload, idempotencyKey = crypto.randomUUID()) {
+  async receiveStock(payload, idempotencyKey = createSecureId()) {
     const res = await api.post('/business/catalogue/stock/receive', payload, {
       headers: { 'Idempotency-Key': idempotencyKey },
     });
@@ -166,21 +167,21 @@ export const billingApi = {
     return res?.data ?? res;
   },
 
-  async finalizeSale(payload, idempotencyKey = crypto.randomUUID()) {
+  async finalizeSale(payload, idempotencyKey = createSecureId()) {
     const res = await api.post('/business/sales/finalize', payload, {
       headers: { 'Idempotency-Key': idempotencyKey },
     });
     return res?.data ?? res;
   },
 
-  async voidInvoice(documentId, reason, idempotencyKey = crypto.randomUUID()) {
+  async voidInvoice(documentId, reason, idempotencyKey = createSecureId()) {
     const res = await api.post(`/business/sales/${documentId}/void`, { reason }, {
       headers: { 'Idempotency-Key': idempotencyKey },
     });
     return res?.data ?? res;
   },
 
-  async createCreditNote(documentId, payload, idempotencyKey = crypto.randomUUID()) {
+  async createCreditNote(documentId, payload, idempotencyKey = createSecureId()) {
     const res = await api.post(`/business/sales/${documentId}/credit-note`, payload, {
       headers: { 'Idempotency-Key': idempotencyKey },
     });

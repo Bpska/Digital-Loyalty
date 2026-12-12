@@ -4,6 +4,7 @@ import { settingsApi } from '@/modules/settings/api/settingsApi';
 import NavbarPositionCard from '@/modules/settings/components/NavbarPositionCard';
 import { useAuthStore } from '@/store/authStore';
 import { useMockSessionStore } from '@/store/mockSessionStore';
+import { isFoodDiningCategory } from '@/shared/utils/businessPanel';
 import {
   UtensilsCrossed,
   Hotel,
@@ -62,11 +63,7 @@ export default function BusinessModulesPage() {
   )
     .trim()
     .toUpperCase();
-  const isCafeMode =
-    activeCat.includes('CAFE') ||
-    activeCat.includes('COFFEE') ||
-    activeCat.includes('BAKERY') ||
-    activeCat === 'RESTAURANT';
+  const isCafeMode = isFoodDiningCategory(activeCat);
 
   const [serverState, setServerState] = useState({});
   const [modules, setModules] = useState({});

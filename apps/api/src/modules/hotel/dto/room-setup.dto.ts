@@ -18,6 +18,8 @@ export class SaveHotelRoomSetupDto {
   @IsArray() @ArrayMaxSize(50) @ArrayUnique() @IsString({each:true}) @Length(1,40,{each:true}) numbers!: string[];
   @IsString() @Length(1,40) floor!: string;
   @IsArray() @ArrayMaxSize(100) @ArrayUnique() @IsString({each:true}) @Length(1,64,{each:true}) amenityCodes!: string[];
+  @IsOptional() @IsBoolean() inheritAmenities?: boolean;
+  @IsOptional() @IsBoolean() useOwnMedia?: boolean;
   @IsArray() @ArrayMaxSize(50) @ValidateNested({each:true}) @Type(()=>RoomSetupMediaDto) media!: RoomSetupMediaDto[];
   @IsOptional() @IsArray() @ArrayMaxSize(50) @ArrayUnique() @IsUUID('all',{each:true}) removeMediaIds?: string[];
 }
@@ -33,4 +35,5 @@ class CategoryDetailsDto extends OmitType(CreateRoomTypeDto, ['amenityIds'] as c
 export class SaveHotelCategorySetupDto extends PickType(SaveHotelRoomSetupDto, ['media','removeMediaIds'] as const) {
   @IsOptional() @IsUUID() roomTypeId?: string;
   @IsDefined() @IsObject() @ValidateNested() @Type(()=>CategoryDetailsDto) details!: CategoryDetailsDto;
+  @IsOptional() @IsArray() @ArrayMaxSize(100) @ArrayUnique() @IsString({each:true}) @Length(1,64,{each:true}) amenityCodes?: string[];
 }

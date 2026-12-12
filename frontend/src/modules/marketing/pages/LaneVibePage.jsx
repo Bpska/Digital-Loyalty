@@ -28,6 +28,12 @@ import {
   Hotel,
 } from 'lucide-react';
 import { vibeApi, EMPTY_VIBE_DATA } from '../api/vibeApi';
+import {
+  brandFoodPanelText,
+  getFoodPanelBrand,
+  isHotelStayCategory,
+  isHybridFoodDiningCategory,
+} from '@/shared/utils/businessPanel';
 
 const VERTICAL_CONFIG = {
   SALON: {
@@ -166,34 +172,56 @@ export default function LaneVibePage() {
   const { businessCategory, getActiveBranch } = useMockSessionStore();
   const activeBranch = getActiveBranch?.();
 
+  const rawCategory = String(
+    businessCategory ||
+      user?.businessCategory ||
+      user?.business?.category ||
+      user?.memberships?.[0]?.business?.category ||
+      (typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : '') ||
+      'CAFE',
+  )
+    .trim()
+    .toUpperCase();
+
   // Detect active business vertical (Salon, Kirana, Hotel, Café)
   const activeVertical = useMemo(() => {
     if (pathname.startsWith('/salon')) return 'SALON';
     if (pathname.startsWith('/kirana')) return 'KIRANA';
     if (pathname.startsWith('/hotel')) return 'HOTEL';
-    const raw = String(
-      businessCategory ||
-        user?.businessCategory ||
-        user?.business?.category ||
-        user?.memberships?.[0]?.business?.category ||
-        (typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : '') ||
-        'CAFE',
-    )
-      .trim()
-      .toUpperCase();
-    if (raw.includes('SALON') || raw.includes('SPA') || raw.includes('PARLOUR') || raw.includes('BEAUTY')) {
+    if (rawCategory.includes('SALON') || rawCategory.includes('SPA') || rawCategory.includes('PARLOUR') || rawCategory.includes('BEAUTY')) {
       return 'SALON';
     }
-    if (raw.includes('KIRANA') || raw.includes('GROCERY') || raw.includes('SUPERMARKET') || raw.includes('RETAIL')) {
+    if (rawCategory.includes('KIRANA') || rawCategory.includes('GROCERY') || rawCategory.includes('SUPERMARKET') || rawCategory.includes('RETAIL')) {
       return 'KIRANA';
     }
-    if (raw.includes('HOTEL') || raw.includes('STAY') || raw.includes('RESORT') || raw.includes('LODGE')) {
+    if (isHotelStayCategory(rawCategory)) {
       return 'HOTEL';
     }
     return 'CAFE';
-  }, [pathname, businessCategory, user]);
+  }, [pathname, rawCategory]);
 
-  const vCfg = VERTICAL_CONFIG[activeVertical] || VERTICAL_CONFIG.CAFE;
+  const baseVCfg = VERTICAL_CONFIG[activeVertical] || VERTICAL_CONFIG.CAFE;
+  const isHybridDining = isHybridFoodDiningCategory(rawCategory);
+  const vCfg = useMemo(() => {
+    if (activeVertical !== 'CAFE') return baseVCfg;
+    return {
+      ...baseVCfg,
+      badgeLabel: brandFoodPanelText(baseVCfg.badgeLabel, rawCategory),
+      subtitle: isHybridDining
+        ? brandFoodPanelText('Real-time guest ratings, food & coffee quality scores, verified photo reviews, and direct owner responses.', rawCategory)
+        : brandFoodPanelText(baseVCfg.subtitle, rawCategory),
+      visitPlaceholder: isHybridDining ? 'e.g. Table 4 • Cappuccino, Pasta & Starter' : baseVCfg.visitPlaceholder,
+      qrBtnLabel: brandFoodPanelText(baseVCfg.qrBtnLabel, rawCategory),
+      commentPlaceholder: isHybridDining
+        ? brandFoodPanelText('What did the guest love about the food, coffee, music & café ambience?', rawCategory)
+        : brandFoodPanelText(baseVCfg.commentPlaceholder, rawCategory),
+      syncChannels: brandFoodPanelText(baseVCfg.syncChannels, rawCategory),
+      qrDescription: brandFoodPanelText(baseVCfg.qrDescription, rawCategory),
+      presetTags: isHybridDining
+        ? ['☕ Great Coffee & Food', '🍽️ Delicious Mains', '✨ Cozy Ambience', '🎵 Chill Playlist', '💎 Worth Every Rupee']
+        : baseVCfg.presetTags,
+    };
+  }, [activeVertical, baseVCfg, isHybridDining, rawCategory]);
   const BadgeIcon = vCfg.badgeIcon;
 
   const [liveTenantName, setLiveTenantName] = useState('');
@@ -232,9 +260,9 @@ export default function LaneVibePage() {
         ? 'Store Lane Vibe™ & Reviews'
         : activeVertical === 'HOTEL'
         ? 'Hotel Lane Vibe™ & Reviews'
-        : 'Café Lane Vibe™ & Reviews')
+        : `${getFoodPanelBrand(rawCategory).shortName} Lane Vibe™ & Reviews`)
     );
-  }, [activeBranch, liveTenantName, user, activeVertical]);
+  }, [activeBranch, liveTenantName, user, activeVertical, rawCategory]);
 
   const businessId = user?.businessId || user?.business?.id || activeBranch?.businessId;
 

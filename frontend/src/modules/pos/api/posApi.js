@@ -4,6 +4,7 @@
  * Imports ONLY from the shared API client — never from other modules.
  */
 import { apiClient, safeApiCall } from '@/shared/api/client';
+import { createSecureId } from '@/shared/utils/secureId';
 
 const unwrapData = (res) => res?.data ?? res;
 const toCents = (v) => Math.round(Number(v || 0) * 100);
@@ -70,7 +71,7 @@ export const posApi = {
       })),
       payments: [{ method, amount: fmt(totalCents) }],
     };
-    const key = idempotencyKey || (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+    const key = idempotencyKey || createSecureId();
     return unwrapData(await posApi.finalizeInvoice(payload, key));
   },
 

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
+import { isFoodDiningCategory, isHotelStayCategory } from '@/shared/utils/businessPanel';
 import {
   Store,
   CreditCard,
@@ -76,9 +77,9 @@ export default function ExecutiveDashboard() {
   ).toUpperCase();
 
   React.useEffect(() => {
-    if (activeCategory === 'HOTEL' || activeCategory.includes('HOTEL') || activeCategory.includes('RESORT') || activeCategory.includes('LODGE')) {
+    if (isHotelStayCategory(activeCategory)) {
       navigate('/hotel/dashboard', { replace: true });
-    } else if (activeCategory === 'CAFE' || activeCategory.includes('CAFE') || activeCategory.includes('COFFEE') || activeCategory === 'RESTAURANT' || activeCategory.includes('REST')) {
+    } else if (isFoodDiningCategory(activeCategory)) {
       navigate('/restaurant/dashboard', { replace: true });
     }
   }, [activeCategory, navigate]);

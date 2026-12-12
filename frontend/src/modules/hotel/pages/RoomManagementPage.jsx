@@ -1,7 +1,9 @@
 import RoomSetupDialog from '../components/RoomSetupDialog';
 import CategoryMediaGallery from '../components/CategoryMediaGallery';
+import HotelMediaImage from '../components/HotelMediaImage';
 import { categorySummary } from '../utils/categorySummary';
 import { getImageUrl } from '@/shared/api/client';
+import { createSecureId } from '@/shared/utils/secureId';
 import CopyRoomDialog from '../components/CopyRoomDialog';
 import RoomStatusMenu from '../components/RoomStatusMenu';
 import { countSuffix } from '@/shared/utils/countDisplay';
@@ -52,6 +54,7 @@ import {
   Copy
 } from 'lucide-react';
 import { hotelApi } from '@/modules/hotel/api/hotelApi';
+import { isRoomOperationallyReady } from '../utils/roomAllocation';
 import { safeErrorMessage } from '@/core/api/apiError';
 import { useAuthStore } from '@/shared/store/authStore';
 import PricingRevenueSuitePage from './PricingRevenueSuitePage';
@@ -208,17 +211,22 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
         // Fallback to ops.rooms if property.roomTypes was empty
         if (rawRooms.length === 0 && Array.isArray(ops?.rooms)) {
           ops.rooms.forEach((r) => {
+            const matchedType = rTypes.find((rt) => rt.id === r.roomTypeId);
+            const usesOwnMedia = Boolean(r.usesOwnMedia);
             rawRooms.push({
               id: r.id,
               propertyId: propId,
               number: r.number,
               floor: r.floor || '1',
               roomTypeId: r.roomTypeId,
-              roomTypeName: r.roomType?.name || 'Standard Room',
-              bedType: 'KING',
-              maxOccupancy: 2,
-              maxAdults: 2,
-              maxChildren: 0,
+              roomTypeName: matchedType?.name || r.roomType?.name || 'Standard Room',
+              bedType: matchedType?.bedType || r.roomType?.bedType || 'KING',
+              maxOccupancy: matchedType?.maxOccupancy || r.roomType?.maxOccupancy || 2,
+              maxAdults: matchedType?.maxAdults || r.roomType?.maxAdults || 2,
+              maxChildren: matchedType?.maxChildren || r.roomType?.maxChildren || 0,
+              amenityCodes: r.amenityCodes ?? matchedType?.amenities?.map((a) => a.amenity?.code).filter(Boolean),
+              usesOwnMedia,
+              mediaAssets: usesOwnMedia ? (r.mediaAssets || []) : (matchedType?.mediaAssets || r.mediaAssets || []),
               status: r.status || 'ACTIVE',
               housekeepingStatus: r.housekeepingStatus || 'CLEAN',
               assignments: r.assignments || [],
@@ -376,25 +384,38 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
     }
     const count = Math.min(Math.max(Number(bulkRoomForm.count || 1), 1), 20);
     const start = Number(bulkRoomForm.startNumber || 101);
+    if (!Number.isInteger(start) || start < 1) {
+      showNotice('Start room number must be a positive integer', 'error');
+      return;
+    }
+
+    const candidates = Array.from({ length: count }, (_, i) => ({
+      number: bulkRoomForm.prefix ? `${bulkRoomForm.prefix}${start + i}` : String(start + i),
+      floor: String(bulkRoomForm.floor || '1'),
+      useCategoryMedia: true,
+    }));
+    const existingSet = new Set(rooms.map((r) => String(r.number).trim().toLowerCase()));
+    const duplicates = candidates.filter((c) => existingSet.has(c.number.trim().toLowerCase())).map((c) => `#${c.number}`);
+    if (duplicates.length === candidates.length) {
+      showNotice(`All requested room numbers already exist: ${duplicates.join(', ')}`, 'error');
+      return;
+    }
+    const toCreate = candidates.filter((c) => !existingSet.has(c.number.trim().toLowerCase()));
 
     try {
-      let created = 0;
-      for (let i = 0; i < count; i++) {
-        const roomNum = bulkRoomForm.prefix ? `${bulkRoomForm.prefix}${start + i}` : String(start + i);
-        // Skip if already exists
-        if (rooms.some((r) => r.number === roomNum)) continue;
-        await hotelApi.createRoom(selectedPropertyId, {
-          number: roomNum,
-          floor: String(bulkRoomForm.floor || '1'),
-          roomTypeId: targetRoomTypeId
-        });
-        created++;
-      }
-      showNotice(`Bulk creation completed: ${created} rooms added.`);
+      const draftId = createSecureId();
+      await hotelApi.saveRoomSetup(selectedPropertyId, {
+        draftId,
+        action: 'CREATE_ROOMS',
+        roomTypeId: targetRoomTypeId,
+        rooms: toCreate,
+      });
+      const dupMsg = duplicates.length > 0 ? ` (${duplicates.length} duplicate skipped: ${duplicates.join(', ')})` : '';
+      showNotice(`Bulk creation completed: ${toCreate.length} room${toCreate.length === 1 ? '' : 's'} added${dupMsg}.`);
       setShowBulkRoomModal(false);
       await loadRoomManagementData(selectedPropertyId);
     } catch (err) {
-      showNotice(safeErrorMessage(err, 'Bulk room creation failed partially.'), 'error');
+      showNotice(safeErrorMessage(err, 'Bulk room creation failed.'), 'error');
       await loadRoomManagementData(selectedPropertyId);
     }
   };
@@ -445,45 +466,45 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
   // ═════════════════════════════════════════════════════════════════════
   const [hkFilterStatus, setHkFilterStatus] = useState('ALL'); // 'ALL' | 'TODO' | 'IN_PROGRESS' | 'DONE'
   const [showCreateHkModal, setShowCreateHkModal] = useState(false);
+  const [savingHkTask, setSavingHkTask] = useState(false);
   const [hkTaskForm, setHkTaskForm] = useState({
     roomId: '',
     priority: 'NORMAL',
-    taskType: 'CHECKOUT_CLEAN',
+    taskType: '',
     notes: ''
   });
 
   // Cleaning Checklist Inspection State
   const [checklistRoom, setChecklistRoom] = useState(null);
   const [completingChecklist, setCompletingChecklist] = useState(false);
-  const [checklistItems, setChecklistItems] = useState({
-    linenReplaced: false,
-    bathroomCleaned: false,
-    surfacesDusted: false,
-    amenitiesRestocked: false,
-    trashEmptied: false,
-    floorMopped: false
-  });
-
   const handleCreateHkTask = async (e) => {
     e.preventDefault();
     if (!hkTaskForm.roomId) {
       showNotice('Please select a room', 'error');
       return;
     }
+    if (!hkTaskForm.taskType.trim()) {
+      showNotice('Enter the task type configured for this property.', 'error');
+      return;
+    }
+    if (savingHkTask) return;
+    setSavingHkTask(true);
     try {
       await hotelApi.createHousekeepingTask({
         propertyId: selectedPropertyId,
         roomId: hkTaskForm.roomId,
         priority: hkTaskForm.priority,
-        taskType: hkTaskForm.taskType,
-        notes: hkTaskForm.notes
+        taskType: hkTaskForm.taskType.trim(),
+        notes: hkTaskForm.notes.trim() || undefined
       });
       showNotice('Housekeeping task created and room marked for turnaround!');
       setShowCreateHkModal(false);
-      setHkTaskForm({ roomId: '', priority: 'NORMAL', taskType: 'CHECKOUT_CLEAN', notes: '' });
+      setHkTaskForm({ roomId: '', priority: 'NORMAL', taskType: '', notes: '' });
       await loadRoomManagementData(selectedPropertyId);
     } catch (err) {
       showNotice(safeErrorMessage(err, 'Failed to create cleaning task'), 'error');
+    } finally {
+      setSavingHkTask(false);
     }
   };
 
@@ -491,11 +512,8 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
     try {
       await hotelApi.updateHousekeepingTask(taskId, { status: newStatus });
       if (newStatus === 'DONE' && targetRoomId) {
-        await hotelApi.updateRoom(targetRoomId, { housekeepingStatus: 'CLEAN' }).catch(() => null);
         setRooms((prev) =>
-          prev.map((r) =>
-            r.id === targetRoomId ? { ...r, housekeepingStatus: 'CLEAN' } : r
-          )
+          prev.map((r) => r.id === targetRoomId ? { ...r, housekeepingStatus: 'CLEAN' } : r)
         );
       }
       setHousekeepingTasks((prev) =>
@@ -510,36 +528,19 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
 
   const handleCompleteChecklist = async () => {
     if (!checklistRoom) return;
+    const task = housekeepingTasks.find((item) => item.roomId === checklistRoom.id && ['TODO', 'IN_PROGRESS'].includes(item.status));
+    if (!task) {
+      showNotice('Create or refresh the room cleaning task before completing it.', 'error');
+      return;
+    }
     setCompletingChecklist(true);
     try {
-      // 1. Mark room clean in database
-      await hotelApi.updateRoom(checklistRoom.id, { housekeepingStatus: 'CLEAN' });
-
-      // 2. If there's an associated task, mark it DONE
-      const associatedTask = housekeepingTasks.find((t) => t.roomId === checklistRoom.id && t.status !== 'DONE');
-      if (associatedTask) {
-        await hotelApi.updateHousekeepingTask(associatedTask.id, { status: 'DONE' }).catch((e) =>
-          console.warn('Housekeeping task status update:', e)
-        );
-      }
-
-      // 3. Immediate optimistic UI sync so room moves instantly to Clean & Ready
-      setRooms((prev) =>
-        prev.map((r) =>
-          r.id === checklistRoom.id ? { ...r, housekeepingStatus: 'CLEAN' } : r
-        )
-      );
-      setHousekeepingTasks((prev) =>
-        prev.map((t) =>
-          t.roomId === checklistRoom.id ? { ...t, status: 'DONE' } : t
-        )
-      );
-
-      showNotice(`Room #${checklistRoom.number} verified clean & ready!`);
+      await hotelApi.updateHousekeepingTask(task.id, { status: 'DONE' });
+      showNotice(`Cleaning task for Room #${checklistRoom.number} was completed.`);
       setChecklistRoom(null);
       await loadRoomManagementData(selectedPropertyId);
     } catch (err) {
-      showNotice(safeErrorMessage(err, 'Failed to complete checklist'), 'error');
+      showNotice(safeErrorMessage(err, 'Failed to complete cleaning task'), 'error');
     } finally {
       setCompletingChecklist(false);
     }
@@ -571,16 +572,7 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
         issueDescription: `[${maintForm.category}] ${maintForm.issueDescription}`,
         severity: maintForm.severity,
         isOutOfOrder: maintForm.isOutOfOrder,
-        reportedBy: user?.name || maintForm.reportedBy
-      });
-
-      // If Block Room was checked, also update room in DB to OUT_OF_ORDER
-      if (maintForm.isOutOfOrder) {
-        const targetRoom = rooms.find((r) => r.number === maintForm.roomNumber);
-        if (targetRoom) {
-          await hotelApi.updateRoom(targetRoom.id, { status: 'OUT_OF_ORDER' });
-        }
-      }
+      }, selectedPropertyId);
 
       showNotice(`Maintenance ticket logged for Room #${maintForm.roomNumber}!`);
       setShowMaintModal(false);
@@ -590,7 +582,7 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
         severity: 'MEDIUM',
         category: 'Electrical Repairs',
         isOutOfOrder: false,
-        reportedBy: 'Front Desk'
+        reportedBy: ''
       });
       await loadRoomManagementData(selectedPropertyId);
     } catch (err) {
@@ -601,12 +593,7 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
   const handleResolveMaintenanceTicket = async (ticket) => {
     try {
       await hotelApi.updateMaintenance(ticket.id, { status: 'RESOLVED' });
-      // If room was out of order, prompt to unblock
-      const targetRoom = rooms.find((r) => r.number === ticket.roomNumber);
-      if (targetRoom && targetRoom.status === 'OUT_OF_ORDER') {
-        await hotelApi.updateRoom(targetRoom.id, { status: 'ACTIVE' });
-      }
-      showNotice(`Maintenance ticket for Room #${ticket.roomNumber} resolved!`);
+      showNotice(`Maintenance ticket for Room #${ticket.roomNumber} resolved. Verify room readiness before releasing it from out-of-order status.`);
       await loadRoomManagementData(selectedPropertyId);
     } catch (err) {
       showNotice(safeErrorMessage(err, 'Failed to resolve ticket'), 'error');
@@ -619,14 +606,9 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
   const [inspectingRoom, setInspectingRoom] = useState(null);
   const [inspectionType, setInspectionType] = useState('PRE_CHECKIN'); // 'PRE_CHECKIN' | 'POST_CHECKOUT'
   const [inspectionForm, setInspectionForm] = useState({
-    furnitureOk: true,
-    electricalOk: true,
-    bathroomOk: true,
-    safetyLocksOk: true,
     damageNotes: '',
     missingItemName: '',
-    estimatedCost: 0,
-    inspectorName: user?.name || 'Duty Manager'
+    estimatedCost: ''
   });
 
   const handlePassInspection = async () => {
@@ -648,17 +630,19 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
     try {
       // If there's damage or missing items, log a dispute/claim in database
       if (inspectionForm.damageNotes || inspectionForm.missingItemName) {
+        const amount = Number(inspectionForm.estimatedCost || 0);
+        if (!Number.isFinite(amount) || amount < 0) {
+          showNotice('Enter a valid non-negative claim amount.', 'error');
+          return;
+        }
         await hotelApi.createDamageClaim({
           type: inspectionForm.missingItemName ? 'MISSING_ITEMS' : 'DAMAGE_CLAIM',
-          amount: Number(inspectionForm.estimatedCost || 0),
-          description: `Room #${inspectingRoom.number} [${inspectionType}]: ${inspectionForm.damageNotes || ''} ${inspectionForm.missingItemName ? `(Missing: ${inspectionForm.missingItemName})` : ''}`
+          amount,
+          description: `Room #${inspectingRoom.number}: ${inspectionForm.damageNotes || ''} ${inspectionForm.missingItemName ? `(Missing: ${inspectionForm.missingItemName})` : ''}`
         });
       }
       // Set room status back to DIRTY or OUT_OF_ORDER
-      await hotelApi.updateRoom(inspectingRoom.id, {
-        housekeepingStatus: 'DIRTY',
-        status: inspectionForm.estimatedCost > 500 ? 'OUT_OF_ORDER' : 'ACTIVE'
-      });
+      await hotelApi.updateRoom(inspectingRoom.id, { housekeepingStatus: 'DIRTY' });
       showNotice(`Inspection failed for Room #${inspectingRoom.number}. Damage/issue recorded and room routed for turnaround.`);
       setInspectingRoom(null);
       await loadRoomManagementData(selectedPropertyId);
@@ -677,7 +661,7 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
     const clean = rooms.filter((r) => r.housekeepingStatus === 'CLEAN' || r.housekeepingStatus === 'INSPECTED').length;
     const dirty = rooms.filter((r) => r.housekeepingStatus === 'DIRTY').length;
     const inspected = rooms.filter((r) => r.housekeepingStatus === 'INSPECTED').length;
-    const available = Math.max(0, total - occupied - outOfOrder);
+    const available = rooms.filter((room) => isRoomOperationallyReady(room) && !room.assignments?.some((assignment) => assignment.status === 'ACTIVE')).length;
     return { total, occupied, outOfOrder, clean, dirty, inspected, available };
   }, [rooms]);
 
@@ -928,15 +912,44 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                         const photos = (room.mediaAssets || []).filter((m) => m.tag !== 'VIDEO');
                         const videos = (room.mediaAssets || []).filter((m) => m.tag === 'VIDEO');
                         if (photos.length === 0 && videos.length === 0) return null;
+                        const coverPhoto = photos.find((p) => p.isCover) || photos[0];
+                        const openPreview = () => {
+                          if (room.usesOwnMedia) {
+                            setMediaRoom(room);
+                            setRoomSetupEditId(room.roomTypeId);
+                            setShowAddRoomModal(true);
+                          } else {
+                            setGalleryRoomType(
+                              roomTypes.find((rt) => rt.id === room.roomTypeId) || {
+                                id: room.roomTypeId,
+                                name: room.roomTypeName,
+                                bedType: room.bedType,
+                                mediaAssets: room.mediaAssets,
+                              },
+                            );
+                          }
+                        };
 
                         return (
-                          <button
-                            type="button"
-                            onClick={() => room.usesOwnMedia ? (setMediaRoom(room), setRoomSetupEditId(room.roomTypeId), setShowAddRoomModal(true)) : setGalleryRoomType(roomTypes.find((rt) => rt.id === room.roomTypeId) || { id: room.roomTypeId, name: room.roomTypeName, bedType: room.bedType, mediaAssets: room.mediaAssets })}
-                            className="w-full mb-2.5 rounded-xl overflow-hidden border border-slate-200 relative group text-left"
+                          <div
+                            role="button"
+                            tabIndex={0}
+                            onClick={openPreview}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                openPreview();
+                              }
+                            }}
+                            className="w-full mb-2.5 rounded-xl overflow-hidden border border-slate-200 relative group text-left cursor-pointer"
                           >
-                            {photos[0] ? (
-                              <img src={getImageUrl(photos[0].url)} alt={room.roomTypeName} className="w-full h-24 object-cover group-hover:scale-105 transition-transform duration-300" />
+                            {coverPhoto ? (
+                              <HotelMediaImage
+                                src={getImageUrl(coverPhoto.url)}
+                                alt={room.roomTypeName}
+                                className="w-full h-24 object-cover group-hover:scale-105 transition-transform duration-300"
+                                compact
+                              />
                             ) : (
                               <div className="w-full h-24 bg-slate-900 flex items-center justify-center text-white text-xs font-bold gap-1.5">
                                 <Video className="w-4 h-4 text-emerald-400" />
@@ -955,7 +968,7 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                                 </CountBadge>
                               )}
                             </div>
-                          </button>
+                          </div>
                         );
                       })()}
 
@@ -1111,14 +1124,27 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                       const photos = summary.mediaAssets.filter((m) => m.tag !== 'VIDEO');
                       const videos = summary.mediaAssets.filter((m) => m.tag === 'VIDEO');
                       if (photos.length === 0 && videos.length === 0) return null;
+                      const coverPhoto = photos.find((p) => p.isCover) || photos[0];
                       return (
-                        <button
-                          type="button"
+                        <div
+                          role="button"
+                          tabIndex={0}
                           onClick={() => setCategoryGallery({ type: rt, summary })}
-                          className="w-full mb-3 rounded-xl overflow-hidden border border-slate-200 relative group text-left"
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              setCategoryGallery({ type: rt, summary });
+                            }
+                          }}
+                          className="w-full mb-3 rounded-xl overflow-hidden border border-slate-200 relative group text-left cursor-pointer"
                         >
-                          {photos[0] ? (
-                            <img src={getImageUrl(photos[0].url)} alt={rt.name} className="w-full h-36 object-cover group-hover:scale-105 transition-transform duration-300" />
+                          {coverPhoto ? (
+                            <HotelMediaImage
+                              src={getImageUrl(coverPhoto.url)}
+                              alt={rt.name}
+                              className="w-full h-36 object-cover group-hover:scale-105 transition-transform duration-300"
+                              compact
+                            />
                           ) : (
                             <div className="w-full h-36 bg-slate-900 flex items-center justify-center text-white text-xs font-bold gap-2">
                               <Video className="w-5 h-5 text-emerald-400" />
@@ -1137,7 +1163,7 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                               </span>
                             )}
                           </div>
-                        </button>
+                        </div>
                       );
                     })()}
 
@@ -1249,10 +1275,14 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
           {/* Visual Matrix */}
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
             {rooms.map((room) => {
-              const activeAssignment = room.assignments?.find((a) => a.status === 'ACTIVE');
-              const isBlocked = room.status === 'OUT_OF_ORDER';
+              const dateStart = new Date(`${availabilityDate}T00:00:00`);
+              const dateEnd = new Date(dateStart);
+              dateEnd.setDate(dateEnd.getDate() + 1);
+              const activeAssignment = room.assignments?.find((assignment) => assignment.status === 'ACTIVE' && new Date(assignment.checkIn) < dateEnd && new Date(assignment.checkOut) > dateStart);
+              const isBlocked = room.status !== 'ACTIVE' || room.housekeepingStatus === 'OUT_OF_SERVICE';
               const isOccupied = Boolean(activeAssignment);
-              const isDirty = room.housekeepingStatus === 'DIRTY';
+              const isDirty = !isRoomOperationallyReady(room);
+              const dateState = isBlocked ? 'BLOCKED' : isOccupied ? 'BOOKED' : 'AVAILABLE';
 
               return (
                 <div
@@ -1280,12 +1310,15 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                           : 'bg-emerald-100 text-emerald-800 border-emerald-200'
                       }`}
                     >
-                      {isBlocked ? 'BLOCKED' : isOccupied ? 'OCCUPIED' : isDirty ? 'DIRTY' : 'AVAILABLE'}
+                      {dateState}
                     </span>
                   </div>
 
                   <p className="text-xs font-bold text-slate-800">{room.roomTypeName}</p>
                   <p className="text-[11px] text-slate-500">Floor {room.floor} · {room.bedType} Bed</p>
+                  <p className={`mt-1 text-[10px] font-semibold ${isDirty ? 'text-amber-700' : 'text-emerald-700'}`}>
+                    {isBlocked ? 'Not operational' : isRoomOperationallyReady(room) ? `Immediate check-in ready (${room.housekeepingStatus})` : `Not ready for immediate check-in (${room.housekeepingStatus})`}
+                  </p>
 
                   <div className="mt-3 pt-3 border-t border-slate-100/80 flex items-center justify-between text-xs">
                     <button
@@ -1296,7 +1329,7 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                       {isBlocked ? 'Unblock Room' : 'Block Room'}
                     </button>
                     <span className="text-[10px] text-slate-400 font-medium font-mono">
-                      {isOccupied ? 'Stay Active' : 'Free for Guest'}
+                      {isOccupied ? 'Assigned for selected date' : 'No booking for selected date'}
                     </span>
                   </div>
                 </div>
@@ -1314,12 +1347,12 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
           <div className="rounded-2xl bg-white border border-slate-200 p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h3 className="text-sm font-extrabold text-slate-900">Housekeeping & Cleaning Operations</h3>
-              <p className="text-xs text-slate-500">Track dirty rooms, assign cleaning tasks, and verify cleanliness checklists.</p>
+              <p className="text-xs text-slate-500">Track room readiness, assign cleaning tasks, and record task notes.</p>
             </div>
             <button
               type="button"
               onClick={() => {
-                setHkTaskForm({ roomId: rooms[0]?.id || '', priority: 'NORMAL', taskType: 'CHECKOUT_CLEAN', notes: '' });
+                setHkTaskForm({ roomId: rooms.find((room) => room.status === 'ACTIVE')?.id || '', priority: 'NORMAL', taskType: '', notes: '' });
                 setShowCreateHkModal(true);
               }}
               className="px-3.5 py-1.5 rounded-xl bg-[#007F5F] hover:bg-[#004D39] text-white text-xs font-bold transition-all flex items-center gap-1.5 shadow-xs"
@@ -1352,18 +1385,10 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                       type="button"
                       onClick={() => {
                         setChecklistRoom(r);
-                        setChecklistItems({
-                          linenReplaced: false,
-                          bathroomCleaned: false,
-                          surfacesDusted: false,
-                          amenitiesRestocked: false,
-                          trashEmptied: false,
-                          floorMopped: false
-                        });
                       }}
                       className="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold shadow-xs transition-all"
                     >
-                      Clean Checklist
+                      Complete Cleaning
                     </button>
                   </div>
                 ))}
@@ -1469,7 +1494,7 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
           {/* Maintenance Tickets List */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {maintenanceTickets.map((t) => {
-              const isOpen = t.status === 'OPEN';
+              const isOpen = t.status === 'OPEN' || t.status === 'IN_PROGRESS';
               return (
                 <div key={t.id} className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs flex flex-col justify-between">
                   <div>
@@ -1567,14 +1592,9 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                       setInspectingRoom(room);
                       setInspectionType('PRE_CHECKIN');
                       setInspectionForm({
-                        furnitureOk: true,
-                        electricalOk: true,
-                        bathroomOk: true,
-                        safetyLocksOk: true,
                         damageNotes: '',
                         missingItemName: '',
-                        estimatedCost: 0,
-                        inspectorName: user?.name || 'Duty Manager'
+                        estimatedCost: ''
                       });
                     }}
                     className="flex-1 py-1.5 rounded-xl bg-[#007F5F] hover:bg-[#004D39] text-white text-xs font-bold transition-all text-center"
@@ -1677,7 +1697,7 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                         {photos.map((m) => (
                           <div key={m.id} className="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-100 group">
-                            <img src={getImageUrl(m.url)} alt={m.caption || galleryRoomType.name} className="w-full h-32 object-cover" />
+                            <HotelMediaImage src={getImageUrl(m.url)} alt={m.caption || galleryRoomType.name} className="w-full h-32 object-cover" />
                             <span className="absolute bottom-1.5 left-1.5 rounded-md bg-black/70 px-2 py-1 text-[10px] text-white">{m.tag || 'Room Photo'}</span>
                             <button
                               type="button"
@@ -1816,14 +1836,50 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
         onSaved={async result => { setAddRoomForm(previous => ({ ...previous, roomTypeId: result.category.id })); showNotice('Room category details and media saved.'); await loadRoomManagementData(selectedPropertyId); if (resumeRoomSetup) { setResumeRoomSetup(false); openRoomSetup(); } }}
       />}
 
-      {/* Modal: Cleaning Checklist Inspection */}
+      {showCreateHkModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+          <div className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-xl">
+            <div className="mb-5 flex items-start justify-between">
+              <div><h3 className="text-base font-extrabold text-slate-900">Create Cleaning Task</h3><p className="mt-1 text-xs text-slate-500">Select a room from this property and describe the required work.</p></div>
+              <button type="button" disabled={savingHkTask} onClick={() => setShowCreateHkModal(false)} aria-label="Close cleaning task form"><X className="h-5 w-5" /></button>
+            </div>
+            <form onSubmit={handleCreateHkTask} className="space-y-4">
+              <label className="block text-xs font-semibold text-slate-700">Room
+                <select required value={hkTaskForm.roomId} onChange={(event) => setHkTaskForm((value) => ({ ...value, roomId: event.target.value }))} className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5">
+                  <option value="">Select a room</option>
+                  {rooms.filter((room) => room.status === 'ACTIVE' && room.housekeepingStatus !== 'OUT_OF_SERVICE').map((room) => <option key={room.id} value={room.id}>Room {room.number} · {room.roomTypeName}</option>)}
+                </select>
+              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block text-xs font-semibold text-slate-700">Priority
+                  <select value={hkTaskForm.priority} onChange={(event) => setHkTaskForm((value) => ({ ...value, priority: event.target.value }))} className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5">
+                    {['LOW', 'NORMAL', 'HIGH', 'URGENT'].map((priority) => <option key={priority} value={priority}>{priority}</option>)}
+                  </select>
+                </label>
+                <label className="block text-xs font-semibold text-slate-700">Task type
+                  <input required value={hkTaskForm.taskType} onChange={(event) => setHkTaskForm((value) => ({ ...value, taskType: event.target.value }))} maxLength={80} className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5" />
+                </label>
+              </div>
+              <label className="block text-xs font-semibold text-slate-700">Work notes
+                <textarea value={hkTaskForm.notes} onChange={(event) => setHkTaskForm((value) => ({ ...value, notes: event.target.value }))} maxLength={1000} rows={3} className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5" />
+              </label>
+              <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+                <button type="button" disabled={savingHkTask} onClick={() => setShowCreateHkModal(false)} className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold">Cancel</button>
+                <button type="submit" disabled={savingHkTask || !rooms.some((room) => room.id === hkTaskForm.roomId)} className="rounded-xl bg-slate-950 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">{savingHkTask ? 'Saving…' : 'Create task'}</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Cleaning completion uses the persisted task. The hotel schema currently has no configurable checklist records. */}
       {checklistRoom && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
           <div className="w-full max-w-md bg-white rounded-3xl p-6 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-base font-extrabold text-slate-900">Room #{checklistRoom.number} Cleaning Checklist</h3>
-                <p className="text-xs text-slate-500">Verify all items before marking ready.</p>
+                <h3 className="text-base font-extrabold text-slate-900">Room #{checklistRoom.number} Cleaning Task</h3>
+                <p className="text-xs text-slate-500">Complete the persisted cleaning task after following this property’s cleaning procedure.</p>
               </div>
               <button
                 type="button"
@@ -1834,25 +1890,8 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
               </button>
             </div>
 
-            <div className="space-y-2.5 py-2">
-              {[
-                { key: 'linenReplaced', label: 'Fresh Linen & Pillow Covers Replaced' },
-                { key: 'bathroomCleaned', label: 'Bathroom Sanitized & Fresh Towels Hung' },
-                { key: 'surfacesDusted', label: 'Tables, Headboard & Remotes Disinfected' },
-                { key: 'amenitiesRestocked', label: 'Water Bottles, Soaps & Shampoos Replenished' },
-                { key: 'trashEmptied', label: 'Trash Bins Emptied with Clean Liners' },
-                { key: 'floorMopped', label: 'Floor Vacuumed & Mopped Clean' }
-              ].map((item) => (
-                <label key={item.key} className="flex items-center gap-3 p-2.5 rounded-xl border border-slate-200 bg-slate-50/50 cursor-pointer hover:bg-emerald-50/40">
-                  <input
-                    type="checkbox"
-                    checked={checklistItems[item.key]}
-                    onChange={(e) => setChecklistItems({ ...checklistItems, [item.key]: e.target.checked })}
-                    className="w-4 h-4 text-[#007F5F] rounded focus:ring-0"
-                  />
-                  <span className="text-xs font-bold text-slate-800">{item.label}</span>
-                </label>
-              ))}
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
+              {housekeepingTasks.find((task) => task.roomId === checklistRoom.id && ['TODO', 'IN_PROGRESS'].includes(task.status))?.notes || 'No task notes were entered for this room.'}
             </div>
 
             <div className="pt-2 flex items-center justify-end gap-2">
@@ -1875,7 +1914,7 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                     <span>Approving...</span>
                   </>
                 ) : (
-                  <span>Approve & Mark Clean</span>
+                  <span>Complete Cleaning Task</span>
                 )}
               </button>
             </div>
@@ -2022,44 +2061,9 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                <label className="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200">
-                  <input
-                    type="checkbox"
-                    checked={inspectionForm.furnitureOk}
-                    onChange={(e) => setInspectionForm({ ...inspectionForm, furnitureOk: e.target.checked })}
-                    className="w-4 h-4 text-[#007F5F] rounded"
-                  />
-                  <span>Furniture Undamaged</span>
-                </label>
-                <label className="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200">
-                  <input
-                    type="checkbox"
-                    checked={inspectionForm.electricalOk}
-                    onChange={(e) => setInspectionForm({ ...inspectionForm, electricalOk: e.target.checked })}
-                    className="w-4 h-4 text-[#007F5F] rounded"
-                  />
-                  <span>AC, TV & Lights OK</span>
-                </label>
-                <label className="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200">
-                  <input
-                    type="checkbox"
-                    checked={inspectionForm.bathroomOk}
-                    onChange={(e) => setInspectionForm({ ...inspectionForm, bathroomOk: e.target.checked })}
-                    className="w-4 h-4 text-[#007F5F] rounded"
-                  />
-                  <span>Hot Water & Bath OK</span>
-                </label>
-                <label className="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200">
-                  <input
-                    type="checkbox"
-                    checked={inspectionForm.safetyLocksOk}
-                    onChange={(e) => setInspectionForm({ ...inspectionForm, safetyLocksOk: e.target.checked })}
-                    className="w-4 h-4 text-[#007F5F] rounded"
-                  />
-                  <span>Door Locks Secured</span>
-                </label>
-              </div>
+              <p className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
+                No inspection checklist is configured for this property. Record observed issues below; approval marks the room inspected.
+              </p>
 
               <div>
                 <label className="text-xs font-bold text-slate-700 block mb-1">Damages / Issues Noticed (Optional)</label>
@@ -2082,6 +2086,20 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                   className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs"
                 />
               </div>
+
+              {(inspectionForm.damageNotes || inspectionForm.missingItemName) && (
+                <div>
+                  <label className="text-xs font-bold text-slate-700 block mb-1">Claim amount (₹)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={inspectionForm.estimatedCost}
+                    onChange={(e) => setInspectionForm({ ...inspectionForm, estimatedCost: e.target.value })}
+                    className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs"
+                  />
+                </div>
+              )}
             </div>
 
             <div className="pt-2 flex items-center justify-between gap-2">

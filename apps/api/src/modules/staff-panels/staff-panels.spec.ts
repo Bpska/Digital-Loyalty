@@ -50,6 +50,7 @@ describe('staff panel permissions', () => {
     [['hotel-staff-all'], 'DELETE', '/business/workforce/salaries/staff-1/2026-12', false],
     [['cafe-staff-salary'], 'GET', '/business/restaurant/bills', false],
     [['hotel-housekeeping'], 'PUT', '/business/hotel/operations/housekeeping/task-1', true],
+    [['hotel-housekeeping'], 'POST', '/business/hotel/operations/housekeeping', true],
     [['hotel-housekeeping'], 'POST', '/business/hotel/bookings', false],
     [['hotel-frontdesk-checkin'], 'POST', '/business/hotel/operations/bookings/id/check-in', true],
     [['hotel-frontdesk-bookings'], 'POST', '/business/hotel/operations/bookings/id/check-in', true],
@@ -61,6 +62,13 @@ describe('staff panel permissions', () => {
     [['hotel-frontdesk-checkin'], 'POST', '/business/hotel/operations/bookings/id/check-out', false],
     [['billing-history'], 'POST', '/business/restaurant/bills/settle', false],
     [['billing-bill'], 'POST', '/business/restaurant/bills/settle', true],
+    [['tables-floor'], 'GET', '/business/setup', true],
+    [['tables-floor'], 'GET', '/business/catalogue/items', true],
+    [['tables-floor'], 'POST', '/business/catalogue/items', false],
+    [['hotel-rooms'], 'GET', '/business/hotel/properties/p1/maintenance', true],
+    [['hotel-rooms'], 'POST', '/business/hotel/properties/p1/maintenance', false],
+    [['hotel-frontdesk-bookings'], 'GET', '/business/hotel/properties/p1/packages', true],
+    [['hotel-frontdesk-bookings'], 'POST', '/business/hotel/properties/p1/packages', false],
     [['cafe-finance-revenue'], 'GET', '/business/restaurant/finance', true],
     [['cafe-finance-aov'], 'GET', '/business/restaurant/finance', true],
     [['cafe-dashboard'], 'GET', '/business/restaurant/finance', false],
@@ -95,6 +103,19 @@ describe('staff panel permissions', () => {
     [['salon-payments-all'], 'POST', '/tenancy/staff/invite', false],
   ] as const)('grants only the assigned operation: %s %s %s', (items, method, url, expected) => {
     expect(staffCanCall([...items], method, url)).toBe(expected);
+  });
+  it('allows inspection staff to pass only a cleaned room inspection', () => {
+    const url = '/business/hotel/rooms/room-id';
+    expect(staffCanCall(['hotel-inspection'], 'PATCH', url, { housekeepingStatus: 'INSPECTED' })).toBe(true);
+    expect(staffCanCall(['hotel-inspection'], 'PATCH', url, { housekeepingStatus: 'DIRTY' })).toBe(false);
+    expect(staffCanCall(['hotel-inspection'], 'PATCH', url, { housekeepingStatus: 'INSPECTED', status: 'OUT_OF_ORDER' })).toBe(false);
+  });
+  it('ST-07: allows housekeeping staff to mark a room CLEAN or DIRTY without granting inspection or edits', () => {
+    const url = '/business/hotel/rooms/room-id';
+    expect(staffCanCall(['hotel-housekeeping'], 'PATCH', url, { housekeepingStatus: 'CLEAN' })).toBe(true);
+    expect(staffCanCall(['hotel-housekeeping'], 'PATCH', url, { housekeepingStatus: 'DIRTY' })).toBe(true);
+    expect(staffCanCall(['hotel-housekeeping'], 'PATCH', url, { housekeepingStatus: 'INSPECTED' })).toBe(false);
+    expect(staffCanCall(['hotel-housekeeping'], 'PATCH', url, { housekeepingStatus: 'CLEAN', status: 'OUT_OF_ORDER' })).toBe(false);
   });
   it('lets payroll staff adjust salary without changing unassigned employee details', () => {
     expect(staffCanCall(['hotel-staff-salary'], 'PATCH', '/business/workforce/staff/id', { baseSalary: 0 })).toBe(true);
@@ -153,7 +174,8 @@ describe('real staff authentication', () => {
   });
   it('requires a real business principal for permission-protected APIs', () => {
     const guard = new PermissionGuard({ getAllAndOverride: () => ['settings:manage'] } as any);
-    expect(() => guard.canActivate(context({ context: {} }))).toThrow('membership is required');
+    expect(() => guard.canActivate(context({ context: {} }))).toThrow('Authentication required');
+    expect(() => guard.canActivate(context({ context: { principal: { userId: 'staff', platformRole: 'NONE' } } }))).toThrow('membership is required');
   });
   it('preserves platform administrator access without inventing a business membership', () => {
     const guard = new PermissionGuard({ getAllAndOverride: () => ['settings:manage'] } as any);

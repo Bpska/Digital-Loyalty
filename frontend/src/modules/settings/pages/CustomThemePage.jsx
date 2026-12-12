@@ -21,6 +21,7 @@ import { useCafeFontStore } from '@/shared/store/cafeFontStore';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 import { useAuthStore } from '@/shared/store/authStore';
 import LivePanelPreview from '../components/LivePanelPreview';
+import { getFoodPanelBrand, isHotelStayCategory } from '@/shared/utils/businessPanel';
 
 const COLOR_PICKER_FIELDS = [
   {
@@ -77,13 +78,7 @@ export default function CustomThemePage() {
     resolvedCat.includes('GROCERY') ||
     resolvedCat.includes('SUPERMARKET') ||
     resolvedCat.includes('RETAIL');
-  const isHotelPanel =
-    resolvedCat === 'HOTEL' ||
-    resolvedCat === 'STAY' ||
-    resolvedCat.includes('HOTEL') ||
-    resolvedCat.includes('STAY') ||
-    resolvedCat.includes('RESORT') ||
-    resolvedCat.includes('LODGE');
+  const isHotelPanel = isHotelStayCategory(resolvedCat);
   const dashboardRoute = isSalonPanel
     ? '/salon/dashboard'
     : isKiranaPanel
@@ -97,7 +92,7 @@ export default function CustomThemePage() {
       ? 'Kirana Business Panel'
       : isHotelPanel
         ? 'Hotel Business Panel'
-        : 'Café Business Panel';
+        : getFoodPanelBrand(resolvedCat).panelTitle;
 
   // Draft theme edited live before clicking Save
   const [draftTheme, setDraftTheme] = useState(() => ({ ...savedTheme }));

@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Wallet,
   CreditCard,
   FileText,
   Download,
   CheckCircle2,
+  AlertTriangle,
   Clock,
   ArrowUpRight,
   ArrowDownLeft,
@@ -12,27 +13,51 @@ import {
   Filter
 } from 'lucide-react';
 import { hotelApi } from '../api/hotelApi';
+import { safeErrorMessage } from '@/core/api/apiError';
 
 export default function PayoutsLedgerPage() {
   const [loading, setLoading] = useState(true);
+  const [properties, setProperties] = useState([]);
+  const [selectedPropertyId, setSelectedPropertyId] = useState('');
   const [data, setData] = useState({ ledgers: [], batches: [], walletSummary: {} });
   const [toast, setToast] = useState('');
+  const [error, setError] = useState('');
   const [search, setSearch] = useState('');
 
+  const loadPayouts = useCallback(async (propId) => {
+    if (!propId) return;
+    setLoading(true);
+    setError('');
+    try {
+      const res = await hotelApi.getPayoutLedger(propId);
+      setData(res || { ledgers: [], batches: [], walletSummary: {} });
+    } catch (e) {
+      setError(safeErrorMessage(e, 'Unable to load payout and commission ledger.'));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
-    async function loadPayouts() {
+    async function init() {
       setLoading(true);
       try {
-        const res = await hotelApi.getPayoutLedger();
-        if (res) setData(res);
+        const props = await hotelApi.getProperties();
+        const list = Array.isArray(props) ? props : (props?.data || []);
+        setProperties(list);
+        const propId = list[0]?.id || '';
+        if (propId) {
+          setSelectedPropertyId(propId);
+          await loadPayouts(propId);
+        }
       } catch (e) {
-        console.warn('Payouts load fallback:', e);
+        setError(safeErrorMessage(e, 'Unable to load properties.'));
       } finally {
         setLoading(false);
       }
     }
-    loadPayouts();
-  }, []);
+    init();
+  }, [loadPayouts]);
 
   const showToast = (msg) => {
     setToast(msg);
@@ -40,23 +65,43 @@ export default function PayoutsLedgerPage() {
   };
 
   const handleDownloadCsv = () => {
-    const headers = 'Booking,Guest,Date,Payment Mode,Gross (Rs),Discount,Commission %,Commission GST 18%,Tax Deduction,Net Payable (Rs),Status\n';
-    const rows = (data.ledgers || []).map(l =>
-      `"${l.bookingNumber}","${l.guestName}","${l.date}","${l.paymentMode}",${l.grossAmount},${l.discountAmount},${l.commissionRate}%,${l.commissionGst},${l.taxDeduction},${l.netPayable},"${l.status}"`
-    ).join('\n');
+    const csvCell = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+    const headers = 'Booking,Guest,Channel,Date,Payment Mode,Payment Status,Gross (Rs),Discount,Commission %,Commission Amount (Rs),Commission GST 18%,Tax Deduction,Net Payable (Rs),Eligibility,Status\n';
+    const rows = (data.ledgers || []).map((l) => {
+      const rowDate = l.date || String(l.createdAt || '').slice(0, 10);
+      const commAmt = l.commissionAmount ?? Number((((Math.max(0, Number(l.grossAmount || 0) - Number(l.discountAmount || 0))) * Number(l.commissionRate || 0)) / 100).toFixed(2));
+      return [
+        csvCell(l.bookingNumber),
+        csvCell(l.guestName),
+        csvCell(l.channel || 'APP'),
+        csvCell(rowDate),
+        csvCell(l.paymentMode),
+        csvCell(l.paymentStatus || (l.paymentMode === 'PREPAID' ? 'PAID' : 'UNPAID')),
+        Number(l.grossAmount || 0).toFixed(2),
+        Number(l.discountAmount || 0).toFixed(2),
+        `${Number(l.commissionRate || 0)}%`,
+        Number(commAmt).toFixed(2),
+        Number(l.commissionGst || 0).toFixed(2),
+        Number(l.taxDeduction || 0).toFixed(2),
+        Number(l.netPayable || 0).toFixed(2),
+        csvCell(l.commissionEligibilityReason || ''),
+        csvCell(l.status),
+      ].join(',');
+    }).join('\n');
 
-    const blob = new Blob([headers + rows], { type: 'text/csv' });
+    const blob = new Blob([headers + rows], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
     a.download = `hotel-commission-statement-${new Date().toISOString().slice(0, 7)}.csv`;
     a.click();
-    showToast('Monthly Commission & Payout Statement exported (CSV)!');
+    showToast('Commission & Payout Statement exported (CSV).');
   };
 
   const filteredLedgers = (data.ledgers || []).filter(l =>
     (l.guestName || '').toLowerCase().includes(search.toLowerCase()) ||
-    (l.bookingNumber || '').toLowerCase().includes(search.toLowerCase())
+    (l.bookingNumber || '').toLowerCase().includes(search.toLowerCase()) ||
+    (l.channel || '').toLowerCase().includes(search.toLowerCase())
   );
 
   return (
@@ -79,14 +124,42 @@ export default function PayoutsLedgerPage() {
             </p>
           </div>
 
-          <button
-            onClick={handleDownloadCsv}
-            className="flex items-center gap-2 px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold shadow transition-colors"
-          >
-            <Download className="w-4 h-4" />
-            <span>Export Statement (CSV/PDF)</span>
-          </button>
+          <div className="flex items-center gap-2 flex-wrap">
+            {properties.length > 1 && (
+              <select
+                aria-label="Hotel property"
+                value={selectedPropertyId}
+                onChange={(e) => {
+                  const id = e.target.value;
+                  setSelectedPropertyId(id);
+                  loadPayouts(id);
+                }}
+                className="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700"
+              >
+                {properties.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} {p.city ? `· ${p.city}` : ''}
+                  </option>
+                ))}
+              </select>
+            )}
+            <button
+              type="button"
+              onClick={handleDownloadCsv}
+              className="flex items-center gap-2 px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold shadow transition-colors"
+            >
+              <Download className="w-4 h-4" />
+              <span>Export Statement (CSV)</span>
+            </button>
+          </div>
         </div>
+
+        {error && (
+          <div role="alert" className="p-3 bg-rose-50 text-rose-800 border border-rose-200 rounded-2xl text-xs font-bold flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-rose-600" />
+            <span>{error}</span>
+          </div>
+        )}
 
         {toast && (
           <div className="p-3 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-2xl text-xs font-bold flex items-center gap-2 animate-in fade-in">
@@ -117,11 +190,11 @@ export default function PayoutsLedgerPage() {
           </div>
 
           <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm flex flex-col justify-between">
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Platform Commission (15%)</span>
+            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Platform Commission</span>
             <div className="text-2xl font-black text-slate-900 mt-1">
               ₹{Number(data.walletSummary?.commissionRetained || 0).toLocaleString('en-IN')}
             </div>
-            <p className="text-[11px] text-slate-400 mt-1">Waived for all verified No-Shows</p>
+            <p className="text-[11px] text-slate-400 mt-1">Applies only to eligible OTA agreements; waived on No-Shows</p>
           </div>
 
           <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm flex flex-col justify-between">
@@ -156,15 +229,15 @@ export default function PayoutsLedgerPage() {
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50/70 border-b border-slate-100 text-slate-500 font-bold uppercase text-[10px] tracking-wider">
                 <tr>
-                  <th className="py-3 px-4">Booking / Guest</th>
-                  <th className="py-3 px-3">Mode</th>
+                  <th className="py-3 px-4">Booking / Guest / Channel</th>
+                  <th className="py-3 px-3">Payment Tender</th>
                   <th className="py-3 px-3 text-right">Gross</th>
                   <th className="py-3 px-3 text-right">Discount</th>
-                  <th className="py-3 px-3 text-right">Comm (15%)</th>
+                  <th className="py-3 px-3 text-right">Commission</th>
                   <th className="py-3 px-3 text-right">GST (18%)</th>
                   <th className="py-3 px-3 text-right">TDS (1%)</th>
-                  <th className="py-3 px-4 text-right">Net Payable</th>
-                  <th className="py-3 px-4 text-center">Status</th>
+                  <th className="py-3 px-4 text-right">Net Settlement</th>
+                  <th className="py-3 px-4 text-center">Payout Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -177,31 +250,46 @@ export default function PayoutsLedgerPage() {
                     </td>
                   </tr>
                 ) : (
-                  filteredLedgers.map((l) => (
+                  filteredLedgers.map((l) => {
+                    const rowDate = l.date || String(l.createdAt || '').slice(0, 10);
+                    const commAmt = l.commissionAmount ?? Number((((Math.max(0, Number(l.grossAmount || 0) - Number(l.discountAmount || 0))) * Number(l.commissionRate || 0)) / 100).toFixed(2));
+                    const isPrepaid = ['PREPAID', 'APP_PREPAID'].includes(l.paymentMode);
+                    const isPartial = l.paymentMode === 'PARTIAL_ADVANCE';
+                    return (
                     <tr key={l.id} className="hover:bg-slate-50/50 transition-colors">
                       <td className="py-3 px-4">
-                        <p className="font-bold text-slate-900">{l.guestName}</p>
-                        <span className="text-[10px] font-mono text-slate-400">#{l.bookingNumber} • {l.date}</span>
+                        <p className="font-bold text-slate-900">{l.guestName || 'Guest'}</p>
+                        <div className="text-[10px] font-mono text-slate-400">
+                          #{l.bookingNumber} • {rowDate} • <span className="font-bold text-slate-600">{l.channel || 'APP'}</span>
+                        </div>
+                        {l.commissionEligibilityReason && (
+                          <div className="text-[10px] text-slate-500 mt-0.5">{l.commissionEligibilityReason}</div>
+                        )}
                       </td>
                       <td className="py-3 px-3">
                         <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                          l.paymentMode === 'APP_PREPAID'
+                          isPrepaid
                             ? 'bg-blue-50 text-blue-800'
-                            : 'bg-amber-50 text-amber-800'
+                            : isPartial
+                              ? 'bg-teal-50 text-teal-800'
+                              : 'bg-amber-50 text-amber-800'
                         }`}>
-                          {l.paymentMode === 'APP_PREPAID' ? '💳 Prepaid' : '🏨 Pay at Hotel'}
+                          {isPrepaid ? 'Prepaid' : isPartial ? 'Partial Advance' : 'Pay at Hotel'}
                         </span>
                       </td>
-                      <td className="py-3 px-3 text-right font-bold text-slate-900">₹{l.grossAmount}</td>
-                      <td className="py-3 px-3 text-right text-rose-600 font-semibold">-₹{l.discountAmount}</td>
-                      <td className="py-3 px-3 text-right text-slate-600">₹{Math.round(l.grossAmount * 0.15)}</td>
-                      <td className="py-3 px-3 text-right text-slate-500">₹{l.commissionGst}</td>
-                      <td className="py-3 px-3 text-right text-slate-500">₹{l.taxDeduction || 0}</td>
+                      <td className="py-3 px-3 text-right font-bold text-slate-900">₹{Number(l.grossAmount || 0).toLocaleString('en-IN')}</td>
+                      <td className="py-3 px-3 text-right text-rose-600 font-semibold">-₹{Number(l.discountAmount || 0).toLocaleString('en-IN')}</td>
+                      <td className="py-3 px-3 text-right text-slate-600">
+                        ₹{Number(commAmt).toLocaleString('en-IN')}
+                        <span className="block text-[10px] text-slate-400">({Number(l.commissionRate || 0)}%)</span>
+                      </td>
+                      <td className="py-3 px-3 text-right text-slate-500">₹{Number(l.commissionGst || 0).toLocaleString('en-IN')}</td>
+                      <td className="py-3 px-3 text-right text-slate-500">₹{Number(l.taxDeduction || 0).toLocaleString('en-IN')}</td>
                       <td className="py-3 px-4 text-right font-black text-sm text-teal-800">
                         {l.netPayable < 0 ? (
                           <span className="text-amber-700">₹{Math.abs(l.netPayable)} (Due)</span>
                         ) : (
-                          <span>₹{l.netPayable}</span>
+                          <span>₹{Number(l.netPayable || 0).toLocaleString('en-IN')}</span>
                         )}
                       </td>
                       <td className="py-3 px-4 text-center">
@@ -210,11 +298,12 @@ export default function PayoutsLedgerPage() {
                             ? 'bg-emerald-50 text-emerald-700'
                             : 'bg-amber-50 text-amber-700'
                         }`}>
-                          {l.status}
+                          {l.status === 'SETTLED' ? 'Confirmed Payout' : 'Expected / Pending'}
                         </span>
                       </td>
                     </tr>
-                  ))
+                    );
+                  })
                 )}
               </tbody>
             </table>

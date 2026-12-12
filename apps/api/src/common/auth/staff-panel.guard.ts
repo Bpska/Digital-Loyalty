@@ -36,6 +36,7 @@ export function staffCanCall(items: string[], method: string, url: string, body?
     if (resource.startsWith('loyalty/coupons')) return has('salon-loyalty-coupons');
     return false;
   }
+  if (read && path === '/business/setup') return has('tables-floor', 'live-orders', 'kds', 'billing-tables', 'billing-items', 'billing-bill', 'billing-history', 'inventory-add', 'inventory-categories');
   if (path.startsWith('/business/setup/tax')) return read && has('salon-services-add', 'salon-services-all', 'salon-counter-pos', 'billing-bill', 'billing-items', 'billing-tables');
   if (path.startsWith('/tenancy/staff')) return read && has('settings-staff', 'hotel-staff', 'hotel-manage-staff');
   if (path.startsWith('/tenancy/audit')) return read && has('settings-audit');
@@ -43,7 +44,7 @@ export function staffCanCall(items: string[], method: string, url: string, body?
     if (read && path.startsWith('/business/sales') && has('salon-loyalty-members', 'customers-dir', 'customers-loyalty')) return true;
     const pos = has('salon-counter-pos', 'billing-tables', 'billing-items', 'billing-bill');
     if (/\/(catalogue|inventory)(\/|$)/.test(path)) {
-      if (read) return pos || has('billing-history', 'inventory-add', 'inventory-categories');
+      if (read) return pos || has('billing-history', 'inventory-add', 'inventory-categories', 'tables-floor', 'live-orders', 'kds');
       return path.includes('/categories') ? has('inventory-categories') : has('inventory-add');
     }
     return pos || (read && has('billing-history'));
@@ -53,7 +54,7 @@ export function staffCanCall(items: string[], method: string, url: string, body?
     if (read && has('cafe-dashboard')) return true;
     if (path.includes('/kitchen')) return has('kds', 'live-orders');
     if (path.includes('/orders')) return has('tables-floor', 'live-orders', 'billing-tables', 'billing-items', 'billing-bill') || (read && has('kds'));
-    if (path.includes('/tables') || path.includes('/setup')) return has('tables-floor') || (read && has('live-orders', 'kds', 'billing-tables'));
+    if (path.includes('/tables') || path.includes('/setup')) return has('tables-floor') || (read && has('live-orders', 'kds', 'billing-tables', 'billing-items', 'billing-bill'));
     if (path.includes('/sessions')) return has('tables-floor', 'billing-tables', 'billing-bill');
     if (path.includes('/bills')) return has('billing-tables', 'billing-items', 'billing-bill') || (read && has('billing-history'));
     if (path.endsWith('/upi-qr')) return has('billing-tables', 'billing-items', 'billing-bill');
@@ -72,24 +73,26 @@ export function staffCanCall(items: string[], method: string, url: string, body?
     if (resource.endsWith('/check-in')) return has('hotel-frontdesk-bookings', 'hotel-frontdesk-checkin');
     if (resource.endsWith('/check-out')) return has('hotel-frontdesk-checkout');
     if (method === 'POST' && (/^\/operations\/bookings\/[^/]+\/folio\/payments$/.test(resource) || resource === '/grc') && has('hotel-frontdesk-bookings')) return true;
-    if (/\/folio(?:\/|$)|\/folios$/.test(resource)) return has('finance-guest-bills', 'hotel-frontdesk-checkout') || (read && has('hotel-frontdesk-bookings'));
-    if (/\/housekeeping(?:\/|$)/.test(resource)) return has('hotel-housekeeping', 'hotel-inspection');
-    if (/\/maintenance(?:\/|$)/.test(resource)) return has('hotel-maintenance');
+    if (/\/folio(?:\/|$)|\/folios$/.test(resource)) return has('finance-guest-bills', 'hotel-frontdesk-checkout') || (read && has('hotel-frontdesk-bookings', 'hotel-frontdesk-checkin'));
+    if (/\/housekeeping(?:\/|$)/.test(resource)) return read ? has('hotel-housekeeping', 'hotel-inspection', 'hotel-rooms', 'hotel-frontdesk-allocation', 'hotel-frontdesk-checkin') : has('hotel-housekeeping');
+    if (/\/maintenance(?:\/|$)/.test(resource)) return read ? has('hotel-maintenance', 'hotel-rooms', 'hotel-housekeeping', 'hotel-frontdesk-allocation', 'hotel-availability') : has('hotel-maintenance');
     if (/\/operations\/expenses(?:\/|$)/.test(resource)) return has('hotel-expenses');
     if (/\/bookings(?:\/|$)/.test(resource)) return read ? has('hotel-dashboard', 'hotel-frontdesk-dashboard', 'hotel-frontdesk-bookings', 'hotel-frontdesk-checkin', 'hotel-frontdesk-checkout', 'hotel-frontdesk-allocation', 'hotel-frontdesk-calendar', 'hotel-frontdesk-guests', 'hotel-frontdesk-police', 'hotel-frontdesk-revenue-dash', 'hotel-frontdesk-revenue-reports', 'hotel-tape-chart', 'finance-guest-bills', 'finance-refunds-damage') : has('hotel-frontdesk-bookings');
     if (/\/operations\/dashboard$/.test(resource)) return read && has('hotel-dashboard', 'hotel-frontdesk-dashboard', 'hotel-frontdesk-revenue-dash', 'hotel-frontdesk-revenue-reports');
     if (/\/payments(?:\/|$)/.test(resource)) return read && has('finance-guest-bills', 'finance-daily-closing', 'hotel-frontdesk-revenue-dash', 'hotel-frontdesk-revenue-reports', 'hotel-dashboard');
     if (/\/pricing\/promotions$/.test(resource)) return has('hotel-promotions', 'hotel-discounts-packages');
-    if (/\/ari(?:\/|$)/.test(resource)) return has('hotel-availability');
+    if (/\/ari(?:\/|$)/.test(resource)) return read ? has('hotel-availability', 'hotel-frontdesk-bookings', 'hotel-frontdesk-allocation', 'hotel-frontdesk-calendar') : has('hotel-availability');
     if (/\/room-types(?:\/|$)/.test(resource)) return read || has('hotel-types');
     if (/\/rate-plans(?:\/|$)/.test(resource)) return read || has('hotel-room-pricing');
+    if (method === 'PATCH' && /^\/rooms\/[^/]+$/.test(resource) && body?.housekeepingStatus === 'INSPECTED' && Object.keys(body).length === 1) return has('hotel-inspection');
+    if (method === 'PATCH' && /^\/rooms\/[^/]+$/.test(resource) && Boolean(body && ['CLEAN', 'DIRTY'].includes(String(body.housekeepingStatus || '')) && Object.keys(body).length === 1)) return has('hotel-housekeeping');
     if (/\/rooms(?:\/|$)/.test(resource)) return read || has('hotel-rooms');
     if (read && /^\/(properties(?:\/[^/]+)?|amenities)$/.test(resource)) return true;
-    if (/\/properties(?:\/|$)/.test(resource)) return false;
+    if (/^\/properties(?:\/[^/]+)?$/.test(resource)) return false;
     if (/\/inbox\//.test(resource)) return has('lane-chat');
     if (/\/(police-register|kyc|grc)(?:\/|$)/.test(resource)) return has('hotel-frontdesk-police') || (read && has('hotel-frontdesk-checkin', 'hotel-frontdesk-bookings'));
     if (/\/(room-pricing|dynamic-pricing)(?:\/|$)/.test(resource)) return has('hotel-room-pricing') || (read && has('hotel-rooms', 'hotel-types', 'hotel-frontdesk-bookings', 'hotel-frontdesk-checkin'));
-    if (/\/packages(?:\/|$)/.test(resource)) return has('hotel-discounts-packages');
+    if (/\/packages(?:\/|$)/.test(resource)) return read ? has('hotel-discounts-packages', 'hotel-frontdesk-bookings', 'hotel-frontdesk-checkin', 'hotel-frontdesk-dashboard') : has('hotel-discounts-packages');
     if (resource === '/front-desk/revenue-analytics') return read && has('hotel-frontdesk-revenue-dash', 'hotel-frontdesk-revenue-reports', 'hotel-revenue-dashboard');
     if (/\/revenue-analytics(?:\/|$)/.test(resource)) return read && has('hotel-revenue-dashboard');
     if (read && has('hotel-dashboard')) return true;

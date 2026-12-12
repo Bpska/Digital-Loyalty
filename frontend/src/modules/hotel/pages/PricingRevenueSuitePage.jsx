@@ -63,7 +63,7 @@ import {
   Smartphone
 } from 'lucide-react';
 import { hotelApi } from '@/modules/hotel/api/hotelApi';
-import { safeErrorMessage } from '@/core/api/apiError';
+import { safeErrorMessage, extractFieldErrors } from '@/core/api/apiError';
 
 export default function PricingRevenueSuitePage({
   defaultTab = 'dashboard',
@@ -142,6 +142,7 @@ export default function PricingRevenueSuitePage({
     notes: '',
   });
   const [isSavingSeasonal, setIsSavingSeasonal] = useState(false);
+  const [seasonalModalError, setSeasonalModalError] = useState('');
 
   const [promoForm, setPromoForm] = useState({
     name: '',
@@ -166,11 +167,14 @@ export default function PricingRevenueSuitePage({
     description: '',
     roomTypeId: '',
     packagePrice: '',
-    includedServices: 'Breakfast Buffet, Free High-Speed Wi-Fi, Late Checkout',
-    minStayNights: 2,
+    includedServices: '',
+    minStayNights: 1,
     validFrom: '',
     validTo: '',
   });
+  const [isSavingPackage, setIsSavingPackage] = useState(false);
+  const [packageModalError, setPackageModalError] = useState('');
+  const [packageFieldErrors, setPackageFieldErrors] = useState({});
 
   const [editPriceForm, setEditPriceForm] = useState({
     roomTypeId: '',
@@ -535,20 +539,21 @@ export default function PricingRevenueSuitePage({
 
   const handleCreateSeasonal = async (e) => {
     if (e) e.preventDefault();
+    setSeasonalModalError('');
     if (!seasonalForm.name.trim()) {
-      setError('Please enter a season name (e.g. New Year Special)');
+      setSeasonalModalError('Please enter a season name (e.g. New Year Special)');
       return;
     }
     if (!seasonalForm.startDate || !seasonalForm.endDate) {
-      setError('Please select both start and end dates');
+      setSeasonalModalError('Please select both start and end dates');
       return;
     }
     if (new Date(seasonalForm.startDate) > new Date(seasonalForm.endDate)) {
-      setError('End date must be on or after start date');
+      setSeasonalModalError('End date must be on or after start date');
       return;
     }
     if (!seasonalForm.adjustmentValue || Number(seasonalForm.adjustmentValue) <= 0) {
-      setError('Please enter a valid price or percentage value greater than 0');
+      setSeasonalModalError('Please enter a valid price or percentage value greater than 0');
       return;
     }
 
@@ -571,6 +576,7 @@ export default function PricingRevenueSuitePage({
       }, selectedPropertyId);
 
       setShowAddSeasonalModal(false);
+      setSeasonalModalError('');
       const ruleName = seasonalForm.name.trim();
       setSeasonalForm({
         name: '',
@@ -586,7 +592,9 @@ export default function PricingRevenueSuitePage({
       setTimeout(() => setSuccessMsg(''), 4500);
       refreshSectionData(selectedPropertyId);
     } catch (err) {
-      setError(safeErrorMessage(err, 'Failed to create seasonal pricing rule'));
+      const msg = safeErrorMessage(err, 'Failed to create seasonal pricing rule');
+      setSeasonalModalError(msg);
+      setError(msg);
     } finally {
       setIsSavingSeasonal(false);
     }
@@ -730,36 +738,65 @@ export default function PricingRevenueSuitePage({
   };
 
   // Handlers for Packages
-  const handleCreatePackage = async (e) => {
-    e.preventDefault();
+  const submitPackage = async (publishActive = true) => {
+    if (isSavingPackage) return;
+    setPackageModalError('');
+    setPackageFieldErrors({});
+    const errs = {};
+    if (!packageForm.name.trim()) errs.name = 'Package name is required.';
+    const parsedPrice = Number(packageForm.packagePrice);
+    if (!Number.isFinite(parsedPrice) || parsedPrice <= 0) errs.price = 'Enter a package price greater than zero.';
+    const parsedNights = Number(packageForm.minStayNights || 1);
+    if (!Number.isInteger(parsedNights) || parsedNights < 1) errs.durationNights = 'Minimum stay nights must be a whole number >= 1.';
+    if (packageForm.validFrom && packageForm.validTo && packageForm.validTo < packageForm.validFrom) {
+      errs.validTo = 'End date must be on or after start date.';
+    }
+    if (Object.keys(errs).length > 0) {
+      setPackageFieldErrors(errs);
+      setPackageModalError(Object.values(errs)[0]);
+      return;
+    }
+
+    setIsSavingPackage(true);
     try {
       await hotelApi.createPackage({
-        name: packageForm.name,
-        description: packageForm.description,
+        name: packageForm.name.trim(),
+        description: packageForm.description.trim() || undefined,
         roomTypeId: packageForm.roomTypeId || undefined,
-        packagePrice: Number(packageForm.packagePrice),
-        includedServices: packageForm.includedServices ? packageForm.includedServices.split(',').map((s) => s.trim()) : [],
-        minStayNights: Number(packageForm.minStayNights || 1),
+        price: parsedPrice,
+        includedServices: packageForm.includedServices ? packageForm.includedServices.split(',').map((s) => s.trim()).filter(Boolean) : [],
+        durationNights: parsedNights,
         validFrom: packageForm.validFrom || undefined,
         validTo: packageForm.validTo || undefined,
+        isActive: publishActive,
       }, selectedPropertyId);
       setShowAddPackageModal(false);
+      setPackageModalError('');
+      setPackageFieldErrors({});
       setPackageForm({
         name: '',
         description: '',
         roomTypeId: '',
         packagePrice: '',
-        includedServices: 'Breakfast Buffet, Free High-Speed Wi-Fi, Late Checkout',
-        minStayNights: 2,
+        includedServices: '',
+        minStayNights: 1,
         validFrom: '',
         validTo: '',
       });
-      setSuccessMsg('Stay package published!');
+      setSuccessMsg(publishActive ? 'Stay package published!' : 'Stay package saved as draft.');
       setTimeout(() => setSuccessMsg(''), 4000);
       refreshSectionData(selectedPropertyId);
     } catch (err) {
-      setError(safeErrorMessage(err, 'Failed to create package'));
+      setPackageFieldErrors(extractFieldErrors(err, ['name', 'price', 'durationNights', 'roomTypeId', 'validFrom', 'validTo']));
+      setPackageModalError(safeErrorMessage(err, 'Failed to save package. Your draft entries are preserved.'));
+    } finally {
+      setIsSavingPackage(false);
     }
+  };
+
+  const handleCreatePackage = async (e) => {
+    e.preventDefault();
+    await submitPackage(true);
   };
 
   const handleDeletePackage = async (id) => {
@@ -1831,7 +1868,7 @@ export default function PricingRevenueSuitePage({
                           <p className="text-[11px] text-slate-500">{pkg.description}</p>
                         </div>
                         <div className="text-right">
-                          <span className="text-base font-black text-slate-900">₹{Number(pkg.packagePrice).toLocaleString('en-IN')}</span>
+                          <span className="text-base font-black text-slate-900">₹{Number(pkg.price ?? pkg.packagePrice ?? 0).toLocaleString('en-IN')}</span>
                           <span className="text-[10px] text-slate-400 block">/ package</span>
                         </div>
                       </div>
@@ -1846,7 +1883,7 @@ export default function PricingRevenueSuitePage({
                       </div>
 
                       <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-[10px] text-slate-500">
-                        <span>Min Stay: {pkg.minStayNights || 1} Night(s)</span>
+                        <span>Min Stay: {pkg.durationNights ?? pkg.minStayNights ?? 1} Night(s)</span>
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
@@ -1857,7 +1894,7 @@ export default function PricingRevenueSuitePage({
                                 : 'bg-slate-100 text-slate-500'
                             }`}
                           >
-                            {pkg.isActive ? 'ACTIVE' : 'OFF'}
+                            {pkg.isActive ? 'PUBLISHED' : 'DRAFT'}
                           </button>
                           <button
                             type="button"
@@ -2244,7 +2281,7 @@ export default function PricingRevenueSuitePage({
               <div>
                 <h1 className="text-2xl font-black text-slate-900">{activeProperty?.name || 'Hotel Property'}</h1>
                 <p className="text-xs text-slate-600 mt-1">
-                  {activeProperty?.addressLine1 || 'Beach Road, Marine Drive'}, {activeProperty?.city || 'Puri'}, {activeProperty?.state || 'Odisha'} {activeProperty?.postalCode || '752001'}
+                  {[activeProperty?.addressLine1, activeProperty?.city, activeProperty?.state, activeProperty?.postalCode].filter(Boolean).join(', ') || 'Property address not configured'}
                 </p>
                 <p className="text-[11px] text-slate-500 font-mono mt-0.5">Revenue Statement</p>
               </div>
@@ -2820,6 +2857,12 @@ export default function PricingRevenueSuitePage({
             </div>
 
             <form onSubmit={handleCreateSeasonal} className="space-y-5 text-xs font-semibold">
+              {seasonalModalError && (
+                <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                  <span>{seasonalModalError}</span>
+                </div>
+              )}
               {/* Step 1: Season Name */}
               <div className="space-y-1">
                 <label className="block text-slate-800 font-bold">
@@ -3056,10 +3099,10 @@ export default function PricingRevenueSuitePage({
                   <div className="flex items-center justify-between pb-1.5 border-b border-white/10">
                     <span className="text-[11px] uppercase tracking-wider font-extrabold text-emerald-300 flex items-center gap-1.5">
                       <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>Live Seasonal Rate Simulation</span>
+                      <span>Draft Preview · Proposed Seasonal Rate</span>
                     </span>
-                    <span className="text-[10px] text-slate-300 font-normal">
-                      Effective during selected dates
+                    <span className="text-[10px] text-amber-200 font-semibold">
+                      Preview only until saved
                     </span>
                   </div>
 
@@ -3575,6 +3618,12 @@ export default function PricingRevenueSuitePage({
             </div>
 
             <form onSubmit={handleCreatePackage} className="space-y-4 text-xs font-semibold">
+              {packageModalError && (
+                <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                  <span>{packageModalError}</span>
+                </div>
+              )}
               <div>
                 <label className="block text-slate-700 mb-1">Package Name *</label>
                 <input
@@ -3583,8 +3632,23 @@ export default function PricingRevenueSuitePage({
                   placeholder="e.g. Weekend Romantic Getaway, Business Executive Package"
                   value={packageForm.name}
                   onChange={(e) => setPackageForm({ ...packageForm, name: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-[#007F5F]"
+                  className={`w-full px-3 py-2 rounded-xl border focus:ring-2 focus:ring-[#007F5F] ${packageFieldErrors.name ? 'border-rose-400' : 'border-slate-300'}`}
                 />
+                {packageFieldErrors.name && <p className="text-[11px] text-rose-600 mt-1">{packageFieldErrors.name}</p>}
+              </div>
+
+              <div>
+                <label className="block text-slate-700 mb-1">Eligible Room Category (Optional)</label>
+                <select
+                  value={packageForm.roomTypeId}
+                  onChange={(e) => setPackageForm({ ...packageForm, roomTypeId: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-[#007F5F]"
+                >
+                  <option value="">All Room Categories</option>
+                  {roomTypes.map((rt) => (
+                    <option key={rt.id} value={rt.id}>{rt.name}</option>
+                  ))}
+                </select>
               </div>
 
               <div>
@@ -3603,22 +3667,50 @@ export default function PricingRevenueSuitePage({
                   <label className="block text-slate-700 mb-1">Package Price (₹) *</label>
                   <input
                     type="number"
+                    min="0.01"
+                    step="0.01"
                     required
                     placeholder="e.g. 5999"
                     value={packageForm.packagePrice}
                     onChange={(e) => setPackageForm({ ...packageForm, packagePrice: e.target.value })}
+                    className={`w-full px-3 py-2 rounded-xl border focus:ring-2 focus:ring-[#007F5F] ${packageFieldErrors.price ? 'border-rose-400' : 'border-slate-300'}`}
+                  />
+                  {packageFieldErrors.price && <p className="text-[11px] text-rose-600 mt-1">{packageFieldErrors.price}</p>}
+                </div>
+                <div>
+                  <label className="block text-slate-700 mb-1">Min Stay Nights *</label>
+                  <input
+                    type="number"
+                    min="1"
+                    step="1"
+                    required
+                    value={packageForm.minStayNights}
+                    onChange={(e) => setPackageForm({ ...packageForm, minStayNights: e.target.value })}
+                    className={`w-full px-3 py-2 rounded-xl border focus:ring-2 focus:ring-[#007F5F] ${packageFieldErrors.durationNights ? 'border-rose-400' : 'border-slate-300'}`}
+                  />
+                  {packageFieldErrors.durationNights && <p className="text-[11px] text-rose-600 mt-1">{packageFieldErrors.durationNights}</p>}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-slate-700 mb-1">Valid From (Optional)</label>
+                  <input
+                    type="date"
+                    value={packageForm.validFrom}
+                    onChange={(e) => setPackageForm({ ...packageForm, validFrom: e.target.value })}
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-[#007F5F]"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-700 mb-1">Min Stay Nights</label>
+                  <label className="block text-slate-700 mb-1">Valid To (Optional)</label>
                   <input
-                    type="number"
-                    min="1"
-                    value={packageForm.minStayNights}
-                    onChange={(e) => setPackageForm({ ...packageForm, minStayNights: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-[#007F5F]"
+                    type="date"
+                    value={packageForm.validTo}
+                    onChange={(e) => setPackageForm({ ...packageForm, validTo: e.target.value })}
+                    className={`w-full px-3 py-2 rounded-xl border focus:ring-2 focus:ring-[#007F5F] ${packageFieldErrors.validTo ? 'border-rose-400' : 'border-slate-300'}`}
                   />
+                  {packageFieldErrors.validTo && <p className="text-[11px] text-rose-600 mt-1">{packageFieldErrors.validTo}</p>}
                 </div>
               </div>
 
@@ -3633,19 +3725,29 @@ export default function PricingRevenueSuitePage({
                 />
               </div>
 
-              <div className="pt-2 flex justify-end gap-2">
+              <div className="pt-2 flex flex-wrap justify-end gap-2">
                 <button
                   type="button"
+                  disabled={isSavingPackage}
                   onClick={() => setShowAddPackageModal(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold"
+                  className="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
-                  type="submit"
-                  className="px-4 py-2 rounded-xl bg-[#007F5F] hover:bg-[#004D39] text-white font-bold"
+                  type="button"
+                  disabled={isSavingPackage}
+                  onClick={() => submitPackage(false)}
+                  className="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 font-bold disabled:opacity-50"
                 >
-                  Publish Package
+                  Save as Draft
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSavingPackage}
+                  className="px-4 py-2 rounded-xl bg-[#007F5F] hover:bg-[#004D39] text-white font-bold disabled:opacity-60"
+                >
+                  {isSavingPackage ? 'Publishing...' : 'Publish Package'}
                 </button>
               </div>
             </form>

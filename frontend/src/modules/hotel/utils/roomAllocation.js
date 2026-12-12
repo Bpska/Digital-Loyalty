@@ -4,6 +4,7 @@ export const needsAllocation = booking => activeBooking(booking) && booking.room
 export const localDay = () => { const date = new Date(); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; };
 const day = value => String(value || '').slice(0, 10);
 const overlaps = (start, end, from, to) => day(start) < day(to) && day(end) > day(from);
+export const isRoomOperationallyReady = room => room?.status === 'ACTIVE' && room.housekeepingStatus !== 'OUT_OF_SERVICE' && ['CLEAN', 'INSPECTED'].includes(room.housekeepingStatus);
 
 // Status is evaluated for the selected stay, or for today when no guest is selected.
 export function roomAllocationState(room, bookings, target, today = localDay()) {
@@ -17,7 +18,7 @@ export function roomAllocationState(room, bookings, target, today = localDay()) 
     const occupied = assigned?.status === 'CHECKED_IN' || fallback?.booking?.status === 'CHECKED_IN';
     return { key: occupied ? 'occupied' : 'pending', label: occupied ? 'Occupied' : 'Pending arrival', assignable: Boolean(target && (assigned?.id === target.id || fallback?.bookingId === target.id)), current: Boolean(target && (assigned?.id === target.id || fallback?.bookingId === target.id)), guest: assigned?.guestName || fallback?.booking?.guestName, reason: occupied ? 'Guest is staying in this room.' : 'Reserved for an upcoming arrival.' };
   }
-  if (room.housekeepingStatus !== 'CLEAN') return { key: 'cleaning', label: 'Cleaning', assignable: false, reason: 'Housekeeping must mark this room clean before allocation.' };
+  if (!isRoomOperationallyReady(room)) return { key: 'cleaning', label: 'Cleaning', assignable: false, reason: 'Housekeeping must complete cleaning and inspection before allocation.' };
   return { key: 'available', label: 'Available', assignable: true, reason: 'Clean and available for these stay dates.' };
 }
 

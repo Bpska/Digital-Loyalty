@@ -1,6 +1,7 @@
 import { countSuffix } from '@/shared/utils/countDisplay';
 import CountBadge from '@/shared/components/ui/CountBadge';
 import RoomAllocationBoard from '../components/RoomAllocationBoard';
+import { isRoomOperationallyReady } from '../utils/roomAllocation';
 import ExtendStayDialog from '../components/ExtendStayDialog';
 import '../components/hotelBookings.css';
 import HotelNavHeader from '../components/HotelNavHeader';
@@ -100,6 +101,7 @@ import {
   ClipboardList
 } from 'lucide-react';
 import { hotelApi } from '@/modules/hotel/api/hotelApi';
+import { createSecureId } from '@/shared/utils/secureId';
 import { safeErrorMessage } from '@/core/api/apiError';
 import { useAuthStore } from '@/shared/store/authStore';
 import PricingRevenueSuitePage from './PricingRevenueSuitePage';
@@ -331,8 +333,9 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
       }
 
       // 2. Parallel fetch for selected property (100% live database endpoints)
-      const [propDetail, bookingsRes, opsRes, policeRes, kycRes, maintRes, expRes] = await Promise.all([
+      const [propDetail, pricingTypes, bookingsRes, opsRes, policeRes, kycRes, maintRes, expRes] = await Promise.all([
         hotelApi.getProperty(propId).catch(() => null),
+        hotelApi.getRoomTypes(propId).catch(() => []),
         hotelApi.getBookings({ propertyId: propId }).catch(() => []),
         hotelApi.getOperationsDashboard(propId).catch(() => null),
         !isPreview ? hotelApi.getPoliceRegister(propId).catch(() => []) : Promise.resolve([]),
@@ -343,7 +346,11 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
 
       setPropertyDetails(propDetail);
 
-      const rTypes = propDetail?.roomTypes || [];
+      const rTypes = (pricingTypes?.length ? pricingTypes : propDetail?.roomTypes || []).map((rt) => ({
+        ...rt,
+        basePrice: Number(rt.baseRate ?? rt.pricing?.baseRate ?? rt.basePrice ?? 0),
+        pricing: rt.pricing || {}
+      }));
       setRoomTypes(rTypes);
 
       // Extract physical rooms: from propDetail.rooms, or flatten from roomTypes.rooms, or fallback to opsRes.rooms
@@ -598,8 +605,8 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
     const getBookingPaid = (b) =>
       Number(
         b.paidAmount ??
-          b.advanceAmount ??
-          (String(b.paymentStatus || '').toUpperCase() === 'PAID' ? getBookingAmount(b) : 0)
+        b.advanceAmount ??
+        (String(b.paymentStatus || '').toUpperCase() === 'PAID' ? getBookingAmount(b) : 0)
       );
 
     const getBookingDate = (b) => b.createdAt || b.checkInDate || b.checkIn || b.updatedAt;
@@ -619,42 +626,42 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
     );
     const weekBookingsList = validBookings.filter((b) => isWithinDays(getBookingDate(b), 7));
 
-    const calcTodayRev = todayBookingsList.reduce((s, b) => s + getBookingAmount(b), 0);
-    const todayRevenue = Math.max(Number(stats.todayRevenue || 0), calcTodayRev);
-    const yesterdayRevenue = yesterdayBookingsList.reduce((s, b) => s + getBookingAmount(b), 0);
+    const useLiveOps = Boolean(opsData?.stats);
+    const calcTodayRev = todayBookingsList.reduce((s, b) => s + getBookingPaid(b), 0);
+    const todayRevenue = useLiveOps ? Number(stats.todayRevenue || 0) : calcTodayRev;
+    const yesterdayRevenue = yesterdayBookingsList.reduce((s, b) => s + getBookingPaid(b), 0);
     const weekRevenueFromOps = opsRevDays.reduce((s, d) => s + Number(d.revenue || 0), 0);
-    const weekRevenue = Math.max(
-      weekRevenueFromOps,
-      weekBookingsList.reduce((s, b) => s + getBookingAmount(b), 0)
-    );
+    const weekRevenue = opsRevDays.length > 0
+      ? weekRevenueFromOps
+      : weekBookingsList.reduce((s, b) => s + getBookingPaid(b), 0);
     const allTimeRevenue = Math.max(
       weekRevenue,
-      validBookings.reduce((s, b) => s + getBookingAmount(b), 0)
+      validBookings.reduce((s, b) => s + getBookingPaid(b), 0)
     );
 
     const revGrowthPct =
       yesterdayRevenue > 0
         ? Math.round(((todayRevenue - yesterdayRevenue) / yesterdayRevenue) * 100)
         : todayRevenue > 0
-        ? 100
-        : 0;
+          ? 100
+          : 0;
 
     const sparkline7d =
       opsRevDays.length >= 2
         ? opsRevDays.map((d) => Number(d.revenue || 0))
         : (() => {
-            const pts = [];
-            for (let i = 6; i >= 0; i--) {
-              const d = new Date(now);
-              d.setDate(now.getDate() - i);
-              pts.push(
-                validBookings
-                  .filter((b) => isSameDay(getBookingDate(b), d))
-                  .reduce((s, b) => s + getBookingAmount(b), 0)
-              );
-            }
-            return pts;
-          })();
+          const pts = [];
+          for (let i = 6; i >= 0; i--) {
+            const d = new Date(now);
+            d.setDate(now.getDate() - i);
+            pts.push(
+              validBookings
+                .filter((b) => isSameDay(getBookingDate(b), d))
+                .reduce((s, b) => s + getBookingAmount(b), 0)
+            );
+          }
+          return pts;
+        })();
 
     // Room Status Live Counts
     const totalRooms =
@@ -702,38 +709,20 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
       inHouseGuests.length + arrivalsQueue.length + upcomingCount
     );
 
-    // ADR & RevPAR strictly from DB
-    const totalRoomNights = validBookings.reduce((s, b) => {
-      const cIn = new Date(b.checkIn);
-      const cOut = new Date(b.checkOut);
-      const nights =
-        !Number.isNaN(cIn.getTime()) && !Number.isNaN(cOut.getTime())
-          ? Math.max(1, Math.ceil((cOut - cIn) / 86400000))
-          : 1;
-      return s + nights;
-    }, 0);
+    // ADR & RevPAR strictly from DB (never fabricate ADR/RevPAR without real stayed room-nights)
+    const adr = useLiveOps ? Number(stats.adr || 0) : 0;
 
-    const adr =
-      Number(stats.adr) ||
-      (occupiedRooms > 0 && todayRevenue > 0
-        ? Math.round(todayRevenue / occupiedRooms)
-        : totalRoomNights > 0
-        ? Math.round(allTimeRevenue / totalRoomNights)
-        : 0);
-
-    const revPar =
-      Number(stats.revPar) ||
-      (totalRooms > 0
-        ? Math.round((todayRevenue > 0 ? todayRevenue : adr * occupiedRooms) / totalRooms)
-        : 0);
+    const revPar = useLiveOps
+      ? Number(stats.revPar || 0)
+      : 0;
 
     const adrBars = (() => {
       const rtRates = roomTypes
         .map((rt) => Number(rt.basePrice || rt.price || 0))
         .filter((v) => v > 0)
         .sort((a, b) => a - b);
-      if (rtRates.length >= 4) return rtRates.slice(-4);
-      if (adr > 0) return [Math.round(adr * 0.55), Math.round(adr * 0.72), Math.round(adr * 0.88), adr];
+      if (rtRates.length >= 2) return rtRates.slice(-4);
+      if (adr > 0) return [adr];
       return [0, 0, 0, 0];
     })();
 
@@ -783,8 +772,8 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
         pendingFromBookings > 0
           ? pendingFromBookings
           : list === todayBookingsList && pendingPaymentsTotalAmount > 0
-          ? pendingPaymentsTotalAmount
-          : Math.max(0, gross - settledRaw);
+            ? pendingPaymentsTotalAmount
+            : Math.max(0, gross - settledRaw);
       const settled = settledRaw > 0 ? settledRaw : Math.max(0, gross - pending);
       const expensesVal =
         useTodayExpenses && todayPropertyExpenses > 0 ? todayPropertyExpenses : totalPropertyExpenses;
@@ -918,8 +907,8 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
         const kind = lower.includes('check-in') || lower.includes('checked in')
           ? 'CHECK_IN'
           : lower.includes('check-out') || lower.includes('checked out')
-          ? 'CHECK_OUT'
-          : 'BOOKING';
+            ? 'CHECK_OUT'
+            : 'BOOKING';
         activityItems.push({
           id: key,
           kind,
@@ -1045,22 +1034,22 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
     kpiScope === 'allTime'
       ? fdDashboard.allTimeRevenue
       : kpiScope === 'thisWeek'
-      ? fdDashboard.weekRevenue
-      : fdDashboard.todayRevenue;
+        ? fdDashboard.weekRevenue
+        : fdDashboard.todayRevenue;
 
   const fdRevenueLabel =
     kpiScope === 'allTime'
       ? 'Total Revenue'
       : kpiScope === 'thisWeek'
-      ? 'Week Revenue'
-      : "Today's Revenue";
+        ? 'Week Revenue'
+        : "Today's Revenue";
 
   const fdDisplayedReservations =
     kpiScope === 'allTime'
       ? fdDashboard.allTimeReservationsCount
       : kpiScope === 'thisWeek'
-      ? fdDashboard.weekReservationsCount
-      : fdDashboard.todayReservationsCount;
+        ? fdDashboard.weekReservationsCount
+        : fdDashboard.todayReservationsCount;
 
   const fdDailyChartData = useMemo(() => {
     const series = fdDashboard.dailyRevSeries[dailyRevPeriod] || fdDashboard.dailyRevSeries.today || [];
@@ -1287,8 +1276,8 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
         };
       }
 
-      // 2. Housekeeping / Cleaning
-      if (room.housekeepingStatus === 'DIRTY') {
+      // 2. Housekeeping / Cleaning (date-based future reservations allow rooms awaiting turnover; immediate check-in requires READY)
+      if (!targetBooking?.allowDirtyFuture && !isRoomOperationallyReady(room)) {
         return {
           status: 'CLEANING',
           label: 'Cleaning',
@@ -1480,6 +1469,11 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
   // ═════════════════════════════════════════════════════════════════════
   // 1. Create Booking / Walk-in Modal
   const [showBookingModal, setShowBookingModal] = useState(false);
+  const [bookingSubmitting, setBookingSubmitting] = useState(false);
+  const [bookingPricingLoading, setBookingPricingLoading] = useState(false);
+  const [bookingPricingError, setBookingPricingError] = useState('');
+  const bookingIdempotencyKey = useRef(null);
+  const pricingRequestId = useRef(0);
   const [bookingForm, setBookingForm] = useState({
     guestName: '',
     guestPhone: '',
@@ -1491,11 +1485,12 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
     adults: 1,
     children: 0,
     totalAmount: '',
-    advanceAmount: '',
+    advanceAmount: '0',
     paymentMode: 'CASH',
     channel: 'WALK_IN',
     specialRequests: '',
-    autoCheckIn: true
+    autoCheckIn: true,
+    identityVerified: false
   });
 
   // Auto-calculated stay pricing breakdown for the booking form
@@ -1519,30 +1514,66 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
       selectedRt = roomTypes[0];
     }
 
-    const nightlyRate = Number(selectedRt?.basePrice ?? 0);
-    const calculatedTotal = nights * nightlyRate;
+    const rates = Array.from({ length: nights }, (_, offset) => {
+      const night = new Date(`${bookingForm.checkIn || new Date().toISOString().slice(0, 10)}T00:00:00Z`);
+      night.setUTCDate(night.getUTCDate() + offset);
+      const dateKey = night.toISOString().slice(0, 10);
+      const seasonalOverride = selectedRt?.seasonalRates?.[dateKey];
+      if (Number.isFinite(Number(seasonalOverride)) && Number(seasonalOverride) > 0) {
+        return Number(seasonalOverride);
+      }
+      const weekendRate = Number(selectedRt?.pricing?.weekendRate ?? 0);
+      const isWeekend = night.getUTCDay() === 0 || night.getUTCDay() === 6;
+      const dateRate = selectedRt?.dateRates?.[dateKey];
+      if (selectedRt?.hasDateRates && Number(dateRate) > 0) return Number(dateRate);
+      return isWeekend && weekendRate > 0 ? weekendRate : Number(selectedRt?.basePrice ?? 0);
+    });
+    const nightlyRate = rates.length ? rates[0] : 0;
+    const calculatedTotal = rates.reduce((sum, rate) => sum + rate, 0);
 
     return {
       nights,
       nightlyRate,
+      nightlyRates: rates,
       calculatedTotal,
       categoryName: selectedRt?.name || 'Selected Room'
     };
   }, [bookingForm.checkIn, bookingForm.checkOut, bookingForm.roomId, bookingForm.roomTypeId, rooms, roomTypes]);
+
+  useEffect(() => {
+    if (!showBookingModal || !selectedPropertyId || !bookingForm.checkIn || !bookingForm.checkOut || bookingForm.checkOut <= bookingForm.checkIn) return;
+    const requestId = ++pricingRequestId.current;
+    let cancelled = false;
+    setBookingPricingLoading(true);
+    setBookingPricingError('');
+    hotelApi.getRoomTypes(selectedPropertyId, bookingForm.checkIn, bookingForm.checkOut)
+      .then((types) => {
+        if (cancelled || requestId !== pricingRequestId.current) return;
+        if (!types?.length) {
+          setBookingPricingError('No room categories or valid rates are available for these dates.');
+          return;
+        }
+        setRoomTypes(types.map((rt) => ({ ...rt, basePrice: Number(rt.baseRate ?? rt.pricing?.baseRate ?? rt.basePrice ?? 0), pricing: rt.pricing || {} })));
+      })
+      .catch(() => {
+        if (!cancelled && requestId === pricingRequestId.current) setBookingPricingError('Room pricing could not be loaded. Please retry before continuing.');
+      })
+      .finally(() => {
+        if (!cancelled && requestId === pricingRequestId.current) setBookingPricingLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [showBookingModal, selectedPropertyId, bookingForm.checkIn, bookingForm.checkOut]);
 
   // Sync automatic total price into bookingForm whenever category, room, or stay dates change
   useEffect(() => {
     if (showBookingModal) {
       const calculated = bookingPricingPreview.calculatedTotal;
       setBookingForm((prev) => {
-        // If empty or matches previous calculated default, update to new calculated total
-        const shouldUpdateTotal = !prev.totalAmount || prev.totalAmount === '0' || prev.totalAmount === '';
-        const shouldUpdateAdvance = prev.autoCheckIn && (!prev.advanceAmount || prev.advanceAmount === '0' || prev.advanceAmount === prev.totalAmount);
         return {
           ...prev,
           roomTypeId: prev.roomTypeId || roomTypes[0]?.id || '',
-          totalAmount: shouldUpdateTotal ? String(calculated) : prev.totalAmount,
-          advanceAmount: shouldUpdateAdvance ? String(calculated) : prev.advanceAmount
+          totalAmount: String(calculated),
+          advanceAmount: prev.advanceAmount ?? '0'
         };
       });
     }
@@ -1570,7 +1601,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
   const [checkOutFolioData, setCheckOutFolioData] = useState(null);
   const [folioLoading, setFolioLoading] = useState(false);
   const [extraChargeForm, setExtraChargeForm] = useState({
-    type: 'ROOM_SERVICE',
+    type: 'FOOD',
     description: 'Room Dining / Food Order',
     amount: ''
   });
@@ -1622,13 +1653,28 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
       return;
     }
 
+    if (bookingSubmitting) return;
+    setBookingSubmitting(true);
     try {
-      const selectedType = roomTypes.find((rt) => rt.id === rTypeId);
-      const days = Math.max(1, Math.ceil((new Date(bookingForm.checkOut) - new Date(bookingForm.checkIn)) / (1000 * 60 * 60 * 24)));
-      const base = Number(bookingForm.totalAmount) || (Number(selectedType?.basePrice ?? 0) * days);
-      const advanceVal = Number(bookingForm.advanceAmount) || (bookingForm.autoCheckIn ? base : 0);
+      const base = Number(bookingPricingPreview.calculatedTotal);
+      if (!Number.isFinite(base) || base <= 0) {
+        showNotice('No valid room rate is available for the selected category and dates. Please configure the room rate before continuing.', 'error');
+        return;
+      }
+      const advanceVal = bookingForm.advanceAmount === '' ? 0 : Number(bookingForm.advanceAmount);
+      if (!Number.isFinite(advanceVal) || advanceVal < 0 || advanceVal > base) {
+        showNotice('Advance payment must be between ₹0 and the total bill', 'error');
+        return;
+      }
 
-      await hotelApi.createBusinessBooking({
+      if (bookingForm.autoCheckIn && !bookingForm.identityVerified) {
+        showNotice('Confirm guest ID / KYC verification before instant check-in.', 'error');
+        setBookingSubmitting(false);
+        return;
+      }
+
+      bookingIdempotencyKey.current ||= createSecureId();
+      const bookingResponse = await hotelApi.createBusinessBooking({
         propertyId: selectedPropertyId,
         roomTypeId: rTypeId,
         roomId: bookingForm.roomId || undefined,
@@ -1644,12 +1690,19 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
         paymentMode: bookingForm.paymentMode || 'CASH',
         channel: bookingForm.channel || 'WALK_IN',
         specialRequests: bookingForm.specialRequests || undefined,
-        autoCheckIn: Boolean(bookingForm.autoCheckIn)
-      });
+        autoCheckIn: Boolean(bookingForm.autoCheckIn),
+        identityVerified: Boolean(bookingForm.identityVerified)
+      }, bookingIdempotencyKey.current);
+      const createdBooking = bookingResponse?.data;
+      const persistedRoom = createdBooking?.rooms?.find((item) => item?.assignment?.status === 'ACTIVE')?.assignment?.room;
+      if (bookingForm.autoCheckIn && !persistedRoom?.number) {
+        throw new Error('The server did not confirm a persisted room assignment. Refresh bookings before retrying.');
+      }
+      bookingIdempotencyKey.current = null;
 
       showNotice(
         bookingForm.autoCheckIn
-          ? `Walk-in Guest ${bookingForm.guestName} checked in successfully! Room #${rooms.find((r) => r.id === bookingForm.roomId)?.number || 'allocated'} assigned.`
+          ? `Walk-in Guest ${bookingForm.guestName} checked in successfully! Room #${persistedRoom.number} assigned.`
           : `Reservation for ${bookingForm.guestName} created successfully!`
       );
       setShowBookingModal(false);
@@ -1664,15 +1717,18 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
         adults: 1,
         children: 0,
         totalAmount: '',
-        advanceAmount: '',
+        advanceAmount: '0',
         paymentMode: 'CASH',
         channel: 'WALK_IN',
         specialRequests: '',
-        autoCheckIn: true
+        autoCheckIn: true,
+        identityVerified: false
       });
       await loadFrontDeskData(selectedPropertyId);
     } catch (err) {
       showNotice(safeErrorMessage(err, 'Failed to create booking'), 'error');
+    } finally {
+      setBookingSubmitting(false);
     }
   };
 
@@ -1786,7 +1842,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
         taxAmount: 0
       });
       showNotice(`Charge of ₹${extraChargeForm.amount} added to folio!`);
-      setExtraChargeForm({ type: 'ROOM_SERVICE', description: 'Room Dining / Food Order', amount: '' });
+      setExtraChargeForm({ type: 'FOOD', description: 'Room Dining / Food Order', amount: '' });
       // Reload folio
       const updatedFolio = await hotelApi.getFolio(checkOutModalBooking.id);
       setCheckOutFolioData(updatedFolio);
@@ -2162,11 +2218,10 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
       {notification && (
         <div
           role="alert"
-          className={`fixed top-4 right-4 z-50 rounded-2xl px-4 py-3 shadow-xl border flex items-center gap-3 text-xs font-bold transition-all ${
-            notification.type === 'error'
+          className={`fixed top-4 right-4 z-50 rounded-2xl px-4 py-3 shadow-xl border flex items-center gap-3 text-xs font-bold transition-all ${notification.type === 'error'
               ? 'bg-rose-50 text-rose-800 border-rose-200'
               : 'bg-emerald-50 text-emerald-900 border-emerald-200'
-          }`}
+            }`}
         >
           {notification.type === 'error' ? (
             <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
@@ -2204,35 +2259,35 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
       {/* Section heading and property actions (shown on sub-tabs; Front Desk Dashboard uses the unified Greeting + Utility Header) */}
       {activeTab !== 'dashboard' && (
         <HotelNavHeader
-          title={({"dashboard":"Front Desk Dashboard","bookings":"Bookings & Guests","check-in":"Guest Check-in","check-out":"Guest Check-out","allocation":"Room Allocation","calendar":"Booking Calendar","guests":"Guest Directory","police-register":"Police Register","revenue-dashboard":"Revenue Dashboard","revenue-reports":"Revenue Reports"})[activeTab] || 'Front Desk'}
+          title={({ "dashboard": "Front Desk Dashboard", "bookings": "Bookings & Guests", "check-in": "Guest Check-in", "check-out": "Guest Check-out", "allocation": "Room Allocation", "calendar": "Booking Calendar", "guests": "Guest Directory", "police-register": "Police Register", "revenue-dashboard": "Revenue Dashboard", "revenue-reports": "Revenue Reports" })[activeTab] || 'Front Desk'}
           subtitle={activeTab === 'revenue-dashboard' ? 'View Today, This Week or custom dates within the latest seven days.' : 'Manage reservations, guest stays, and daily reception operations.'}
           actionSlot={activeTab === 'bookings' ? null : <>
             {properties.length > 1 ? (<select aria-label="Hotel property"
-                      value={selectedPropertyId}
-                      onChange={(e) => {
-                        const id = e.target.value;
-                        setSelectedPropertyId(id);
-                        if (typeof window !== 'undefined') {
-                          localStorage.setItem('klyro_selected_hotel_property_id', id);
-                        }
-                        loadFrontDeskData(id);
-                      }}
-                      className="inline-flex items-center justify-center gap-2 rounded-full border border-[#E8D7C6] bg-[#FFFDFB] px-4 py-2 text-xs font-bold text-[#3B1A0B] hover:border-[#D4B499] focus:outline-none cursor-pointer"
-                    >
-                      {properties.map((p) => (
-                        <option key={p.id} value={p.id} className="bg-white text-slate-900">
-                          {p.name} {p.city ? `· ${p.city}` : ''}
-                        </option>
-                      ))}
-                    </select>) : null}
-            {activeTab !== 'revenue-dashboard' &&             <button
-                    type="button"
-                    onClick={() => setShowBookingModal(true)}
-                    className="inline-flex items-center justify-center gap-2 rounded-full bg-[#6E2E0B] px-4 py-2.5 text-xs font-bold text-white hover:opacity-95 transition-opacity cursor-pointer"
-                  >
-                    <PlusCircle className="w-4 h-4" />
-                    <span>New Booking / Walk-in</span>
-                  </button>}
+              value={selectedPropertyId}
+              onChange={(e) => {
+                const id = e.target.value;
+                setSelectedPropertyId(id);
+                if (typeof window !== 'undefined') {
+                  localStorage.setItem('klyro_selected_hotel_property_id', id);
+                }
+                loadFrontDeskData(id);
+              }}
+              className="inline-flex items-center justify-center gap-2 rounded-full border border-[#E8D7C6] bg-[#FFFDFB] px-4 py-2 text-xs font-bold text-[#3B1A0B] hover:border-[#D4B499] focus:outline-none cursor-pointer"
+            >
+              {properties.map((p) => (
+                <option key={p.id} value={p.id} className="bg-white text-slate-900">
+                  {p.name} {p.city ? `· ${p.city}` : ''}
+                </option>
+              ))}
+            </select>) : null}
+            {activeTab !== 'revenue-dashboard' && <button
+              type="button"
+              onClick={() => setShowBookingModal(true)}
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-[#6E2E0B] px-4 py-2.5 text-xs font-bold text-white hover:opacity-95 transition-opacity cursor-pointer"
+            >
+              <PlusCircle className="w-4 h-4" />
+              <span>New Booking / Walk-in</span>
+            </button>}
           </>}
         />
       )}
@@ -2292,11 +2347,10 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                             setPropertyMenuOpen(false);
                             loadFrontDeskData(prop.id, false);
                           }}
-                          className={`w-full flex items-center justify-between px-3 py-2 rounded-xl font-semibold transition-colors cursor-pointer ${
-                            prop.id === selectedPropertyId
+                          className={`w-full flex items-center justify-between px-3 py-2 rounded-xl font-semibold transition-colors cursor-pointer ${prop.id === selectedPropertyId
                               ? 'bg-[#FFF3E6] text-[#C25216]'
                               : 'text-[#3B1A0B] hover:bg-[#FAF4EC]'
-                          }`}
+                            }`}
                         >
                           <span className="truncate">{prop.name}</span>
                           {prop.id === selectedPropertyId && <Check className="w-3.5 h-3.5 text-[#C25216]" />}
@@ -2343,8 +2397,8 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                     {kpiScope === 'today'
                       ? formattedToday
                       : kpiScope === 'thisWeek'
-                      ? `This Week · ${formattedToday}`
-                      : `All Time · ${formattedToday}`}
+                        ? `This Week · ${formattedToday}`
+                        : `All Time · ${formattedToday}`}
                   </span>
                   <ChevronDown className="w-3.5 h-3.5 text-[#8C6D5B]" />
                 </button>
@@ -2376,11 +2430,10 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                           }
                           setDateMenuOpen(false);
                         }}
-                        className={`w-full flex items-center justify-between px-3 py-2 rounded-xl font-semibold transition-colors cursor-pointer ${
-                          kpiScope === opt.key
+                        className={`w-full flex items-center justify-between px-3 py-2 rounded-xl font-semibold transition-colors cursor-pointer ${kpiScope === opt.key
                             ? 'bg-[#FFF3E6] text-[#C25216]'
                             : 'text-[#3B1A0B] hover:bg-[#FAF4EC]'
-                        }`}
+                          }`}
                       >
                         <span>{opt.label}</span>
                         {kpiScope === opt.key && <Check className="w-3.5 h-3.5 text-[#C25216]" />}
@@ -2417,9 +2470,8 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                     <span className="w-2 h-2 rounded-full bg-[#16A34A] animate-pulse" />
                   )}
                   <ChevronDown
-                    className={`w-3.5 h-3.5 text-[#8C6D5B] transition-transform duration-200 ${
-                      quickActionsOpen ? 'rotate-180' : ''
-                    }`}
+                    className={`w-3.5 h-3.5 text-[#8C6D5B] transition-transform duration-200 ${quickActionsOpen ? 'rotate-180' : ''
+                      }`}
                   />
                 </button>
 
@@ -2450,7 +2502,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                             adults: 1,
                             children: 0,
                             totalAmount: '',
-                            advanceAmount: '',
+                            advanceAmount: '0',
                             paymentMode: 'CASH',
                             channel: 'PHONE',
                             specialRequests: '',
@@ -2480,7 +2532,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                             adults: 1,
                             children: 0,
                             totalAmount: '',
-                            advanceAmount: '',
+                            advanceAmount: '0',
                             paymentMode: 'CASH',
                             channel: 'WALK_IN',
                             specialRequests: '',
@@ -2615,9 +2667,8 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
               </div>
               <div className="mt-2 flex items-center justify-between gap-1">
                 <span
-                  className={`text-[10.5px] font-bold flex items-center gap-0.5 ${
-                    fdDashboard.revGrowthPct >= 0 ? 'text-[#15803D]' : 'text-[#DC2626]'
-                  }`}
+                  className={`text-[10.5px] font-bold flex items-center gap-0.5 ${fdDashboard.revGrowthPct >= 0 ? 'text-[#15803D]' : 'text-[#DC2626]'
+                    }`}
                 >
                   {kpiScope === 'today' && fdDashboard.todayRevenue === 0 && fdDashboard.allTimeRevenue > 0 ? (
                     <span className="text-[#8C4A19]">Total: {formatINR(fdDashboard.allTimeRevenue)}</span>
@@ -3325,21 +3376,20 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                       act.kind === 'CHECK_IN'
                         ? 'bg-[#DCFCE7] text-[#15803D]'
                         : act.kind === 'CHECK_OUT'
-                        ? 'bg-[#FEF3C7] text-[#B45309]'
-                        : 'bg-[#EDE9FE] text-[#6D28D9]';
+                          ? 'bg-[#FEF3C7] text-[#B45309]'
+                          : 'bg-[#EDE9FE] text-[#6D28D9]';
                     const ActIcon =
                       act.kind === 'CHECK_IN'
                         ? BedDouble
                         : act.kind === 'CHECK_OUT'
-                        ? LogOut
-                        : CalendarCheck;
+                          ? LogOut
+                          : CalendarCheck;
                     return (
                       <div
                         key={act.id}
                         onClick={() => act.booking && setSelectedBookingForDetails(act.booking)}
-                        className={`py-2.5 flex items-center justify-between gap-2.5 text-xs ${
-                          act.booking ? 'cursor-pointer hover:bg-[#FAF6F0] rounded-lg px-1.5 -mx-1.5 transition-colors' : ''
-                        }`}
+                        className={`py-2.5 flex items-center justify-between gap-2.5 text-xs ${act.booking ? 'cursor-pointer hover:bg-[#FAF6F0] rounded-lg px-1.5 -mx-1.5 transition-colors' : ''
+                          }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${iconBox}`}>
@@ -3432,11 +3482,11 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
       {/* ═══════════════════════════════════════════════════════════════ */}
       {extensionBooking && <ExtendStayDialog booking={extensionBooking} onClose={() => setExtensionBooking(null)} onSaved={() => { showNotice('Stay extended successfully. The booking and guest bill have been updated.'); loadFrontDeskData(selectedPropertyId, true); }} />}
       {activeTab === 'bookings' && (
-        <div id="hotel-reservations" className="hotel-bookings space-y-4">
+        <div id="hotel-reservations" className="hotel-bookings space-y-4 max-w-full overflow-x-hidden">
           <h2 className="text-base font-bold">Reservations</h2>
           {/* Controls Bar */}
-          <div className="booking-toolbar">
-            <div className="booking-search-controls flex flex-wrap items-center gap-3 flex-1">
+          <div className="booking-toolbar flex flex-wrap items-center gap-3">
+            <div className="booking-search-controls flex flex-wrap items-center gap-3 flex-1 min-w-0 w-full">
               <div className="relative min-w-0 w-full sm:min-w-[240px] flex-1">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
@@ -3449,14 +3499,14 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                 />
               </div>
 
-              <div className="flex items-center gap-1.5">
-                <Filter className="w-3.5 h-3.5 text-slate-400" />
-                <span className="text-xs font-bold text-slate-500">Status:</span>
+              <div className="flex items-center gap-1.5 w-full sm:w-auto min-w-0">
+                <Filter className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <span className="text-xs font-bold text-slate-500 shrink-0">Status:</span>
                 <select
                   aria-label="Filter reservations by status"
                   value={bookingStatusFilter}
                   onChange={(e) => setBookingStatusFilter(e.target.value)}
-                  className="text-xs font-bold rounded-xl border border-slate-200 px-3 py-2 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+                  className="w-full sm:w-auto max-w-full text-xs font-bold rounded-xl border border-slate-200 px-3 py-2 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
                 >
                   <option value="ALL">All Statuses {countSuffix(bookings.length)}</option>
                   <option value="CONFIRMED">Confirmed</option>
@@ -3467,7 +3517,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
               </div>
             </div>
 
-            {properties.length > 1 && <select aria-label="Hotel property" value={selectedPropertyId} onChange={event => { const id = event.target.value; setSelectedPropertyId(id); localStorage.setItem('klyro_selected_hotel_property_id', id); loadFrontDeskData(id); }} className="rounded-xl border px-3">{properties.map(property => <option key={property.id} value={property.id}>{property.name}</option>)}</select>}
+            {properties.length > 1 && <select aria-label="Hotel property" value={selectedPropertyId} onChange={event => { const id = event.target.value; setSelectedPropertyId(id); localStorage.setItem('klyro_selected_hotel_property_id', id); loadFrontDeskData(id); }} className="w-full sm:w-auto max-w-full rounded-xl border px-3 py-2 text-xs font-bold">{properties.map(property => <option key={property.id} value={property.id}>{property.name}</option>)}</select>}
             <div className="text-xs font-mono text-slate-500 font-bold">
               Showing {filteredBookings.length} of {bookings.length} reservations
             </div>
@@ -3475,7 +3525,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
               <button
                 type="button"
                 onClick={() => {
-                  setBookingForm((prev) => ({ ...prev, channel: 'WALK_IN', autoCheckIn: true }));
+                  setBookingForm((prev) => ({ ...prev, channel: 'WALK_IN', autoCheckIn: true, advanceAmount: '0' }));
                   setShowBookingModal(true);
                 }}
                 className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:opacity-50"
@@ -3486,7 +3536,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
               <button
                 type="button"
                 onClick={() => {
-                  setBookingForm((prev) => ({ ...prev, channel: 'PHONE', autoCheckIn: false }));
+                  setBookingForm((prev) => ({ ...prev, channel: 'PHONE', autoCheckIn: false, advanceAmount: '0' }));
                   setShowBookingModal(true);
                 }}
                 className="booking-create inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:opacity-50"
@@ -3515,19 +3565,17 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                   type="button"
                   aria-pressed={isActive}
                   onClick={() => setBookingChannelFilter(tab.id)}
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                    isActive
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${isActive
                       ? 'bg-white text-slate-900 shadow-xs border border-slate-200'
                       : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
-                  }`}
+                    }`}
                 >
                   <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[#007F5F]' : 'text-slate-400'}`} />
                   <span>{tab.label}</span>
                   <CountBadge count={tab.count}
-                    className={`text-[10px] font-mono px-1.5 py-0.2 rounded-md ${
-                      isActive ? 'bg-slate-900 text-white' : 'bg-slate-200 text-slate-700'
-                    }`}
-                   />
+                    className={`text-[10px] font-mono px-1.5 py-0.2 rounded-md ${isActive ? 'bg-slate-900 text-white' : 'bg-slate-200 text-slate-700'
+                      }`}
+                  />
                 </button>
               );
             })}
@@ -3535,7 +3583,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
 
           {/* Bookings Table with Full Source Details */}
           <div className="rounded-3xl bg-white border border-slate-200 shadow-xs overflow-hidden">
-            <div className="overflow-x-auto">
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-xs text-slate-600">
                 <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[10px] tracking-wider">
                   <tr>
@@ -3678,15 +3726,14 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                           {/* 6. Status */}
                           <td className="px-4 py-4">
                             <span
-                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold ${
-                                b.status === 'CONFIRMED'
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold ${b.status === 'CONFIRMED'
                                   ? 'bg-blue-100 text-blue-800'
                                   : b.status === 'CHECKED_IN'
-                                  ? 'bg-emerald-100 text-emerald-800'
-                                  : b.status === 'CHECKED_OUT'
-                                  ? 'bg-slate-200 text-slate-700'
-                                  : 'bg-rose-100 text-rose-800'
-                              }`}
+                                    ? 'bg-emerald-100 text-emerald-800'
+                                    : b.status === 'CHECKED_OUT'
+                                      ? 'bg-slate-200 text-slate-700'
+                                      : 'bg-rose-100 text-rose-800'
+                                }`}
                             >
                               {b.status === 'CHECKED_IN' && <CheckCircle2 className="w-3 h-3" />}
                               <span>{b.status}</span>
@@ -3768,6 +3815,48 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                 </tbody>
               </table>
             </div>
+            <div className="md:hidden divide-y divide-slate-100">
+              {filteredBookings.length === 0 ? (
+                <div className="px-5 py-10 text-center text-slate-500">
+                  <BedDouble className="w-8 h-8 mx-auto mb-2 text-slate-300" />
+                  <p className="text-sm font-bold text-slate-700">No reservations found</p>
+                  <p className="mt-1 text-xs">Try another search or status filter.</p>
+                </div>
+              ) : filteredBookings.map(booking => {
+                const firstRoom = booking.rooms?.[0];
+                const roomNumber = firstRoom?.assignment?.room?.number;
+                const bookingAmount = Number(booking.grandTotal || booking.roomTotal || 0);
+                const paidAmount = Number(booking.paidAmount || 0);
+                const dueAmount = Number(booking.balanceAmount ?? Math.max(0, bookingAmount - paidAmount));
+                return (
+                  <article key={booking.id} className="p-4 space-y-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <h3 className="font-bold text-slate-900 truncate">{booking.guestName}</h3>
+                        <p className="mt-0.5 text-[11px] text-slate-500 font-mono">#{booking.bookingNumber || booking.id.slice(0, 8)}</p>
+                        <p className="mt-0.5 text-[11px] text-slate-600">{booking.guestPhone || 'Phone not provided'}</p>
+                      </div>
+                      <span className={`shrink-0 px-2 py-1 rounded-full text-[10px] font-bold ${booking.status === 'CONFIRMED' ? 'bg-blue-100 text-blue-800' : booking.status === 'CHECKED_IN' ? 'bg-emerald-100 text-emerald-800' : booking.status === 'CHECKED_OUT' ? 'bg-slate-200 text-slate-700' : 'bg-rose-100 text-rose-800'}`}>{booking.status}</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3 text-xs">
+                      <div className="min-w-0 break-words"><span className="block text-[10px] font-bold uppercase text-slate-400">Stay</span><span className="font-semibold text-slate-800">{String(booking.checkIn || '').slice(0, 10)} → {String(booking.checkOut || '').slice(0, 10)}</span><span className="block text-[10px] text-slate-500">{booking.nightsCount || 1} night(s)</span></div>
+                      <div className="min-w-0 break-words"><span className="block text-[10px] font-bold uppercase text-slate-400">Room</span><span className="font-semibold text-slate-800">{roomNumber ? `#${roomNumber}` : 'Not assigned'}</span><span className="block text-[10px] text-slate-500 truncate">{firstRoom?.assignment?.room?.roomType?.name || firstRoom?.roomType?.name || 'Category not available'}</span></div>
+                    </div>
+                    <div className="flex items-center justify-between border-t border-slate-100 pt-2 text-xs">
+                      <span className="font-semibold text-slate-700">Total ₹{bookingAmount.toLocaleString('en-IN')}</span>
+                      <span className={dueAmount > 0 ? 'font-bold text-rose-700' : 'font-bold text-emerald-700'}>Due ₹{dueAmount.toLocaleString('en-IN')}</span>
+                    </div>
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <button type="button" onClick={() => setSelectedBookingForDetails(booking)} className="px-3 py-2 rounded-lg border border-slate-200 text-xs font-bold text-slate-700">Details</button>
+                      {!roomNumber && booking.status === 'CONFIRMED' && <button type="button" onClick={() => { setAllocationTargetBookingId(booking.id); setAllocationBookingFilterType('UNALLOCATED'); setActiveTab('allocation'); }} className="px-3 py-2 rounded-lg bg-purple-50 border border-purple-200 text-xs font-bold text-purple-800">Assign room</button>}
+                      {['CONFIRMED', 'CHECKED_IN'].includes(booking.status) && <button type="button" onClick={() => setExtensionBooking(booking)} className="px-3 py-2 rounded-lg border border-slate-200 text-xs font-bold">Extend stay</button>}
+                      {booking.status === 'CHECKED_IN' && <button type="button" onClick={() => openCheckOutModal(booking)} className="px-3 py-2 rounded-lg bg-amber-600 text-white text-xs font-bold">Folio / Out</button>}
+                      {booking.status === 'CONFIRMED' && <button type="button" onClick={() => handleCancelBooking(booking)} className="px-3 py-2 rounded-lg border border-rose-200 text-rose-700 text-xs font-bold">Cancel</button>}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
           </div>
         </div>
       )}
@@ -3778,16 +3867,16 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
       {activeTab === 'bookings' && (
         <section id="hotel-guest-check-in" aria-labelledby="hotel-guest-check-in-title" className="hotel-guest-check-in space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 id="hotel-guest-check-in-title" className="text-base font-bold flex items-center gap-2"><LogIn className="w-5 h-5" />Guest check-in</h2><p className="text-xs text-slate-500 mt-1">Review arrivals, verify guest details and complete check-in.</p></div><button
-                type="button"
-                onClick={() => {
-                  setBookingForm((prev) => ({ ...prev, channel: 'WALK_IN', autoCheckIn: true }));
-                  setShowBookingModal(true);
-                }}
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:opacity-50"
-              >
-                <UserPlus className="w-4 h-4" />
-                <span>Walk-in Direct Check-in</span>
-              </button></div>
+            type="button"
+            onClick={() => {
+              setBookingForm((prev) => ({ ...prev, channel: 'WALK_IN', autoCheckIn: true, advanceAmount: '0' }));
+              setShowBookingModal(true);
+            }}
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:opacity-50"
+          >
+            <UserPlus className="w-4 h-4" />
+            <span>Walk-in Direct Check-in</span>
+          </button></div>
 
           {/* Check-in Sub-Tabs */}
           <div className="flex flex-wrap items-center gap-2 p-1.5 bg-slate-100 rounded-2xl border border-slate-200">
@@ -3803,18 +3892,16 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                   key={tab.id}
                   type="button"
                   onClick={() => setCheckInTabFilter(tab.id)}
-                  className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                    isActive
+                  className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${isActive
                       ? 'bg-white text-slate-900 shadow-xs border border-slate-200'
                       : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
-                  }`}
+                    }`}
                 >
                   <span>{tab.label}</span>
                   <CountBadge count={tab.count}
-                    className={`text-[10px] font-mono px-1.5 py-0.2 rounded-md ${
-                      isActive ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700'
-                    }`}
-                   />
+                    className={`text-[10px] font-mono px-1.5 py-0.2 rounded-md ${isActive ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700'
+                      }`}
+                  />
                 </button>
               );
             })}
@@ -4049,18 +4136,16 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                   key={tab.id}
                   type="button"
                   onClick={() => setCheckOutTabFilter(tab.id)}
-                  className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                    isActive
+                  className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${isActive
                       ? 'bg-white text-slate-900 shadow-xs border border-slate-200'
                       : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
-                  }`}
+                    }`}
                 >
                   <span>{tab.label}</span>
                   <CountBadge count={tab.count}
-                    className={`text-[10px] font-mono px-1.5 py-0.2 rounded-md ${
-                      isActive ? 'bg-amber-600 text-white' : 'bg-slate-200 text-slate-700'
-                    }`}
-                   />
+                    className={`text-[10px] font-mono px-1.5 py-0.2 rounded-md ${isActive ? 'bg-amber-600 text-white' : 'bg-slate-200 text-slate-700'
+                      }`}
+                  />
                 </button>
               );
             })}
@@ -4090,7 +4175,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
               <span className="text-xs text-slate-400">Click "Settle & Checkout" to review guest account</span>
             </div>
 
-            <div className="overflow-x-auto">
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-xs text-slate-600">
                 <thead className="bg-slate-50 text-slate-500 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200">
                   <tr>
@@ -4263,6 +4348,76 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                 </tbody>
               </table>
             </div>
+            <div className="md:hidden divide-y divide-slate-100">
+              {filteredCheckOuts.length === 0 ? (
+                <div className="px-5 py-10 text-center text-slate-500">
+                  <LogOut className="w-8 h-8 mx-auto mb-2 text-slate-300" />
+                  <p className="text-sm font-bold text-slate-700">No active departures found in this view</p>
+                  <p className="mt-1 text-xs">Checked-in stays awaiting departure or settlement will appear here.</p>
+                </div>
+              ) : (
+                filteredCheckOuts.map((b) => {
+                  const firstRoom = b.rooms?.[0];
+                  const roomNum = firstRoom?.assignment?.room?.number || '—';
+                  const roomTypeName = firstRoom?.assignment?.room?.roomType?.name || 'Standard Category';
+                  const checkInStr = b.checkIn ? String(b.checkIn).slice(0, 10) : '—';
+                  const checkOutStr = b.checkOut ? String(b.checkOut).slice(0, 10) : '—';
+                  const balance = Number(b.balanceAmount ?? Math.max(0, Number(b.grandTotal || 0) - Number(b.paidAmount || 0)));
+                  const isDueToday = checkOutStr === todayStr;
+                  const isOverdue = checkOutStr < todayStr;
+                  return (
+                    <article key={b.id} className="p-4 space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <h3 className="font-bold text-slate-900 truncate">{b.guestName}</h3>
+                          <p className="text-[11px] font-mono text-slate-500">#{b.bookingNumber || b.id.slice(0, 8)} · Room #{roomNum}</p>
+                          <p className="text-[11px] text-slate-500 truncate">{roomTypeName}</p>
+                        </div>
+                        <span className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${isOverdue ? 'bg-rose-100 text-rose-800' : isDueToday ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'
+                          }`}>
+                          {b.status === 'CHECKED_OUT' ? 'Checked Out' : isOverdue ? 'Overdue' : isDueToday ? 'Due Today' : 'In-House'}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2 text-xs">
+                        <div className="min-w-0">
+                          <span className="block text-[10px] font-bold uppercase text-slate-400">Stay</span>
+                          <span className="font-semibold text-slate-800">{checkInStr} → {checkOutStr}</span>
+                        </div>
+                        <div className="text-right">
+                          <span className="block text-[10px] font-bold uppercase text-slate-400">Balance</span>
+                          <span className={`font-black ${balance > 0 ? 'text-rose-700' : 'text-emerald-700'}`}>
+                            ₹{balance.toLocaleString('en-IN')}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        <button type="button" onClick={() => setSelectedBookingForDetails(b)} className="px-3 py-2 rounded-lg border border-slate-200 text-xs font-bold text-slate-700">
+                          Details
+                        </button>
+                        {b.status === 'CHECKED_IN' && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => { setRoomChangeModalBooking(b); setTargetNewRoomId(''); }}
+                              className="px-3 py-2 rounded-lg border border-slate-200 text-xs font-bold text-slate-700"
+                            >
+                              Transfer room
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openCheckOutModal(b)}
+                              className="px-3 py-2 rounded-lg bg-amber-600 text-white text-xs font-bold"
+                            >
+                              Settle &amp; Checkout
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })
+              )}
+            </div>
           </div>
         </div>
       )}
@@ -4350,11 +4505,11 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                           <td className="py-2.5 px-4 text-[#6F5444] text-[11px]">
                             {item.createdAt
                               ? new Date(item.createdAt).toLocaleString('en-IN', {
-                                  month: 'short',
-                                  day: 'numeric',
-                                  hour: '2-digit',
-                                  minute: '2-digit'
-                                })
+                                month: 'short',
+                                day: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit'
+                              })
                               : 'Recent'}
                           </td>
                           <td className="py-2.5 px-4 font-bold text-[#3B1A0B]">
@@ -4375,11 +4530,10 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                           </td>
                           <td className="py-2.5 px-4">
                             <span
-                              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[10px] font-bold ${
-                                isTransfer
+                              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[10px] font-bold ${isTransfer
                                   ? 'bg-[#F3E8FF] text-[#6D28D9] border border-[#D8CAFF]'
                                   : 'bg-[#ECFDF5] text-[#15803D] border border-[#BDE7CE]'
-                              }`}
+                                }`}
                             >
                               {isTransfer ? (
                                 <ArrowLeftRight className="w-3 h-3" />
@@ -4398,6 +4552,76 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                   )}
                 </tbody>
               </table>
+            </div>
+            <div className="md:hidden divide-y divide-slate-100">
+              {filteredCheckOuts.length === 0 ? (
+                <div className="px-5 py-10 text-center text-slate-500">
+                  <LogOut className="w-8 h-8 mx-auto mb-2 text-slate-300" />
+                  <p className="text-sm font-bold text-slate-700">No active departures found in this view</p>
+                  <p className="mt-1 text-xs">Checked-in stays awaiting departure or settlement will appear here.</p>
+                </div>
+              ) : (
+                filteredCheckOuts.map((b) => {
+                  const firstRoom = b.rooms?.[0];
+                  const roomNum = firstRoom?.assignment?.room?.number || '—';
+                  const roomTypeName = firstRoom?.assignment?.room?.roomType?.name || 'Standard Category';
+                  const checkInStr = b.checkIn ? String(b.checkIn).slice(0, 10) : '—';
+                  const checkOutStr = b.checkOut ? String(b.checkOut).slice(0, 10) : '—';
+                  const balance = Number(b.balanceAmount ?? Math.max(0, Number(b.grandTotal || 0) - Number(b.paidAmount || 0)));
+                  const isDueToday = checkOutStr === todayStr;
+                  const isOverdue = checkOutStr < todayStr;
+                  return (
+                    <article key={b.id} className="p-4 space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <h3 className="font-bold text-slate-900 truncate">{b.guestName}</h3>
+                          <p className="text-[11px] font-mono text-slate-500">#{b.bookingNumber || b.id.slice(0, 8)} · Room #{roomNum}</p>
+                          <p className="text-[11px] text-slate-500 truncate">{roomTypeName}</p>
+                        </div>
+                        <span className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${isOverdue ? 'bg-rose-100 text-rose-800' : isDueToday ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'
+                          }`}>
+                          {b.status === 'CHECKED_OUT' ? 'Checked Out' : isOverdue ? 'Overdue' : isDueToday ? 'Due Today' : 'In-House'}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2 text-xs">
+                        <div className="min-w-0">
+                          <span className="block text-[10px] font-bold uppercase text-slate-400">Stay</span>
+                          <span className="font-semibold text-slate-800">{checkInStr} → {checkOutStr}</span>
+                        </div>
+                        <div className="text-right">
+                          <span className="block text-[10px] font-bold uppercase text-slate-400">Balance</span>
+                          <span className={`font-black ${balance > 0 ? 'text-rose-700' : 'text-emerald-700'}`}>
+                            ₹{balance.toLocaleString('en-IN')}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        <button type="button" onClick={() => setSelectedBookingForDetails(b)} className="px-3 py-2 rounded-lg border border-slate-200 text-xs font-bold text-slate-700">
+                          Details
+                        </button>
+                        {b.status === 'CHECKED_IN' && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => { setRoomChangeModalBooking(b); setTargetNewRoomId(''); }}
+                              className="px-3 py-2 rounded-lg border border-slate-200 text-xs font-bold text-slate-700"
+                            >
+                              Transfer room
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openCheckOutModal(b)}
+                              className="px-3 py-2 rounded-lg bg-amber-600 text-white text-xs font-bold"
+                            >
+                              Settle &amp; Checkout
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })
+              )}
             </div>
           </div>
         </div>
@@ -4495,9 +4719,8 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                     {calendarDates.map((cd) => (
                       <th
                         key={cd.date}
-                        className={`p-2.5 text-center min-w-[85px] border-r border-slate-200 last:border-r-0 ${
-                          cd.isToday ? 'bg-emerald-100/70 text-emerald-950 font-black' : 'font-semibold text-slate-600'
-                        }`}
+                        className={`p-2.5 text-center min-w-[85px] border-r border-slate-200 last:border-r-0 ${cd.isToday ? 'bg-emerald-100/70 text-emerald-950 font-black' : 'font-semibold text-slate-600'
+                          }`}
                       >
                         <span className="text-[10px] uppercase block">{cd.dayName}</span>
                         <span className="text-xs font-bold">{cd.dayNum}</span>
@@ -4536,9 +4759,8 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                             return (
                               <td
                                 key={cd.date}
-                                className={`p-1 text-center border-r border-slate-100 last:border-r-0 h-14 ${
-                                  cd.isToday ? 'bg-emerald-50/20' : ''
-                                }`}
+                                className={`p-1 text-center border-r border-slate-100 last:border-r-0 h-14 ${cd.isToday ? 'bg-emerald-50/20' : ''
+                                  }`}
                               >
                                 {matchedBooking ? (
                                   <div
@@ -4546,13 +4768,12 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                                     tabIndex={0}
                                     onClick={() => setSelectedBookingForDetails(matchedBooking)}
                                     title={`${matchedBooking.guestName} (${matchedBooking.bookingNumber}) - Click to view folio & details`}
-                                    className={`w-full h-11 rounded-lg px-1.5 py-1 text-[10px] font-sans font-bold flex flex-col justify-center leading-tight truncate shadow-2xs cursor-pointer hover:opacity-90 active:scale-95 transition-all ${
-                                      matchedBooking.status === 'CHECKED_IN'
+                                    className={`w-full h-11 rounded-lg px-1.5 py-1 text-[10px] font-sans font-bold flex flex-col justify-center leading-tight truncate shadow-2xs cursor-pointer hover:opacity-90 active:scale-95 transition-all ${matchedBooking.status === 'CHECKED_IN'
                                         ? 'bg-emerald-700 text-white'
                                         : matchedBooking.status === 'CONFIRMED'
-                                        ? 'bg-blue-600 text-white'
-                                        : 'bg-slate-300 text-slate-800'
-                                    }`}
+                                          ? 'bg-blue-600 text-white'
+                                          : 'bg-slate-300 text-slate-800'
+                                      }`}
                                   >
                                     <span className="truncate">{matchedBooking.guestName}</span>
                                     <span className="text-[9px] opacity-80 font-mono">#{matchedBooking.bookingNumber?.slice(-4)}</span>
@@ -4573,6 +4794,76 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                   )}
                 </tbody>
               </table>
+            </div>
+            <div className="md:hidden divide-y divide-slate-100">
+              {filteredCheckOuts.length === 0 ? (
+                <div className="px-5 py-10 text-center text-slate-500">
+                  <LogOut className="w-8 h-8 mx-auto mb-2 text-slate-300" />
+                  <p className="text-sm font-bold text-slate-700">No active departures found in this view</p>
+                  <p className="mt-1 text-xs">Checked-in stays awaiting departure or settlement will appear here.</p>
+                </div>
+              ) : (
+                filteredCheckOuts.map((b) => {
+                  const firstRoom = b.rooms?.[0];
+                  const roomNum = firstRoom?.assignment?.room?.number || '—';
+                  const roomTypeName = firstRoom?.assignment?.room?.roomType?.name || 'Standard Category';
+                  const checkInStr = b.checkIn ? String(b.checkIn).slice(0, 10) : '—';
+                  const checkOutStr = b.checkOut ? String(b.checkOut).slice(0, 10) : '—';
+                  const balance = Number(b.balanceAmount ?? Math.max(0, Number(b.grandTotal || 0) - Number(b.paidAmount || 0)));
+                  const isDueToday = checkOutStr === todayStr;
+                  const isOverdue = checkOutStr < todayStr;
+                  return (
+                    <article key={b.id} className="p-4 space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <h3 className="font-bold text-slate-900 truncate">{b.guestName}</h3>
+                          <p className="text-[11px] font-mono text-slate-500">#{b.bookingNumber || b.id.slice(0, 8)} · Room #{roomNum}</p>
+                          <p className="text-[11px] text-slate-500 truncate">{roomTypeName}</p>
+                        </div>
+                        <span className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${isOverdue ? 'bg-rose-100 text-rose-800' : isDueToday ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'
+                          }`}>
+                          {b.status === 'CHECKED_OUT' ? 'Checked Out' : isOverdue ? 'Overdue' : isDueToday ? 'Due Today' : 'In-House'}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2 text-xs">
+                        <div className="min-w-0">
+                          <span className="block text-[10px] font-bold uppercase text-slate-400">Stay</span>
+                          <span className="font-semibold text-slate-800">{checkInStr} → {checkOutStr}</span>
+                        </div>
+                        <div className="text-right">
+                          <span className="block text-[10px] font-bold uppercase text-slate-400">Balance</span>
+                          <span className={`font-black ${balance > 0 ? 'text-rose-700' : 'text-emerald-700'}`}>
+                            ₹{balance.toLocaleString('en-IN')}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        <button type="button" onClick={() => setSelectedBookingForDetails(b)} className="px-3 py-2 rounded-lg border border-slate-200 text-xs font-bold text-slate-700">
+                          Details
+                        </button>
+                        {b.status === 'CHECKED_IN' && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => { setRoomChangeModalBooking(b); setTargetNewRoomId(''); }}
+                              className="px-3 py-2 rounded-lg border border-slate-200 text-xs font-bold text-slate-700"
+                            >
+                              Transfer room
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openCheckOutModal(b)}
+                              className="px-3 py-2 rounded-lg bg-amber-600 text-white text-xs font-bold"
+                            >
+                              Settle &amp; Checkout
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })
+              )}
             </div>
           </div>
         </div>
@@ -4632,7 +4923,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
 
           {/* Police Register Table */}
           <div className="rounded-3xl bg-white border border-slate-200 shadow-xs overflow-hidden">
-            <div className="overflow-x-auto">
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-xs text-slate-600">
                 <thead className="bg-slate-50 text-slate-500 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200">
                   <tr>
@@ -4687,6 +4978,76 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                 </tbody>
               </table>
             </div>
+            <div className="md:hidden divide-y divide-slate-100">
+              {filteredCheckOuts.length === 0 ? (
+                <div className="px-5 py-10 text-center text-slate-500">
+                  <LogOut className="w-8 h-8 mx-auto mb-2 text-slate-300" />
+                  <p className="text-sm font-bold text-slate-700">No active departures found in this view</p>
+                  <p className="mt-1 text-xs">Checked-in stays awaiting departure or settlement will appear here.</p>
+                </div>
+              ) : (
+                filteredCheckOuts.map((b) => {
+                  const firstRoom = b.rooms?.[0];
+                  const roomNum = firstRoom?.assignment?.room?.number || '—';
+                  const roomTypeName = firstRoom?.assignment?.room?.roomType?.name || 'Standard Category';
+                  const checkInStr = b.checkIn ? String(b.checkIn).slice(0, 10) : '—';
+                  const checkOutStr = b.checkOut ? String(b.checkOut).slice(0, 10) : '—';
+                  const balance = Number(b.balanceAmount ?? Math.max(0, Number(b.grandTotal || 0) - Number(b.paidAmount || 0)));
+                  const isDueToday = checkOutStr === todayStr;
+                  const isOverdue = checkOutStr < todayStr;
+                  return (
+                    <article key={b.id} className="p-4 space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <h3 className="font-bold text-slate-900 truncate">{b.guestName}</h3>
+                          <p className="text-[11px] font-mono text-slate-500">#{b.bookingNumber || b.id.slice(0, 8)} · Room #{roomNum}</p>
+                          <p className="text-[11px] text-slate-500 truncate">{roomTypeName}</p>
+                        </div>
+                        <span className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${isOverdue ? 'bg-rose-100 text-rose-800' : isDueToday ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'
+                          }`}>
+                          {b.status === 'CHECKED_OUT' ? 'Checked Out' : isOverdue ? 'Overdue' : isDueToday ? 'Due Today' : 'In-House'}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2 text-xs">
+                        <div className="min-w-0">
+                          <span className="block text-[10px] font-bold uppercase text-slate-400">Stay</span>
+                          <span className="font-semibold text-slate-800">{checkInStr} → {checkOutStr}</span>
+                        </div>
+                        <div className="text-right">
+                          <span className="block text-[10px] font-bold uppercase text-slate-400">Balance</span>
+                          <span className={`font-black ${balance > 0 ? 'text-rose-700' : 'text-emerald-700'}`}>
+                            ₹{balance.toLocaleString('en-IN')}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        <button type="button" onClick={() => setSelectedBookingForDetails(b)} className="px-3 py-2 rounded-lg border border-slate-200 text-xs font-bold text-slate-700">
+                          Details
+                        </button>
+                        {b.status === 'CHECKED_IN' && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => { setRoomChangeModalBooking(b); setTargetNewRoomId(''); }}
+                              className="px-3 py-2 rounded-lg border border-slate-200 text-xs font-bold text-slate-700"
+                            >
+                              Transfer room
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openCheckOutModal(b)}
+                              className="px-3 py-2 rounded-lg bg-amber-600 text-white text-xs font-bold"
+                            >
+                              Settle &amp; Checkout
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })
+              )}
+            </div>
           </div>
         </div>
       )}
@@ -4720,29 +5081,41 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
 
             <form onSubmit={handleCreateBooking} className="space-y-4">
               {/* Channel & Instant Checkin Toggles */}
-              <div className="p-3 rounded-2xl bg-emerald-50/50 border border-emerald-200 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    id="autoCheckIn"
-                    checked={bookingForm.autoCheckIn}
-                    onChange={(e) => setBookingForm({ ...bookingForm, autoCheckIn: e.target.checked })}
-                    className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer"
-                  />
-                  <label htmlFor="autoCheckIn" className="text-xs font-bold text-emerald-950 cursor-pointer">
-                    Instant Check-in (Guest is at desk now)
-                  </label>
+              <div className="p-3 rounded-2xl bg-emerald-50/50 border border-emerald-200 space-y-2.5">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      id="autoCheckIn"
+                      checked={bookingForm.autoCheckIn}
+                      onChange={(e) => setBookingForm({ ...bookingForm, autoCheckIn: e.target.checked, ...(e.target.checked ? {} : { identityVerified: false }) })}
+                      className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                    />
+                    <label htmlFor="autoCheckIn" className="text-xs font-bold text-emerald-950 cursor-pointer">
+                      Instant Check-in (Guest is at desk now)
+                    </label>
+                  </div>
+                  <select
+                    value={bookingForm.channel}
+                    onChange={(e) => setBookingForm({ ...bookingForm, channel: e.target.value })}
+                    className="text-xs font-bold bg-white border border-emerald-200 rounded-lg px-2.5 py-1 text-emerald-900"
+                  >
+                    <option value="WALK_IN">Direct Desk / Walk-In</option>
+                    <option value="PHONE">Phone Reservation</option>
+                    <option value="CHANNEL_MANAGER">Online / Channel Manager</option>
+                  </select>
                 </div>
-                <select
-                  value={bookingForm.channel}
-                  onChange={(e) => setBookingForm({ ...bookingForm, channel: e.target.value })}
-                  className="text-xs font-bold bg-white border border-emerald-200 rounded-lg px-2.5 py-1 text-emerald-900"
-                >
-                  <option value="WALK_IN">Walk-In</option>
-                  <option value="DIRECT">Direct Desk</option>
-                  <option value="PHONE">Phone Reservation</option>
-                  <option value="ONLINE">Online / OTA</option>
-                </select>
+                {bookingForm.autoCheckIn && (
+                  <label className="flex items-center gap-2 pt-2 border-t border-emerald-200/70 text-xs font-bold text-emerald-950 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(bookingForm.identityVerified)}
+                      onChange={(e) => setBookingForm({ ...bookingForm, identityVerified: e.target.checked })}
+                      className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                    />
+                    <span>Guest Government Photo ID / KYC verified in person *</span>
+                  </label>
+                )}
               </div>
 
               {/* Guest Details */}
@@ -4794,8 +5167,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                       setBookingForm((prev) => ({
                         ...prev,
                         checkIn: newCheckIn,
-                        totalAmount: String(newTotal),
-                        advanceAmount: prev.autoCheckIn ? String(newTotal) : prev.advanceAmount
+                        totalAmount: String(newTotal)
                       }));
                     }}
                     className="w-full text-xs rounded-xl border border-slate-200 px-3 py-2 font-mono"
@@ -4819,8 +5191,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                       setBookingForm((prev) => ({
                         ...prev,
                         checkOut: newCheckOut,
-                        totalAmount: String(newTotal),
-                        advanceAmount: prev.autoCheckIn ? String(newTotal) : prev.advanceAmount
+                        totalAmount: String(newTotal)
                       }));
                     }}
                     className="w-full text-xs rounded-xl border border-slate-200 px-3 py-2 font-mono"
@@ -4844,15 +5215,22 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                       const nightlyRate = Number(selectedRt?.basePrice ?? 0);
                       const newTotal = nights * nightlyRate;
 
-                      // Auto-select matching clean room of this category if available
-                      const matchingRoom = rooms.find((r) => r.roomTypeId === newTypeId && r.status === 'ACTIVE');
+                      // Auto-select matching assignable room of this category if available
+                      const matchingRoom = rooms.find(
+                        (r) =>
+                          r.roomTypeId === newTypeId &&
+                          evaluateRoomAvailability(r, {
+                            checkIn: bookingForm.checkIn,
+                            checkOut: bookingForm.checkOut,
+                            allowDirtyFuture: !bookingForm.autoCheckIn
+                          }).assignable
+                      );
 
                       setBookingForm((prev) => ({
                         ...prev,
                         roomTypeId: newTypeId,
-                        roomId: matchingRoom ? matchingRoom.id : prev.roomId,
-                        totalAmount: String(newTotal),
-                        advanceAmount: prev.autoCheckIn ? String(newTotal) : prev.advanceAmount
+                        roomId: matchingRoom ? matchingRoom.id : '',
+                        totalAmount: String(newTotal)
                       }));
                     }}
                     className="w-full text-xs rounded-xl border border-slate-200 px-3 py-2.5 bg-white cursor-pointer font-bold text-slate-800"
@@ -4889,8 +5267,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                         ...prev,
                         roomId: newRoomId,
                         roomTypeId: newTypeId || prev.roomTypeId,
-                        totalAmount: String(newTotal),
-                        advanceAmount: prev.autoCheckIn ? String(newTotal) : prev.advanceAmount
+                        totalAmount: String(newTotal)
                       }));
                     }}
                     className="w-full text-xs rounded-xl border border-slate-200 px-3 py-2.5 bg-white cursor-pointer font-mono font-bold text-slate-800"
@@ -4902,7 +5279,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                         {rooms
                           .filter((r) => r.status === 'ACTIVE' && r.roomTypeId === bookingForm.roomTypeId)
                           .map((r) => {
-                            const evalRes = evaluateRoomAvailability(r, { checkIn: bookingForm.checkIn, checkOut: bookingForm.checkOut });
+                            const evalRes = evaluateRoomAvailability(r, { checkIn: bookingForm.checkIn, checkOut: bookingForm.checkOut, allowDirtyFuture: !bookingForm.autoCheckIn });
                             return (
                               <option key={r.id} value={r.id} disabled={!evalRes.assignable}>
                                 Room #{r.number} (Floor {r.floor || 1} · {r.housekeepingStatus}) {evalRes.assignable ? '— Available' : `— [${evalRes.label}]`}
@@ -4918,7 +5295,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                           .filter((r) => r.status === 'ACTIVE' && (!bookingForm.roomTypeId || r.roomTypeId !== bookingForm.roomTypeId))
                           .map((r) => {
                             const rtName = r.roomType?.name || roomTypes.find((rt) => rt.id === r.roomTypeId)?.name || 'Standard';
-                            const evalRes = evaluateRoomAvailability(r, { checkIn: bookingForm.checkIn, checkOut: bookingForm.checkOut });
+                            const evalRes = evaluateRoomAvailability(r, { checkIn: bookingForm.checkIn, checkOut: bookingForm.checkOut, allowDirtyFuture: !bookingForm.autoCheckIn });
                             return (
                               <option key={r.id} value={r.id} disabled={!evalRes.assignable}>
                                 Room #{r.number} · {rtName} (Floor {r.floor || 1} · {r.housekeepingStatus}) {evalRes.assignable ? '— Available' : `— [${evalRes.label}]`}
@@ -4947,11 +5324,11 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                     required
                     placeholder="Auto-calculated"
                     value={bookingForm.totalAmount}
-                    onChange={(e) => setBookingForm({ ...bookingForm, totalAmount: e.target.value })}
+                    readOnly
                     className="w-full text-xs rounded-xl border border-slate-200 px-3 py-2 font-mono font-black text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none bg-emerald-50/20"
                   />
                   <span className="text-[9px] text-slate-400 block mt-0.5 truncate">
-                    Auto-calculated from room rate
+                    {bookingPricingLoading ? 'Loading applicable nightly rates…' : bookingPricingError || `${bookingPricingPreview.nights} night(s); nightly rates applied automatically`}
                   </span>
                 </div>
                 <div>
@@ -4973,7 +5350,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                     className="w-full text-xs rounded-xl border border-slate-200 px-3 py-2 font-mono font-bold text-emerald-800 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                   />
                   <span className="text-[9px] text-slate-400 block mt-0.5 truncate">
-                    Collected at reception desk
+                    {`₹${Math.max(0, Number(bookingForm.totalAmount || bookingPricingPreview.calculatedTotal) - Number(bookingForm.advanceAmount || 0)).toLocaleString('en-IN')} due after advance`}
                   </span>
                 </div>
                 <div>
@@ -4981,6 +5358,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                   <select
                     value={bookingForm.paymentMode}
                     onChange={(e) => setBookingForm({ ...bookingForm, paymentMode: e.target.value })}
+                    disabled={Number(bookingForm.advanceAmount || 0) <= 0}
                     className="w-full text-xs rounded-xl border border-slate-200 px-3 py-2 bg-white"
                   >
                     <option value="CASH">Cash</option>
@@ -5001,9 +5379,10 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                 </button>
                 <button
                   type="submit"
+                  disabled={bookingSubmitting || bookingPricingLoading || Boolean(bookingPricingError) || bookingPricingPreview.calculatedTotal <= 0 || bookingPricingPreview.nightlyRates.some((rate) => rate <= 0)}
                   className="px-5 py-2.5 rounded-xl bg-[#007F5F] hover:bg-[#004D39] text-white text-xs font-black shadow-sm"
                 >
-                  {bookingForm.autoCheckIn ? 'Confirm & Check In' : 'Confirm Reservation'}
+                  {bookingSubmitting ? 'Saving…' : bookingForm.autoCheckIn ? 'Confirm & Check In' : 'Confirm Reservation'}
                 </button>
               </div>
             </form>
@@ -5205,10 +5584,10 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                       onChange={(e) => setExtraChargeForm({ ...extraChargeForm, type: e.target.value })}
                       className="text-xs rounded-xl border border-slate-200 px-2.5 py-1.5 bg-white"
                     >
-                      <option value="ROOM_SERVICE">Room Service (F&B)</option>
+                      <option value="FOOD">Room Service (F&amp;B)</option>
                       <option value="LAUNDRY">Laundry Service</option>
                       <option value="MINIBAR">Minibar / Beverages</option>
-                      <option value="LATE_CHECKOUT">Late Check-out Fee</option>
+                      <option value="SERVICE">Late Check-out / Service Fee</option>
                     </select>
                     <input
                       type="text"

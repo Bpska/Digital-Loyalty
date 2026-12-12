@@ -307,7 +307,30 @@ export class IdentityService {
 
     const destination = user.phone ?? dto.phone.trim();
     this.assertAuthRateLimit(`otp-send:${destination}`, 5, 15 * 60 * 1000);
-    const otp = process.env.NODE_ENV === 'production' ? String(randomInt(100000, 1000000)) : '123456';
+    const isProd = process.env.NODE_ENV === 'production';
+    const smsWebhook = process.env.OTP_SMS_WEBHOOK_URL?.trim();
+    if (isProd && !smsWebhook) {
+      throw new DomainException(
+        ErrorCode.INTERNAL_ERROR,
+        'OTP delivery provider is not configured in this environment. Sign in with email and password.',
+        HttpStatus.SERVICE_UNAVAILABLE,
+      );
+    }
+    const otp = isProd ? String(randomInt(100000, 1000000)) : '123456';
+    if (isProd && smsWebhook) {
+      const delivery = await fetch(smsWebhook, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ phone: destination, otp, purpose: 'PHONE_LOGIN' }),
+      });
+      if (!delivery.ok) {
+        throw new DomainException(
+          ErrorCode.INTERNAL_ERROR,
+          'Unable to dispatch verification code right now. Please try again later.',
+          HttpStatus.SERVICE_UNAVAILABLE,
+        );
+      }
+    }
     const codeHash = createHash('sha256').update(otp).digest('hex');
     await this.prisma.otpChallenge.create({
       data: {
@@ -783,12 +806,35 @@ export class IdentityService {
   async forgotPassword(dto: ForgotPasswordDto): Promise<{ success: boolean; resetToken: string }> {
     const email = dto.email.trim().toLowerCase();
     this.assertAuthRateLimit(`forgot-pw:${email}`, 5, 15 * 60 * 1000);
+    const isProd = process.env.NODE_ENV === 'production';
+    const resetWebhook = process.env.PASSWORD_RESET_WEBHOOK_URL?.trim();
+    if (isProd && !resetWebhook) {
+      throw new DomainException(
+        ErrorCode.INTERNAL_ERROR,
+        'Password reset email delivery is not configured in this environment. Contact your property administrator.',
+        HttpStatus.SERVICE_UNAVAILABLE,
+      );
+    }
     const user = await this.prisma.user.findFirst({
       where: { email, deletedAt: null, isActive: true },
       select: { id: true },
     });
     const resetToken = randomBytes(24).toString('hex');
-    const otp = process.env.NODE_ENV === 'production' ? String(randomInt(100000, 1000000)) : '123456';
+    const otp = isProd ? String(randomInt(100000, 1000000)) : '123456';
+    if (isProd && resetWebhook && user) {
+      const delivery = await fetch(resetWebhook, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email, otp, resetToken, purpose: 'PASSWORD_RESET' }),
+      });
+      if (!delivery.ok) {
+        throw new DomainException(
+          ErrorCode.INTERNAL_ERROR,
+          'Unable to send password reset code right now. Please try again later.',
+          HttpStatus.SERVICE_UNAVAILABLE,
+        );
+      }
+    }
     const boundHash = createHash('sha256').update(`${resetToken}:${otp}`).digest('hex');
 
     if (user) {

@@ -2,7 +2,7 @@
 
 
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsArray, IsBoolean, IsDateString, IsInt, IsNumber, IsOptional, IsString } from 'class-validator';
+import { IsArray, IsBoolean, IsDateString, IsIn, IsInt, IsNotEmpty, IsNumber, IsObject, IsOptional, IsString, Length, Max, MaxLength, Min } from 'class-validator';
 
 export class UpdateStorefrontProfileDto {
   @ApiPropertyOptional() @IsOptional() @IsString() coverImage?: string;
@@ -158,26 +158,26 @@ export class SubmitShiftHandoverDto {
 }
 
 export class CreatePropertyExpenseDto {
-  @ApiProperty({ default: 'UTILITIES' }) @IsString() category!: string;
-  @ApiProperty() @IsString() title!: string;
-  @ApiProperty() @IsNumber() amount!: number;
-  @ApiProperty({ default: 'CASH' }) @IsString() paymentMethod!: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() vendorName?: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() receiptUrl?: string;
+  @ApiProperty({ default: 'UTILITIES' }) @IsString() @IsNotEmpty() @MaxLength(60) category!: string;
+  @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(160) title!: string;
+  @ApiProperty() @IsNumber() @Min(0.01) @Max(100000000) amount!: number;
+  @ApiProperty({ default: 'CASH' }) @IsString() @IsNotEmpty() @MaxLength(40) paymentMethod!: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(120) vendorName?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(512) receiptUrl?: string;
   @ApiProperty() @IsDateString() expenseDate!: string;
 }
 
 export class CreateMaintenanceTicketDto {
-  @ApiProperty() @IsString() roomNumber!: string;
-  @ApiProperty() @IsString() issueDescription!: string;
-  @ApiPropertyOptional({ default: 'MEDIUM' }) @IsOptional() @IsString() severity?: string;
+  @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(20) roomNumber!: string;
+  @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(1000) issueDescription!: string;
+  @ApiPropertyOptional({ default: 'MEDIUM' }) @IsOptional() @IsIn(['LOW', 'MEDIUM', 'HIGH', 'EMERGENCY']) severity?: string;
   @ApiPropertyOptional({ default: false }) @IsOptional() @IsBoolean() isOutOfOrder?: boolean;
   @ApiPropertyOptional() @IsOptional() @IsDateString() oooStartDate?: string;
   @ApiPropertyOptional() @IsOptional() @IsDateString() oooEndDate?: string;
 }
 
 export class UpdateMaintenanceTicketDto {
-  @ApiPropertyOptional() @IsOptional() @IsString() status?: string;
+  @ApiPropertyOptional() @IsOptional() @IsIn(['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED']) status?: string;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() isOutOfOrder?: boolean;
 }
 
@@ -196,15 +196,15 @@ export class UpdateRolePermissionsDto {
 }
 
 export class CreateSeasonalPricingDto {
-  @ApiProperty() @IsString() name!: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() description?: string;
+  @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(160) name!: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(1000) description?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() roomTypeId?: string;
   @ApiPropertyOptional({ type: [String] }) @IsOptional() @IsArray() roomTypeIds?: string[];
   @ApiProperty() @IsDateString() startDate!: string;
   @ApiProperty() @IsDateString() endDate!: string;
-  @ApiPropertyOptional({ default: 'PERCENT_INCREASE' }) @IsOptional() @IsString() adjustmentType?: string;
-  @ApiProperty() @IsNumber() adjustmentValue!: number;
-  @ApiPropertyOptional({ default: 1 }) @IsOptional() @IsInt() minStayDays?: number;
+  @ApiPropertyOptional({ default: 'PERCENT_INCREASE' }) @IsOptional() @IsIn(['FIXED_PRICE', 'FIXED_AMOUNT', 'PERCENT_INCREASE']) adjustmentType?: string;
+  @ApiProperty() @IsNumber() @Min(0.01) @Max(10000000) adjustmentValue!: number;
+  @ApiPropertyOptional({ default: 1 }) @IsOptional() @IsInt() @Min(1) @Max(365) minStayDays?: number;
 }
 
 export class CreateDynamicPricingRuleDto {
@@ -222,13 +222,14 @@ export class CreateDynamicPricingRuleDto {
 }
 
 export class CreatePackageDto {
-  @ApiProperty() @IsString() name!: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() description?: string;
+  @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(160) name!: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(2000) description?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() roomTypeId?: string;
-  @ApiProperty() @IsNumber() price!: number;
-  @ApiPropertyOptional({ default: 1 }) @IsOptional() @IsInt() durationNights?: number;
+  @ApiProperty() @IsNumber() @Min(0.01) @Max(10000000) price!: number;
+  @ApiPropertyOptional({ default: 1 }) @IsOptional() @IsInt() @Min(1) @Max(365) durationNights?: number;
   @ApiPropertyOptional({ default: [] }) @IsOptional() @IsArray() includedServices?: string[];
   @ApiPropertyOptional() @IsOptional() @IsDateString() validFrom?: string;
   @ApiPropertyOptional() @IsOptional() @IsDateString() validTo?: string;
+  @ApiPropertyOptional({ default: true }) @IsOptional() @IsBoolean() isActive?: boolean;
 }
 

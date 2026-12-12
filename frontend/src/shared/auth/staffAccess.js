@@ -1,5 +1,11 @@
 export function staffLanding(panel, fallback = '/states/permission-denied') {
-  return panel?.allowedPaths?.[0] || fallback;
+  const paths = panel?.allowedPaths || [];
+  const preferred = panel?.preferredPath || panel?.homePath || panel?.landingPath;
+  if (preferred && paths.includes(preferred)) return preferred;
+  const isManager = String(panel?.roleTag || panel?.role || '').toUpperCase() === 'MANAGER';
+  const hasHotelDashboard = panel?.allowedItems?.includes('hotel-dashboard') || panel?.allowedSections?.includes('hotel-dashboard');
+  if (isManager && hasHotelDashboard && paths.includes('/hotel/dashboard')) return '/hotel/dashboard';
+  return paths[0] || fallback;
 }
 
 export function staffCanNavigate(panel, pathname) {

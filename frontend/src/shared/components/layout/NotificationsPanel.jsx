@@ -21,6 +21,7 @@ import {
 import { httpClient } from '@/core/api/httpClient';
 import { useAuthStore } from '@/store/authStore';
 import { useMockSessionStore } from '@/store/mockSessionStore';
+import { brandFoodPanelText, isFoodDiningCategory } from '@/shared/utils/businessPanel';
 
 export default function NotificationsPanel(props) {
   const user = useAuthStore(state => state.user);
@@ -38,20 +39,25 @@ function LegacyNotificationsPanel({ isOpen, onClose }) {
   const { user } = useAuthStore();
   const { businessCategory } = useMockSessionStore();
 
+  const rawCategory = useMemo(
+    () =>
+      String(
+        user?.businessCategory ||
+          user?.business?.category ||
+          user?.memberships?.[0]?.business?.category ||
+          businessCategory ||
+          (typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : '') ||
+          'CAFE',
+      )
+        .trim()
+        .toUpperCase(),
+    [user, businessCategory],
+  );
+
   const isCafeMode = useMemo(() => {
     if (pathname.startsWith('/hotel')) return false;
-    const raw = String(
-      user?.businessCategory ||
-        user?.business?.category ||
-        user?.memberships?.[0]?.business?.category ||
-        businessCategory ||
-        (typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : '') ||
-        'CAFE',
-    )
-      .trim()
-      .toUpperCase();
-    return raw.includes('CAFE') || raw.includes('COFFEE') || raw.includes('BAKERY') || raw === 'RESTAURANT';
-  }, [pathname, user, businessCategory]);
+    return isFoodDiningCategory(rawCategory);
+  }, [pathname, rawCategory]);
 
   // Load live café operational alerts from PostgreSQL dashboard endpoint
   useEffect(() => {
@@ -131,7 +137,7 @@ function LegacyNotificationsPanel({ isOpen, onClose }) {
 
   const tabs = isCafeMode
     ? [
-        { id: 'all', label: 'All Café' },
+        { id: 'all', label: brandFoodPanelText('All Café', rawCategory) },
         { id: 'orders', label: 'Orders & KDS' },
         { id: 'alerts', label: 'Stock Alerts' },
         { id: 'loyalty', label: 'Loyalty' },
@@ -224,7 +230,7 @@ function LegacyNotificationsPanel({ isOpen, onClose }) {
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="font-bold text-sm">
-                  {isCafeMode ? 'Café Notifications' : 'Notifications'}
+                  {isCafeMode ? brandFoodPanelText('Café Notifications', rawCategory) : 'Notifications'}
                 </h3>
                 {unreadCount > 0 && (
                   <CountBadge count={unreadCount}
@@ -297,7 +303,7 @@ function LegacyNotificationsPanel({ isOpen, onClose }) {
           {loading ? (
             <div className="py-20 flex flex-col items-center justify-center text-[#8C6D5B] gap-2">
               <Loader2 className="w-6 h-6 animate-spin text-[#D95D1E]" />
-              <span className="text-xs">Checking live café activity...</span>
+              <span className="text-xs">{brandFoodPanelText('Checking live café activity...', rawCategory)}</span>
             </div>
           ) : filtered.length === 0 ? (
             <div className="py-20 text-center px-4">
@@ -306,7 +312,7 @@ function LegacyNotificationsPanel({ isOpen, onClose }) {
               </div>
               <p className="text-sm font-bold">All caught up!</p>
               <p className="text-xs text-[#8C6D5B] mt-0.5">
-                No pending café alerts in this section right now.
+                {brandFoodPanelText('No pending café alerts in this section right now.', rawCategory)}
               </p>
             </div>
           ) : (
@@ -369,7 +375,7 @@ function LegacyNotificationsPanel({ isOpen, onClose }) {
         >
           <span className="flex items-center gap-1.5 font-medium">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-            Connected to Live Café Database
+            {brandFoodPanelText('Connected to Live Café Database', rawCategory)}
           </span>
         </div>
       </div>

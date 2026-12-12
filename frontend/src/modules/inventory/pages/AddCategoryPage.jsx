@@ -23,48 +23,17 @@ import {
   ArrowLeft,
 } from 'lucide-react';
 import { inventoryApi } from '../api/inventoryApi';
-
-const CAFE_CATEGORY_SUGGESTIONS = [
-  {
-    name: 'Hot Coffees & Espresso',
-    code: 'CAT-COFF',
-    icon: '☕',
-    desc: 'Freshly brewed Espresso, Cappuccino, Cafe Latte, Americano & Filter Coffee',
-  },
-  {
-    name: 'Cold Coffee & Frappes',
-    code: 'CAT-COLD',
-    icon: '🧋',
-    desc: 'Iced Latte, Classic Cold Coffee, Mocha Frappe & Cold Brews',
-  },
-  {
-    name: 'Artisan Bakery & Croissants',
-    code: 'CAT-BAKE',
-    icon: '🥐',
-    desc: 'Butter Croissants, Muffins, Garlic Bread, Bagels & Sourdough Toast',
-  },
-  {
-    name: 'Sandwiches & Café Bites',
-    code: 'CAT-SAND',
-    icon: '🥪',
-    desc: 'Grilled Club Sandwiches, Panini, Wraps, Fries & Savory Snacks',
-  },
-  {
-    name: 'Desserts & Pastries',
-    code: 'CAT-DSRT',
-    icon: '🍰',
-    desc: 'Walnut Brownie, Cheesecake, Tiramisu, Waffles & Chocolate Truffle',
-  },
-  {
-    name: 'Specialty Teas & Matcha',
-    code: 'CAT-TEAS',
-    icon: '🍵',
-    desc: 'Masala Chai, Iced Peach Tea, Ceremonial Matcha & Herbal Infusions',
-  },
-];
+import { useAuthStore } from '@/shared/store/authStore';
+import { useMockSessionStore } from '@/shared/store/mockSessionStore';
+import { brandFoodPanelText, getFoodCategoryPresets, isHybridFoodDiningCategory } from '@/shared/utils/businessPanel';
 
 export default function AddCategoryPage() {
   const navigate = useNavigate();
+  const { user } = useAuthStore();
+  const businessCategory = useMockSessionStore((s) => s.businessCategory) || user?.businessCategory || user?.business?.category || 'CAFE';
+  const t = (text) => brandFoodPanelText(text, businessCategory);
+  const isHybridDining = isHybridFoodDiningCategory(businessCategory);
+  const categorySuggestions = getFoodCategoryPresets(businessCategory);
 
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -94,7 +63,7 @@ export default function AddCategoryPage() {
   const [toastMessage, setToastMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
 
-  const emojiList = ['☕', '🧋', '🥐', '🥪', '🍰', '🍵', '🥤', '🍕', '🥗', '🍦', '🥯', '🥞'];
+  const emojiList = ['☕', '🧋', '🥐', '🥪', '🍰', '🍵', '🥤', '🍹', '🍕', '🥗', '🍛', '🍚', '🍝', '🍔', '🍽️', '🍦', '🥯', '🥞'];
   const channelOptions = ['Dine-in', 'Takeaway', 'Online Ordering'];
 
   useEffect(() => {
@@ -129,7 +98,7 @@ export default function AddCategoryPage() {
       setErrorMessage('');
     } catch (err) {
       setCategories([]);
-      setErrorMessage(err?.message || 'Could not load café menu categories from database.');
+      setErrorMessage(err?.message || t('Could not load café menu categories from database.'));
     } finally {
       setLoading(false);
     }
@@ -238,10 +207,10 @@ export default function AddCategoryPage() {
     try {
       if (isEditing && editingId) {
         await inventoryApi.updateCategory(editingId, payload);
-        showToast(`Café category "${cleanName}" updated successfully.`);
+        showToast(t(`Café category "${cleanName}" updated successfully.`));
       } else {
         await inventoryApi.createCategory(payload);
-        showToast(`Café category "${cleanName}" saved to database!`);
+        showToast(t(`Café category "${cleanName}" saved to database!`));
       }
       await loadCategories();
       closeDialog();
@@ -280,7 +249,7 @@ export default function AddCategoryPage() {
       );
       return;
     }
-    if (!window.confirm(`Archive / delete café category "${cat.name}"?`)) return;
+    if (!window.confirm(t(`Archive / delete café category "${cat.name}"?`))) return;
     try {
       await inventoryApi.deleteCategory(cat.id);
       await loadCategories();
@@ -326,7 +295,7 @@ export default function AddCategoryPage() {
               className="hover:underline flex items-center gap-1 text-[#9A4212]"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Café Owner Panel</span>
+              <span>{t('Café Owner Panel')}</span>
             </button>
             <span className="text-[#D2BEAA]">/</span>
             <span>Inventory System</span>
@@ -336,10 +305,12 @@ export default function AddCategoryPage() {
 
           <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-[#2B1409] flex items-center gap-2.5">
             <Layers className="w-7 h-7 text-[#D95D18]" />
-            <span>Café Menu Categories</span>
+            <span>{t('Café Menu Categories')}</span>
           </h1>
           <p className="text-xs text-[#6F5444] mt-1 max-w-2xl">
-            Organize your café beverages, bakery items, snacks, and desserts. Categories created here sync directly with your POS &amp; Table QR Menu.
+            {isHybridDining
+              ? t('Organize your café beverages, bakery items, starters, main course dishes, combos, and desserts. Categories created here sync directly with your POS & Table QR Menu.')
+              : t('Organize your café beverages, bakery items, snacks, and desserts. Categories created here sync directly with your POS & Table QR Menu.')}
           </p>
         </div>
 
@@ -402,7 +373,7 @@ export default function AddCategoryPage() {
         </div>
         <div className="p-4 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] shadow-2xs">
           <p className="text-[11px] text-[#7D6252] font-bold uppercase tracking-wider">Menu Hub</p>
-          <p className="text-2xl font-black text-[#C25216] mt-1">Café &amp; F&amp;B</p>
+          <p className="text-2xl font-black text-[#C25216] mt-1">{t('Café & F&B')}</p>
         </div>
       </div>
 
@@ -414,7 +385,7 @@ export default function AddCategoryPage() {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search café category (e.g. Hot Coffee, Bakery, CAT-001)..."
+            placeholder={t('Search café category (e.g. Hot Coffee, Bakery, CAT-001)...')}
             className="w-full pl-9 pr-4 py-2 rounded-xl bg-[#FAF4EC] border border-[#E5D3C1] text-xs text-[#2B1409] placeholder-[#9C8171] focus:outline-none focus:border-[#D95D18] focus:bg-white transition-all font-medium"
           />
         </div>
@@ -467,7 +438,7 @@ export default function AddCategoryPage() {
       <div className="rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] overflow-hidden shadow-2xs">
         {loading ? (
           <div className="p-12 text-center text-xs font-semibold text-[#7D6252] animate-pulse">
-            Loading café categories from database...
+            {t('Loading café categories from database...')}
           </div>
         ) : filteredCategories.length === 0 ? (
           <div className="p-12 text-center space-y-3">
@@ -475,11 +446,13 @@ export default function AddCategoryPage() {
               <Coffee className="w-7 h-7" />
             </div>
             <h3 className="text-base font-extrabold text-[#2B1409]">
-              {totalCount === 0 ? 'No Café Menu Categories Yet' : 'No Matching Categories'}
+              {totalCount === 0 ? t('No Café Menu Categories Yet') : 'No Matching Categories'}
             </h3>
             <p className="text-xs text-[#6F5444] max-w-md mx-auto">
               {totalCount === 0
-                ? 'Start by adding your café menu categories such as Hot Coffees, Cold Brews, Artisan Bakery, Sandwiches, or Desserts.'
+                ? isHybridDining
+                  ? t('Start by adding your café & restaurant menu categories such as Hot Coffees, Starters & Appetizers, Main Course, Pizzas & Pastas, or Desserts.')
+                  : t('Start by adding your café menu categories such as Hot Coffees, Cold Brews, Artisan Bakery, Sandwiches, or Desserts.')
                 : 'No categories match your current search or filter.'}
             </p>
             <button
@@ -488,7 +461,7 @@ export default function AddCategoryPage() {
               className="mt-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#E9641B] to-[#C84B0B] text-white font-extrabold text-xs inline-flex items-center gap-1.5 shadow-sm"
             >
               <Plus className="w-4 h-4 stroke-[2.8]" />
-              <span>+ Add Café Category</span>
+              <span>{t('+ Add Café Category')}</span>
             </button>
           </div>
         ) : (
@@ -529,7 +502,7 @@ export default function AddCategoryPage() {
                         <div className="min-w-0">
                           <div className="font-extrabold text-sm text-[#2B1409] truncate">{cat.name}</div>
                           <div className="text-[11px] text-[#7D6252] line-clamp-1">
-                            {cat.description || 'Café menu category'}
+                            {cat.description || t('Café menu category')}
                           </div>
                         </div>
                       </div>
@@ -635,7 +608,7 @@ export default function AddCategoryPage() {
                 </div>
                 <div>
                   <h2 id="category-dialog-title" className="text-base font-bold">
-                    {isEditing ? 'Edit Café Category' : 'Add Café Menu Category'}
+                    {isEditing ? t('Edit Café Category') : t('Add Café Menu Category')}
                   </h2>
                   <p className="text-[11px]">
                     Organize your menu and choose where this category appears.
@@ -658,24 +631,27 @@ export default function AddCategoryPage() {
             {!isEditing && (
               <div className="category-dialog-presets">
                 <div className="text-[10.5px] font-extrabold uppercase tracking-wider flex items-center gap-1 mb-2">
-                  <span>Quick Café Category Presets:</span>
+                  <span>{isHybridDining ? `${t('Quick Café & Restaurant Category Presets:')}` : t('Quick Café Category Presets:')}</span>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  {CAFE_CATEGORY_SUGGESTIONS.map((sug) => (
-                    <button
-                      key={sug.code}
-                      type="button"
-                      onClick={() => {
-                        setCategoryName(sug.name);
-                        setCategoryCode(sug.code);
-                        setCategoryIcon(sug.icon);
-                        setCategoryDesc(sug.desc);
-                      }}
-                      className="category-dialog-preset"
-                    >
-                      {sug.name}
-                    </button>
-                  ))}
+                  {categorySuggestions.map((sug) => {
+                    const localizedName = t(sug.name);
+                    return (
+                      <button
+                        key={sug.code}
+                        type="button"
+                        onClick={() => {
+                          setCategoryName(localizedName);
+                          setCategoryCode(sug.code);
+                          setCategoryIcon(sug.icon);
+                          setCategoryDesc(sug.desc);
+                        }}
+                        className="category-dialog-preset"
+                      >
+                        {localizedName}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -709,7 +685,11 @@ export default function AddCategoryPage() {
                       required
                       aria-label="Category name" value={categoryName}
                       onChange={(e) => setCategoryName(e.target.value)}
-                      placeholder="e.g. Hot Coffees, Bakery & Croissants, Cold Brews..."
+                      placeholder={
+                        isHybridDining
+                          ? 'e.g. Hot Coffees, Starters, Main Course, Pizzas & Bakery...'
+                          : 'e.g. Hot Coffees, Bakery & Croissants, Cold Brews...'
+                      }
                       className={`w-full ${categoryImage || visualMode === 'icon' ? 'pl-10' : 'pl-3.5'} pr-4 py-2.5 rounded-xl border text-xs font-bold focus:outline-none`}
                     />
                   </div>
@@ -822,7 +802,11 @@ export default function AddCategoryPage() {
                   rows={2}
                   aria-label="Category description" value={categoryDesc}
                   onChange={(e) => setCategoryDesc(e.target.value)}
-                  placeholder="e.g. Freshly roasted espresso beverages, cappuccinos, lattes and signature brews."
+                  placeholder={
+                    isHybridDining
+                      ? 'e.g. Freshly roasted coffees, gourmet starters, signature curries, wood-fired pizzas & desserts.'
+                      : 'e.g. Freshly roasted espresso beverages, cappuccinos, lattes and signature brews.'
+                  }
                   className="w-full px-3.5 py-2 rounded-xl border text-xs focus:outline-none resize-none"
                 />
               </div>

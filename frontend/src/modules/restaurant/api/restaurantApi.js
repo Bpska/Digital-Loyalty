@@ -41,7 +41,12 @@ export const restaurantApi = {
 
   // ── Orders & Billing ─────────────────────────────────────────────
   createTableOrder: (order) => apiClient.post('/business/restaurant/orders', order),
-  settleBill: (data) => apiClient.post('/business/restaurant/bills/settle', data),
+  settleBill: (data, idempotencyKey) =>
+    apiClient.post(
+      '/business/restaurant/bills/settle',
+      data,
+      idempotencyKey ? { headers: { 'Idempotency-Key': idempotencyKey } } : undefined,
+    ),
   getBills: (params = {}) => apiClient.get('/business/restaurant/bills', { params }),
 
   // ── Modifiers & Recipes ───────────────────────────────────────────
@@ -61,5 +66,5 @@ export const restaurantApi = {
   retryErpOutbox: (id) => apiClient.post(`/business/restaurant/erp/outbox/${id}/retry`),
   getGlSummary: (params = {}) => safeApiCall(() => apiClient.get('/business/restaurant/erp/gl-summary', { params }), null),
   submitZReport: (data) => apiClient.post('/business/restaurant/erp/z-report', data),
-  getUpiQr: (params) => safeApiCall(() => apiClient.get('/business/restaurant/upi-qr', { params }), null),
+  getUpiQr: (params) => apiClient.get('/business/restaurant/upi-qr', { params }),
 };

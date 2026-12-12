@@ -10,7 +10,7 @@ export class BusinessWeeklyReportService {
   async get(businessId: string, kind: 'CAFE' | 'SALON', date?: string) {
     const generatedAt = new Date(); const week = hotelReportWeek(date, generatedAt);
     return this.db.forTenant(businessId, async tx => {
-      const business = await tx.business.findFirst({ where: { id: businessId, category: kind === 'SALON' ? { in: ['SALON', 'SPA', 'BEAUTY', 'PARLOUR'] } : { in: ['CAFE', 'RESTAURANT', 'COFFEE', 'BAKERY'] } }, select: { id: true, name: true } });
+      const business = await tx.business.findFirst({ where: { id: businessId, category: kind === 'SALON' ? { in: ['SALON', 'SPA', 'BEAUTY', 'PARLOUR'] } : { in: ['CAFE', 'RESTAURANT', 'RESTRO_CAFE', 'RESTRO_HOTEL', 'COFFEE', 'BAKERY'] } }, select: { id: true, name: true } });
       if (!business) throw new NotFoundException('Business not found for this report.');
       const branches = await tx.branch.findMany({ where: { businessId, deletedAt: null }, select: { name: true, addressLine1: true, city: true, state: true }, orderBy: { isPrimary: 'desc' } });
       const salary = await tx.$queryRawUnsafe<any[]>(`SELECT p.id, p.paid_amount AS amount, p.payment_method AS method, p.payment_date AS date, COALESCE(s.name,'Staff member') AS name

@@ -60,7 +60,6 @@ import 'package:scanloyal_customer/features/rewards/data/nest_rewards_repository
 import 'package:scanloyal_customer/features/rewards/domain/rewards_repository.dart';
 import 'package:scanloyal_customer/features/rewards/presentation/rewards_controller.dart';
 import 'package:scanloyal_customer/features/hotel/data/drift_hotel_cache.dart';
-import 'package:scanloyal_customer/features/hotel/data/fake_hotel_repository.dart';
 import 'package:scanloyal_customer/features/hotel/data/nest_hotel_repository.dart';
 import 'package:scanloyal_customer/features/hotel/domain/hotel_repository.dart';
 import 'package:scanloyal_customer/features/hotel/presentation/hotel_booking_controller.dart';
@@ -232,9 +231,8 @@ Future<void> bootstrap(AppEnvironment environment, {Widget? rootWidget}) async {
   final RewardsRepository rewardsRepository = environment.allowFakeRepositories
       ? FakeRewardsRepository()
       : NestRewardsRepository(api, rewardsCache);
-  final HotelRepository hotelRepository = environment.allowFakeRepositories
-      ? FakeHotelRepository()
-      : NestHotelRepository(api, hotelCache);
+  // Hotel records, inventory and prices must always come from the backend.
+  final HotelRepository hotelRepository = NestHotelRepository(api, hotelCache);
   final SupportRepository supportRepository = environment.allowFakeRepositories
       ? FakeSupportRepository()
       : NestSupportRepository(api);

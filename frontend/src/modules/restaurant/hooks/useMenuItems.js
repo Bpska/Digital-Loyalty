@@ -5,12 +5,14 @@ const SELLABLE_KINDS = ['GOODS', 'RECIPE', 'COMBO'];
 
 /** Dine-in price: branch/channel specific price if present, otherwise the item MRP. */
 function priceOf(item, branchId) {
-  const prices = item.variants?.[0]?.prices || [];
+  const variant = item.variants?.[0];
+  const prices = variant?.prices || [];
+  const menu = variant?.attributes?.menu || item.menuDetails || {};
   const match =
     prices.find((p) => p.branchId === branchId && (!p.channel || p.channel === 'DINE_IN')) ||
     prices.find((p) => !p.branchId && (!p.channel || p.channel === 'DINE_IN'));
-  const value = match?.price ?? item.mrp;
-  return value === null || value === undefined ? null : Number(value);
+  const value = menu.discountedPrice ?? menu.sellingPrice ?? match?.price ?? prices[0]?.price ?? item.mrp;
+  return value === null || value === undefined || value === '' ? null : Number(value);
 }
 
 /** Real menu from GET /business/catalogue/items, mapped for order taking. */

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, RefreshCw } from 'lucide-react';
 import { httpClient, getImageUrl } from '@/core/api/httpClient';
 import { MOBILE_PREVIEW_CHANNEL, createBusinessPreviewBridge, mobilePreviewPayload, previewBusinessCategory } from '../utils/mobilePreviewBridge';
+import { createSecureId } from '@/shared/utils/secureId';
 
 const sourceImage = value => {
   if (!value || /^(data:|blob:|https?:)/i.test(value)) return value;
@@ -12,7 +13,7 @@ export default function MobileBusinessAppPreview(props) {
   const businessLabel = { HOTEL: 'Hotel', CAFE: 'Café', SALON: 'Salon' }[previewBusinessCategory(props.category)];
   const frame = useRef(null); const viewport = useRef(null); const ready = useRef(false);
   const context = useRef(props); context.current = props;
-  const [instance] = useState(() => crypto.randomUUID());
+  const [instance] = useState(createSecureId);
   const [build, setBuild] = useState(null); const [status, setStatus] = useState('loading');
   const [appReady, setAppReady] = useState(false); const [scale, setScale] = useState(1);
   const [retryAttempt, setRetryAttempt] = useState(0);

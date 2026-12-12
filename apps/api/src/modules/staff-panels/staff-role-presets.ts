@@ -1,5 +1,7 @@
+import { isHotelStayCategory } from '../setup/industry-pack';
+
 export function staffRolePresets(category: string) {
-  const kind = /SALON|SPA|BEAUTY|PARLOUR/i.test(category) ? 'SALON' : /HOTEL|RESORT|LODGE|STAY/i.test(category) ? 'HOTEL' : 'CAFE';
+  const kind = /SALON|SPA|BEAUTY|PARLOUR/i.test(category) ? 'SALON' : isHotelStayCategory(category) ? 'HOTEL' : 'CAFE';
   const common = { MANAGER: [] as string[], STAFF: [] as string[] };
   const presets: Record<string, Record<string, string[]>> = {
     SALON: { RECEPTIONIST: ['salon-bookings-new', 'salon-bookings-all', 'salon-services-all'], CASHIER: ['salon-payments-all', 'salon-counter-pos'], STYLIST: ['salon-bookings-all', 'salon-services-all'], THERAPIST: ['salon-bookings-all', 'salon-services-all'], ACCOUNTANT: ['salon-payments-all', 'salon-staff-salary'], ...common },

@@ -23,6 +23,7 @@ import { DEFAULT_CAFE_THEME, getContrastText } from '@/shared/store/cafeThemeSto
 import { DEFAULT_CAFE_FONT, getFontById } from '@/shared/store/cafeFontStore';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 import { useAuthStore } from '@/shared/store/authStore';
+import { getFoodPanelBrand, isHotelStayCategory } from '@/shared/utils/businessPanel';
 
 // Lazy-load the real Café Business Panel section pages for instant, zero-iframe live preview
 const RestaurantDashboardPage = React.lazy(() => import('@/modules/restaurant/pages/RestaurantDashboardPage.jsx'));
@@ -178,15 +179,8 @@ export default function LivePanelPreview({
       resolvedCat.includes('GROCERY') ||
       resolvedCat.includes('SUPERMARKET') ||
       resolvedCat.includes('RETAIL'));
-  const isHotelPanel =
-    !isSalonPanel &&
-    !isKiranaPanel &&
-    (resolvedCat === 'HOTEL' ||
-      resolvedCat === 'STAY' ||
-      resolvedCat.includes('HOTEL') ||
-      resolvedCat.includes('STAY') ||
-      resolvedCat.includes('RESORT') ||
-      resolvedCat.includes('LODGE'));
+  const isHotelPanel = !isSalonPanel && !isKiranaPanel && isHotelStayCategory(resolvedCat);
+  const foodBrand = getFoodPanelBrand(resolvedCat);
 
   const PREVIEW_SECTIONS = isSalonPanel
     ? SALON_PREVIEW_SECTIONS
@@ -209,14 +203,14 @@ export default function LivePanelPreview({
     ? 'Kirana Business Panel'
     : isHotelPanel
     ? 'Hotel Business Panel'
-    : 'Café Business Panel';
+    : foodBrand.panelTitle;
   const brandSub = isSalonPanel
     ? 'Salon Owner Panel'
     : isKiranaPanel
     ? 'Kirana Owner Panel'
     : isHotelPanel
     ? 'Hotel Owner Panel'
-    : 'Café Owner Panel';
+    : foodBrand.ownerPanelLabel;
 
   const [activeSectionId, setActiveSectionId] = useState('dashboard');
   const containerRef = useRef(null);

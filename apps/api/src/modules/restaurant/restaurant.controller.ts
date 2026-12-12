@@ -104,8 +104,8 @@ export class RestaurantController {
   }
 
   @Post('bills/settle')
-  settleBill(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: SettleBillDto) {
-    return this.service.settleBill(p.businessId!, p.userId, dto);
+  settleBill(@CurrentPrincipal() p: AuthPrincipal, @Headers('idempotency-key') key: string | undefined, @Body() dto: SettleBillDto) {
+    return this.service.settleBill(p.businessId!, p.userId, dto, key);
   }
 
   @Get('bills')

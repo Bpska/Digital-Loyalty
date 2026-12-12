@@ -7,6 +7,8 @@ import React, { useState, useEffect } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { readCheckoutDraft } from '../utils/checkoutDraft';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
+import { useAuthStore } from '@/shared/store/authStore';
+import { brandFoodPanelText, getFoodPanelBrand } from '@/shared/utils/businessPanel';
 import PosHeaderMenu from '../components/PosHeaderMenu';
 import CafeTaxInvoiceReceipt from '../components/CafeTaxInvoiceReceipt';
 import {
@@ -49,7 +51,12 @@ export default function BillCheckoutPage() {
 
 function ConfirmedBillCheckoutPage({ draft }) {
   const navigate = useNavigate();
-  const { getActiveBranch } = useMockSessionStore();
+  const { getActiveBranch, businessCategory } = useMockSessionStore();
+  const user = useAuthStore((s) => s.user);
+  const userCategory = user?.businessCategory || user?.business?.category;
+  const resolvedCategory = businessCategory || userCategory || 'CAFE';
+  const foodBrand = getFoodPanelBrand(resolvedCategory);
+  const t = (text) => brandFoodPanelText(text, resolvedCategory);
   const activeBranch = getActiveBranch();
 
   const selectedTableId = draft.tableId;
@@ -62,6 +69,9 @@ function ConfirmedBillCheckoutPage({ draft }) {
   // Discount & Tax settings
   const [discountType, setDiscountType] = useState('PERCENT'); // 'PERCENT' | 'FLAT'
   const [discountValue, setDiscountValue] = useState(0); // 0, 5, 10, 15, 20 etc.
+  const couponCode = draft.couponCode || null;
+  const couponDiscountAmount = Math.max(0, Number(draft.discountAmount) || 0);
+  const isExistingTableOrder = Boolean(selectedTableId && selectedTableId !== 'COUNTER');
   const businessGst = useBusinessGst();
   const { gstRate } = businessGst;
   const applyGst = gstRate > 0;
@@ -71,11 +81,23 @@ function ConfirmedBillCheckoutPage({ draft }) {
   const [paymentMode, setPaymentMode] = useState('CASH'); // 'CASH' | 'UPI' | 'CARD'
   const [cashTendered, setCashTendered] = useState('');
   const [upiQrDataUrl, setUpiQrDataUrl] = useState('');
+  const [upiMeta, setUpiMeta] = useState(null);
+  const [upiQrError, setUpiQrError] = useState('');
+  const [upiReference, setUpiReference] = useState('');
+  const [upiConfirmed, setUpiConfirmed] = useState(false);
 
   // Generated receipt modal
   const [finalReceipt, setFinalReceipt] = useState(null);
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const [toastMessage, setToastMessage] = useState(null);
+  const branchAddress = [
+    activeBranch?.addressLine1,
+    activeBranch?.addressLine2,
+    activeBranch?.city,
+    activeBranch?.state,
+    activeBranch?.postalCode,
+  ].filter(Boolean).join(', ') || activeBranch?.address || '';
+  const cashierName = user?.name || user?.fullName || 'Staff';
 
   const showToast = (msg) => {
     setToastMessage(msg);
@@ -97,67 +119,187 @@ function ConfirmedBillCheckoutPage({ draft }) {
   // ── FINANCIAL CALCULATIONS ──
   const subtotal = billItems.reduce((sum, item) => sum + (Number(item.price) || 0) * (Number(item.qty) || 1), 0);
 
-  const discountAmount =
+  const afterCoupon = Math.max(0, subtotal - couponDiscountAmount);
+  const extraDiscountAmount =
     discountType === 'PERCENT'
-      ? Math.round((subtotal * (Number(discountValue) || 0)) / 100)
-      : Math.min(subtotal, Math.max(0, Number(discountValue) || 0));
+      ? Number(((afterCoupon * (Number(discountValue) || 0)) / 100).toFixed(2))
+      : Math.min(afterCoupon, Math.max(0, Number(discountValue) || 0));
+  const discountAmount = Number((couponDiscountAmount + extraDiscountAmount).toFixed(2));
 
   const discountedAmount = Math.max(0, subtotal - discountAmount);
-  const { base: taxableAmount, tax: gstAmount, total: taxTotal } = calculateBusinessGst(discountedAmount, businessGst);
+  const { base: computedTaxable, tax: computedGst, total: computedTaxTotal } = calculateBusinessGst(discountedAmount, businessGst);
+
+  const useServerTableTotals =
+    isExistingTableOrder &&
+    extraDiscountAmount === 0 &&
+    (Number(packagingCharge) || 0) === 0 &&
+    draft.total !== undefined &&
+    draft.total !== null &&
+    billItems.length === (draft.items || []).length;
+
+  const gstAmount = useServerTableTotals && draft.tax !== undefined ? Number(draft.tax) : computedGst;
+  const taxableAmount = useServerTableTotals
+    ? Number(Math.max(0, Number(draft.total) - gstAmount).toFixed(2))
+    : computedTaxable;
 
   const currentGstRate = applyGst ? Math.max(0, Number(gstRate) || 0) : 0;
   const halfRate = Number((currentGstRate / 2).toFixed(3));
   const cgstAmount = (gstAmount / 2).toFixed(2);
   const sgstAmount = (gstAmount / 2).toFixed(2);
 
-  const grandTotal = Math.round((taxTotal + (Number(packagingCharge) || 0)) * 100) / 100;
+  const grandTotal = useServerTableTotals
+    ? Number(Number(draft.total).toFixed(2))
+    : Math.round((computedTaxTotal + (Number(packagingCharge) || 0)) * 100) / 100;
 
-  // Change return for cash
-  const changeDue = Math.max(0, (Number(cashTendered) || 0) - grandTotal);
+  const parsedCashTendered = cashTendered === '' ? NaN : Number(cashTendered);
+  const isCashInsufficient =
+    paymentMode === 'CASH' &&
+    grandTotal > 0 &&
+    (!Number.isFinite(parsedCashTendered) || parsedCashTendered < grandTotal);
+  const changeDue = Number.isFinite(parsedCashTendered) ? Math.max(0, Number((parsedCashTendered - grandTotal).toFixed(2))) : 0;
 
-  // Generate UPI QR Code dynamically whenever Grand Total updates
+  // Fetch branch-configured UPI QR from backend whenever Grand Total or branch updates
   useEffect(() => {
-    if (paymentMode === 'UPI' && grandTotal > 0) {
-      const upiLink = `upi://pay?pa=billing@heylane&pn=HeyLane+Cafe&am=${grandTotal.toFixed(2)}&cu=INR&tn=Bill_${currentTable?.name || 'Walkin'}`;
-      QRCode.toDataURL(upiLink, {
-        width: 200,
-        margin: 2,
-        color: { dark: '#0f172a', light: '#ffffff' }
-      })
-        .then((url) => setUpiQrDataUrl(url))
-        .catch(() => {});
+    let cancelled = false;
+    if (paymentMode !== 'UPI' || grandTotal <= 0) {
+      setUpiQrDataUrl('');
+      setUpiMeta(null);
+      setUpiQrError('');
+      return;
     }
-  }, [paymentMode, grandTotal, currentTable]);
+    setUpiQrError('');
+    (async () => {
+      try {
+        const res = await restaurantApi.getUpiQr({
+          branchId: activeBranch?.id,
+          amount: grandTotal.toFixed(2),
+          tableCode: currentTable?.name,
+          orderId: draft?.orderRef,
+        });
+        const data = res?.data || res;
+        if (!data?.upiUri) {
+          throw new Error('Branch UPI ID (VPA) is not configured.');
+        }
+        const url = await QRCode.toDataURL(data.upiUri, {
+          width: 200,
+          margin: 2,
+          color: { dark: '#0f172a', light: '#ffffff' },
+        });
+        if (!cancelled) {
+          setUpiMeta(data);
+          setUpiQrDataUrl(url);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setUpiMeta(null);
+          setUpiQrDataUrl('');
+          setUpiQrError(
+            err?.error?.message ||
+            err?.response?.data?.message ||
+            err?.message ||
+            'Branch UPI ID (VPA) is not configured.',
+          );
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [paymentMode, grandTotal, activeBranch?.id, currentTable?.name, draft?.orderRef]);
 
   // ── CLICK "PAYMENT SUCCESS" BUTTON ──
   const handlePaymentSuccess = async () => {
     if (!businessGst.ready || isProcessingPayment) return;
     if (billItems.length === 0) {
-      alert('Cannot process payment on an empty bill.');
+      showToast('Cannot process payment on an empty bill.');
       return;
+    }
+    if (paymentMode === 'CASH') {
+      if (cashTendered === '' || !Number.isFinite(parsedCashTendered)) {
+        showToast('Enter the actual cash amount received from the customer.');
+        return;
+      }
+      if (parsedCashTendered < grandTotal) {
+        showToast(`Insufficient cash received: ₹${parsedCashTendered.toFixed(2)} is less than bill total ₹${grandTotal.toFixed(2)}.`);
+        return;
+      }
+    }
+    if (paymentMode === 'UPI' && grandTotal > 0) {
+      if (upiQrError || !upiMeta?.payeeVpa) {
+        showToast(upiQrError || 'Configure branch UPI ID in Business Profile first.');
+        return;
+      }
+      if (!upiReference.trim() || upiReference.trim().length < 4) {
+        showToast('Enter the customer UPI transaction reference / UTR before confirming.');
+        return;
+      }
+      if (!upiConfirmed) {
+        showToast('Confirm that UPI payment is verified before issuing the receipt.');
+        return;
+      }
     }
 
     setIsProcessingPayment(true);
 
     const now = new Date();
-    const invoiceNo = `INV-${now.getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const clientInvoiceNo = `INV-${now.getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
 
+    let settleData = null;
+    // Save payment before clearing the confirmed bill or releasing its table.
+    try {
+      const res = await restaurantApi.settleBill(
+        {
+          tableId: isExistingTableOrder ? selectedTableId : undefined,
+          invoiceNo: clientInvoiceNo,
+          grandTotal,
+          paymentMode,
+          paymentReference: paymentMode === 'UPI' ? upiReference.trim() : undefined,
+          upiConfirmed: paymentMode === 'UPI' ? upiConfirmed : undefined,
+          cashTendered: paymentMode === 'CASH' ? parsedCashTendered : undefined,
+          amountPaid: paymentMode === 'CASH' ? parsedCashTendered : grandTotal,
+          discountAmount,
+          extraDiscountAmount,
+          couponCode,
+          customerPhone,
+          customerName,
+          branchId: activeBranch?.id,
+          checkoutId: draft.checkoutId,
+          items: billItems.map((it) => ({
+            id: it.id,
+            itemId: it.itemId || it.id,
+            variantId: it.variantId || null,
+            name: it.name,
+            qty: Number(it.qty || it.quantity || 1),
+            price: Number(it.price || 0),
+          })),
+        },
+        draft.checkoutId,
+      );
+      settleData = res?.data || res;
+    } catch (e) {
+      setIsProcessingPayment(false);
+      showToast(e?.error?.message || e?.response?.data?.message || e?.message || 'Payment could not be saved. Please try again.');
+      return;
+    }
+
+    const authoritativeInvoiceNo = settleData?.invoiceNo || clientInvoiceNo;
     const receiptPayload = {
-      invoiceNo,
+      invoiceNo: authoritativeInvoiceNo,
       date: now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
       time: now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }),
-      branchName: activeBranch?.name || 'HeyLane Café & Lounge',
-      gstin: businessGst.gstin,
-      address: 'Shop 4-5, Ground Floor, Central Square, Bengaluru - 560001',
-      phone: '+91 98765 43210',
+      branchName: settleData?.branchName || activeBranch?.name || foodBrand.defaultBusinessName,
+      gstin: settleData?.gstin ?? businessGst.gstin,
+      address: settleData?.address || branchAddress,
+      phone: settleData?.phone || activeBranch?.phone || '',
       tableName: currentTable?.name || 'Counter Sale',
-      area: currentTable?.area || 'Dine-In',
+      area: currentTable?.area || (isExistingTableOrder ? 'Dine-In' : 'Counter Takeaway'),
       customerPhone: customerPhone || 'Walk-in Guest',
       customerName: customerName || 'Valued Customer',
-      cashier: 'Owner / Cashier',
+      cashier: settleData?.cashier || cashierName,
       items: billItems,
       subtotal,
       discountAmount,
+      couponCode,
       discountPercent: discountType === 'PERCENT' ? discountValue : 0,
       taxableAmount,
       gstRate: currentGstRate,
@@ -166,28 +308,12 @@ function ConfirmedBillCheckoutPage({ draft }) {
       cgstAmount,
       sgstAmount,
       packagingCharge,
-      grandTotal,
+      grandTotal: settleData?.grandTotal !== undefined ? Number(settleData.grandTotal) : grandTotal,
       paymentMode,
-      cashTendered: paymentMode === 'CASH' ? Number(cashTendered) || grandTotal : null,
+      paymentReference: settleData?.paymentReference || (paymentMode === 'UPI' ? upiReference.trim() : undefined),
+      cashTendered: paymentMode === 'CASH' ? parsedCashTendered : null,
       changeDue: paymentMode === 'CASH' ? changeDue : null
     };
-
-    // Save payment before clearing the confirmed bill or releasing its table.
-    try {
-      await restaurantApi.settleBill({
-        tableId: selectedTableId && selectedTableId !== 'COUNTER' ? selectedTableId : undefined,
-        invoiceNo,
-        grandTotal,
-        paymentMode,
-        customerPhone,
-        customerName,
-        branchId: activeBranch?.id
-      });
-    } catch (e) {
-      setIsProcessingPayment(false);
-      showToast(e?.response?.data?.message || 'Payment could not be saved. Please try again.');
-      return;
-    }
 
     // Update the local table cache after successful settlement.
     if (selectedTableId && selectedTableId !== 'COUNTER') {
@@ -215,14 +341,14 @@ function ConfirmedBillCheckoutPage({ draft }) {
           lo.table === currentTable?.name ? { ...lo, status: 'SERVED' } : lo
         );
         localStorage.setItem(tenantStorageKey('heylane_live_orders'), JSON.stringify(updatedLive));
-      } catch {}
+      } catch { }
     }
 
     // 3. Save completed invoice to storage
     try {
       const invoices = JSON.parse(localStorage.getItem(tenantStorageKey('heylane_invoices')) || '[]');
       localStorage.setItem(tenantStorageKey('heylane_invoices'), JSON.stringify([receiptPayload, ...invoices]));
-    } catch {}
+    } catch { }
 
     // Clear pending bill
     localStorage.removeItem(tenantStorageKey('heylane_pending_bill'));
@@ -233,7 +359,7 @@ function ConfirmedBillCheckoutPage({ draft }) {
 
     setIsProcessingPayment(false);
     setFinalReceipt(receiptPayload);
-    showToast(`✓ Payment Success! Invoice ${invoiceNo} generated.`);
+    showToast(`✓ Payment Success! Invoice ${authoritativeInvoiceNo} generated.`);
   };
 
   // Start Next Bill / Reset
@@ -275,8 +401,9 @@ function ConfirmedBillCheckoutPage({ draft }) {
       doc.text('OFFICIAL GST / TAX INVOICE', pageWidth / 2, y, { align: 'center' });
       y += 4;
       if (receipt.address) {
-        doc.text(receipt.address.slice(0, 42), pageWidth / 2, y, { align: 'center' });
-        y += 4;
+        const addrLines = doc.splitTextToSize(String(receipt.address), pageWidth - 10);
+        doc.text(addrLines, pageWidth / 2, y, { align: 'center' });
+        y += addrLines.length * 3.8;
       }
       if (receipt.gstin) {
         doc.setFont('helvetica', 'bold');
@@ -335,8 +462,8 @@ function ConfirmedBillCheckoutPage({ draft }) {
         const itemName = doc.splitTextToSize(String(it.name || it.title || 'Item'), 28)[0];
         doc.text(itemName, 5, y);
         doc.text(`${qty}`, 42, y, { align: 'right' });
-        doc.text(`${price.toFixed(0)}`, 58, y, { align: 'right' });
-        doc.text(`${itemLinePrice.toFixed(0)}`, pageWidth - 5, y, { align: 'right' });
+        doc.text(`${price.toFixed(2)}`, 58, y, { align: 'right' });
+        doc.text(`${itemLinePrice.toFixed(2)}`, pageWidth - 5, y, { align: 'right' });
         y += 4.5;
       });
 
@@ -395,7 +522,7 @@ function ConfirmedBillCheckoutPage({ draft }) {
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
         <div>
           <PageBreadcrumbTrail className="flex items-center gap-1.5 text-xs font-medium text-[#7D6252] mb-1.5">
-            <span className="text-[#4A200D] font-bold">☕ Café Operations</span>
+            <span className="text-[#4A200D] font-bold">{t('☕ Café Operations')}</span>
             <span>/</span>
             <span className="text-[#6F5444]">POS & Billing System</span>
             <span>/</span>
@@ -609,11 +736,10 @@ function ConfirmedBillCheckoutPage({ draft }) {
                       setDiscountType('PERCENT');
                       setDiscountValue(pct);
                     }}
-                    className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
-                      discountType === 'PERCENT' && discountValue === pct
+                    className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${discountType === 'PERCENT' && discountValue === pct
                         ? 'bg-gradient-to-r from-[#8B3E12] to-[#6E2E0B] text-white shadow-xs'
                         : 'bg-[#FAF3EB] hover:bg-[#F3E3D2] border border-[#EAD7C4] text-[#4A200D]'
-                    }`}
+                      }`}
                   >
                     {pct === 0 ? 'No Discount' : `${pct}% Off`}
                   </button>
@@ -661,7 +787,7 @@ function ConfirmedBillCheckoutPage({ draft }) {
 
               {discountAmount > 0 && (
                 <div className="flex items-center justify-between text-[#15803D] font-bold">
-                  <span>Discount</span>
+                  <span>Discount{couponCode ? ` (${couponCode})` : ''}</span>
                   <span className="font-mono">-₹{discountAmount.toFixed(2)}</span>
                 </div>
               )}
@@ -716,11 +842,10 @@ function ConfirmedBillCheckoutPage({ draft }) {
                       key={m.id}
                       type="button"
                       onClick={() => setPaymentMode(m.id)}
-                      className={`py-2.5 px-2 rounded-2xl flex flex-col items-center justify-center gap-1 text-xs font-extrabold border transition-all cursor-pointer ${
-                        paymentMode === m.id
+                      className={`py-2.5 px-2 rounded-2xl flex flex-col items-center justify-center gap-1 text-xs font-extrabold border transition-all cursor-pointer ${paymentMode === m.id
                           ? 'bg-gradient-to-r from-[#8B3E12] to-[#6E2E0B] border-[#6E2E0B] text-white shadow-xs'
                           : 'bg-[#FAF3EB] border-[#EAD7C4] text-[#4A200D] hover:bg-[#F3E3D2]'
-                      }`}
+                        }`}
                     >
                       <Icon className="w-4 h-4" />
                       <span>{m.label}</span>
@@ -736,17 +861,25 @@ function ConfirmedBillCheckoutPage({ draft }) {
                     <span className="font-bold text-[#5A3419]">Cash Received (₹):</span>
                     <input
                       type="number"
-                      placeholder={grandTotal.toString()}
+                      min="0"
+                      step="0.01"
+                      placeholder={grandTotal.toFixed(2)}
                       value={cashTendered}
                       onChange={(e) => setCashTendered(e.target.value)}
                       className="w-28 px-2.5 py-1 bg-white border border-[#DFC8B0] rounded-lg text-right font-mono font-extrabold text-sm text-[#2B1409] focus:outline-none focus:border-[#B85219]"
                     />
                   </div>
 
+                  {isCashInsufficient && cashTendered !== '' && (
+                    <div className="p-2 bg-rose-50 border border-rose-200 rounded-xl text-[11px] font-bold text-rose-700">
+                      Insufficient cash: ₹{Number(parsedCashTendered || 0).toFixed(2)} received for ₹{grandTotal.toFixed(2)} bill.
+                    </div>
+                  )}
+
                   {changeDue > 0 && (
                     <div className="p-2 bg-[#E6F6EC] border border-[#C0E7CE] rounded-xl flex items-center justify-between text-xs">
                       <span className="font-bold text-[#146C3B]">Change to return:</span>
-                      <span className="font-mono font-black text-[#15803D] text-sm">₹{changeDue}</span>
+                      <span className="font-mono font-black text-[#15803D] text-sm">₹{changeDue.toFixed(2)}</span>
                     </div>
                   )}
                 </div>
@@ -754,24 +887,62 @@ function ConfirmedBillCheckoutPage({ draft }) {
 
               {/* UPI DYNAMIC QR SCAN */}
               {paymentMode === 'UPI' && (
-                <div className="p-4 bg-[#FAF6F0] border border-[#E6D5C4] rounded-2xl text-center space-y-2 animate-in fade-in">
-                  <span className="text-[11px] font-bold text-[#6F5444] uppercase tracking-wider block">
-                    Customer Can Scan at Counter:
-                  </span>
-                  {upiQrDataUrl ? (
-                    <img
-                      src={upiQrDataUrl}
-                      alt="UPI QR Code"
-                      className="w-36 h-36 mx-auto bg-white p-2 rounded-xl border border-[#EAD7C4] shadow-2xs"
-                    />
-                  ) : (
-                    <div className="w-36 h-36 mx-auto bg-white rounded-xl flex items-center justify-center text-[#8C6D5B]">
-                      Generating...
+                <div className="p-4 bg-[#FAF6F0] border border-[#E6D5C4] rounded-2xl text-center space-y-2.5 animate-in fade-in">
+                  {upiQrError ? (
+                    <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-left space-y-2">
+                      <p className="text-xs font-bold text-amber-900">{upiQrError}</p>
+                      <button
+                        type="button"
+                        onClick={() => navigate('/settings/business')}
+                        className="text-xs font-extrabold text-amber-800 underline cursor-pointer"
+                      >
+                        Go to Business Profile to configure UPI ID →
+                      </button>
                     </div>
+                  ) : (
+                    <>
+                      <span className="text-[11px] font-bold text-[#6F5444] uppercase tracking-wider block">
+                        Customer Can Scan at Counter:
+                      </span>
+                      {upiQrDataUrl ? (
+                        <img
+                          src={upiQrDataUrl}
+                          alt="UPI QR Code"
+                          className="w-36 h-36 mx-auto bg-white p-2 rounded-xl border border-[#EAD7C4] shadow-2xs"
+                        />
+                      ) : (
+                        <div className="w-36 h-36 mx-auto bg-white rounded-xl flex items-center justify-center text-[#8C6D5B] text-xs">
+                          Generating...
+                        </div>
+                      )}
+                      {upiMeta?.payeeVpa && (
+                        <div className="text-[11px] text-[#5A3419] font-semibold">
+                          Paying <span className="font-bold">{upiMeta.payeeName}</span> ({upiMeta.payeeVpa})
+                        </div>
+                      )}
+                      <div className="text-left space-y-2 pt-1">
+                        <label className="block text-[11px] font-bold text-[#5A3419]">
+                          UPI Transaction Ref / UTR *
+                          <input
+                            type="text"
+                            placeholder="Enter 12-digit UTR / Ref ID"
+                            value={upiReference}
+                            onChange={(e) => setUpiReference(e.target.value)}
+                            className="mt-1 w-full px-2.5 py-1.5 bg-white border border-[#DFC8B0] rounded-lg text-xs font-mono text-[#2B1409] focus:outline-none focus:border-[#B85219]"
+                          />
+                        </label>
+                        <label className="flex items-center gap-2 text-[11px] font-semibold text-[#5A3419] cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={upiConfirmed}
+                            onChange={(e) => setUpiConfirmed(e.target.checked)}
+                            className="rounded border-[#DFC8B0]"
+                          />
+                          I verified payment credit in our UPI app
+                        </label>
+                      </div>
+                    </>
                   )}
-                  <p className="text-[11px] font-semibold text-[#5A3419]">
-                    Supports Google Pay, PhonePe, Paytm, BHIM
-                  </p>
                 </div>
               )}
             </div>

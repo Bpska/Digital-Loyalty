@@ -1978,6 +1978,7 @@ model HotelRoomType {
   mediaAssets           PropertyMediaAsset[]
   extraPaxConfigs       HotelExtraPaxConfig[]
   inventoryRestrictions HotelInventoryRestriction[]
+  seasonalPricingRules  HotelSeasonalPricingRule[]
 
   @@unique([propertyId, name])
   @@index([propertyId, isActive, sort])
@@ -2841,6 +2842,7 @@ model HotelPayoutLedger {
   bookingId         String?       @map("booking_id") @db.Uuid
   bookingNumber     String?       @map("booking_number") @db.VarChar(60)
   guestName         String?       @map("guest_name") @db.VarChar(120)
+  channel           String?       @db.VarChar(30)
   paymentMode       String        @default("APP_PREPAID") @map("payment_mode") @db.VarChar(40)
   grossAmount       Decimal       @default(0) @map("gross_amount") @db.Decimal(12, 2)
   discountAmount    Decimal       @default(0) @map("discount_amount") @db.Decimal(12, 2)
@@ -3139,6 +3141,7 @@ model HotelSeasonalPricingRule {
   createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
   property        HotelProperty @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  roomType        HotelRoomType? @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
 
   @@index([propertyId, startDate, endDate])
   @@map("seasonal_pricing_rules")

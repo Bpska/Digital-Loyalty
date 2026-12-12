@@ -6,6 +6,7 @@ import { inventoryApi } from '@/modules/inventory/api/inventoryApi';
 import { kiranaOrderService } from '@/modules/kirana/services/kiranaOrderService';
 import { salonServiceService } from '@/modules/salon/services/salonServiceService';
 import { useAuthStore } from '@/shared/store/authStore';
+import { createSecureId } from '@/shared/utils/secureId';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, NavLink } from 'react-router-dom';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
@@ -419,7 +420,7 @@ function RetailCounterBillingPage() {
     if (submissionState === 'SUBMITTING' || submissionState === 'RECONCILING' || cart.length === 0) return;
 
     // Durable operation ID: reuse existing or generate once for this billing action
-    const activeOpId = forcedOpId || operationId || (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `pos-${Date.now()}`);
+    const activeOpId = forcedOpId || operationId || createSecureId();
     if (!operationId) setOperationId(activeOpId);
 
     // Snapshot state for rollback if server rejects

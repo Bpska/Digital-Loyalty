@@ -207,7 +207,7 @@ function HotelDashboardContent() {
   const { user } = useAuthStore();
 
   // ── Staff RBAC Guard (100% preserved) ──
-  const [activeStaffPanel, setActiveStaffPanel] = useState(() => {
+  const [localStaffPanel, setLocalStaffPanel] = useState(() => {
     try {
       const saved = localStorage.getItem('heylane_active_staff_panel');
       return saved ? JSON.parse(saved) : null;
@@ -220,7 +220,7 @@ function HotelDashboardContent() {
     const syncStaff = () => {
       try {
         const saved = localStorage.getItem('heylane_active_staff_panel');
-        setActiveStaffPanel(saved ? JSON.parse(saved) : null);
+        setLocalStaffPanel(saved ? JSON.parse(saved) : null);
       } catch {}
     };
     window.addEventListener('storage', syncStaff);
@@ -231,13 +231,21 @@ function HotelDashboardContent() {
     };
   }, []);
 
+  const activeStaffPanel = user?.staffPanel || localStaffPanel;
+
   const hasDashboardAccess =
-    !activeStaffPanel || activeStaffPanel.allowedSections?.includes('hotel-dashboard');
+    !activeStaffPanel ||
+    activeStaffPanel.allowedItems?.includes('hotel-dashboard') ||
+    activeStaffPanel.allowedPaths?.includes('/hotel/dashboard') ||
+    activeStaffPanel.allowedSections?.includes('hotel-overview') ||
+    activeStaffPanel.allowedSections?.includes('hotel-dashboard');
 
   useEffect(() => {
-    if (!hasDashboardAccess) {
-      const target = getStaffPrimaryRoute(activeStaffPanel, '/pos/counter');
-      navigate(target, { replace: true });
+    if (!hasDashboardAccess && activeStaffPanel) {
+      const target = getStaffPrimaryRoute(activeStaffPanel, '/hotel/front-desk/dashboard');
+      if (target && target !== '/hotel/dashboard') {
+        navigate(target, { replace: true });
+      }
     }
   }, [hasDashboardAccess, activeStaffPanel, navigate]);
 
@@ -440,19 +448,19 @@ function HotelDashboardContent() {
     const weekBookingsList = validBookings.filter((b) => dashboardPeriodContains(getBookingDate(b), dashboardDate, 'thisWeek'));
     const monthBookingsList = validBookings.filter((b) => dashboardPeriodContains(getBookingDate(b), dashboardDate, 'thisMonth'));
 
-    const calcTodayRev = todayBookingsList.reduce((s, b) => s + getBookingAmount(b), 0);
-    const todayRevenue = Math.max(Number(stats.todayRevenue || 0), calcTodayRev);
-    const yesterdayRevenue = yesterdayBookingsList.reduce((s, b) => s + getBookingAmount(b), 0);
+    const useLiveOps = !historical && Boolean(ops?.stats);
+    const calcTodayRev = todayBookingsList.reduce((s, b) => s + getBookingPaid(b), 0);
+    const todayRevenue = useLiveOps ? Number(stats.todayRevenue || 0) : calcTodayRev;
+    const yesterdayRevenue = yesterdayBookingsList.reduce((s, b) => s + getBookingPaid(b), 0);
     const weekRevenueFromOps = opsRevDays.reduce((s, d) => s + Number(d.revenue || 0), 0);
-    const weekRevenue = Math.max(
-      weekRevenueFromOps,
-      weekBookingsList.reduce((s, b) => s + getBookingAmount(b), 0),
-    );
-    const monthRevenue = monthBookingsList.reduce((s, b) => s + getBookingAmount(b), 0);
+    const weekRevenue = opsRevDays.length > 0
+      ? weekRevenueFromOps
+      : weekBookingsList.reduce((s, b) => s + getBookingPaid(b), 0);
+    const monthRevenue = monthBookingsList.reduce((s, b) => s + getBookingPaid(b), 0);
     const allTimeRevenue = Math.max(
       weekRevenue,
       monthRevenue,
-      validBookings.reduce((s, b) => s + getBookingAmount(b), 0),
+      validBookings.reduce((s, b) => s + getBookingPaid(b), 0),
     );
 
     const revGrowthPct =
@@ -464,46 +472,57 @@ function HotelDashboardContent() {
 
     // Rooms Inventory Counts
     const totalRooms =
-      Number(stats.totalRooms) ||
-      rooms.length ||
-      roomTypes.reduce((s, rt) => s + Number(rt.totalRooms || rt.roomCount || rt.rooms?.length || 0), 0);
-    const historicalOccupied = validBookings.filter(b => ['CHECKED_IN', 'CHECKED_OUT'].includes(b.status) && dashboardDayKey(b.checkInDate || b.checkIn) <= dashboardDate && dashboardDayKey(b.checkOutDate || b.checkOut) > dashboardDate).reduce((sum, b) => sum + Math.max(1, b.rooms?.length || 0), 0);
-    const occupiedRooms = historical ? Math.min(totalRooms, historicalOccupied) :
-      Number(stats.occupiedRooms) ||
-      rooms.filter((r) => String(r.status || '').toUpperCase() === 'OCCUPIED').length ||
-      inHouse.length;
+      (useLiveOps && stats.totalRooms != null ? Number(stats.totalRooms) : null) ??
+      (rooms.length ||
+        roomTypes.reduce((s, rt) => s + Number(rt.totalRooms || rt.roomCount || rt.rooms?.length || 0), 0));
+    const occupiedStayBookings = validBookings.filter(
+      (b) =>
+        ['CHECKED_IN', 'CHECKED_OUT'].includes(b.status) &&
+        dashboardDayKey(b.checkInDate || b.checkIn) <= dashboardDate &&
+        dashboardDayKey(b.checkOutDate || b.checkOut) > dashboardDate,
+    );
+    const historicalOccupied = occupiedStayBookings.reduce((sum, b) => sum + Math.max(1, b.rooms?.length || 0), 0);
+    const occupiedRooms = historical
+      ? Math.min(totalRooms, historicalOccupied)
+      : (useLiveOps && stats.occupiedRooms != null
+          ? Number(stats.occupiedRooms)
+          : inHouse.length);
     const cleaningRooms = historical ? 0 :
-      Number(stats.cleaningRooms) ||
-      rooms.filter((r) => {
-        const hk = String(r.housekeepingStatus || r.status || '').toUpperCase();
-        return hk.includes('DIRTY') || hk.includes('CLEANING');
-      }).length;
+      (useLiveOps && stats.cleaningRooms != null
+        ? Number(stats.cleaningRooms)
+        : rooms.filter((r) => {
+            const hk = String(r.housekeepingStatus || r.status || '').toUpperCase();
+            return hk.includes('DIRTY') || hk.includes('CLEANING');
+          }).length);
     const maintenanceRooms = historical ? 0 :
-      Number(stats.maintenanceRooms) ||
-      rooms.filter((r) => {
-        const st = String(r.status || r.housekeepingStatus || '').toUpperCase();
-        return st.includes('MAINT') || st.includes('OOO') || st.includes('OUT_OF_ORDER');
-      }).length;
+      (useLiveOps && stats.maintenanceRooms != null
+        ? Number(stats.maintenanceRooms)
+        : rooms.filter((r) => {
+            const st = String(r.status || r.housekeepingStatus || '').toUpperCase();
+            return st.includes('MAINT') || st.includes('OOO') || st.includes('OUT_OF_ORDER');
+          }).length);
     const vacantRooms = Math.max(
       0,
-      Number(stats.vacantRooms ?? totalRooms - occupiedRooms - maintenanceRooms),
+      Number((useLiveOps ? stats.vacantRooms : null) ?? totalRooms - occupiedRooms - maintenanceRooms),
     );
 
     const occupancyPct =
-      Number(stats.occupancyPct) ||
-      (totalRooms > 0 ? Math.min(100, Math.round((occupiedRooms / totalRooms) * 100)) : 0);
+      useLiveOps && stats.occupancyPct != null
+        ? Number(stats.occupancyPct)
+        : (totalRooms > 0 ? Math.min(100, Math.round((occupiedRooms / totalRooms) * 100)) : 0);
 
-    const adr =
-      Number(stats.adr) ||
-      (occupiedRooms > 0
-        ? Math.round(todayRevenue / occupiedRooms)
-        : todayBookingsList.length > 0
-        ? Math.round(todayRevenue / todayBookingsList.length)
-        : 0);
+    const historicalDailyRoomTariff = occupiedStayBookings.reduce((sum, b) => {
+      const nights = Math.max(1, Number(b.nightsCount || 0) || Math.round((new Date(b.checkOutDate || b.checkOut) - new Date(b.checkInDate || b.checkIn)) / 86400000) || 1);
+      return sum + Number(b.roomTotal || 0) / nights;
+    }, 0);
 
-    const revPar =
-      Number(stats.revPar) ||
-      (totalRooms > 0 ? Math.round(todayRevenue / totalRooms) : Math.round((adr * occupancyPct) / 100));
+    const adr = useLiveOps
+      ? Number(stats.adr || 0)
+      : (historicalOccupied > 0 ? Math.round(historicalDailyRoomTariff / historicalOccupied) : 0);
+
+    const revPar = useLiveOps
+      ? Number(stats.revPar || 0)
+      : (totalRooms > 0 ? Math.round(historicalDailyRoomTariff / totalRooms) : 0);
 
     const sparkline7d =
       opsRevDays.length >= 2

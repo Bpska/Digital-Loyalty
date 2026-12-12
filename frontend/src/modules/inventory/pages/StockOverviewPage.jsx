@@ -27,6 +27,7 @@ import {
 import { billingApi } from '@/modules/inventory/api/inventoryApi';
 import { useAuthStore } from '@/store/authStore';
 import { useMockSessionStore } from '@/store/mockSessionStore';
+import { brandFoodPanelText, isFoodDiningCategory } from '@/shared/utils/businessPanel';
 
 export default function StockOverviewPage() {
   const navigate = useNavigate();
@@ -42,7 +43,8 @@ export default function StockOverviewPage() {
     .trim()
     .toUpperCase();
   const isPharmacyMode = activeCat.includes('PHARM') || activeCat.includes('CHEMIST') || activeCat.includes('CLINIC');
-  const isCafeMode = activeCat.includes('CAFE') || activeCat.includes('COFFEE') || activeCat.includes('BAKERY') || activeCat === 'RESTAURANT';
+  const isCafeMode = isFoodDiningCategory(activeCat);
+  const t = (text) => brandFoodPanelText(text, activeCat);
   const [selectedLocation, setSelectedLocation] = useState('all');
   const [locations, setLocations] = useState([
     { id: 'all', name: 'All Locations' }
@@ -269,16 +271,16 @@ export default function StockOverviewPage() {
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-teal-800 mb-1">
-            <span>{isCafeMode ? 'Café Inventory System' : 'Enterprise Stock Ledger'}</span>
+            <span>{isCafeMode ? t('Café Inventory System') : 'Enterprise Stock Ledger'}</span>
             <span className="w-1.5 h-1.5 rounded-full bg-teal-600"></span>
             <span className="text-teal-700">{isCafeMode ? 'Live Stock & Ingredients' : 'Active Warehouse Engine'}</span>
           </div>
           <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-slate-900">
-            {isCafeMode ? 'Café Stock & Ingredients' : 'Stock Levels & Valuations'}
+            {isCafeMode ? t('Café Stock & Ingredients') : 'Stock Levels & Valuations'}
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
             {isCafeMode
-              ? 'Monitor live café item & ingredient stock balances, low-stock alerts, and inward adjustments.'
+              ? t('Monitor live café item & ingredient stock balances, low-stock alerts, and inward adjustments.')
               : 'Real-time on-hand quantities, warehouse stock balances, and instant inward adjustments.'}
           </p>
         </div>

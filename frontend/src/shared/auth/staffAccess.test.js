@@ -43,6 +43,16 @@ test('uses an assigned landing page and preserves owner navigation', () => {
   assert.equal(staffCanNavigate(null, '/settings/business'), true);
   assert.equal(filterStaffMenus(groups, null), groups);
 });
+
+test('hotel manager lands on a dashboard route that is explicitly permitted', () => {
+  const manager = { roleTag: 'MANAGER', allowedItems: ['hotel-dashboard'], allowedPaths: ['/discovery/lane-map', '/hotel/dashboard'] };
+  assert.equal(staffLanding(manager), '/hotel/dashboard');
+});
+
+test('configured staff landing route is honored only when permitted', () => {
+  const manager = { roleTag: 'MANAGER', allowedItems: ['hotel-dashboard'], preferredPath: '/hotel/dashboard', allowedPaths: ['/discovery/lane-map'] };
+  assert.equal(staffLanding(manager), '/discovery/lane-map');
+});
 test('permits nested salary details only when salary is assigned', () => {
   assert.equal(staffCanNavigate({ ...panel, allowedItems: ['salary'] }, '/salon/staff/salary/staff-1'), true);
 });

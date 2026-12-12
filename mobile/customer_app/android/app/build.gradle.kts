@@ -25,6 +25,8 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["GOOGLE_MAPS_KEY"] = System.getenv("GOOGLE_MAPS_KEY") ?: ""
+        manifestPlaceholders["usesCleartextTraffic"] = "true"
     }
 
     val keystorePropertiesFile = rootProject.file("key.properties")
@@ -47,13 +49,22 @@ android {
 
     buildTypes {
         release {
+            manifestPlaceholders["usesCleartextTraffic"] = "false"
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = if (keystorePropertiesFile.exists()) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
+            val isReleaseRequested = gradle.startParameter.taskNames.any {
+                it.contains("Release", ignoreCase = true)
+            }
+            if (!keystorePropertiesFile.exists() && isReleaseRequested) {
+                throw GradleException(
+                    "Release signing requires android/key.properties. Configure release keystore credentials before building a release APK or AAB."
+                )
+            }
+            signingConfig = if (keystorePropertiesFile.exists()) signingConfigs.getByName("release") else null
         }
     }
 

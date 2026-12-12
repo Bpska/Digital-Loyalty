@@ -57,23 +57,27 @@ class _CategoryDirectoryScreenState
     final name = branch.businessName.toLowerCase();
     final branchName = branch.branchName.toLowerCase();
     final combined = '$cat $name $branchName';
+    final isRestroBranch = RegExp(r'restro[_ -]?(caf[eé]|hotel)').hasMatch(cat);
 
     switch (widget.categoryKey) {
       case 'cafe':
-        return combined.contains('cafe') ||
+        return RegExp(r'restro[_ -]?caf[eé]').hasMatch(cat) ||
+            combined.contains('cafe') ||
             combined.contains('café') ||
             combined.contains('coffee') ||
             combined.contains('bakery') ||
             combined.contains('roastery') ||
             combined.contains('tea');
       case 'restaurant':
-        return combined.contains('restaurant') ||
+        return isRestroBranch ||
+            combined.contains('restaurant') ||
             combined.contains('dining') ||
             combined.contains('kitchen') ||
             combined.contains('bistro') ||
             combined.contains('food') ||
             combined.contains('eatery');
       case 'stay':
+        if (isRestroBranch) return false;
         return combined.contains('hotel') ||
             combined.contains('stay') ||
             combined.contains('resort') ||

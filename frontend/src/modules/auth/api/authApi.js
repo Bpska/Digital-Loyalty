@@ -4,12 +4,13 @@
  * Imports ONLY from the shared API client — never from other modules.
  */
 import { apiClient } from '@/shared/api/client';
+import { createSecureId } from '@/shared/utils/secureId';
 
 const getClientDeviceId = () => {
   if (typeof window === 'undefined') return 'web-client';
   let deviceId = localStorage.getItem('deviceId');
   if (!deviceId) {
-    deviceId = window.crypto?.randomUUID?.() || `web-${Date.now()}`;
+    deviceId = createSecureId();
     localStorage.setItem('deviceId', deviceId);
   }
   return deviceId;

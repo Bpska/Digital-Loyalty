@@ -1,9 +1,19 @@
 import { getSalonBreadcrumbs } from './salonBreadcrumbRoutes.js';
+import {
+  brandFoodPanelText,
+  getFoodPanelBrand,
+  isHotelStayCategory,
+  isRestroCafeCategory,
+  isRestroHotelCategory,
+  normalizeBusinessCategory,
+} from '@/shared/utils/businessPanel';
 
 export function getOwnerPanelKind(category = '') {
-  const value = category.toUpperCase();
+  const value = normalizeBusinessCategory(category);
   if (/SALON|SPA|PARLOUR|BEAUTY/.test(value)) return 'SALON';
-  if (/HOTEL|RESORT|LODGE|STAY/.test(value)) return 'HOTEL';
+  if (isRestroCafeCategory(value)) return 'CAFE';
+  if (isRestroHotelCategory(value)) return 'RESTAURANT';
+  if (isHotelStayCategory(value)) return 'HOTEL';
   if (/CAFE|COFFEE|BAKERY/.test(value)) return 'CAFE';
   if (/RESTAURANT|REST|DINE/.test(value)) return 'RESTAURANT';
   return null;
@@ -61,7 +71,18 @@ export function getOwnerBreadcrumbs(pathname, category, menus) {
   if (!kind) return [];
   const hotel = kind === 'HOTEL';
   const home = hotel ? '/hotel/dashboard' : '/restaurant/dashboard';
-  const root = { label: hotel ? 'Hotel Owner Panel' : kind === 'RESTAURANT' ? 'Restaurant Owner Panel' : 'Café Owner Panel', path: home };
+  const foodBrand = getFoodPanelBrand(category);
+  const root = {
+    label: hotel
+      ? 'Hotel Owner Panel'
+      : isRestroCafeCategory(category) || isRestroHotelCategory(category)
+        ? foodBrand.ownerPanelLabel
+        : kind === 'RESTAURANT'
+          ? 'Restaurant Owner Panel'
+          : 'Café Owner Panel',
+    path: home,
+  };
+  const labelFor = (text) => (hotel ? text : brandFoodPanelText(text, category));
   let path = pathname.replace(/\/+$/, '') || '/';
   if (!hotel) path = path.replace(/^\/cafe(?=\/|$)/, '/restaurant').replace(/^\/billing\//, '/pos/');
   const aliases = hotel ? {
@@ -104,8 +125,8 @@ export function getOwnerBreadcrumbs(pathname, category, menus) {
   if (match) {
     const { group, item } = match;
     const trail = [root,
-      { label: group.label, path: SECTION_HOME[hotel ? 'HOTEL' : 'CAFE'][group.id] || group.directPath || group.items[0].path },
-      { label: item.label, path: item.path }];
+      { label: labelFor(group.label), path: SECTION_HOME[hotel ? 'HOTEL' : 'CAFE'][group.id] || group.directPath || group.items[0].path },
+      { label: labelFor(item.label), path: item.path }];
     if (path !== item.path) {
       const last = path.split('/').at(-1);
       const label = DETAIL_LABELS[last] || (item.id === 'customers-dir' ? 'Customer Profile' : 'Details');

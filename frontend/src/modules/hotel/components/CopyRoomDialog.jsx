@@ -3,6 +3,7 @@ import { Check, Copy, Info, LoaderCircle, X } from 'lucide-react';
 import { hotelApi } from '../api/hotelApi';
 import { parseRoomNumbers } from '../utils/roomSetup';
 import { safeErrorMessage } from '@/core/api/apiError';
+import { createSecureId } from '@/shared/utils/secureId';
 import { useRightSlideExit } from '@/shared/hooks/useRightSlideExit';
 import '../../settings/components/staffPanelDialog.css';
 import './roomSetupDialog.css';
@@ -35,7 +36,7 @@ export default function CopyRoomDialog({ propertyId, rooms, sourceRoomId, onClos
       if (duplicates.length) throw new Error(`Room numbers already exist: ${duplicates.join(', ')}.`);
       const payload = { sourceRoomId: sourceId, copies: count, numbers };
       const hash = JSON.stringify(payload);
-      if (request.current.hash !== hash) request.current = { hash, key: crypto.randomUUID() };
+      if (request.current.hash !== hash) request.current = { hash, key: createSecureId() };
       setSaving(true);
       const result = await hotelApi.copyRoom(propertyId, payload, request.current.key);
       saved.current = result?.data || result; close();
@@ -52,7 +53,7 @@ export default function CopyRoomDialog({ propertyId, rooms, sourceRoomId, onClos
           <label>New room numbers<input aria-label="New room numbers" required placeholder="201, 202, 203 or 201-203" value={numbersText} onChange={event => { setNumbersText(event.target.value); setError(''); }} /><small>Use a unique number for every new room.</small></label>
         </div>
         {source && <div className="room-copy-summary"><h3>Details to copy</h3><p><strong>{source.roomTypeName}</strong> &middot; Floor {source.floor} &middot; {source.bedType}</p><p>Capacity: {source.maxOccupancy} guests. All amenities and category settings stay linked to this category.</p><p>New rooms start active and clean. Guest bookings, payments and current occupancy are not copied.</p></div>}
-        <p className="room-setup-info"><Info size={16} />Photos and videos are not copied. Each new room has its own upload action and a reminder to add media.</p>
+        <p className="room-setup-info"><Info size={16} />New rooms inherit this category's gallery and amenities. Add a room-specific gallery only when needed.</p>
         {numbersText && <div className="room-copy-preview"><strong>{numbers.length} of {copies || 0} room numbers entered</strong>{previewError ? <p role="alert">{previewError}</p> : <div>{numbers.map(number => <span key={number}>#{number}</span>)}</div>}</div>}
       </fieldset></div>
       <footer className="staff-panel-actions room-setup-footer"><div>{error && <p role="alert" className="staff-panel-error">{error}</p>}</div><button type="button" disabled={saving} onClick={close}>Cancel</button><button type="submit" className="staff-panel-submit" disabled={saving || !source}>{saving ? <LoaderCircle size={16} className="animate-spin" /> : <Check size={16} />}{saving ? 'Creating rooms...' : 'Create copies'}</button></footer>

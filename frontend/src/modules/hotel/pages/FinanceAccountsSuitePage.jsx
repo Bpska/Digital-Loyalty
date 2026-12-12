@@ -214,7 +214,7 @@ export default function FinanceAccountsSuitePage({ defaultTab = 'guest-bills' })
       const amt = Number(paymentForm.amount);
 
 
-      await hotelApi.addFolioPayment(paymentForm.bookingId, {
+      await hotelApi.addPayment(paymentForm.bookingId, {
         method: paymentForm.method,
         amount: amt,
         reference: paymentForm.reference || undefined,
@@ -238,7 +238,7 @@ export default function FinanceAccountsSuitePage({ defaultTab = 'guest-bills' })
 
 
 
-      await hotelApi.addFolioCharge(chargeForm.bookingId, {
+      await hotelApi.addCharge(chargeForm.bookingId, {
         type: chargeForm.type,
         description: chargeForm.description,
         quantity: qty,
@@ -264,7 +264,7 @@ export default function FinanceAccountsSuitePage({ defaultTab = 'guest-bills' })
       if (posSelectedBookingId) {
         // Linked directly to Room Folio
 
-          await hotelApi.addFolioCharge(posSelectedBookingId, {
+          await hotelApi.addCharge(posSelectedBookingId, {
             type: posCategory === 'RESTAURANT' ? 'FOOD' : 'SERVICE',
             description: `POS Order: ${posItemTitle} (Qty: ${posItemQty})`,
             quantity: Number(posItemQty),
@@ -327,7 +327,7 @@ export default function FinanceAccountsSuitePage({ defaultTab = 'guest-bills' })
     if (!window.confirm('Are you sure you want to finalize settlement and complete checkout for this guest?')) return;
     try {
 
-      await hotelApi.checkoutFolio(bookingId);
+      await hotelApi.checkOutFolio(bookingId);
       setSuccessMsg('Guest checkout completed, folio sealed, and housekeeping task dispatched.');
       setTimeout(() => setSuccessMsg(''), 4000);
       refreshFinanceData(selectedPropertyId);
@@ -345,7 +345,19 @@ export default function FinanceAccountsSuitePage({ defaultTab = 'guest-bills' })
         f.booking?.bookingNumber?.toLowerCase().includes(folioSearch.toLowerCase()) ||
         f.booking?.guestName?.toLowerCase().includes(folioSearch.toLowerCase()) ||
         f.booking?.rooms?.some((r) => r.assignment?.room?.number?.includes(folioSearch));
-      const matchesStatus = folioStatusFilter === 'ALL' || f.status === folioStatusFilter;
+      const cancelled = ['CANCELLED', 'NO_SHOW', 'EXPIRED'].includes(f.booking?.status);
+      const isInHouse = f.booking?.status === 'CHECKED_IN';
+      const isFuture = ['CONFIRMED', 'PENDING_PAYMENT'].includes(f.booking?.status);
+      const isCheckedOut = f.booking?.status === 'CHECKED_OUT' || f.status === 'CLOSED';
+      const matchesStatus = folioStatusFilter === 'ALL' ||
+        (folioStatusFilter === 'CANCELLED' ? cancelled :
+          folioStatusFilter === 'IN_HOUSE' ? isInHouse :
+            folioStatusFilter === 'FUTURE' ? isFuture :
+              folioStatusFilter === 'FUTURE_DUE' ? isFuture && f.status !== 'CLOSED' && Number(f.balance || 0) > 0.05 :
+                folioStatusFilter === 'CHECKED_OUT' ? isCheckedOut :
+                  folioStatusFilter === 'DUE' ? isInHouse && f.status !== 'CLOSED' && Number(f.balance || 0) > 0.05 :
+                    folioStatusFilter === 'SETTLED' ? !cancelled && Number(f.balance || 0) <= 0.05 :
+                      f.status === folioStatusFilter);
       return matchesSearch && matchesStatus;
     });
   }, [folios, folioSearch, folioStatusFilter]);
@@ -435,10 +447,10 @@ export default function FinanceAccountsSuitePage({ defaultTab = 'guest-bills' })
               <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Today&apos;s Revenue</span>
               <div className="mt-1 flex items-baseline gap-2">
                 <span className="text-xl sm:text-2xl font-black text-slate-900">
-                  ₹{Number(revenueAnalytics?.summary?.todayRevenue || (totalCollected > 0 ? totalCollected : 27440)).toLocaleString('en-IN')}
+                  ₹{Number(revenueAnalytics?.summary?.todayRevenue ?? 0).toLocaleString('en-IN')}
                 </span>
               </div>
-              <span className="text-[10px] text-[#007F5F] font-bold mt-1 block">ADR: ₹{Number(revenueAnalytics?.summary?.adr || 2450).toLocaleString('en-IN')}</span>
+              <span className="text-[10px] text-[#007F5F] font-bold mt-1 block">ADR: ₹{Number(revenueAnalytics?.summary?.adr ?? 0).toLocaleString('en-IN')}</span>
             </div>
           </div>
 
@@ -457,14 +469,19 @@ export default function FinanceAccountsSuitePage({ defaultTab = 'guest-bills' })
               </div>
 
               <select
+                aria-label="Filter folios"
                 value={folioStatusFilter}
                 onChange={(e) => setFolioStatusFilter(e.target.value)}
                 className="px-3 py-1.5 text-xs rounded-xl border border-slate-200 font-bold bg-slate-50 text-slate-700"
               >
                 <option value="ALL">All Folios</option>
-                <option value="OPEN">Open (Checked-In)</option>
-                <option value="SETTLED">Settled</option>
-                <option value="CLOSED">Closed (Checked-Out)</option>
+                <option value="IN_HOUSE">In-House (Checked-In)</option>
+                <option value="FUTURE">Future Reservations (Confirmed)</option>
+                <option value="DUE">In-House Balance Due</option>
+                <option value="FUTURE_DUE">Future Advance / Deposit Due</option>
+                <option value="SETTLED">Settled (₹0 Balance)</option>
+                <option value="CHECKED_OUT">Closed (Checked-Out)</option>
+                <option value="CANCELLED">Cancelled / No-Show</option>
               </select>
             </div>
           </div>
@@ -491,6 +508,21 @@ export default function FinanceAccountsSuitePage({ defaultTab = 'guest-bills' })
                       const roomNum = f.booking?.rooms?.[0]?.assignment?.room?.number || '—';
                       const roomType = f.booking?.rooms?.[0]?.assignment?.room?.roomType?.name || 'Standard';
                       const balance = Number(f.balance || 0);
+                      const cancelled = ['CANCELLED', 'NO_SHOW', 'EXPIRED'].includes(f.booking?.status);
+                      const isInHouse = f.booking?.status === 'CHECKED_IN';
+                      const isFuture = ['CONFIRMED', 'PENDING_PAYMENT'].includes(f.booking?.status);
+                      const canCollectInHouse = isInHouse && f.status !== 'CLOSED' && balance > 0.05;
+                      const canCollectAdvance = isFuture && f.status !== 'CLOSED' && balance > 0.05;
+                      const canCollect = canCollectInHouse || canCollectAdvance;
+                      const canCharge = isInHouse && ['OPEN', 'SETTLED'].includes(f.status);
+                      const canCheckout = isInHouse && ['OPEN', 'SETTLED'].includes(f.status) && balance <= 0.05;
+                      const stayBadge = cancelled
+                        ? { label: f.booking?.status || 'Cancelled', cls: 'bg-rose-50 text-rose-700 border border-rose-200' }
+                        : isInHouse
+                        ? { label: 'In-House', cls: 'bg-indigo-50 text-indigo-700 border border-indigo-200' }
+                        : isFuture
+                        ? { label: 'Future Reservation', cls: 'bg-amber-50 text-amber-800 border border-amber-200' }
+                        : { label: 'Checked-Out', cls: 'bg-slate-100 text-slate-600 border border-slate-200' };
                       return (
                         <tr key={f.id} className="hover:bg-slate-50/70 transition-colors">
                           <td className="py-3.5 px-4 font-mono">
@@ -527,19 +559,26 @@ export default function FinanceAccountsSuitePage({ defaultTab = 'guest-bills' })
                             </span>
                           </td>
                           <td className="py-3.5 px-4 text-center">
-                            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
-                              f.status === 'CLOSED'
-                                ? 'bg-slate-100 text-slate-600'
-                                : balance <= 0
-                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                : 'bg-amber-50 text-amber-800 border border-amber-200'
-                            }`}>
-                              {f.status}
-                            </span>
+                            <div className="flex flex-col items-center gap-1">
+                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${stayBadge.cls}`}>
+                                {stayBadge.label}
+                              </span>
+                              <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold uppercase ${
+                                f.status === 'CLOSED'
+                                  ? 'bg-slate-100 text-slate-600'
+                                  : balance <= 0.05
+                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                  : isFuture
+                                  ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                                  : 'bg-rose-50 text-rose-700 border border-rose-200'
+                              }`}>
+                                Folio: {f.status} {balance > 0.05 ? (isFuture ? '· Advance Due' : '· Due') : '· Settled'}
+                              </span>
+                            </div>
                           </td>
                           <td className="py-3.5 px-4 text-right">
                             <div className="flex items-center justify-end gap-1.5">
-                              {f.status === 'OPEN' && balance > 0 && (
+                              {canCollect && (
                                 <button
                                   type="button"
                                   onClick={() => {
@@ -547,16 +586,20 @@ export default function FinanceAccountsSuitePage({ defaultTab = 'guest-bills' })
                                       bookingId: f.bookingId,
                                       amount: balance,
                                       method: 'CASH',
-                                      reference: '',
+                                      reference: canCollectAdvance ? 'Reservation advance deposit' : '',
                                     });
                                     setShowCollectPaymentModal(true);
                                   }}
-                                  className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] shadow-sm"
+                                  className={`px-2.5 py-1 rounded-lg text-white font-bold text-[11px] shadow-sm ${
+                                    canCollectAdvance
+                                      ? 'bg-amber-600 hover:bg-amber-700'
+                                      : 'bg-emerald-600 hover:bg-emerald-700'
+                                  }`}
                                 >
-                                  Collect
+                                  {canCollectAdvance ? 'Collect Advance' : 'Collect'}
                                 </button>
                               )}
-                              {f.status === 'OPEN' && (
+                              {canCharge && (
                                 <button
                                   type="button"
                                   onClick={() => {
@@ -575,7 +618,7 @@ export default function FinanceAccountsSuitePage({ defaultTab = 'guest-bills' })
                                   + Charge
                                 </button>
                               )}
-                              {f.status === 'OPEN' && balance <= 0.05 && (
+                              {canCheckout && (
                                 <button
                                   type="button"
                                   onClick={() => handleFinalCheckout(f.bookingId)}
@@ -605,7 +648,7 @@ export default function FinanceAccountsSuitePage({ defaultTab = 'guest-bills' })
                       <td colSpan={8} className="py-12 text-center text-slate-400">
                         <Receipt className="w-8 h-8 text-slate-300 mx-auto mb-1.5" />
                         <span className="text-xs font-bold text-slate-600">No guest folios found.</span>
-                        <p className="text-[11px] text-slate-400 mt-0.5">Guest billing records are automatically created upon front desk room check-in.</p>
+                        <p className="text-[11px] text-slate-400 mt-0.5">Folios track reservation advance deposits, in-house stay charges, and final checkout settlements.</p>
                       </td>
                     </tr>
                   )}

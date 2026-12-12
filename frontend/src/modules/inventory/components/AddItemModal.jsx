@@ -17,8 +17,18 @@ import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
 import { billingApi } from '@/modules/inventory/api/inventoryApi';
+import { useMockSessionStore } from '@/shared/store/mockSessionStore';
+import { useAuthStore } from '@/shared/store/authStore';
+import { brandFoodPanelText, isHybridFoodDiningCategory } from '@/shared/utils/businessPanel';
 
 export default function AddItemModal({ isOpen, onClose, onSuccess, setupData, businessPacks = [] }) {
+  const { user } = useAuthStore();
+  const businessCategory = useMockSessionStore((s) => s.businessCategory) || user?.businessCategory || user?.business?.category || 'CAFE';
+  const foodLabel =
+    isHybridFoodDiningCategory(businessCategory) && String(businessCategory || '').trim().toUpperCase() !== 'RESTAURANT'
+      ? brandFoodPanelText('Café & Restaurant', businessCategory)
+      : 'Café / Food';
+  const t = (text) => brandFoodPanelText(text, businessCategory);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [activePackTab, setActivePackTab] = useState('COMMON');
@@ -161,7 +171,7 @@ export default function AddItemModal({ isOpen, onClose, onSuccess, setupData, bu
             onClick={() => setActivePackTab('CAFE')}
             className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${activePackTab === 'CAFE' ? 'bg-white text-orange-600 shadow-sm' : 'hover:text-slate-900'}`}
           >
-            <Coffee className="h-4 w-4" /> Café / Food
+            <Coffee className="h-4 w-4" /> {foodLabel}
           </button>
           <button
             type="button"
@@ -394,7 +404,7 @@ export default function AddItemModal({ isOpen, onClose, onSuccess, setupData, bu
             <div className="space-y-4">
               <div className="rounded-xl border border-orange-100 bg-orange-50/50 p-4">
                 <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                  <Coffee className="h-4 w-4 text-orange-500" /> Restaurant & Café Attributes
+                  <Coffee className="h-4 w-4 text-orange-500" /> {t('Restaurant & Café Attributes')}
                 </h3>
                 <p className="mt-1 text-xs text-slate-500">Configure kitchen routing and dietary classification</p>
               </div>

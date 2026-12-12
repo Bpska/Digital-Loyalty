@@ -4,6 +4,7 @@
  * Imports ONLY from the shared API client — never from other modules.
  */
 import { apiClient, safeApiCall } from '@/shared/api/client';
+import { createSecureId } from '@/shared/utils/secureId';
 
 export const loyaltyApi = {
   // ── Loyalty Program Configuration ─────────────────────────────────
@@ -18,11 +19,11 @@ export const loyaltyApi = {
   getCheckinQr: (branchId) => apiClient.post(`/business/phase7/loyalty/qr/${branchId}`),
   adjustLoyalty: (dto, idempotencyKey) =>
     apiClient.post('/business/phase7/loyalty/adjust', dto, {
-      headers: { 'Idempotency-Key': idempotencyKey || (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `adjust-${Date.now()}`) },
+      headers: { 'Idempotency-Key': idempotencyKey || createSecureId() },
     }),
   redeemLoyalty: (dto, idempotencyKey) =>
     apiClient.post('/business/phase7/loyalty/redeem', dto, {
-      headers: { 'Idempotency-Key': idempotencyKey || (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `redeem-${Date.now()}`) },
+      headers: { 'Idempotency-Key': idempotencyKey || createSecureId() },
     }),
 
   // ── Customer-facing loyalty ───────────────────────────────────────

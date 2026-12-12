@@ -9,6 +9,12 @@
 !**/.env.example
 **/coverage
 **/*.log
+**/uploads
+**/*.pem
+**/*.key
+**/private*
+**/.local
+**/testsprite_tests
 frontend
 super-admin
 heylane-site

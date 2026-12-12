@@ -487,7 +487,7 @@ class _TableMenuOrderingScreenState
                                     SizedBox(
                                       width: 58,
                                       child: Text(
-                                        '₹${(ci['lineTotal'] as double).toStringAsFixed(0)}',
+                                        '₹${(ci['lineTotal'] as double).toStringAsFixed(2)}',
                                         textAlign: TextAlign.right,
                                         style: HeyLaneType.body(
                                           color: context.heyLane.text,
@@ -613,7 +613,7 @@ class _TableMenuOrderingScreenState
                                 children: [
                                   Text('Promo code ${validCoupon['code']}'),
                                   Text(
-                                    '- Rs. ${couponDiscount.toStringAsFixed(2)}',
+                                    '- ₹${couponDiscount.toStringAsFixed(2)}',
                                   ),
                                 ],
                               ),
@@ -624,7 +624,7 @@ class _TableMenuOrderingScreenState
                                 children: [
                                   const Text('Estimated total'),
                                   Text(
-                                    'Rs. ${estimatedTotal.toStringAsFixed(2)}',
+                                    '₹${estimatedTotal.toStringAsFixed(2)}',
                                   ),
                                 ],
                               ),

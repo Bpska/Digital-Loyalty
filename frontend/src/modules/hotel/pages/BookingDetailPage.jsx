@@ -78,31 +78,10 @@ export default function BookingDetailPage() {
           amount: Number(payment.amount),
         })));
       } catch (e) {
-        // Resilient fallback for newly booked OYO / App rooms
-        setBooking({
-          id: bookingId,
-          guestName: 'Dibya Sahoo',
-          phone: '+91 94370 12345',
-          email: 'guest@heylane.in',
-          roomNumber: '102',
-          roomType: 'Classic Deluxe AC Room',
-          nights: 2,
-          adults: 2,
-          checkInDate: '2026-11-06',
-          checkOutDate: '2026-11-08',
-          source: 'OYO / HeyLane App',
-          status: 'CONFIRMED',
-          grandTotal: 5598,
-          paidAmount: 5598,
-          balanceDue: 0,
-          notes: 'High floor, early check-in requested.',
-        });
-        setCharges([
-          { id: 'ch-1', date: '2026-11-06', desc: 'Room Tariff (2 Nights Classic Deluxe)', amount: 4998, gst: 600, total: 5598 }
-        ]);
-        setPayments([
-          { id: 'pay-1', method: 'UPI / Online', ref: 'UPI-7749219', date: '2026-11-06', amount: 5598 }
-        ]);
+        setError(e?.message || 'Booking record could not be loaded.');
+        setBooking(null);
+        setCharges([]);
+        setPayments([]);
       } finally {
         setLoading(false);
       }
@@ -207,14 +186,31 @@ export default function BookingDetailPage() {
             <span>Quick Actions</span>
           </button>
           <button
-            onClick={() => showToast('Printing GRC / Form C Guest Registration Card...')}
+            onClick={() => window.print()}
             className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:opacity-50"
           >
             <Printer className="h-4 w-4 text-slate-600" />
             <span>Print GRC Form</span>
           </button>
           <button
-            onClick={() => showToast('Dispatched WhatsApp reservation confirmation & folio link.')}
+            onClick={async () => {
+              const summary = `HeyLane Reservation ${booking.bookingNumber || booking.id}\nGuest: ${booking.guestName || 'Guest'}\nCheck-in: ${booking.checkIn?.slice?.(0, 10) || booking.checkIn}\nCheck-out: ${booking.checkOut?.slice?.(0, 10) || booking.checkOut}\nTotal: ₹${Number(booking.grandTotal ?? 0).toFixed(2)}`;
+              try {
+                if (navigator?.clipboard?.writeText) {
+                  await navigator.clipboard.writeText(summary);
+                }
+              } catch {
+                // Clipboard unavailable in insecure context
+              }
+              const digits = String(booking.guestPhone || '').replace(/\D/g, '');
+              if (digits.length >= 10) {
+                const phoneWithCc = digits.length === 10 ? `91${digits}` : digits;
+                window.open(`https://wa.me/${phoneWithCc}?text=${encodeURIComponent(summary)}`, '_blank', 'noopener,noreferrer');
+                showToast('Reservation slip copied and opened in WhatsApp share window.');
+              } else {
+                showToast('Reservation slip copied to clipboard. Enter a valid guest mobile number to share via WhatsApp.', 'error');
+              }
+            }}
             className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:opacity-50"
           >
             <Share2 className="h-4 w-4 text-emerald-400" />

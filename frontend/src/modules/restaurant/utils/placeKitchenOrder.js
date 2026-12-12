@@ -7,27 +7,45 @@ const unwrap = (res) => res?.data ?? res;
  * Opens the table first when there is no open session.
  * Endpoints: POST tables/:id/open, POST orders (Idempotency-Key added by the HTTP client), POST orders/:id/kot.
  */
-export async function placeKitchenOrder({ ctx, tableId, sessionId, guestCount, lines }) {
+export async function placeKitchenOrder({ ctx, tableId, sessionId, existingDocumentId, guestCount, lines }) {
   let activeSessionId = sessionId;
   if (!activeSessionId) {
     const session = unwrap(await restaurantApi.openTable(tableId, guestCount));
     activeSessionId = session.id;
   }
-  const order = unwrap(
-    await restaurantApi.createTableOrder({
-      branchId: ctx.branchId,
-      terminalId: ctx.terminalId,
-      tableSessionId: activeSessionId,
-      placeOfSupply: ctx.placeOfSupply,
-      lines: lines.map((l) => ({
-        variantId: l.variantId,
-        unitId: l.unitId,
-        quantity: String(l.qty),
-      })),
-    })
-  );
-  await restaurantApi.sendKot(order.id);
-  return { sessionId: activeSessionId, documentId: order.id };
+  let documentId = existingDocumentId;
+  if (!documentId) {
+    try {
+      const order = unwrap(
+        await restaurantApi.createTableOrder({
+          branchId: ctx.branchId,
+          terminalId: ctx.terminalId,
+          tableSessionId: activeSessionId,
+          placeOfSupply: ctx.placeOfSupply,
+          lines: lines.map((l) => ({
+            variantId: l.variantId,
+            unitId: l.unitId,
+            quantity: String(l.qty),
+          })),
+        })
+      );
+      documentId = order.id;
+    } catch (err) {
+      if (err && typeof err === 'object') {
+        err.recovery = { sessionId: activeSessionId, documentId: null };
+      }
+      throw err;
+    }
+  }
+  try {
+    await restaurantApi.sendKot(documentId);
+  } catch (err) {
+    if (err && typeof err === 'object') {
+      err.recovery = { sessionId: activeSessionId, documentId };
+    }
+    throw err;
+  }
+  return { sessionId: activeSessionId, documentId };
 }
 
 /** Why an order cannot be placed yet, or an empty string when everything needed is known. */

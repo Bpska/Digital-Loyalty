@@ -6,6 +6,13 @@ import { useMockSessionStore } from '@/store/mockSessionStore';
 import { useCafeThemeStore } from '@/shared/store/cafeThemeStore';
 import { setStoredNavbarPosition } from '@/shared/hooks/useNavbarPosition';
 import { getStaffPrimaryRoute } from '@/config/sidebarConfig';
+import {
+  brandFoodPanelText,
+  getFoodPanelBrand,
+  isHotelStayCategory,
+  isRestroCafeCategory,
+  isRestroHotelCategory,
+} from '@/shared/utils/businessPanel';
 import httpClient, { getImageUrl } from '@/core/api/httpClient';
 import {
   Home,
@@ -1196,12 +1203,7 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
     !isKiranaEarly &&
     (pathname.startsWith('/hotel') ||
       pathname.startsWith('/reports/hotel') ||
-      resolvedEarlyCat === 'HOTEL' ||
-      resolvedEarlyCat === 'STAY' ||
-      resolvedEarlyCat.includes('HOTEL') ||
-      resolvedEarlyCat.includes('STAY') ||
-      resolvedEarlyCat.includes('RESORT') ||
-      resolvedEarlyCat.includes('LODGE'));
+      isHotelStayCategory(resolvedEarlyCat));
 
   const baseNavMenus = isSalonEarly
     ? SALON_NAV_MENUS
@@ -1211,7 +1213,21 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
         ? HOTEL_NAV_MENUS
         : CAFE_NAV_MENUS;
 
-  const visibleMenus = React.useMemo(() => filterStaffMenus(baseNavMenus, activeStaffPanel), [activeStaffPanel, baseNavMenus]);
+  const visibleMenus = React.useMemo(() => {
+    const filtered = filterStaffMenus(baseNavMenus, activeStaffPanel);
+    if (isSalonEarly || isKiranaEarly || isHotelEarly) return filtered;
+    return filtered.map((group) => ({
+      ...group,
+      label: brandFoodPanelText(group.label, resolvedEarlyCat),
+      shortLabel: group.shortLabel ? brandFoodPanelText(group.shortLabel, resolvedEarlyCat) : group.shortLabel,
+      subtitle: group.subtitle ? brandFoodPanelText(group.subtitle, resolvedEarlyCat) : group.subtitle,
+      items: (group.items || []).map((item) => ({
+        ...item,
+        label: brandFoodPanelText(item.label, resolvedEarlyCat),
+        description: item.description ? brandFoodPanelText(item.description, resolvedEarlyCat) : item.description,
+      })),
+    }));
+  }, [activeStaffPanel, baseNavMenus, isSalonEarly, isKiranaEarly, isHotelEarly, resolvedEarlyCat]);
   const profileWorkforceMenu = !activeStaffPanel && !isKiranaEarly
     ? visibleMenus.find(group => ['cafe-staff-payroll', 'hotel-staff-payroll', 'salon-staff'].includes(group.id))
     : null;
@@ -1357,13 +1373,9 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
   const isHotelPanel =
     !isSalonPanel &&
     !isKiranaPanel &&
-    (isHotelEarly ||
-      liveCategory === 'HOTEL' ||
-      liveCategory === 'STAY' ||
-      liveCategory.includes('HOTEL') ||
-      liveCategory.includes('STAY') ||
-      liveCategory.includes('RESORT') ||
-      liveCategory.includes('LODGE'));
+    (isHotelEarly || isHotelStayCategory(liveCategory));
+
+  const foodBrand = getFoodPanelBrand(liveCategory);
 
   const businessName =
     primaryBranch?.metadata?.storefrontName?.trim() ||
@@ -1377,7 +1389,7 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
         ? 'My Kirana Store'
         : isHotelPanel
           ? 'My Hotel & Suites'
-          : 'My Café');
+          : foodBrand.defaultBusinessName);
 
   const cafeLogoUrl = primaryBranch?.metadata?.logoUrl || '';
   const dashboardHomePath = isSalonPanel
@@ -1403,9 +1415,11 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
         ? 'Kirana Owner Panel'
         : isHotelPanel
           ? 'Hotel Owner Panel'
-          : liveCategory === 'RESTAURANT'
-            ? 'Restaurant Owner Panel'
-            : 'Café Owner Panel';
+          : isRestroCafeCategory(liveCategory) || isRestroHotelCategory(liveCategory)
+            ? foodBrand.ownerPanelLabel
+            : liveCategory === 'RESTAURANT'
+              ? 'Restaurant Owner Panel'
+              : 'Café Owner Panel';
 
   const isGroupActive = (group) =>
     group.items.some(
@@ -1892,7 +1906,7 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
                                   ? 'My Kirana Storefront'
                                   : isHotelPanel
                                     ? 'My Hotel Profile'
-                                    : 'My Café Profile'}
+                                    : foodBrand.profileLabel}
                             </span>
                           </button>
                           )}

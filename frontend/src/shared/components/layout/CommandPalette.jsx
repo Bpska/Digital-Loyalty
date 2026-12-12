@@ -38,6 +38,7 @@ import { httpClient } from '@/core/api/httpClient';
 import { useAuthStore } from '@/store/authStore';
 import { useMockSessionStore } from '@/store/mockSessionStore';
 import { CAFE_NAV_MENUS, SALON_NAV_MENUS, KIRANA_NAV_MENUS, HOTEL_NAV_MENUS } from './CafeOwnerTopBar';
+import { brandFoodPanelText, isFoodDiningCategory, isHotelStayCategory } from '@/shared/utils/businessPanel';
 import { salonServiceService } from '@/modules/salon/services/salonServiceService';
 import { salonBookingService } from '@/modules/salon/services/salonBookingService';
 import { salonStaffService } from '@/modules/salon/services/salonStaffService';
@@ -163,28 +164,34 @@ export default function CommandPalette({ isOpen, onClose }) {
   const { user } = useAuthStore();
   const { businessCategory } = useMockSessionStore();
 
+  const rawCategory = useMemo(
+    () =>
+      String(
+        user?.businessCategory ||
+          user?.business?.category ||
+          user?.memberships?.[0]?.business?.category ||
+          businessCategory ||
+          (typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : '') ||
+          'CAFE',
+      )
+        .trim()
+        .toUpperCase(),
+    [user, businessCategory],
+  );
+
   // Determine active business vertical
   const activeVertical = useMemo(() => {
     if (pathname.startsWith('/hotel')) return 'HOTEL';
     if (pathname.startsWith('/kirana')) return 'KIRANA';
     if (pathname.startsWith('/pharmacy') || pathname.startsWith('/pos/pharmacy')) return 'PHARMACY';
     if (pathname.startsWith('/salon')) return 'SALON';
-    const raw = String(
-      user?.businessCategory ||
-        user?.business?.category ||
-        user?.memberships?.[0]?.business?.category ||
-        businessCategory ||
-        (typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : '') ||
-        'CAFE',
-    )
-      .trim()
-      .toUpperCase();
-    if (raw.includes('HOTEL') || raw.includes('RESORT') || raw.includes('LODGE')) return 'HOTEL';
-    if (raw.includes('KIRANA') || raw.includes('GROCERY') || raw.includes('RETAIL')) return 'KIRANA';
-    if (raw.includes('PHARM') || raw.includes('CHEMIST') || raw.includes('CLINIC')) return 'PHARMACY';
-    if (raw.includes('SALON') || raw.includes('SPA') || raw.includes('PARLOUR')) return 'SALON';
+    if (isHotelStayCategory(rawCategory)) return 'HOTEL';
+    if (isFoodDiningCategory(rawCategory)) return 'CAFE';
+    if (rawCategory.includes('KIRANA') || rawCategory.includes('GROCERY') || rawCategory.includes('RETAIL')) return 'KIRANA';
+    if (rawCategory.includes('PHARM') || rawCategory.includes('CHEMIST') || rawCategory.includes('CLINIC')) return 'PHARMACY';
+    if (rawCategory.includes('SALON') || rawCategory.includes('SPA') || rawCategory.includes('PARLOUR')) return 'SALON';
     return 'CAFE';
-  }, [pathname, user, businessCategory]);
+  }, [pathname, rawCategory]);
 
   const isCafeMode = activeVertical === 'CAFE' || activeVertical === 'RESTAURANT';
   const isSalonMode = activeVertical === 'SALON';
@@ -195,11 +202,18 @@ export default function CommandPalette({ isOpen, onClose }) {
   // Respect staff panel restrictions if active
   const cafeScreens = useMemo(() => {
     const source = isSalonMode ? SALON_NAV_MENUS : isKiranaMode ? KIRANA_NAV_MENUS : isHotelMode ? HOTEL_NAV_MENUS : CAFE_NAV_MENUS;
-    return filterStaffMenus(source, user?.staffPanel).flatMap(group => group.items.map(item => ({
-      type: 'screen', title: item.label, subtitle: `${group.label} \u00b7 ${item.description}`,
-      path: item.path, section: group.label, icon: item.icon || group.icon || Coffee,
-    })));
-  }, [isSalonMode, isKiranaMode, isHotelMode, user?.staffPanel]);
+    return filterStaffMenus(source, user?.staffPanel).flatMap(group => {
+      const groupLabel = isCafeMode ? brandFoodPanelText(group.label, rawCategory) : group.label;
+      return group.items.map(item => {
+        const itemLabel = isCafeMode ? brandFoodPanelText(item.label, rawCategory) : item.label;
+        const itemDesc = isCafeMode && item.description ? brandFoodPanelText(item.description, rawCategory) : item.description;
+        return {
+          type: 'screen', title: itemLabel, subtitle: `${groupLabel} \u00b7 ${itemDesc}`,
+          path: item.path, section: groupLabel, icon: item.icon || group.icon || Coffee,
+        };
+      });
+    });
+  }, [isCafeMode, isSalonMode, isKiranaMode, isHotelMode, rawCategory, user?.staffPanel]);
 
   const baseScreens = useMemo(() => {
     if (isCafeMode || isSalonMode || isKiranaMode || isHotelMode) return cafeScreens;
@@ -511,7 +525,7 @@ export default function CommandPalette({ isOpen, onClose }) {
             entities.push({
               type: 'category',
               title: c.name,
-              subtitle: `Café Menu Category · ${c.isActive === false ? 'Hidden' : 'Active'}`,
+              subtitle: brandFoodPanelText(`Café Menu Category · ${c.isActive === false ? 'Hidden' : 'Active'}`, rawCategory),
               path: `/inventory/items?categoryId=${c.id}`,
               section: 'Categories',
               icon: Layers,
@@ -563,7 +577,7 @@ export default function CommandPalette({ isOpen, onClose }) {
               entities.push({
                 type: 'customer',
                 title: name,
-                subtitle: `Café Customer${phone ? ` · ${phone}` : ''} · ${acc.pointsBalance ?? 0} pts`,
+                subtitle: brandFoodPanelText(`Café Customer${phone ? ` · ${phone}` : ''} · ${acc.pointsBalance ?? 0} pts`, rawCategory),
                 path: '/customers',
                 section: 'Customers',
                 icon: Users,
@@ -664,7 +678,7 @@ export default function CommandPalette({ isOpen, onClose }) {
   if (!isOpen) return null;
 
   const placeholderText = isCafeMode
-    ? "Search café screens, menu items, categories, tables, orders or customers (e.g. 'cappuccino', 'tables', 'kds', 'pos')..."
+    ? brandFoodPanelText("Search café screens, menu items, categories, tables, orders or customers (e.g. 'cappuccino', 'tables', 'kds', 'pos')...", rawCategory)
     : isSalonMode
     ? "Search salon screens, services, appointments, stylists or VIP clients (e.g. 'facial', 'bookings', 'stylist')..."
     : isKiranaMode
@@ -674,7 +688,7 @@ export default function CommandPalette({ isOpen, onClose }) {
     : `Search ${activeVertical.toLowerCase()} screens, records or customers...`;
 
   const quickActions = isCafeMode
-    ? CAFE_QUICK_ACTIONS
+    ? CAFE_QUICK_ACTIONS.map((a) => ({ ...a, title: brandFoodPanelText(a.title, rawCategory) }))
     : isSalonMode
     ? SALON_QUICK_ACTIONS
     : isKiranaMode
@@ -689,7 +703,7 @@ export default function CommandPalette({ isOpen, onClose }) {
     ? KIRANA_FILTER_TABS
     : isHotelMode
     ? HOTEL_FILTER_TABS
-    : CAFE_FILTER_TABS;
+    : CAFE_FILTER_TABS.map((t) => ({ ...t, label: brandFoodPanelText(t.label, rawCategory) }));
 
 
   const allowedQuickActions = quickActions.filter(action => staffCanNavigate(user?.staffPanel, action.path));

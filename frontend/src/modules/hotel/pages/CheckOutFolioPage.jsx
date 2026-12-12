@@ -1,5 +1,5 @@
 import PageBreadcrumbTrail from '@/shared/components/layout/PageBreadcrumbTrail';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   ReceiptIndianRupee,
@@ -18,6 +18,7 @@ import {
   ExternalLink
 } from 'lucide-react';
 import { hotelApi } from '@/modules/hotel/api/hotelApi';
+import { safeErrorMessage } from '@/core/api/apiError';
 
 export default function CheckOutFolioPage() {
   const { id } = useParams();
@@ -25,73 +26,126 @@ export default function CheckOutFolioPage() {
   const bookingId = id;
   const [property, setProperty] = useState({});
 
-  const [booking, setBooking] = useState({
-    id: bookingId,
-    guestName: 'Hotel Guest',
-    guestPhone: '',
-    guestEmail: '',
-    roomNumber: 'Auto',
-    nights: 1,
-    balanceDue: 0,
-    folioCharges: [],
-    payments: []
-  });
+  const [booking, setBooking] = useState(null);
+  const [folio, setFolio] = useState(null);
+  const [error, setError] = useState('');
 
   const [activeFolioTab, setActiveFolioTab] = useState('MASTER');
   const [tenderMethod, setTenderMethod] = useState('UPI');
   const [tenderReceived, setTenderReceived] = useState('0');
   const [isSettled, setIsSettled] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPrintModal, setShowPrintModal] = useState(false);
   const [toastMessage, setToastMessage] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    async function loadFolio() {
-      setLoading(true);
-      try {
-        const [bkRes, folioRes] = await Promise.all([
-          hotelApi.getBookingDetail(bookingId),
-          hotelApi.getFolio(bookingId)
-        ]);
-        if (bkRes) {
-          if (bkRes.propertyId) setProperty(await hotelApi.getProperty(bkRes.propertyId) || {});
-          setBooking(prev => ({
-            ...prev,
-            ...bkRes,
-            id: bkRes.id || bookingId,
-            guestName: bkRes.guestName || bkRes.customer?.name || prev.guestName,
-            balanceDue: Number(bkRes.balanceDue || folioRes?.balance || 0)
-          }));
-          setTenderReceived(String(bkRes.balanceDue || folioRes?.balance || 0));
-        }
-      } catch (e) {
-        console.warn('CheckOutFolio load fallback:', e);
-      } finally {
-        setLoading(false);
+  const loadFolio = React.useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const [bkRes, folioRes] = await Promise.all([
+        hotelApi.getBookingDetail(bookingId),
+        hotelApi.getFolio(bookingId),
+      ]);
+      if (!bkRes) {
+        setError('Booking record not found.');
+        setBooking(null);
+        setFolio(null);
+        return;
       }
+      if (bkRes.propertyId) setProperty(await hotelApi.getProperty(bkRes.propertyId) || {});
+      const firstRoom = bkRes.rooms?.[0]?.assignment?.room;
+      const resolvedBalance = Number(folioRes?.balance ?? bkRes.balanceAmount ?? bkRes.balanceDue ?? 0);
+      setFolio(folioRes || null);
+      setBooking({
+        ...bkRes,
+        id: bkRes.id || bookingId,
+        guestName: bkRes.guestName || bkRes.customer?.name || 'Guest',
+        phone: bkRes.guestPhone || '',
+        email: bkRes.guestEmail || '',
+        roomNumber: firstRoom?.number || bkRes.roomNumber || 'Unassigned',
+        roomType: firstRoom?.roomType?.name || bkRes.roomType || '',
+        checkInDate: String(bkRes.checkIn || '').slice(0, 10),
+        checkOutDate: String(bkRes.checkOut || '').slice(0, 10),
+        balanceDue: resolvedBalance,
+      });
+      setIsSettled(folioRes?.status === 'CLOSED' || bkRes.status === 'CHECKED_OUT');
+      setTenderReceived(String(resolvedBalance));
+    } catch (e) {
+      setError(safeErrorMessage(e, 'Unable to load guest folio details.'));
+      setBooking(null);
+      setFolio(null);
+    } finally {
+      setLoading(false);
     }
-    loadFolio();
   }, [bookingId]);
+
+  useEffect(() => {
+    loadFolio();
+  }, [loadFolio]);
 
   const showToast = (msg) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3500);
   };
 
-  const netPayable = booking.balanceDue || 0;
+  const allCharges = useMemo(
+    () => (folio?.charges || []).filter((c) => !c.voidedAt),
+    [folio],
+  );
+  const visibleCharges = useMemo(
+    () =>
+      activeFolioTab === 'SPLIT_CORP'
+        ? allCharges.filter((c) => c.type !== 'ACCOMMODATION')
+        : allCharges,
+    [allCharges, activeFolioTab],
+  );
+  const folioPayments = folio?.payments || [];
+  const taxableSum = visibleCharges.reduce((s, c) => s + Number(c.taxableValue ?? c.total ?? 0), 0);
+  const taxSum = visibleCharges.reduce((s, c) => s + Number(c.taxAmount ?? 0), 0);
+  const grossInvoiceTotal = Number(folio?.chargeTotal ?? taxableSum + taxSum);
+  const totalPaid = Number(folio?.paymentTotal ?? folioPayments.reduce((s, p) => s + Number(p.amount || 0), 0));
+  const netPayable = Math.max(0, Number(folio?.balance ?? booking?.balanceDue ?? 0));
   const changeDue = Math.max(0, Number(tenderReceived || 0) - netPayable);
+  const invoiceNumber = folio?.folioNumber || booking?.bookingNumber || bookingId;
 
   const handleFinalizeCheckout = async (e) => {
     e.preventDefault();
+    if (!booking || isSubmitting) return;
+    setError('');
+    setIsSubmitting(true);
     try {
-      await hotelApi.checkOutFolio(booking.id).catch(() => {});
+      if (netPayable > 0.01) {
+        await hotelApi.addPayment(booking.id, {
+          method: tenderMethod === 'CORP' ? 'BANK_TRANSFER' : tenderMethod,
+          amount: Number(netPayable.toFixed(2)),
+          reference: tenderMethod === 'CORP' ? 'Corporate / direct invoice settlement' : `Checkout settlement (${tenderMethod})`,
+        });
+      }
+      await hotelApi.checkOutFolio(booking.id);
+      await loadFolio();
       setIsSettled(true);
-      showToast(`Folio settled! Booking ${booking.id} checked out.`);
+      showToast(`Folio ${invoiceNumber} settled and guest checked out.`);
     } catch (err) {
-      console.warn('Checkout error:', err);
-      setIsSettled(true);
+      setError(safeErrorMessage(err, 'Failed to finalize checkout.'));
+    } finally {
+      setIsSubmitting(false);
     }
   };
+
+  if (loading) return <div className="p-6 text-xs font-bold text-slate-500">Loading guest folio...</div>;
+  if (!booking) {
+    return (
+      <div className="p-6 space-y-3">
+        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs font-bold text-rose-800">
+          {error || 'Booking or folio not found.'}
+        </div>
+        <Link to="/hotel/finance/guest-bills" className="text-xs font-bold text-teal-700 underline">
+          Return to Guest Bills & Folios
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 pb-12">
@@ -120,8 +174,13 @@ export default function CheckOutFolioPage() {
             <span className="rounded-full bg-teal-500/20 text-teal-700 border border-teal-500/40 text-[10px] font-black uppercase px-2.5 py-0.5">
               GST Tax Folio
             </span>
-            <span className="font-mono text-xs text-slate-600">Invoice: #HTL-INV-2026-0418</span>
+            <span className="font-mono text-xs text-slate-600">Invoice: #{invoiceNumber}</span>
           </div>
+          {error && (
+            <div role="alert" className="mt-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-800">
+              {error}
+            </div>
+          )}
           <h1 className="text-2xl md:text-3xl font-black text-slate-900 mt-1">
             Check-out & Settle Folio: {booking.guestName}
           </h1>
@@ -154,14 +213,14 @@ export default function CheckOutFolioPage() {
                 <div className="mt-1 flex items-center gap-2 text-[11px] font-bold text-slate-600">
                   <span>GSTIN: {property.gstin || 'Not provided'}</span>
                   <span>•</span>
-                  <span>State: 21 (Odisha)</span>
+                  <span>State: {property.state || 'N/A'}</span>
                 </div>
               </div>
               <div className="text-right">
                 <span className="text-[10px] font-black uppercase text-slate-400 block">Billed To Guest</span>
                 <div className="text-sm font-extrabold text-slate-900">{booking.guestName}</div>
-                <div className="text-xs text-slate-500">{booking.city}</div>
-                <div className="text-[11px] text-slate-400 font-mono">KYC: {booking.idNumber}</div>
+                <div className="text-xs text-slate-500">{booking.city || booking.phone || '—'}</div>
+                <div className="text-[11px] text-slate-400 font-mono">Ref: {booking.bookingNumber || booking.id}</div>
               </div>
             </div>
 
@@ -199,36 +258,27 @@ export default function CheckOutFolioPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-semibold text-slate-700">
-                  <tr>
-                    <td className="py-3 font-bold text-slate-900">
-                      Deluxe Room Tariff (2 Nights @ ₹3,200)
-                    </td>
-                    <td className="py-3 font-mono text-[10px] text-slate-500">996311</td>
-                    <td className="py-3">₹6,400</td>
-                    <td className="py-3 text-slate-500">₹384</td>
-                    <td className="py-3 text-slate-500">₹384</td>
-                    <td className="py-3 font-black text-slate-900 text-right">₹7,168</td>
-                  </tr>
-                  <tr>
-                    <td className="py-3 font-bold text-slate-900">
-                      In-Room Dining (KOT #108 - Indian Thali, Paneer)
-                    </td>
-                    <td className="py-3 font-mono text-[10px] text-slate-500">996331</td>
-                    <td className="py-3">₹1,120</td>
-                    <td className="py-3 text-slate-500">₹28</td>
-                    <td className="py-3 text-slate-500">₹28</td>
-                    <td className="py-3 font-black text-slate-900 text-right">₹1,176</td>
-                  </tr>
-                  <tr>
-                    <td className="py-3 font-bold text-slate-900">
-                      Express Laundry Service (2 Shirts dry cleaned)
-                    </td>
-                    <td className="py-3 font-mono text-[10px] text-slate-500">999711</td>
-                    <td className="py-3">₹450</td>
-                    <td className="py-3 text-slate-500">₹0</td>
-                    <td className="py-3 text-slate-500">₹0</td>
-                    <td className="py-3 font-black text-slate-900 text-right">₹450</td>
-                  </tr>
+                  {visibleCharges.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="py-4 text-center text-slate-400">No folio charges recorded for this tab.</td>
+                    </tr>
+                  ) : (
+                    visibleCharges.map((c) => {
+                      const base = Number(c.taxableValue ?? c.unitPrice ?? c.total ?? 0);
+                      const tax = Number(c.taxAmount ?? 0);
+                      const halfTax = (tax / 2).toFixed(2);
+                      return (
+                        <tr key={c.id}>
+                          <td className="py-3 font-bold text-slate-900">{c.description}</td>
+                          <td className="py-3 font-mono text-[10px] text-slate-500">{c.type === 'ACCOMMODATION' ? '996311' : '996331'}</td>
+                          <td className="py-3">₹{base.toLocaleString('en-IN')}</td>
+                          <td className="py-3 text-slate-500">₹{halfTax}</td>
+                          <td className="py-3 text-slate-500">₹{halfTax}</td>
+                          <td className="py-3 font-black text-slate-900 text-right">₹{Number(c.total || 0).toLocaleString('en-IN')}</td>
+                        </tr>
+                      );
+                    })
+                  )}
                 </tbody>
               </table>
             </div>
@@ -237,27 +287,29 @@ export default function CheckOutFolioPage() {
             <div className="border-t border-slate-200 pt-3 space-y-1.5 text-xs font-bold text-slate-600">
               <div className="flex items-center justify-between">
                 <span>Taxable Amount (Excl. Tax)</span>
-                <span>₹7,970.00</span>
+                <span>₹{taxableSum.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
               </div>
               <div className="flex items-center justify-between text-slate-500">
                 <span>Central GST (CGST)</span>
-                <span>₹412.00</span>
+                <span>₹{(taxSum / 2).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
               </div>
               <div className="flex items-center justify-between text-slate-500">
                 <span>State GST (SGST)</span>
-                <span>₹412.00</span>
+                <span>₹{(taxSum / 2).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
               </div>
               <div className="flex items-center justify-between text-sm font-black text-slate-900 border-t border-slate-100 pt-1.5">
                 <span>Gross Invoice Total</span>
-                <span>₹8,794.00</span>
+                <span>₹{grossInvoiceTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
               </div>
               <div className="flex items-center justify-between text-xs font-black text-emerald-700">
-                <span>Advance Paid via UPI (09 Oct 2026)</span>
-                <span>-₹4,000.00</span>
+                <span>Payments &amp; Advances Recorded</span>
+                <span>-₹{totalPaid.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
               </div>
               <div className="flex items-center justify-between text-base font-black text-slate-900 border-t-2 border-slate-900 pt-2">
                 <span>Net Balance Payable to Settle</span>
-                <span className="text-rose-600 text-lg">₹4,794.00</span>
+                <span className={netPayable > 0 ? 'text-rose-600 text-lg' : 'text-emerald-700 text-lg'}>
+                  ₹{netPayable.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </span>
               </div>
             </div>
           </div>
@@ -278,7 +330,7 @@ export default function CheckOutFolioPage() {
                 <CheckCircle2 className="h-12 w-12 text-emerald-600 mx-auto" />
                 <h4 className="text-lg font-black text-emerald-900">Check-out Completed!</h4>
                 <p className="text-xs font-semibold text-emerald-800">
-                  Folio #HTL-INV-2026-0418 settled with ₹{netPayable} via {tenderMethod}. Room #{booking.roomNumber} has been updated to Housekeeping dirty.
+                  Folio #{invoiceNumber} settled with ₹{netPayable.toLocaleString('en-IN')} via {tenderMethod}. Room #{booking.roomNumber} has been marked for housekeeping turnover.
                 </p>
                 <div className="pt-2 flex flex-col gap-2">
                   <button
@@ -335,10 +387,10 @@ export default function CheckOutFolioPage() {
                       <QrCode className="h-20 w-20 text-slate-800" />
                     </div>
                     <div className="text-xs font-black text-slate-900">
-                      Scan to Pay ₹{netPayable} via any UPI App
+                      Collect ₹{netPayable.toLocaleString('en-IN')} via UPI
                     </div>
-                    <div className="text-[10px] text-slate-400 font-mono">
-                      VPA: kalingaresidency@icici • Intent: HTL9402
+                    <div className="text-[10px] text-slate-500 font-mono">
+                      Booking Ref: {booking.bookingNumber || booking.id}
                     </div>
                   </div>
                 )}
@@ -365,10 +417,11 @@ export default function CheckOutFolioPage() {
                 {/* Finalize Button */}
                 <button
                   type="submit"
-                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-teal-600 hover:bg-teal-700 py-3 text-sm font-black text-white shadow-lg shadow-teal-600/20 transition-all"
+                  disabled={isSubmitting}
+                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-50 py-3 text-sm font-black text-white shadow-lg shadow-teal-600/20 transition-all"
                 >
                   <ReceiptIndianRupee className="h-4 w-4" />
-                  <span>Settle Folio & Complete Check-out</span>
+                  <span>{isSubmitting ? 'Settling...' : 'Settle Folio & Complete Check-out'}</span>
                 </button>
               </form>
             )}
@@ -399,54 +452,48 @@ export default function CheckOutFolioPage() {
                 <div className="font-black text-base text-slate-900">{property.name || 'Hotel'}</div>
                 <div className="text-[11px] text-slate-500">{property.addressLine1 || ''}</div>
                 <div className="text-[11px] font-bold text-slate-700">GSTIN: {property.gstin || 'Not provided'}</div>
-                <div className="text-xs font-black text-teal-800">TAX INVOICE #HTL-INV-2026-0418</div>
+                <div className="text-xs font-black text-teal-800">TAX INVOICE #{invoiceNumber}</div>
               </div>
 
               <div className="flex justify-between border-b border-dashed border-slate-300 pb-3">
                 <div>
                   <div>Guest: {booking.guestName}</div>
-                  <div>Phone: {booking.phone}</div>
-                  <div>Room: #{booking.roomNumber} ({booking.roomType})</div>
+                  <div>Phone: {booking.phone || '—'}</div>
+                  <div>Room: #{booking.roomNumber} ({booking.roomType || 'Standard'})</div>
                 </div>
                 <div className="text-right">
-                  <div>Date: Today, 11:00 AM</div>
+                  <div>Date: {new Date().toLocaleDateString('en-IN')}</div>
                   <div>Check-in: {booking.checkInDate}</div>
                   <div>Check-out: {booking.checkOutDate}</div>
                 </div>
               </div>
 
               <div className="space-y-1 border-b border-dashed border-slate-300 pb-3">
-                <div className="flex justify-between font-bold">
-                  <span>Room Tariff (2 Nights)</span>
-                  <span>₹7,168.00</span>
-                </div>
-                <div className="flex justify-between font-bold">
-                  <span>In-Room Dining</span>
-                  <span>₹1,176.00</span>
-                </div>
-                <div className="flex justify-between font-bold">
-                  <span>Laundry Service</span>
-                  <span>₹450.00</span>
-                </div>
+                {allCharges.map((c) => (
+                  <div key={c.id} className="flex justify-between font-bold">
+                    <span>{c.description}</span>
+                    <span>₹{Number(c.total || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                  </div>
+                ))}
               </div>
 
               <div className="space-y-1 border-b border-dashed border-slate-300 pb-3">
                 <div className="flex justify-between">
                   <span>Gross Total</span>
-                  <span>₹8,794.00</span>
+                  <span>₹{grossInvoiceTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                 </div>
                 <div className="flex justify-between text-emerald-700 font-bold">
-                  <span>Advance Paid</span>
-                  <span>-₹4,000.00</span>
+                  <span>Total Paid</span>
+                  <span>-₹{totalPaid.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                 </div>
                 <div className="flex justify-between text-sm font-black pt-1">
-                  <span>Settled via {tenderMethod}</span>
-                  <span>₹4,794.00</span>
+                  <span>Balance ({tenderMethod})</span>
+                  <span>₹{netPayable.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                 </div>
               </div>
 
               <div className="text-center text-[10px] text-slate-400 pt-2">
-                Thank you for staying at Kalinga Residency – Puri! Have a safe journey.
+                Thank you for staying at {property.name || 'our hotel'}{property.city ? `, ${property.city}` : ''}.
               </div>
             </div>
 

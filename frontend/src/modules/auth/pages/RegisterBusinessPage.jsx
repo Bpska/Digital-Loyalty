@@ -31,6 +31,23 @@ const CATEGORIES = [
   { id: 'salon', label: 'Salon', icon: '/assets/icons/duotone/cat-salon.svg', canonical: 'SALON' },
 ];
 
+const RESTAURANT_SUB_TYPES = [
+  {
+    id: 'restro_cafe',
+    label: 'Restro Café',
+    desc: 'Counter, table & café dining panel',
+    icon: '/assets/icons/duotone/cat-cafe.svg',
+    canonical: 'RESTRO_CAFE',
+  },
+  {
+    id: 'restro_hotel',
+    label: 'Restro Hotel',
+    desc: 'Dining hall, table & kitchen panel',
+    icon: '/assets/icons/duotone/cat-restaurant.svg',
+    canonical: 'RESTRO_HOTEL',
+  },
+];
+
 const PW_LABELS = ['\u00A0', 'Weak', 'Fair', 'Good', 'Strong'];
 
 function getPasswordStrength(pw) {
@@ -71,6 +88,7 @@ export default function RegisterBusinessPage() {
 
   // Step 1: Business
   const [cat, setCat] = useState('cafe');
+  const [restaurantType, setRestaurantType] = useState('restro_cafe');
   const [businessName, setBusinessName] = useState('');
   const [address, setAddress] = useState('');
   const [locating, setLocating] = useState(false);
@@ -146,7 +164,7 @@ export default function RegisterBusinessPage() {
         else if (nextStep === 2) nmRef.current?.focus({ preventScroll: true });
         else if (nextStep === 3) pwRef.current?.focus({ preventScroll: true });
         else if (nextStep === 4) otpRefs.current[0]?.focus({ preventScroll: true });
-      } catch (_) {}
+      } catch (_) { }
     }, 30);
   }, []);
 
@@ -258,7 +276,9 @@ export default function RegisterBusinessPage() {
   };
 
   const canonicalCategory =
-    CATEGORIES.find((c) => c.id === cat)?.canonical || 'CAFE';
+    cat === 'restaurant'
+      ? RESTAURANT_SUB_TYPES.find((sub) => sub.id === restaurantType)?.canonical || 'RESTRO_CAFE'
+      : CATEGORIES.find((c) => c.id === cat)?.canonical || 'CAFE';
 
   // Step 4 OTP verify + live backend registration
   const runVerifyAndRegister = useCallback(
@@ -270,11 +290,15 @@ export default function RegisterBusinessPage() {
       clearError();
 
       try {
-        if (code !== '123456') {
+        if (import.meta.env.DEV && code !== '123456') {
           await new Promise((r) => setTimeout(r, 350));
           setOtpErr("That code doesn't match. Check the WhatsApp message and try again.");
           setOtpDigits(['', '', '', '', '', '']);
           window.setTimeout(() => otpRefs.current[0]?.focus(), 20);
+          return;
+        }
+        if (!code || String(code).trim().length < 6) {
+          setOtpErr('Enter the 6-digit verification code.');
           return;
         }
 
@@ -296,7 +320,7 @@ export default function RegisterBusinessPage() {
             localStorage.setItem('klyro_business_category', canonicalCategory);
             try {
               localStorage.setItem('hl_biz_intro_seen', '1');
-            } catch (_) {}
+            } catch (_) { }
           }
           setPendingSession({
             user: result.user,
@@ -455,7 +479,7 @@ export default function RegisterBusinessPage() {
                         />
                         <span className="cat-box">
                           <img src={c.icon} alt="" />
-                        <span>{t(c.label)}</span>
+                          <span>{t(c.label)}</span>
                         </span>
                       </label>
                     ))}
@@ -476,6 +500,50 @@ export default function RegisterBusinessPage() {
                       </span>
                     </label>
                   </fieldset>
+
+                  {cat === 'restaurant' && (
+                    <div
+                      style={{
+                        marginTop: '-8px',
+                        marginBottom: '22px',
+                        padding: '12px',
+                        borderRadius: '16px',
+                        background: 'var(--hl-paper-2, #F1EFE9)',
+                        border: '1px solid rgba(11, 51, 40, 0.12)',
+                      }}
+                    >
+                      <p
+                        style={{
+                          fontSize: '12px',
+                          fontWeight: 700,
+                          color: 'var(--hl-ink)',
+                          margin: '0 0 8px',
+                        }}
+                      >
+                        {t("Choose Restaurant Panel Type")}
+                      </p>
+                      <fieldset className="cats" aria-label={t("Restaurant type")} style={{ marginBottom: 0 }}>
+                        {RESTAURANT_SUB_TYPES.map((sub) => (
+                          <label key={sub.id} className="cat">
+                            <input
+                              type="radio"
+                              name="restaurantSubType"
+                              value={sub.id}
+                              checked={restaurantType === sub.id}
+                              onChange={() => setRestaurantType(sub.id)}
+                            />
+                            <span className="cat-box" style={{ alignItems: 'center' }}>
+                              <img src={sub.icon} alt="" />
+                              <span style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.25 }}>
+                                <span style={{ fontWeight: 600 }}>{t(sub.label)}</span>
+                                <span style={{ fontSize: '11px', color: 'var(--hl-ink-3)' }}>{t(sub.desc)}</span>
+                              </span>
+                            </span>
+                          </label>
+                        ))}
+                      </fieldset>
+                    </div>
+                  )}
 
                   <div className="fld">
                     <label htmlFor="bn">{t("Business name")}</label>
@@ -796,7 +864,7 @@ export default function RegisterBusinessPage() {
                         inputMode="numeric"
                         autoComplete={i === 0 ? 'one-time-code' : 'off'}
                         maxLength={1}
-                        aria-label={t("Digit {0}", {"0": i + 1})}
+                        aria-label={t("Digit {0}", { "0": i + 1 })}
                         value={digit}
                         disabled={verifying}
                         onChange={(e) => handleOtpInput(i, e.target.value)}
@@ -842,7 +910,9 @@ export default function RegisterBusinessPage() {
                       }}
                     >{t("Get the code by SMS instead")}</button>
                   </div>
-                  <p className="help" style={{ marginTop: '12px' }}>{t("Verification code: 123456")}</p>
+                  {import.meta.env.DEV && (
+                    <p className="help" style={{ marginTop: '12px' }}>{t("Verification code: 123456")}</p>
+                  )}
                 </div>
               </section>
 

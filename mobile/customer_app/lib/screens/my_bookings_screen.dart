@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:scanloyal_customer/features/bookings/bookings_providers.dart';
 import 'package:scanloyal_customer/features/chat/chat_providers.dart';
+import 'package:scanloyal_customer/features/hotel/presentation/hotel_booking_controller.dart';
 import 'package:scanloyal_customer/screens/chat_thread_screen.dart';
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
@@ -196,7 +197,23 @@ class _BookingCardState extends ConsumerState<_BookingCard> {
 
     setState(() => _busy = true);
     try {
-      await cancelBookingOrOrder(type: type, id: id, reason: reasonCtrl.text);
+      String successMessage = context.tr('Cancelled successfully');
+      if (type == 'hotel') {
+        final trimmed = reasonCtrl.text.trim();
+        final result = await ref.read(hotelBookingControllerProvider.notifier).cancelBooking(
+          bookingId: id,
+          reason: trimmed.length >= 2 ? trimmed : 'Cancelled by guest in app',
+        );
+        if (result == null) {
+          final errMsg = ref.read(hotelBookingControllerProvider).errorMessage;
+          throw StateError(errMsg ?? context.tr('Unable to cancel booking'));
+        }
+        if (result.refundAmount > 0) {
+          successMessage = '${result.message} (Refund ₹${result.refundAmount.toStringAsFixed(2)})';
+        }
+      } else {
+        await cancelBookingOrOrder(type: type, id: id, reason: reasonCtrl.text);
+      }
       ref.invalidate(hotelBookingsProvider);
       ref.invalidate(cafeOrdersProvider);
       ref.invalidate(salonBookingsProvider);
@@ -204,7 +221,7 @@ class _BookingCardState extends ConsumerState<_BookingCard> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: HeyLaneColors.emerald,
-            content: Text(context.tr('Cancelled successfully')),
+            content: Text(successMessage),
           ),
         );
       }
@@ -284,7 +301,10 @@ class _BookingCardState extends ConsumerState<_BookingCard> {
     final staffName = (data['staffName'] ?? '').toString().trim();
     final amount = (data['amount'] as num?)?.toDouble();
     final chatId = data['chatId'] as String?;
-    final canCancel = status == 'pending' || status == 'confirmed';
+    final upperRaw = rawStatus.toUpperCase();
+    final canCancel = type == 'hotel'
+        ? (upperRaw == 'PENDING_PAYMENT' || upperRaw == 'CONFIRMED')
+        : (status == 'pending' || status == 'confirmed');
 
     final typeLabel = switch (type) {
       'hotel' => context.tr('Hotel'),

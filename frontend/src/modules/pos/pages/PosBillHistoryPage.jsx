@@ -31,6 +31,8 @@ import {
 import { jsPDF } from 'jspdf';
 import { tenantStorageKey } from '@/shared/api/tenantStorage';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
+import { useAuthStore } from '@/shared/store/authStore';
+import { brandFoodPanelText } from '@/shared/utils/businessPanel';
 import PosHeaderMenu from '../components/PosHeaderMenu';
 import CafeTaxInvoiceReceipt from '../components/CafeTaxInvoiceReceipt';
 import { restaurantApi } from '@/modules/restaurant/api/restaurantApi';
@@ -43,7 +45,9 @@ const formatINR = (val) => {
 
 export default function PosBillHistoryPage() {
   const navigate = useNavigate();
-  const { getActiveBranch } = useMockSessionStore();
+  const { getActiveBranch, businessCategory } = useMockSessionStore();
+  const userCategory = useAuthStore((s) => s.user?.businessCategory || s.user?.business?.category);
+  const t = (text) => brandFoodPanelText(text, businessCategory || userCategory || 'CAFE');
   const activeBranch = getActiveBranch();
 
   const [bills, setBills] = useState([]);
@@ -79,7 +83,7 @@ export default function PosBillHistoryPage() {
       if (stored) {
         localBills = JSON.parse(stored);
       }
-    } catch {}
+    } catch { }
 
     // Combine & deduplicate by invoiceNo or id
     const combinedMap = new Map();
@@ -225,10 +229,11 @@ export default function PosBillHistoryPage() {
       doc.setFont('helvetica', 'normal');
       doc.text('OFFICIAL GST / TAX INVOICE', pageWidth / 2, y, { align: 'center' });
       y += 4;
-      if (bill.address || activeBranch?.addressLine1) {
-        const addr = bill.address || activeBranch?.addressLine1;
-        doc.text(addr.slice(0, 42), pageWidth / 2, y, { align: 'center' });
-        y += 4;
+      if (bill.address || activeBranch?.addressLine1 || activeBranch?.address) {
+        const addr = bill.address || [activeBranch?.addressLine1, activeBranch?.addressLine2, activeBranch?.city, activeBranch?.state, activeBranch?.postalCode].filter(Boolean).join(', ') || activeBranch?.address;
+        const addrLines = doc.splitTextToSize(String(addr), pageWidth - 10);
+        doc.text(addrLines, pageWidth / 2, y, { align: 'center' });
+        y += addrLines.length * 3.8;
       }
       if (bill.gstin) {
         doc.setFont('helvetica', 'bold');
@@ -287,8 +292,8 @@ export default function PosBillHistoryPage() {
         const itemName = doc.splitTextToSize(String(it.name || it.title || 'Item'), 28)[0];
         doc.text(itemName, 5, y);
         doc.text(`${qty}`, 42, y, { align: 'right' });
-        doc.text(`${price.toFixed(0)}`, 58, y, { align: 'right' });
-        doc.text(`${itemLinePrice.toFixed(0)}`, pageWidth - 5, y, { align: 'right' });
+        doc.text(`${price.toFixed(2)}`, 58, y, { align: 'right' });
+        doc.text(`${itemLinePrice.toFixed(2)}`, pageWidth - 5, y, { align: 'right' });
         y += 4.5;
       });
 
@@ -346,7 +351,7 @@ export default function PosBillHistoryPage() {
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
         <div>
           <PageBreadcrumbTrail className="flex items-center gap-1.5 text-xs font-medium text-[#7D6252] mb-1.5">
-            <span className="text-[#4A200D] font-bold">☕ Café Operations</span>
+            <span className="text-[#4A200D] font-bold">{t('☕ Café Operations')}</span>
             <span>/</span>
             <span className="text-[#6F5444]">POS & Billing System</span>
             <span>/</span>
@@ -354,7 +359,7 @@ export default function PosBillHistoryPage() {
           </PageBreadcrumbTrail>
           <div className="flex items-center gap-2.5 flex-wrap">
             <h1 className="text-2xl sm:text-[26px] font-extrabold text-[#4A1D0A] tracking-tight">
-              Café POS Bill History
+              {t('Café POS Bill History')}
             </h1>
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E6F6EC] border border-[#C0E7CE] text-[#146C3B] text-xs font-bold">
               <History className="w-3.5 h-3.5 text-[#16A34A]" />
@@ -444,9 +449,8 @@ export default function PosBillHistoryPage() {
               <button
                 key={mode}
                 onClick={() => setPaymentFilter(mode)}
-                className={`px-2.5 py-1 rounded-lg transition-all ${
-                  paymentFilter === mode ? 'bg-white text-purple-700 shadow-2xs' : 'hover:text-slate-900'
-                }`}
+                className={`px-2.5 py-1 rounded-lg transition-all ${paymentFilter === mode ? 'bg-white text-purple-700 shadow-2xs' : 'hover:text-slate-900'
+                  }`}
               >
                 {mode === 'ALL' ? 'All Modes' : mode}
               </button>
@@ -464,9 +468,8 @@ export default function PosBillHistoryPage() {
               <button
                 key={d.id}
                 onClick={() => setDateFilter(d.id)}
-                className={`px-2.5 py-1 rounded-lg transition-all ${
-                  dateFilter === d.id ? 'bg-white text-purple-700 shadow-2xs' : 'hover:text-slate-900'
-                }`}
+                className={`px-2.5 py-1 rounded-lg transition-all ${dateFilter === d.id ? 'bg-white text-purple-700 shadow-2xs' : 'hover:text-slate-900'
+                  }`}
               >
                 {d.label}
               </button>
@@ -567,13 +570,12 @@ export default function PosBillHistoryPage() {
 
                       <td className="py-3.5 px-4">
                         <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
-                            (bill.paymentMode || '').toUpperCase().includes('UPI')
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${(bill.paymentMode || '').toUpperCase().includes('UPI')
                               ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
                               : (bill.paymentMode || '').toUpperCase().includes('CARD')
-                              ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                              : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                          }`}
+                                ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                                : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            }`}
                         >
                           {bill.paymentMode || 'CASH'}
                         </span>
@@ -633,14 +635,14 @@ export default function PosBillHistoryPage() {
         <CafeTaxInvoiceReceipt
           receipt={{
             ...selectedBill,
-            branchName: selectedBill.branchName || activeBranch?.name || 'Puri Sea Beach Resort',
-            address: selectedBill.address || activeBranch?.address || 'Shop 4-5, Ground Floor, Central Square, Bengaluru - 560001',
-            phone: selectedBill.phone || activeBranch?.phone || '+91 98765 43210',
+            branchName: selectedBill.branchName || activeBranch?.name || '',
+            address: selectedBill.address || [activeBranch?.addressLine1, activeBranch?.addressLine2, activeBranch?.city, activeBranch?.state, activeBranch?.postalCode].filter(Boolean).join(', ') || activeBranch?.address || '',
+            phone: selectedBill.phone || activeBranch?.phone || '',
             gstin: selectedBill.gstin || '',
             tableName: selectedBill.tableName || 'Takeaway / Counter Sale',
             area: selectedBill.area || 'Counter Takeaway',
             customerName: selectedBill.customerName || (selectedBill.customerPhone && selectedBill.customerPhone !== 'Walk-in Guest' ? selectedBill.customerPhone : 'Valued Customer'),
-            cashier: selectedBill.cashier || 'Owner / Cashier',
+            cashier: selectedBill.cashier || 'Staff',
             cgstAmount: selectedBill.cgstAmount !== undefined ? selectedBill.cgstAmount : ((Number(selectedBill.gstAmount || 0)) / 2).toFixed(2),
             sgstAmount: selectedBill.sgstAmount !== undefined ? selectedBill.sgstAmount : ((Number(selectedBill.gstAmount || 0)) / 2).toFixed(2)
           }}

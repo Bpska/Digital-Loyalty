@@ -59,6 +59,13 @@ import {
   LogOut,
   DoorOpen
 } from 'lucide-react';
+import {
+  brandFoodPanelText,
+  isHotelStayCategory,
+  isRestroCafeCategory,
+  isRestroHotelCategory,
+  normalizeBusinessCategory,
+} from '@/shared/utils/businessPanel';
 
 // ── GLOBAL DISCOVERY & CITY EXPLORATION (Promoted Top-Level Section) ──
 export const DISCOVERY_SIDEBAR_GROUP = {
@@ -1667,6 +1674,22 @@ export const INDUSTRY_PANELS = {
     color: 'amber',
     icon: Coffee
   },
+  RESTRO_CAFE: {
+    id: 'RESTRO_CAFE',
+    label: 'Restro Café Business Panel',
+    shortLabel: 'Restro Café',
+    badge: '☕ Restro Café Panel',
+    color: 'amber',
+    icon: Coffee
+  },
+  RESTRO_HOTEL: {
+    id: 'RESTRO_HOTEL',
+    label: 'Restro Hotel Business Panel',
+    shortLabel: 'Restro Hotel',
+    badge: '☕ Restro Hotel Panel',
+    color: 'emerald',
+    icon: Coffee
+  },
   RESTAURANT: {
     id: 'RESTAURANT',
     label: 'Café & Restaurant Panel',
@@ -1738,15 +1761,24 @@ export const INDUSTRY_PANELS = {
  * If Cafe, strictly returns the 5 primary groups requested.
  */
 export function getSidebarGroupsForCategory(category = 'CAFE', modules = {}) {
-  const norm = String(category || '').trim().toUpperCase();
+  const norm = normalizeBusinessCategory(category);
 
   let categoryGroups = CAFE_SIDEBAR_GROUPS;
 
   if (norm === 'CUSTOM' || norm.includes('CUSTOM') || norm === 'COSTUME' || norm.includes('COSTUME')) {
     categoryGroups = getCustomSidebarGroups(getStoredCustomSections());
+  } else if (isRestroCafeCategory(norm) || isRestroHotelCategory(norm)) {
+    categoryGroups = CAFE_SIDEBAR_GROUPS.map((group) => ({
+      ...group,
+      label: brandFoodPanelText(group.label, norm),
+      items: (group.items || []).map((item) => ({
+        ...item,
+        label: brandFoodPanelText(item.label, norm),
+      })),
+    }));
   } else if (norm === 'CAFE' || norm.includes('CAFE') || norm.includes('COFFEE')) {
     categoryGroups = CAFE_SIDEBAR_GROUPS;
-  } else if (norm === 'HOTEL' || norm === 'STAY' || norm.includes('HOTEL') || norm.includes('STAY') || norm.includes('RESORT') || norm.includes('LODGE')) {
+  } else if (isHotelStayCategory(norm)) {
     categoryGroups = HOTEL_SIDEBAR_GROUPS;
   } else if (norm === 'PHARMACY' || norm.includes('PHARMACY') || norm.includes('CHEMIST') || norm.includes('DRUG')) {
     categoryGroups = PHARMACY_SIDEBAR_GROUPS;
@@ -1759,7 +1791,10 @@ export function getSidebarGroupsForCategory(category = 'CAFE', modules = {}) {
   }
 
   // Always promote Discovery & City Pulse at the top of the sidebar alongside primary modules
-  const useUnifiedProfile = [SALON_SIDEBAR_GROUPS, CAFE_SIDEBAR_GROUPS, RESTAURANT_SIDEBAR_GROUPS, HOTEL_SIDEBAR_GROUPS].includes(categoryGroups);
+  const isBrandedRestroGroup = isRestroCafeCategory(norm) || isRestroHotelCategory(norm);
+  const useUnifiedProfile =
+    isBrandedRestroGroup ||
+    [SALON_SIDEBAR_GROUPS, CAFE_SIDEBAR_GROUPS, RESTAURANT_SIDEBAR_GROUPS, HOTEL_SIDEBAR_GROUPS].includes(categoryGroups);
   const discovery = useUnifiedProfile
     ? { ...DISCOVERY_SIDEBAR_GROUP, items: DISCOVERY_SIDEBAR_GROUP.items.filter((item) => item.id !== 'own-heylane-page') }
     : DISCOVERY_SIDEBAR_GROUP;
@@ -1771,13 +1806,16 @@ export function getSidebarGroupsForCategory(category = 'CAFE', modules = {}) {
  * Used upon successful registration or login so owners directly land on their industry panel.
  */
 export function getCategoryLandingRoute(category = 'CAFE') {
-  const norm = String(category || '').trim().toUpperCase();
+  const norm = normalizeBusinessCategory(category);
 
   if (norm === 'CUSTOM' || norm.includes('CUSTOM') || norm === 'COSTUME' || norm.includes('COSTUME')) {
     return '/custom/dashboard';
   }
 
-  if (norm === 'HOTEL' || norm === 'STAY' || norm.includes('HOTEL') || norm.includes('STAY') || norm.includes('RESORT') || norm.includes('LODGE')) {
+  if (isRestroCafeCategory(norm) || isRestroHotelCategory(norm)) {
+    return '/restaurant/dashboard';
+  }
+  if (isHotelStayCategory(norm)) {
     return '/hotel/dashboard';
   }
   if (norm === 'RESTAURANT' || norm.includes('REST') || norm.includes('DINE') || norm.includes('FNB') || norm.includes('BAR')) {
@@ -1805,7 +1843,14 @@ export function getCategoryLandingRoute(category = 'CAFE') {
  * Guarantees that staff NEVER land on the owner's executive dashboard unless explicitly permitted.
  */
 export function getStaffPrimaryRoute(staff, defaultFallback = '/pos/counter') {
-  if (staff?.allowedPaths?.length) return staff.allowedPaths[0];
+  if (staff?.allowedPaths?.length) {
+    const preferred = staff.preferredPath || staff.homePath || staff.landingPath;
+    if (preferred && staff.allowedPaths.includes(preferred)) return preferred;
+    const isManager = String(staff.roleTag || staff.role || '').toUpperCase() === 'MANAGER';
+    const hasHotelDashboard = staff.allowedItems?.includes('hotel-dashboard') || staff.allowedSections?.includes('hotel-dashboard');
+    if (isManager && hasHotelDashboard && staff.allowedPaths.includes('/hotel/dashboard')) return '/hotel/dashboard';
+    return staff.allowedPaths[0];
+  }
   if (!staff || !Array.isArray(staff.allowedSections) || staff.allowedSections.length === 0) {
     return defaultFallback;
   }

@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import HotelNavHeader from '@/modules/hotel/components/HotelNavHeader';
 import { hotelApi } from '@/modules/hotel/api/hotelApi';
+import { safeErrorMessage } from '@/core/api/apiError';
 
 export default function HousekeepingBoardPage() {
   const [rooms, setRooms] = useState([]);
@@ -23,6 +24,7 @@ export default function HousekeepingBoardPage() {
   const [activeStatusFilter, setActiveStatusFilter] = useState('ALL');
   const [activeFloorFilter, setActiveFloorFilter] = useState('ALL');
   const [toastMessage, setToastMessage] = useState(null);
+  const [errorMsg, setErrorMsg] = useState('');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -84,30 +86,58 @@ export default function HousekeepingBoardPage() {
   };
 
   const handleUpdateStatus = async (roomNumber, newStatus, houseStatus) => {
+    setErrorMsg('');
+    const targetRoom = rooms.find((r) => r.number === roomNumber);
+    if (!targetRoom) return;
     try {
-      const targetRoom = rooms.find((r) => r.number === roomNumber);
-      if (targetRoom) {
-        if (targetRoom.taskId && (houseStatus === 'CLEAN' || houseStatus === 'IN_PROGRESS')) {
-          await hotelApi.updateHousekeepingTask(targetRoom.taskId, {
-            status: houseStatus === 'CLEAN' ? 'DONE' : 'IN_PROGRESS'
-          }).catch(() => {});
-        } else {
-          await hotelApi.updateRoom(targetRoom.id, {
-            housekeepingStatus: houseStatus === 'CLEAN' ? 'CLEAN' : 'DIRTY'
-          }).catch(() => {});
-        }
+      if (targetRoom.taskId && (houseStatus === 'CLEAN' || houseStatus === 'IN_PROGRESS')) {
+        await hotelApi.updateHousekeepingTask(targetRoom.taskId, {
+          status: houseStatus === 'CLEAN' ? 'DONE' : 'IN_PROGRESS'
+        });
+      } else {
+        await hotelApi.updateRoom(targetRoom.id, {
+          housekeepingStatus: houseStatus === 'CLEAN' ? 'CLEAN' : 'DIRTY'
+        });
       }
+      setRooms((prev) =>
+        prev.map((r) =>
+          r.number === roomNumber
+            ? { ...r, status: newStatus, houseStatus: houseStatus }
+            : r
+        )
+      );
+      showToast(`Room #${roomNumber} status updated to ${houseStatus}!`);
     } catch (e) {
-      console.warn('Housekeeping status update error:', e);
+      setErrorMsg(safeErrorMessage(e, `Failed to update Room #${roomNumber} status.`));
     }
-    setRooms((prev) =>
-      prev.map((r) =>
-        r.number === roomNumber
-          ? { ...r, status: newStatus, houseStatus: houseStatus }
-          : r
-      )
-    );
-    showToast(`Room #${roomNumber} status updated to ${houseStatus}!`);
+  };
+
+  const handleMarkFloorClean = async () => {
+    setErrorMsg('');
+    const dirtyFloorOne = rooms.filter((r) => r.floor === 1 && r.houseStatus === 'DIRTY');
+    if (dirtyFloorOne.length === 0) {
+      showToast('No dirty rooms on Floor 1.');
+      return;
+    }
+    try {
+      await Promise.all(
+        dirtyFloorOne.map((r) =>
+          r.taskId
+            ? hotelApi.updateHousekeepingTask(r.taskId, { status: 'DONE' })
+            : hotelApi.updateRoom(r.id, { housekeepingStatus: 'CLEAN' })
+        )
+      );
+      setRooms((prev) =>
+        prev.map((r) =>
+          r.floor === 1 && r.houseStatus === 'DIRTY'
+            ? { ...r, status: 'VACANT_CLEAN', houseStatus: 'CLEAN' }
+            : r
+        )
+      );
+      showToast(`Marked ${dirtyFloorOne.length} Floor 1 room(s) as Clean.`);
+    } catch (e) {
+      setErrorMsg(safeErrorMessage(e, 'Unable to update Floor 1 housekeeping status.'));
+    }
   };
 
   // Filtered rooms
@@ -146,16 +176,8 @@ export default function HousekeepingBoardPage() {
         actionSlot={
           <div className="flex items-center gap-2">
             <button
-              onClick={() => {
-                setRooms((prev) =>
-                  prev.map((r) =>
-                    r.floor === 1 && r.houseStatus === 'DIRTY'
-                      ? { ...r, status: 'VACANT_CLEAN', houseStatus: 'CLEAN' }
-                      : r
-                  )
-                );
-                showToast('All Floor 1 dirty rooms marked as Clean!');
-              }}
+              type="button"
+              onClick={handleMarkFloorClean}
               className="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-700 border border-slate-700 transition-colors"
             >
               <Sparkles className="h-4 w-4 text-emerald-400" />
@@ -164,6 +186,12 @@ export default function HousekeepingBoardPage() {
           </div>
         }
       />
+
+      {errorMsg && (
+        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-bold text-rose-800">
+          {errorMsg}
+        </div>
+      )}
 
       {/* Status Metric Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">

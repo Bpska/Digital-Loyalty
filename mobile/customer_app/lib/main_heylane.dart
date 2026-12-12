@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -26,7 +27,10 @@ Future<void> main() async {
   // platform view composition overhead.
   PaintingBinding.instance.imageCache.maximumSize = 150;
   PaintingBinding.instance.imageCache.maximumSizeBytes = 100 << 20; // 100 MB
-  await bootstrap(AppEnvironment.devBackend(), rootWidget: const HeyLaneApp());
+  final environment = kReleaseMode
+      ? AppEnvironment.prod()
+      : AppEnvironment.devBackend();
+  await bootstrap(environment, rootWidget: const HeyLaneApp());
 }
 
 class HeyLaneApp extends ConsumerWidget {

@@ -1,6 +1,8 @@
 import { httpClient, API_URL, getImageUrl, safeApiCall, executeWithRetry } from '@/core/api/httpClient';
+import { createSecureId } from '@/shared/utils/secureId';
 
 export { API_URL, getImageUrl, safeApiCall, executeWithRetry };
+export { createSecureId };
 export const api = httpClient;
 export const apiClient = httpClient;
 export default httpClient;
@@ -15,7 +17,7 @@ const getClientDeviceId = () => {
   if (typeof window === 'undefined') return 'web-client';
   let deviceId = localStorage.getItem('deviceId');
   if (!deviceId) {
-    deviceId = window.crypto?.randomUUID?.() || `web-${Date.now()}`;
+    deviceId = createSecureId();
     localStorage.setItem('deviceId', deviceId);
   }
   return deviceId;
@@ -169,11 +171,11 @@ export const loyaltyApi = {
   getLoyaltyWallets: () => safeApiCall(() => api.get("/business/phase7/loyalty/wallets"), []),
   adjustLoyalty: (dto, idempotencyKey) =>
     api.post("/business/phase7/loyalty/adjust", dto, {
-      headers: { "Idempotency-Key": idempotencyKey || (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `adjust-${Date.now()}`) },
+      headers: { "Idempotency-Key": idempotencyKey || createSecureId() },
     }),
   redeemLoyalty: (dto, idempotencyKey) =>
     api.post("/business/phase7/loyalty/redeem", dto, {
-      headers: { "Idempotency-Key": idempotencyKey || (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `redeem-${Date.now()}`) },
+      headers: { "Idempotency-Key": idempotencyKey || createSecureId() },
     }),
 };
 

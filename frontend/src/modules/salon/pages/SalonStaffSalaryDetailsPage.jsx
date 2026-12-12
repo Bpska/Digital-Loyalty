@@ -29,7 +29,7 @@ import {
   getDaysInMonth
 } from '../services/salonStaffService';
 
-export default function SalonStaffSalaryDetailsPage() {
+export default function SalonStaffSalaryDetailsPage({ industryLabel = 'salon' }) {
   const workforce = useWorkforce();
   const { staffId } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -208,7 +208,7 @@ export default function SalonStaffSalaryDetailsPage() {
       doc.setFont('helvetica', 'bold');
       doc.setTextColor(...textMuted);
       doc.text('CALENDAR DAYS', 22, y + 7);
-      doc.text('DAYS WORKED (CAME)', 65, y + 7);
+      doc.text('DAYS WORKED', 65, y + 7);
       doc.text('WEEKLY OFFS', 115, y + 7);
       doc.text('LEAVE / ABSENT DAYS', 150, y + 7);
 
@@ -461,7 +461,7 @@ export default function SalonStaffSalaryDetailsPage() {
 
             <div className="flex items-center justify-between py-1.5 border-b border-slate-700/60">
               <span className="text-slate-300">
-                2. Days Worked in Month (Days He Came):
+                2. Days worked in {industryLabel} this month:
               </span>
               <span className="font-extrabold text-emerald-400 font-mono">
                 {salaryRecord.presentDays} Days Present (out of {salaryRecord.totalDays})
@@ -499,7 +499,7 @@ export default function SalonStaffSalaryDetailsPage() {
               <span>Day-by-Day Attendance Log ({monthInfo.label})</span>
             </h3>
             <p className="text-xs text-slate-500">
-              Visual log showing how many days {staff.name} came, weekly offs, and unpaid leave days.
+              Visual log showing days worked, weekly offs, and unpaid leave days for {staff.name}.
             </p>
           </div>
           <Link

@@ -26,6 +26,7 @@ import {
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 import { restaurantApi } from '../api/restaurantApi';
 import { useAuthStore } from '@/shared/store/authStore';
+import { brandFoodPanelText, getFoodPanelBrand } from '@/shared/utils/businessPanel';
 import httpClient from '@/core/api/httpClient';
 
 // Custom Dining Table SVG matching the exact silhouette in the Café design
@@ -342,8 +343,10 @@ function ScopedCreateTablePage() {
     }
   };
 
+  const businessCategory = useMockSessionStore((s) => s.businessCategory) || user?.businessCategory || user?.business?.category || '';
+  const foodBrand = getFoodPanelBrand(businessCategory);
   const outletDisplay =
-    liveOutletLabel || branch?.name || user?.business?.name || 'Café Floor';
+    liveOutletLabel || branch?.name || user?.business?.name || `${foodBrand.shortName} Floor`;
 
   return (
     <div className="w-full pb-16 text-[#2B1409] font-sans select-none space-y-5">
@@ -354,7 +357,7 @@ function ScopedCreateTablePage() {
           className="inline-flex items-center gap-1.5 font-bold text-[#4A200D] hover:text-[#B84A14] transition-colors"
         >
           <Home className="w-3.5 h-3.5 text-[#5A2912]" />
-          <span>Café Operations</span>
+          <span>{brandFoodPanelText('Café Operations', businessCategory)}</span>
         </Link>
         <ChevronRight className="w-3.5 h-3.5 text-[#B49B8A]" />
         <span>Table Management</span>
@@ -738,7 +741,7 @@ function ScopedCreateTablePage() {
             </h4>
             <p className="text-xs text-[#7D6252] max-w-sm mx-auto">
               {tables.length === 0
-                ? 'Use the "Add New Dining Table" form above to register your first café table.'
+                ? brandFoodPanelText('Use the "Add New Dining Table" form above to register your first café table.', businessCategory)
                 : 'Try clearing your search or switching the Dining Area filter back to All Areas.'}
             </p>
           </div>
@@ -1008,7 +1011,7 @@ function ScopedCreateTablePage() {
                   />
                 </div>
                 <p className="text-xs text-[#6F5444] font-medium">
-                  Customers scan this QR in the HeyLane mobile app to unlock your café menu & place table orders.
+                  {brandFoodPanelText('Customers scan this QR in the HeyLane mobile app to unlock your café menu & place table orders.', businessCategory)}
                 </p>
                 <button
                   type="button"

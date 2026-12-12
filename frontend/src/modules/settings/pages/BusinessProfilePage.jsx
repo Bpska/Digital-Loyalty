@@ -53,6 +53,8 @@ export default function BusinessProfilePage() {
   const [city, setCity] = useState('');
   const [stateName, setStateName] = useState('');
   const [postalCode, setPostalCode] = useState('');
+  const [upiVpa, setUpiVpa] = useState('');
+  const [upiPayeeName, setUpiPayeeName] = useState('');
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState(null);
   const branchIdRef = useRef(null);
@@ -82,6 +84,9 @@ export default function BusinessProfilePage() {
         setCity(primary.city || '');
         setStateName(primary.state || '');
         setPostalCode(primary.postalCode || '');
+        const meta = primary.metadata && typeof primary.metadata === 'object' ? primary.metadata : {};
+        setUpiVpa(String(meta.upiVpa || meta.upiId || '').trim());
+        setUpiPayeeName(String(meta.upiPayeeName || meta.payeeName || '').trim());
       }
     })();
   }, []);
@@ -123,6 +128,10 @@ export default function BusinessProfilePage() {
     if (postalCode.trim() && !/^\d{5,10}$/.test(postalCode.trim())) {
       return flash('error', 'PIN / Postal code must be 5 to 10 numeric digits.');
     }
+    const cleanUpiVpa = upiVpa.trim();
+    if (cleanUpiVpa && !/^[a-zA-Z0-9._-]{2,256}@[a-zA-Z0-9.-]{2,64}$/.test(cleanUpiVpa)) {
+      return flash('error', 'Enter a valid UPI ID (VPA), e.g. mycafe@okicici.');
+    }
     setSaving(true);
     try {
       const cleanName = branchName.trim();
@@ -133,6 +142,10 @@ export default function BusinessProfilePage() {
         city: city.trim() || undefined,
         state: stateName.trim() || undefined,
         postalCode: postalCode.trim() || undefined,
+        metadata: {
+          upiVpa: cleanUpiVpa || null,
+          upiPayeeName: upiPayeeName.trim() || null,
+        },
       });
       if (cleanName.length >= 2) {
         try {
@@ -277,6 +290,22 @@ export default function BusinessProfilePage() {
               <input className={`${inputCls} font-mono`} value={gstin || 'Not registered'} disabled />
             </Field>
           </div>
+          <Field label="Branch UPI ID (VPA)" hint="Used to generate branch-specific UPI QR codes at POS checkout.">
+            <input
+              className={`${inputCls} font-mono`}
+              placeholder="e.g. yourshop@okaxis"
+              value={upiVpa}
+              onChange={(e) => setUpiVpa(e.target.value)}
+            />
+          </Field>
+          <Field label="UPI Payee Display Name" hint="Shown in customer's UPI app during scan & pay.">
+            <input
+              className={inputCls}
+              placeholder={businessName}
+              value={upiPayeeName}
+              onChange={(e) => setUpiPayeeName(e.target.value)}
+            />
+          </Field>
         </div>
       </section>
 

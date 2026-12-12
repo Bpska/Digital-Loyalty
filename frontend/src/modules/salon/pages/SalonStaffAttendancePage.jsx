@@ -64,7 +64,7 @@ const STATUS_CONFIG = {
   }
 };
 
-export default function SalonStaffAttendancePage() {
+export default function SalonStaffAttendancePage({ industryLabel = 'salon' }) {
   const workforce = useWorkforce();
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedStaffId = searchParams.get('staffId');
@@ -356,7 +356,7 @@ export default function SalonStaffAttendancePage() {
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div className="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200">
-                <span className="text-[10px] font-bold uppercase text-emerald-700">Days Present (Came)</span>
+                <span className="text-[10px] font-bold uppercase text-emerald-700">Days Worked</span>
                 <p className="text-2xl font-extrabold text-emerald-800 mt-0.5">
                   {stats.presentDays} <span className="text-xs font-semibold text-emerald-600">days</span>
                 </p>
@@ -547,7 +547,7 @@ export default function SalonStaffAttendancePage() {
               All Staff Attendance Overview — {monthInfo.label}
             </h3>
             <p className="text-xs text-slate-500">
-              Comparative summary of days attended, leaves, and attendance percentages across your salon team.
+              Comparative summary of days attended, leaves, and attendance percentages across your {industryLabel} team.
             </p>
           </div>
           <Link

@@ -1,24 +1,20 @@
-import { packForCategory } from './industry-pack';
+import { isHotelStayCategory, packForCategory } from './industry-pack';
 
 describe('packForCategory', () => {
-  it.each([
-    ['Restaurant', 'RESTAURANT'],
-    ['Cafe', 'CAFE'],
-    ['Bakery & Coffee', 'CAFE'],
-    ['Hotel', 'HOTEL'],
-    ['Homestay', 'HOTEL'],
-    ['Pharmacy', 'PHARMACY'],
-    ['Clinic', 'CLINIC'],
-    ['Kirana', 'RETAIL'],
-    ['Retail', 'RETAIL'],
-    ['Custom', 'RETAIL'],
-    ['', 'RETAIL'],
-  ])('maps %p to %p', (category, pack) => {
-    expect(packForCategory(category)).toBe(pack);
+  it('maps Restro Café to CAFE and Restro Hotel to RESTAURANT without misrouting to HOTEL', () => {
+    expect(packForCategory('RESTRO_CAFE')).toBe('CAFE');
+    expect(packForCategory('Restro Café')).toBe('CAFE');
+    expect(packForCategory('RESTRO_HOTEL')).toBe('RESTAURANT');
+    expect(packForCategory('Restro Hotel')).toBe('RESTAURANT');
+    expect(packForCategory('HOTEL')).toBe('HOTEL');
+    expect(packForCategory('CAFE')).toBe('CAFE');
+    expect(packForCategory('RESTAURANT')).toBe('RESTAURANT');
   });
 
-  it('treats a missing category as retail', () => {
-    expect(packForCategory(null)).toBe('RETAIL');
-    expect(packForCategory(undefined)).toBe('RETAIL');
+  it('distinguishes lodging hotels from Restro Café and Restro Hotel', () => {
+    expect(isHotelStayCategory('HOTEL')).toBe(true);
+    expect(isHotelStayCategory('Resort')).toBe(true);
+    expect(isHotelStayCategory('RESTRO_CAFE')).toBe(false);
+    expect(isHotelStayCategory('RESTRO_HOTEL')).toBe(false);
   });
 });

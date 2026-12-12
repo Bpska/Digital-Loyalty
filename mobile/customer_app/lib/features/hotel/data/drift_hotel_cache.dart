@@ -26,10 +26,10 @@ final class DriftHotelCache {
           city: map['city']?.toString() ?? '',
           address: map['address']?.toString() ?? '',
           tagline: map['tagline']?.toString() ?? '',
-          starRating: (map['starRating'] as num?)?.toDouble() ?? 4.0,
-          reviewScore: (map['reviewScore'] as num?)?.toDouble() ?? 4.5,
-          reviewCount: map['reviewCount'] as int? ?? 100,
-          startingPrice: (map['startingPrice'] as num?)?.toDouble() ?? 1999.0,
+          starRating: (map['starRating'] as num?)?.toDouble() ?? 0.0,
+          reviewScore: (map['reviewScore'] as num?)?.toDouble() ?? 0.0,
+          reviewCount: map['reviewCount'] as int? ?? 0,
+          startingPrice: (map['startingPrice'] as num?)?.toDouble() ?? 0.0,
           amenities: (map['amenities'] as List<dynamic>?)?.cast<String>() ?? const [],
         );
       }).toList();

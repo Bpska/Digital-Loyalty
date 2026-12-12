@@ -5,6 +5,7 @@ import {
   TrendingUp, Calendar, CheckCircle2, FileText, Image as ImageIcon
 } from 'lucide-react';
 import { hotelApi } from '../api/hotelApi';
+import { safeErrorMessage, extractFieldErrors } from '@/core/api/apiError';
 
 const CATEGORIES = [
   { id: 'LINEN', label: 'Linen & Laundry', color: 'bg-blue-50 text-blue-700 border-blue-200' },
@@ -18,6 +19,8 @@ const CATEGORIES = [
 ];
 
 export default function HotelExpensesPage() {
+  const [properties, setProperties] = useState([]);
+  const [selectedPropertyId, setSelectedPropertyId] = useState('');
   const [expenses, setExpenses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState('ALL');
@@ -32,22 +35,39 @@ export default function HotelExpensesPage() {
     vendorName: '',
     expenseDate: new Date().toISOString().split('T')[0],
     receiptUrl: '',
-    recordedBy: 'Front Desk',
   });
 
   const [saving, setSaving] = useState(false);
   const [notification, setNotification] = useState(null);
+  const [modalError, setModalError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
 
   useEffect(() => {
-    loadExpenses();
+    let active = true;
+    (async () => {
+      try {
+        const props = await hotelApi.getProperties();
+        if (!active) return;
+        setProperties(Array.isArray(props) ? props : []);
+        const cached = localStorage.getItem('klyro_selected_hotel_property_id');
+        const propId = props?.some((p) => p.id === cached) ? cached : props?.[0]?.id || '';
+        setSelectedPropertyId(propId);
+        if (propId) localStorage.setItem('klyro_selected_hotel_property_id', propId);
+        await loadExpenses(propId);
+      } catch (err) {
+        if (active) setNotification({ type: 'error', message: safeErrorMessage(err, 'Failed to load property expenses.') });
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
   }, []);
 
-  const loadExpenses = async () => {
+  const loadExpenses = async (propId = selectedPropertyId) => {
     try {
-      const data = await hotelApi.getExpenses();
+      const data = await hotelApi.getExpenses(propId);
       setExpenses(data || []);
     } catch (err) {
-      console.error(err);
+      setNotification({ type: 'error', message: safeErrorMessage(err, 'Failed to load expenses.') });
     } finally {
       setLoading(false);
     }
@@ -55,20 +75,32 @@ export default function HotelExpensesPage() {
 
   const handleCreateExpense = async (e) => {
     e.preventDefault();
+    if (saving) return;
+    setModalError('');
+    setFieldErrors({});
+    const errs = {};
+    if (!formData.title?.trim()) errs.title = 'Expense title is required.';
+    if (!Number.isFinite(Number(formData.amount)) || Number(formData.amount) <= 0) errs.amount = 'Enter a valid amount greater than zero.';
+    if (!formData.expenseDate) errs.expenseDate = 'Expense date is required.';
+    if (Object.keys(errs).length > 0) {
+      setFieldErrors(errs);
+      setModalError(Object.values(errs)[0]);
+      return;
+    }
+
     setSaving(true);
     try {
       const payload = {
-        ...formData,
+        title: formData.title.trim(),
+        category: formData.category,
         amount: Number(formData.amount),
+        paymentMethod: formData.paymentMethod,
+        expenseDate: formData.expenseDate,
+        ...(formData.vendorName?.trim() ? { vendorName: formData.vendorName.trim() } : {}),
+        ...(formData.receiptUrl?.trim() ? { receiptUrl: formData.receiptUrl.trim() } : {}),
       };
-      await hotelApi.createExpense(payload);
-      setExpenses((prev) => [
-        {
-          id: 'ex-' + Date.now(),
-          ...payload,
-        },
-        ...prev,
-      ]);
+      await hotelApi.createExpense(payload, selectedPropertyId);
+      await loadExpenses(selectedPropertyId);
       setShowAddModal(false);
       setFormData({
         title: '',
@@ -78,12 +110,12 @@ export default function HotelExpensesPage() {
         vendorName: '',
         expenseDate: new Date().toISOString().split('T')[0],
         receiptUrl: '',
-        recordedBy: 'Front Desk',
       });
-      setNotification('Operational expense recorded successfully!');
+      setNotification({ type: 'success', message: 'Operational expense voucher saved successfully!' });
       setTimeout(() => setNotification(null), 4000);
     } catch (err) {
-      console.error(err);
+      setFieldErrors(extractFieldErrors(err, ['title', 'category', 'amount', 'paymentMethod', 'vendorName', 'expenseDate', 'receiptUrl']));
+      setModalError(safeErrorMessage(err, 'Could not save the expense. Your entries are still available to retry.'));
     } finally {
       setSaving(false);
     }
@@ -112,18 +144,44 @@ export default function HotelExpensesPage() {
           </div>
         </div>
 
-        <button
-          onClick={() => setShowAddModal(true)}
-          className="px-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-sm font-semibold flex items-center gap-2 shadow-sm transition"
-        >
-          <Plus className="w-4 h-4" /> Record New Expense
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {properties.length > 1 && (
+            <select
+              aria-label="Hotel property"
+              value={selectedPropertyId}
+              onChange={(e) => {
+                const nextId = e.target.value;
+                setSelectedPropertyId(nextId);
+                localStorage.setItem('klyro_selected_hotel_property_id', nextId);
+                loadExpenses(nextId);
+              }}
+              className="px-3 py-2.5 border border-slate-200 rounded-xl text-xs font-semibold bg-white"
+            >
+              {properties.map((p) => (
+                <option key={p.id} value={p.id}>{p.name} {p.city ? `· ${p.city}` : ''}</option>
+              ))}
+            </select>
+          )}
+          <button
+            onClick={() => { setModalError(''); setFieldErrors({}); setShowAddModal(true); }}
+            className="px-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-sm font-semibold flex items-center gap-2 shadow-sm transition"
+          >
+            <Plus className="w-4 h-4" /> Record New Expense
+          </button>
+        </div>
       </div>
 
       {notification && (
-        <div className="p-4 bg-teal-50 border border-teal-200 text-teal-800 rounded-xl flex items-center gap-2 animate-fadeIn">
-          <CheckCircle2 className="w-5 h-5 text-teal-600" />
-          <span className="text-sm font-medium">{notification}</span>
+        <div
+          role={notification.type === 'error' ? 'alert' : 'status'}
+          className={`p-4 rounded-xl flex items-center gap-2 border ${
+            notification.type === 'error'
+              ? 'bg-rose-50 border-rose-200 text-rose-800'
+              : 'bg-teal-50 border-teal-200 text-teal-800'
+          }`}
+        >
+          <CheckCircle2 className={`w-5 h-5 ${notification.type === 'error' ? 'text-rose-600' : 'text-teal-600'}`} />
+          <span className="text-sm font-medium">{notification.message || notification}</span>
         </div>
       )}
 
@@ -221,7 +279,7 @@ export default function HotelExpensesPage() {
                   return (
                     <tr key={ex.id} className="hover:bg-slate-50/60 transition">
                       <td className="p-3.5 font-mono text-xs text-slate-600 whitespace-nowrap">
-                        {ex.expenseDate}
+                        {String(ex.expenseDate || '').slice(0, 10) || '—'}
                       </td>
                       <td className="p-3.5">
                         <span className="font-semibold text-slate-900 block">{ex.title}</span>
@@ -279,6 +337,11 @@ export default function HotelExpensesPage() {
             </div>
 
             <form onSubmit={handleCreateExpense} className="space-y-4 text-sm">
+              {modalError && (
+                <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold">
+                  {modalError}
+                </div>
+              )}
               <div>
                 <label className="text-xs font-bold text-slate-600 uppercase">Expense Title / Item *</label>
                 <input
@@ -286,9 +349,10 @@ export default function HotelExpensesPage() {
                   value={formData.title}
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                   placeholder="e.g., Linen laundry batch #42, AC gas refill"
-                  className="w-full mt-1 px-3.5 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-500"
+                  className={`w-full mt-1 px-3.5 py-2 border rounded-xl focus:ring-2 focus:ring-teal-500 ${fieldErrors.title ? 'border-rose-400' : 'border-slate-200'}`}
                   required
                 />
+                {fieldErrors.title && <p className="text-[11px] text-rose-600 mt-1">{fieldErrors.title}</p>}
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -311,12 +375,15 @@ export default function HotelExpensesPage() {
                   <label className="text-xs font-bold text-slate-600 uppercase">Amount (₹) *</label>
                   <input
                     type="number"
+                    min="0.01"
+                    step="0.01"
                     value={formData.amount}
                     onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
                     placeholder="e.g., 2500"
-                    className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl font-mono focus:ring-2 focus:ring-teal-500"
+                    className={`w-full mt-1 px-3 py-2 border rounded-xl font-mono focus:ring-2 focus:ring-teal-500 ${fieldErrors.amount ? 'border-rose-400' : 'border-slate-200'}`}
                     required
                   />
+                  {fieldErrors.amount && <p className="text-[11px] text-rose-600 mt-1">{fieldErrors.amount}</p>}
                 </div>
               </div>
 
@@ -336,13 +403,15 @@ export default function HotelExpensesPage() {
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-slate-600 uppercase">Expense Date</label>
+                  <label className="text-xs font-bold text-slate-600 uppercase">Expense Date *</label>
                   <input
                     type="date"
+                    required
                     value={formData.expenseDate}
                     onChange={(e) => setFormData({ ...formData, expenseDate: e.target.value })}
-                    className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-500"
+                    className={`w-full mt-1 px-3 py-2 border rounded-xl focus:ring-2 focus:ring-teal-500 ${fieldErrors.expenseDate ? 'border-rose-400' : 'border-slate-200'}`}
                   />
+                  {fieldErrors.expenseDate && <p className="text-[11px] text-rose-600 mt-1">{fieldErrors.expenseDate}</p>}
                 </div>
               </div>
 

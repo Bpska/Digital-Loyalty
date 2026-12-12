@@ -57,6 +57,7 @@ import { useAuthStore } from '@/shared/store/authStore';
 import { staffCanNavigate } from '@/shared/auth/staffAccess';
 import { useMockSessionStore, ROLES } from '@/shared/store/mockSessionStore';
 import { restaurantApi } from '../api/restaurantApi';
+import { brandFoodPanelText, getFoodPanelBrand } from '@/shared/utils/businessPanel';
 
 const CATEGORY_COLORS = ['#F97316', '#FACC15', '#38BDF8', '#22C55E', '#8B5CF6', '#EC4899'];
 
@@ -170,12 +171,17 @@ export default function RestaurantDashboardPage() {
   const { user, logout } = useAuthStore();
   const {
     role,
+    businessCategory,
     branches,
     activeBranchId,
     setActiveBranch,
     getActiveBranch,
     badges,
   } = useMockSessionStore();
+
+  const resolvedCategory = businessCategory || user?.businessCategory || user?.business?.category || 'CAFE';
+  const foodBrand = getFoodPanelBrand(resolvedCategory);
+  const t = (text) => brandFoodPanelText(text, resolvedCategory);
 
   const activeBranch = getActiveBranch();
   const currentRole = ROLES[role] || ROLES.OWNER;
@@ -302,7 +308,7 @@ export default function RestaurantDashboardPage() {
   }, []);
 
   // Real Owner Identity
-  const fullUserName = user?.name || user?.business?.name || 'Café Owner';
+  const fullUserName = user?.name || user?.business?.name || foodBrand.defaultOwnerName;
   const firstName = fullUserName.trim().split(/\s+/)[0] || 'Owner';
   const userInitials = fullUserName
     .trim()
@@ -528,7 +534,7 @@ export default function RestaurantDashboardPage() {
       { id: 'sc-cpn', label: 'Offers & Coupons', section: 'Customer & Loyalty', path: '/loyalty/coupons' },
       { id: 'sc-loy', label: 'Loyalty Settings & Rewards', section: 'Customer & Loyalty', path: '/loyalty/settings' },
       { id: 'sc-stf', label: 'Staff & Roles Management', section: 'Staff & Roles', path: '/settings/staff-panels' },
-      { id: 'sc-str', label: 'My Café Storefront', section: 'Discovery', path: '/settings/heylane-page' },
+      { id: 'sc-str', label: t('My Café Storefront'), section: 'Discovery', path: '/settings/heylane-page' },
     ].filter(
       (s) => s.label.toLowerCase().includes(q) || s.section.toLowerCase().includes(q),
     );
@@ -653,7 +659,7 @@ export default function RestaurantDashboardPage() {
       path: '/inventory/categories',
     },
     {
-      label: 'New Booking',
+      label: 'Table Orders',
       icon: CalendarPlus,
       bg: 'bg-[#FFEFF2] hover:bg-[#FFE0E6] border-[#FCCDD6]',
       iconColor: 'text-[#E11D48]',
@@ -711,7 +717,7 @@ export default function RestaurantDashboardPage() {
             )}
           </h1>
           <p className="text-[13px] text-[#6F5444] font-medium mt-0.5">
-            Track sales, operations, inventory and grow your café business.
+            {t('Track sales, operations, inventory and grow your café business.')}
           </p>
         </div>
 
@@ -728,7 +734,7 @@ export default function RestaurantDashboardPage() {
               }
             }}
             className="h-10 flex-1 sm:flex-initial sm:w-[295px] rounded-xl bg-[#FFFDFB] border border-[#E8D7C6] hover:border-[#D96B27] hover:bg-[#FFF9F4] px-3.5 flex items-center justify-between gap-2.5 shadow-2xs focus:outline-none focus:ring-2 focus:ring-[#D96B27]/20 transition-all cursor-pointer group text-left"
-            title="Search café screens, menu items, categories, tables, orders or customers (Ctrl+K)"
+            title={t('Search café screens, menu items, categories, tables, orders or customers (Ctrl+K)')}
           >
             <span className="flex items-center gap-2 min-w-0">
               <Search className="w-4 h-4 text-[#8C6D5B] group-hover:text-[#C25216] shrink-0 transition-colors" />
@@ -1130,7 +1136,7 @@ export default function RestaurantDashboardPage() {
 
             {(analytics?.recentOrders || []).length === 0 ? (
               <div className="flex-1 flex flex-col items-center justify-center text-center py-6">
-                <p className="text-xs text-[#7D6252] font-medium">No café orders placed yet.</p>
+                <p className="text-xs text-[#7D6252] font-medium">{t('No café orders placed yet.')}</p>
                 <Link
                   to="/pos/items"
                   className="mt-2 inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#FFF3E6] px-3.5 py-2 text-center text-xs font-bold leading-5 text-[#C25216]"

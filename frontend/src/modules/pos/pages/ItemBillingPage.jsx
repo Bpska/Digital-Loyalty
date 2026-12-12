@@ -3,9 +3,12 @@ import { calculateBusinessGst } from '../utils/businessGst';
 import BusinessGstSummary from '../components/BusinessGstSummary';
 import PageBreadcrumbTrail from '@/shared/components/layout/PageBreadcrumbTrail';
 import { tenantStorageKey } from '@/shared/api/tenantStorage';
+import { createSecureId } from '@/shared/utils/secureId';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
+import { useAuthStore } from '@/shared/store/authStore';
+import { brandFoodPanelText, isHybridFoodDiningCategory } from '@/shared/utils/businessPanel';
 import PosHeaderMenu from '../components/PosHeaderMenu';
 import {
   UtensilsCrossed,
@@ -67,6 +70,8 @@ function mapDatabaseItem(item) {
 
   return {
     id: item.id || `inv-${Date.now()}`,
+    itemId: item.id || null,
+    variantId: variant?.id || item.variantId || null,
     name: item.name,
     category,
     price,
@@ -81,7 +86,11 @@ function mapDatabaseItem(item) {
 
 export default function ItemBillingPage() {
   const navigate = useNavigate();
-  const { getActiveBranch } = useMockSessionStore();
+  const { getActiveBranch, businessCategory } = useMockSessionStore();
+  const userCategory = useAuthStore((s) => s.user?.businessCategory || s.user?.business?.category);
+  const resolvedCat = businessCategory || userCategory || 'CAFE';
+  const isHybridDining = isHybridFoodDiningCategory(resolvedCat);
+  const t = (text) => brandFoodPanelText(text, resolvedCat);
   const activeBranch = getActiveBranch();
 
   const [menuItems, setMenuItems] = useState([]);
@@ -224,7 +233,7 @@ export default function ItemBillingPage() {
       notes: specialInstruction || '',
       customerPhone: customerPhone || '',
       source: 'ITEMS',
-      checkoutId: crypto.randomUUID()
+      checkoutId: createSecureId()
     };
 
     // Store in localStorage for Subsection 3: "Bill"
@@ -262,7 +271,7 @@ export default function ItemBillingPage() {
             className="inline-flex items-center gap-1.5 font-bold text-[#4A200D] hover:text-[#B84A14] transition-colors cursor-pointer"
           >
             <Home className="w-3.5 h-3.5 text-[#5A2912]" />
-            <span>Café Operations</span>
+            <span>{t('Café Operations')}</span>
           </button>
           <ChevronRight className="w-3.5 h-3.5 text-[#B49B8A]" />
           <span className="font-bold text-[#6F5444]">POS & Billing System</span>
@@ -286,7 +295,7 @@ export default function ItemBillingPage() {
                 </span>
               </div>
               <p className="text-xs sm:text-[13px] text-[#6F5444] font-medium mt-0.5">
-                Tap café items from your live inventory to build a customer order and click <strong>Confirm Bill</strong> to proceed to checkout.
+                {t('Tap café items from your live inventory to build a customer order and click')} <strong>Confirm Bill</strong> to proceed to checkout.
               </p>
             </div>
           </div>
@@ -320,7 +329,11 @@ export default function ItemBillingPage() {
               <Search className="w-4 h-4 text-[#8C6D5B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
-                placeholder="Search menu dishes, beverages, bakery (e.g. Latte, Panini, Croissant)..."
+                placeholder={
+                  isHybridDining
+                    ? 'Search menu dishes, coffees, starters, mains (e.g. Latte, Paneer Tikka, Pizza, Croissant)...'
+                    : 'Search menu dishes, beverages, bakery (e.g. Latte, Panini, Croissant)...'
+                }
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full h-9 pl-9 pr-4 bg-[#FAF6F0] border border-[#E6D5C4] rounded-xl text-xs font-medium text-[#2B1409] placeholder-[#9C8171] focus:outline-none focus:bg-white focus:border-[#B85219] transition-colors"

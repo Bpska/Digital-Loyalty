@@ -11,8 +11,8 @@
         android:label="HeyLane"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
-        android:usesCleartextTraffic="true">
-        <meta-data android:name="com.google.android.geo.API_KEY" android:value="AIzaSyDfnL1CgAGiAp7b2GFxcDYTYn9sW8PV410"/>
+        android:usesCleartextTraffic="${usesCleartextTraffic}">
+        <meta-data android:name="com.google.android.geo.API_KEY" android:value="${GOOGLE_MAPS_KEY}"/>
         <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="heylane_notifications" />
         <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_heylane" />
         <activity

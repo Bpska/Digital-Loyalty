@@ -1,13 +1,15 @@
 import { dashboardDateRange, indiaDayKey, indiaHour } from './dashboard-date';
 import { financeAnalytics, financeRanges } from './finance-analytics';
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { KitchenTicketStatus, Prisma, SalesDocumentStatus, SalesDocumentType } from '@prisma/client';
+import { KitchenTicketStatus, PaymentMethod, PaymentStatus, Prisma, SalesChannel, SalesDocumentStatus, SalesDocumentType } from '@prisma/client';
+import { createHash } from 'node:crypto';
 import { v7 as uuidv7 } from 'uuid';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { TenantPrismaService } from '../../database/tenant-prisma.service';
 import { resolveCoupon, couponDiscount, allocateCouponDiscount } from '../phase7/coupon.rules';
 import { calculateTax } from '../billing-core/tax-calculator';
+import { aggregateTableOpenOrders, allocatePaymentAcrossDocuments, extractBranchUpiConfig } from './restaurant-billing';
 import type { CreateRestaurantOrderDto, CreateTableDto, OpenTableDto, ProvisionRestaurantDto, UpdateKitchenStatusDto, UpdateTableDto } from './dto/restaurant.dto';
 import { canTransitionKitchenTicket } from './restaurant-rules';
 import type { AttachModifierGroupDto, CreateModifierGroupDto, MergeSessionDto, SettleBillDto, TransferTableDto, UpsertRecipeDto } from './dto/restaurant-admin.dto';
@@ -23,13 +25,17 @@ export class RestaurantService {
     return this.db.forTenant(businessId, async tx => {
       const bId = await this.resolveBranchId(tx, businessId, branchId);
       const bills = await tx.salesDocument.findMany({
-        where: { businessId, branchId: bId, AND: [
-          { OR: [
-            { docType: 'INVOICE', status: { in: ['FINALIZED', 'PARTIALLY_PAID', 'PAID'] } },
-            { docType: 'ORDER', status: 'PAID' },
-          ] },
-          { OR: [ { createdAt: { gte: ranges.current.start, lt: ranges.current.end } }, { createdAt: { gte: ranges.previous.start, lt: ranges.previous.end } } ] },
-        ] },
+        where: {
+          businessId, branchId: bId, AND: [
+            {
+              OR: [
+                { docType: 'INVOICE', status: { in: ['FINALIZED', 'PARTIALLY_PAID', 'PAID'] } },
+                { docType: 'ORDER', status: 'PAID' },
+              ]
+            },
+            { OR: [{ createdAt: { gte: ranges.current.start, lt: ranges.current.end } }, { createdAt: { gte: ranges.previous.start, lt: ranges.previous.end } }] },
+          ]
+        },
         select: { createdAt: true, grandTotal: true, channel: true },
       });
       return { branchId: bId, ...financeAnalytics(bills, ranges) };
@@ -91,14 +97,20 @@ export class RestaurantService {
         where: { businessId, branchId: bId, status: 'OPEN' },
         orderBy: { openedAt: 'asc' }
       });
+      const tableIds = tables.map((t) => t.id);
+      const sessionIds = sessions.map((s) => s.id);
       const openDocs = await tx.salesDocument.findMany({
         where: {
           businessId,
           branchId: bId,
-          diningTableId: { in: tables.map((t) => t.id) },
-          status: 'OPEN'
+          status: 'OPEN',
+          OR: [
+            ...(tableIds.length ? [{ diningTableId: { in: tableIds } }] : []),
+            ...(sessionIds.length ? [{ tableSessionId: { in: sessionIds } }] : []),
+          ],
         },
         include: {
+          discounts: true,
           lines: {
             include: {
               variant: {
@@ -107,93 +119,49 @@ export class RestaurantService {
             }
           }
         },
-        orderBy: { createdAt: 'desc' }
+        orderBy: { createdAt: 'asc' }
       });
 
       // Resolve original customer names and phone numbers from user records + QR submission metadata
       const customerIds = [...new Set(openDocs.map((d) => d.customerId).filter(Boolean))] as string[];
       const customerUsers = customerIds.length > 0
         ? await tx.user.findMany({
-            where: { id: { in: customerIds } },
-            select: { id: true, name: true, phone: true }
-          })
+          where: { id: { in: customerIds } },
+          select: { id: true, name: true, phone: true }
+        })
         : [];
       const userMap = new Map(customerUsers.map((u) => [u.id, u]));
       const openDocIds = openDocs.map((d) => d.id);
       const qrEvents = openDocIds.length > 0
         ? await tx.outboxEvent.findMany({
-            where: { businessId, aggregateId: { in: openDocIds }, eventType: 'restaurant.customer.submitted' },
-            select: { aggregateId: true, payload: true },
-          })
+          where: { businessId, aggregateId: { in: openDocIds }, eventType: 'restaurant.customer.submitted' },
+          select: { aggregateId: true, payload: true },
+        })
         : [];
       const qrEventMap = new Map(qrEvents.map((e) => [e.aggregateId, (e.payload || {}) as Record<string, any>]));
 
       return tables.map((t) => {
         const session = sessions.find((s) => s.tableId === t.id);
-        const tableOpenDocs = openDocs.filter(
+        const tableDocs = openDocs.filter(
           (d) => d.diningTableId === t.id || (session && d.tableSessionId === session.id)
         );
-        let activeOrder = null;
-        if (tableOpenDocs.length > 0) {
-          // Chronological order (oldest first) so initial items appear first, followed by running-order additions
-          const chronological = [...tableOpenDocs].reverse();
-          const primaryDoc = tableOpenDocs[0]!;
-          const firstDoc = chronological[0]!;
-          const customerDoc =
-            chronological.find((d) => qrEventMap.has(d.id) || d.customerId) ?? primaryDoc;
-          const matchedUser = customerDoc.customerId ? userMap.get(customerDoc.customerId) : null;
-          const qrMeta = qrEventMap.get(customerDoc.id);
-          const docLabels = chronological.map(
-            (d) => d.docNo || `#ORD-${d.id.slice(-4).toUpperCase()}`
-          );
-          const allItems = chronological.flatMap((d) =>
-            d.lines.map((l) => ({
-              id: l.id,
-              documentId: d.id,
-              variantId: l.variantId,
-              name: l.variant?.item?.name || 'Item',
-              qty: Number(l.qty),
-              price: Number(l.unitPrice),
-              total: Number(l.lineTotal),
-            }))
-          );
-          const subtotalSum = chronological.reduce((sum, d) => sum + Number(d.subtotal), 0);
-          const taxSum = chronological.reduce(
-            (sum, d) => sum + Number(d.cgst.plus(d.sgst).plus(d.igst).plus(d.cess)),
-            0
-          );
-          const discountSum = chronological.reduce((sum, d) => sum + Number(d.discountTotal), 0);
-          const totalSum = chronological.reduce((sum, d) => sum + Number(d.grandTotal), 0);
-          const couponDoc = chronological.find((d) => qrEventMap.get(d.id)?.couponCode);
-
-          activeOrder = {
-            id: primaryDoc.id,
-            documentId: primaryDoc.id,
-            documentIds: chronological.map((d) => d.id),
-            kotId: docLabels.length > 1 ? docLabels.join(' + ') : (docLabels[0] ?? ''),
-            openedAt: (session?.openedAt || firstDoc.createdAt).toISOString(),
-            time: firstDoc.createdAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
-            guestCount: session?.guestCount || t.capacity,
-            customerId: customerDoc.customerId || null,
-            customerName: qrMeta?.customerName || matchedUser?.name || 'Walk-in Guest',
-            customerPhone: qrMeta?.customerPhone || matchedUser?.phone || '',
-            orderSource: chronological.some((d) => qrEventMap.has(d.id)) ? 'QR_TABLE' : 'STAFF',
-            items: allItems,
-            subtotal: subtotalSum,
-            tax: taxSum,
-            discountAmount: discountSum,
-            couponCode: couponDoc ? qrEventMap.get(couponDoc.id)?.couponCode || null : null,
-            total: totalSum,
-          };
+        const activeOrder = aggregateTableOpenOrders(
+          tableDocs as any,
+          qrEventMap,
+          userMap as any,
+        );
+        if (activeOrder) {
+          activeOrder.openedAt = (session?.openedAt || new Date(activeOrder.openedAt)).toISOString();
+          activeOrder.guestCount = session?.guestCount || t.capacity;
         }
         return {
           ...t,
           status:
-            tableOpenDocs.length > 0 || session || t.status === 'OCCUPIED'
+            tableDocs.length > 0 || session || t.status === 'OCCUPIED'
               ? 'OCCUPIED'
               : t.status === 'RESERVED'
-              ? 'RESERVED'
-              : 'AVAILABLE',
+                ? 'RESERVED'
+                : 'AVAILABLE',
           activeSession: session || null,
           activeOrder
         };
@@ -255,9 +223,15 @@ export class RestaurantService {
       else dbStatus = 'AVAILABLE';
 
       if (dbStatus === 'AVAILABLE') {
-        await tx.salesDocument.updateMany({
-          where: { businessId, diningTableId: tableId, status: 'OPEN' },
-          data: { status: 'PAID' }
+        const openOrderCount = await tx.salesDocument.count({
+          where: { businessId, diningTableId: tableId, status: { in: ['OPEN', 'DRAFT', 'PARTIALLY_PAID'] }, balanceDue: { gt: 0 } }
+        });
+        if (openOrderCount > 0) {
+          throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Settle or cancel open orders before marking this table available', HttpStatus.CONFLICT);
+        }
+        await tx.tableSession.updateMany({
+          where: { businessId, tableId, status: 'OPEN' },
+          data: { status: 'CLOSED', closedAt: new Date() }
         });
       }
 
@@ -268,74 +242,491 @@ export class RestaurantService {
     });
   }
 
-  async settleBill(businessId: string, actorId: string, dto: SettleBillDto) {
+  private normalizePaymentMethod(raw?: string): PaymentMethod {
+    const mode = String(raw || '').trim().toUpperCase();
+    if (mode === 'UPI' || mode === 'UPI_QR') return PaymentMethod.UPI;
+    if (mode === 'CARD') return PaymentMethod.CARD;
+    if (mode === 'CASH') return PaymentMethod.CASH;
+    if (mode === 'WALLET') return PaymentMethod.WALLET;
+    if (mode === 'CREDIT') return PaymentMethod.CREDIT;
+    if (mode === 'OTHER') return PaymentMethod.OTHER;
+    throw new DomainException(ErrorCode.VALIDATION_FAILED, `Unsupported payment mode: ${raw || 'empty'}`, HttpStatus.BAD_REQUEST);
+  }
+
+  private async allocateInvoiceNumber(tx: Prisma.TransactionClient, businessId: string, requested?: string): Promise<string> {
+    const cleaned = String(requested || '').trim().slice(0, 60);
+    if (cleaned) {
+      const taken = await tx.salesDocument.findFirst({ where: { businessId, docNo: cleaned }, select: { id: true } });
+      if (!taken) return cleaned;
+    }
+    const year = new Date().getFullYear();
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const candidate = `INV-${year}-${uuidv7().replace(/-/g, '').slice(-8).toUpperCase()}`;
+      const taken = await tx.salesDocument.findFirst({ where: { businessId, docNo: candidate }, select: { id: true } });
+      if (!taken) return candidate;
+    }
+    return `INV-${year}-${Date.now().toString(36).toUpperCase()}`;
+  }
+
+  async settleBill(businessId: string, actorId: string, dto: any, idempotencyKeyHeader?: string) {
+    const idemKey = String(idempotencyKeyHeader || dto?.idempotencyKey || dto?.checkoutId || '').trim();
+    const storageKey = idemKey ? `restaurant:settle:${idemKey}` : '';
+    const requestHash = storageKey ? createHash('sha256').update(JSON.stringify(dto || {})).digest('hex') : '';
     return this.db.forTenant(businessId, async (tx) => {
-      const { tableId, invoiceNo, grandTotal, paymentMode, customerPhone, customerName, branchId } = dto;
+      const { tableId: rawTableId, invoiceNo: requestedInvoiceNo, paymentMode, customerPhone, customerName, branchId, paymentReference } = dto || {};
+      const tableId = rawTableId && rawTableId !== 'COUNTER' ? String(rawTableId).trim() : null;
       const bId = await this.resolveBranchId(tx, businessId, branchId);
+      const method = this.normalizePaymentMethod(paymentMode);
 
-      if (tableId) {
-        const openDocs = await tx.salesDocument.findMany({
-          where: { businessId, diningTableId: tableId, status: 'OPEN' },
-          orderBy: { createdAt: 'desc' }
-        });
-
-        if (openDocs.length > 0) {
-          const primaryDoc = openDocs[0]!;
-          let customerId = openDocs.find((d) => d.customerId)?.customerId ?? null;
-          if (!customerId && customerPhone) {
-            const cleanPhone = String(customerPhone).replace(/\D/g, '');
-            const matchedUser = await tx.user.findFirst({
-              where: {
-                OR: [
-                  { phone: String(customerPhone).trim() },
-                  ...(cleanPhone.length >= 10 ? [{ phone: `+91${cleanPhone.slice(-10)}` }] : [])
-                ]
-              }
-            });
-            if (matchedUser) customerId = matchedUser.id;
+      if (storageKey) {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${businessId + ':' + storageKey}, 0))`;
+        const storedKey = await tx.idempotencyKey.findUnique({ where: { businessId_key: { businessId, key: storageKey } } });
+        if (storedKey) {
+          if (storedKey.requestHash !== requestHash) {
+            throw new DomainException(ErrorCode.IDEMPOTENCY_KEY_CONFLICT, 'Idempotency key was already used with a different settlement request', HttpStatus.CONFLICT);
           }
-
-          const combinedTotal = openDocs.reduce((sum, d) => sum + Number(d.grandTotal), 0);
-          await tx.salesDocument.update({
-            where: { id: primaryDoc.id },
-            data: {
-              status: 'PAID',
-              docNo: invoiceNo || primaryDoc.docNo,
-              paidTotal: new Prisma.Decimal(grandTotal || combinedTotal),
-              balanceDue: new Prisma.Decimal(0),
-              ...(customerId ? { customerId } : {})
-            }
-          });
-
-          // Reconcile all remaining open orders for this table session
-          for (const extraDoc of openDocs.slice(1)) {
-            await tx.salesDocument.update({
-              where: { id: extraDoc.id },
-              data: {
-                status: 'PAID',
-                paidTotal: extraDoc.grandTotal,
-                balanceDue: new Prisma.Decimal(0),
-                ...(customerId && !extraDoc.customerId ? { customerId } : {})
-              }
-            });
+          if (storedKey.statusCode === 200 && storedKey.responseBody) {
+            return storedKey.responseBody;
           }
         }
+      }
 
+      const [branch, cashierUser] = await Promise.all([
+        tx.branch.findFirst({
+          where: { id: bId, businessId, deletedAt: null },
+          select: { id: true, name: true, phone: true, addressLine1: true, addressLine2: true, city: true, state: true, postalCode: true, metadata: true, business: { select: { name: true, gstin: true } } },
+        }),
+        tx.user.findUnique({ where: { id: actorId }, select: { id: true, name: true } }),
+      ]);
+      if (!branch) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Branch not found', HttpStatus.NOT_FOUND);
+
+      let customerId: string | undefined;
+      const cleanPhone = customerPhone ? String(customerPhone).replace(/\D/g, '').slice(-10) : '';
+      if (cleanPhone.length >= 10) {
+        const customerUser = await tx.user.findFirst({
+          where: { OR: [{ phone: String(customerPhone).trim() }, { phone: { endsWith: cleanPhone } }] },
+          select: { id: true },
+        });
+        if (customerUser) customerId = customerUser.id;
+      }
+
+      const rawTendered = dto?.amountPaid ?? dto?.cashTendered;
+      const cleanPaymentRef = paymentReference ? String(paymentReference).trim().slice(0, 160) : (dto?.reference ? String(dto.reference).trim().slice(0, 160) : '');
+
+      const assertValidPayment = (totalDue: Prisma.Decimal) => {
+        if (method === PaymentMethod.UPI && totalDue.gt(0)) {
+          const upiConfig = extractBranchUpiConfig(branch);
+          if (!upiConfig.isConfigured) {
+            throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Branch UPI ID (VPA) is not configured. Add your UPI ID in Business Profile before accepting UPI payments.', HttpStatus.CONFLICT);
+          }
+          if (!cleanPaymentRef) {
+            throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Enter the UPI transaction reference / UTR before confirming UPI payment.', HttpStatus.BAD_REQUEST);
+          }
+        }
+        if (method === PaymentMethod.CASH) {
+          if (rawTendered === undefined || rawTendered === null || String(rawTendered).trim() === '') {
+            throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Enter actual cash received from the customer.', HttpStatus.BAD_REQUEST);
+          }
+          const num = Number(rawTendered);
+          if (!Number.isFinite(num) || num < 0) {
+            throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Enter a valid cash amount.', HttpStatus.BAD_REQUEST);
+          }
+          return new Prisma.Decimal(num);
+        }
+        if (rawTendered !== undefined && rawTendered !== null && String(rawTendered).trim() !== '') {
+          const num = Number(rawTendered);
+          if (!Number.isFinite(num) || num < 0) {
+            throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Enter a valid payment amount.', HttpStatus.BAD_REQUEST);
+          }
+          return new Prisma.Decimal(num);
+        }
+        return totalDue;
+      };
+
+      const branchAddress = [branch.addressLine1, branch.addressLine2, branch.city, branch.state, branch.postalCode].filter(Boolean).join(', ');
+      const receiptNo = await this.allocateInvoiceNumber(tx, businessId, requestedInvoiceNo);
+      const settledDocIds: string[] = [];
+      let totalDue = zero();
+      let tenderedAmount = zero();
+      let changeDue = zero();
+      let responseDoc: any = null;
+
+      if (tableId) {
+        const table = await tx.diningTable.findFirst({ where: { id: tableId, businessId, isActive: true } });
+        if (!table) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Table not found', HttpStatus.NOT_FOUND);
+
+        const openSessions = await tx.tableSession.findMany({
+          where: { businessId, tableId, status: 'OPEN' },
+          orderBy: { openedAt: 'asc' },
+        });
+        const sessionIds = openSessions.map((s) => s.id);
+
+        const openDocs = await tx.salesDocument.findMany({
+          where: {
+            businessId,
+            status: { in: ['OPEN', 'DRAFT'] },
+            OR: [
+              { diningTableId: tableId },
+              ...(sessionIds.length ? [{ tableSessionId: { in: sessionIds } }] : []),
+            ],
+          },
+          include: { lines: { include: { variant: { include: { item: true } } } } },
+          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        });
+
+        if (openDocs.length === 0) {
+          throw new DomainException(ErrorCode.VALIDATION_FAILED, 'No active unpaid orders found for this table.', HttpStatus.CONFLICT);
+        }
+
+        const payableDocs = openDocs.map((d) => ({
+          ...d,
+          balanceDue: new Prisma.Decimal(d.grandTotal).minus(d.paidTotal).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP),
+        }));
+        totalDue = payableDocs.reduce((s, d) => s.plus(d.balanceDue), zero());
+        tenderedAmount = assertValidPayment(totalDue);
+
+        let allocationResult;
+        try {
+          allocationResult = allocatePaymentAcrossDocuments(payableDocs, tenderedAmount, true);
+        } catch (err: any) {
+          throw new DomainException(ErrorCode.VALIDATION_FAILED, err?.message || 'Insufficient payment for bill total', HttpStatus.BAD_REQUEST);
+        }
+        changeDue = allocationResult.changeDue;
+
+        for (let i = 0; i < payableDocs.length; i++) {
+          const doc = payableDocs[i]!;
+          const alloc = allocationResult.allocations[i]!;
+          const perDocNo = payableDocs.length === 1
+            ? receiptNo
+            : await this.allocateInvoiceNumber(tx, businessId, `${receiptNo}-${i + 1}`);
+
+          if (alloc.applied.gt(0)) {
+            await tx.billingPayment.create({
+              data: {
+                id: uuidv7(),
+                businessId,
+                documentId: doc.id,
+                method,
+                amount: alloc.applied,
+                reference: cleanPaymentRef || receiptNo,
+                status: PaymentStatus.CAPTURED,
+                receivedBy: actorId,
+              },
+            });
+          }
+
+          await tx.salesDocument.update({
+            where: { id: doc.id },
+            data: {
+              status: SalesDocumentStatus.PAID,
+              docNo: perDocNo,
+              paidTotal: alloc.nextPaid,
+              balanceDue: alloc.nextBalance,
+              finalizedAt: new Date(),
+              ...(!doc.customerId && customerId ? { customerId } : {}),
+            },
+          });
+          settledDocIds.push(doc.id);
+        }
+
+        if (sessionIds.length > 0) {
+          await tx.tableSession.updateMany({
+            where: { id: { in: sessionIds }, businessId, status: 'OPEN' },
+            data: { status: 'CLOSED', closedBy: actorId, closedAt: new Date() },
+          });
+        }
         await tx.diningTable.updateMany({
           where: { id: tableId, businessId },
-          data: { status: 'AVAILABLE' }
+          data: { status: 'AVAILABLE' },
+        });
+      } else {
+        const rawItems = Array.isArray(dto?.items) ? dto.items : [];
+        if (!rawItems.length) {
+          throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Takeaway checkout requires at least one item.', HttpStatus.BAD_REQUEST);
+        }
+
+        const candidateIds = [
+          ...new Set(
+            rawItems
+              .flatMap((it: any) => [it.variantId, it.itemId, it.id])
+              .filter((v: unknown) => typeof v === 'string' && /^[0-9a-fA-F-]{36}$/.test(v)),
+          ),
+        ] as string[];
+        if (!candidateIds.length) {
+          throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Valid menu item identifiers are required for takeaway settlement.', HttpStatus.BAD_REQUEST);
+        }
+
+        const [variants, activeTaxProfile] = await Promise.all([
+          tx.itemVariant.findMany({
+            where: { businessId, OR: [{ id: { in: candidateIds } }, { itemId: { in: candidateIds } }] },
+            include: {
+              item: { include: { taxRate: true } },
+              prices: {
+                where: {
+                  AND: [
+                    { OR: [{ branchId: bId }, { branchId: null }] },
+                    { OR: [{ channel: 'TAKEAWAY' }, { channel: null }] },
+                    { priceList: { isActive: true } },
+                    { validFrom: { lte: new Date() } },
+                    { OR: [{ validTo: null }, { validTo: { gte: new Date() } }] },
+                  ],
+                },
+                orderBy: [{ branchId: { sort: 'desc', nulls: 'last' } }, { channel: { sort: 'desc', nulls: 'last' } }, { validFrom: 'desc' }, { id: 'asc' }],
+              },
+            },
+          }),
+          tx.businessTaxProfile.findFirst({ where: { businessId, effectiveTo: null }, orderBy: { effectiveFrom: 'desc' } }),
+        ]);
+
+        const byVariantId = new Map(variants.map((v) => [v.id, v]));
+        const byItemId = new Map(variants.map((v) => [v.itemId, v]));
+        const placeOfSupply = activeTaxProfile?.stateCode || branch.state?.slice(0, 2) || '21';
+        const intraState = (activeTaxProfile?.stateCode || placeOfSupply) === placeOfSupply;
+        const exempt = activeTaxProfile?.registration === 'COMPOSITION';
+
+        const baseLines = rawItems.map((it: any) => {
+          const variant = byVariantId.get(it.variantId) || byVariantId.get(it.id) || byItemId.get(it.itemId) || byItemId.get(it.id);
+          if (!variant) {
+            throw new DomainException(ErrorCode.VALIDATION_FAILED, `Menu item not found: ${it.name || it.id || 'unknown'}`, HttpStatus.BAD_REQUEST);
+          }
+          const qty = new Prisma.Decimal(Number(it.qty ?? it.quantity) || 0);
+          if (qty.lte(0) || qty.gt(99)) {
+            throw new DomainException(ErrorCode.VALIDATION_FAILED, `Invalid quantity for ${variant.item.name}`, HttpStatus.BAD_REQUEST);
+          }
+          const menu = ((variant.attributes as Record<string, Prisma.JsonValue>)?.menu ?? {}) as Record<string, Prisma.JsonValue>;
+          const listPrice = (variant as any).prices?.find((p: any) => p.unitId === variant.item.baseUnitId)?.price
+            ?? (variant as any).prices?.[0]?.price;
+          const authoritativePrice = listPrice != null
+            ? new Prisma.Decimal(listPrice)
+            : menu.discountedPrice != null && Number(menu.discountedPrice) >= 0
+              ? new Prisma.Decimal(Number(menu.discountedPrice))
+              : menu.sellingPrice != null && Number(menu.sellingPrice) >= 0
+                ? new Prisma.Decimal(Number(menu.sellingPrice))
+                : variant.item.mrp != null && Number(variant.item.mrp) >= 0
+                  ? new Prisma.Decimal(variant.item.mrp)
+                  : new Prisma.Decimal(0);
+          if (authoritativePrice.lte(0)) {
+            throw new DomainException(ErrorCode.VALIDATION_FAILED, `No configured price for ${variant.item.name}`, HttpStatus.CONFLICT);
+          }
+          const gross = qty.mul(authoritativePrice).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
+          return { input: it, variant, qty, unitPrice: authoritativePrice, gross };
+        });
+
+        const rawSubtotal = baseLines.reduce((s: Prisma.Decimal, l: { gross: Prisma.Decimal }) => s.plus(l.gross), zero());
+        const requestedDiscount = Math.min(Number(rawSubtotal), Math.max(0, Number(dto?.discountAmount) || 0));
+        const discountAllocations = allocateCouponDiscount(
+          baseLines.map((l: { gross: Prisma.Decimal }) => l.gross),
+          new Prisma.Decimal(requestedDiscount),
+        );
+
+        const taxedLines = baseLines.map((entry: (typeof baseLines)[number], idx: number) => ({
+          ...entry,
+          tax: calculateTax({
+            quantity: entry.qty,
+            unitPrice: entry.unitPrice,
+            discount: discountAllocations[idx]!,
+            taxRate: entry.variant.item.taxRate?.rate ?? 0,
+            cessRate: entry.variant.item.taxRate?.cess ?? 0,
+            priceIncludesTax: entry.variant.item.priceIncludesTax,
+            intraState,
+            exempt: exempt || (entry.variant.item.taxRate?.isExempt ?? false),
+          }),
+        }));
+
+        const sumDec = (pick: (l: (typeof taxedLines)[number]) => Prisma.Decimal) =>
+          taxedLines.reduce((acc: Prisma.Decimal, l: (typeof taxedLines)[number]) => acc.plus(pick(l)), zero()).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
+
+        const subtotal = sumDec((l) => l.tax.gross);
+        const discountTotal = sumDec((l) => l.tax.discount);
+        const taxableTotal = sumDec((l) => l.tax.taxableValue);
+        const cgst = sumDec((l) => l.tax.cgst);
+        const sgst = sumDec((l) => l.tax.sgst);
+        const igst = sumDec((l) => l.tax.igst);
+        const cess = sumDec((l) => l.tax.cess);
+        const unrounded = taxableTotal.plus(cgst).plus(sgst).plus(igst).plus(cess);
+        const grandTotal = unrounded.toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
+        const roundOff = grandTotal.minus(unrounded).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
+
+        totalDue = grandTotal;
+        tenderedAmount = assertValidPayment(totalDue);
+        if (tenderedAmount.lt(totalDue)) {
+          throw new DomainException(ErrorCode.VALIDATION_FAILED, `Insufficient payment: tendered ${tenderedAmount.toFixed(2)} is less than bill total ${totalDue.toFixed(2)}`, HttpStatus.BAD_REQUEST);
+        }
+        changeDue = tenderedAmount.minus(totalDue).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
+
+        const docId = uuidv7();
+        const created = await tx.salesDocument.create({
+          data: {
+            id: docId,
+            businessId,
+            branchId: bId,
+            docType: SalesDocumentType.INVOICE,
+            docNo: receiptNo,
+            channel: SalesChannel.TAKEAWAY,
+            status: SalesDocumentStatus.PAID,
+            customerId: customerId ?? null,
+            placeOfSupply,
+            subtotal,
+            discountTotal,
+            taxableTotal,
+            cgst,
+            sgst,
+            igst,
+            cess,
+            roundOff,
+            grandTotal,
+            paidTotal: grandTotal,
+            balanceDue: zero(),
+            idempotencyKey: storageKey || uuidv7(),
+            createdBy: actorId,
+            finalizedAt: new Date(),
+            ...(discountTotal.gt(0)
+              ? {
+                discounts: {
+                  create: [{
+                    id: uuidv7(),
+                    businessId,
+                    source: dto?.couponCode ? 'COUPON' : 'MANUAL',
+                    sourceRef: dto?.couponCode ? String(dto.couponCode).slice(0, 120) : null,
+                    amount: discountTotal,
+                    approvedBy: actorId,
+                  }],
+                },
+              }
+              : {}),
+            lines: {
+              create: taxedLines.map((entry: (typeof taxedLines)[number]) => ({
+                id: uuidv7(),
+                businessId,
+                variantId: entry.variant.id,
+                unitId: entry.variant.item.baseUnitId,
+                qty: entry.qty,
+                baseQty: entry.qty,
+                mrp: entry.variant.item.mrp,
+                unitPrice: entry.unitPrice,
+                discount: entry.tax.discount,
+                taxableValue: entry.tax.taxableValue,
+                taxRate: entry.variant.item.taxRate?.rate ?? zero(),
+                cgst: entry.tax.cgst,
+                sgst: entry.tax.sgst,
+                igst: entry.tax.igst,
+                cess: entry.tax.cess,
+                lineTotal: entry.tax.lineTotal,
+                hsnSac: entry.variant.item.hsnSac,
+                note: entry.input?.note ? String(entry.input.note).slice(0, 500) : null,
+              })),
+            },
+            ...(grandTotal.gt(0)
+              ? {
+                payments: {
+                  create: [{
+                    id: uuidv7(),
+                    businessId,
+                    method,
+                    amount: grandTotal,
+                    reference: cleanPaymentRef || receiptNo,
+                    status: PaymentStatus.CAPTURED,
+                    receivedBy: actorId,
+                  }],
+                },
+              }
+              : {}),
+          },
+          include: { lines: true, payments: true },
+        });
+        settledDocIds.push(created.id);
+        responseDoc = created;
+      }
+
+      const settledEventPayload = {
+        receiptNo,
+        documentIds: settledDocIds,
+        tableId,
+        branchId: bId,
+        branchName: branch.name,
+        address: branchAddress,
+        phone: branch.phone || '',
+        gstin: branch.business?.gstin || '',
+        cashierId: actorId,
+        cashierName: cashierUser?.name || 'Staff',
+        customerName: customerName ? String(customerName).trim() : null,
+        customerPhone: customerPhone ? String(customerPhone).trim() : null,
+        paymentMethod: method,
+        paymentReference: cleanPaymentRef || receiptNo,
+        grandTotal: Number(totalDue),
+        cashTendered: method === PaymentMethod.CASH ? Number(tenderedAmount) : null,
+        changeDue: method === PaymentMethod.CASH ? Number(changeDue) : null,
+      };
+
+      for (const docId of settledDocIds) {
+        await tx.outboxEvent.create({
+          data: {
+            id: uuidv7(),
+            businessId,
+            branchId: bId,
+            eventType: 'restaurant.bill.settled',
+            aggregateId: docId,
+            payload: settledEventPayload,
+          },
         });
       }
 
-      return { success: true, invoiceNo };
+      const resultPayload = {
+        success: true,
+        invoiceNo: receiptNo,
+        documentIds: settledDocIds,
+        documentId: settledDocIds[0] || null,
+        paymentMode: method,
+        paymentReference: cleanPaymentRef || receiptNo,
+        grandTotal: Number(totalDue),
+        cashTendered: method === PaymentMethod.CASH ? Number(tenderedAmount) : null,
+        changeDue: method === PaymentMethod.CASH ? Number(changeDue) : null,
+        branchName: branch.name,
+        address: branchAddress,
+        phone: branch.phone || '',
+        gstin: branch.business?.gstin || '',
+        cashier: cashierUser?.name || 'Staff',
+        document: responseDoc,
+      };
+
+      if (storageKey) {
+        await tx.idempotencyKey.upsert({
+          where: { businessId_key: { businessId, key: storageKey } },
+          create: {
+            id: uuidv7(),
+            businessId,
+            key: storageKey,
+            requestHash,
+            statusCode: 200,
+            responseBody: resultPayload as any,
+            expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+          },
+          update: {
+            statusCode: 200,
+            responseBody: resultPayload as any,
+            lockedUntil: null,
+          },
+        });
+      }
+
+      return resultPayload;
     });
   }
 
   async listBills(businessId: string, branchId?: string) {
     return this.db.forTenant(businessId, async (tx) => {
       const bId = await this.resolveBranchId(tx, businessId, branchId);
-      const tables = await tx.diningTable.findMany({ where: { businessId, branchId: bId } });
-      const tableMap = new Map(tables.map((t) => [t.id, t.name]));
+      const [tables, branch] = await Promise.all([
+        tx.diningTable.findMany({ where: { businessId, branchId: bId } }),
+        tx.branch.findFirst({
+          where: { id: bId, businessId },
+          select: { id: true, name: true, phone: true, addressLine1: true, addressLine2: true, city: true, state: true, postalCode: true, business: { select: { name: true, gstin: true } } },
+        }),
+      ]);
+      const tableMap = new Map(tables.map((t) => [t.id, t]));
+      const branchAddress = branch
+        ? [branch.addressLine1, branch.addressLine2, branch.city, branch.state, branch.postalCode].filter(Boolean).join(', ')
+        : '';
 
       const docs = (await (tx.salesDocument as any).findMany({
         where: {
@@ -344,8 +735,10 @@ export class RestaurantService {
           status: { in: ['PAID', 'FINALIZED'] }
         },
         orderBy: { createdAt: 'desc' },
-        take: 100,
+        take: 150,
         include: {
+          payments: true,
+          discounts: true,
           lines: {
             include: {
               variant: {
@@ -356,47 +749,95 @@ export class RestaurantService {
         }
       })) as any[];
 
-      // Resolve original customer names and phone numbers from user records
-      const customerIds = [...new Set(docs.map((d: any) => d.customerId).filter(Boolean))] as string[];
-      const customerUsers = customerIds.length > 0
-        ? await tx.user.findMany({
-            where: { id: { in: customerIds } },
-            select: { id: true, name: true, phone: true }
+      const docIds = docs.map((d) => d.id);
+      const userIds = [
+        ...new Set([
+          ...docs.map((d: any) => d.customerId).filter(Boolean),
+          ...docs.map((d: any) => d.createdBy).filter(Boolean),
+        ]),
+      ] as string[];
+      const [users, settleEvents] = await Promise.all([
+        userIds.length > 0
+          ? tx.user.findMany({ where: { id: { in: userIds } }, select: { id: true, name: true, phone: true } })
+          : Promise.resolve([]),
+        docIds.length > 0
+          ? tx.outboxEvent.findMany({
+            where: { businessId, aggregateId: { in: docIds }, eventType: 'restaurant.bill.settled' },
+            select: { aggregateId: true, payload: true },
           })
-        : [];
-      const userMap = new Map(customerUsers.map((u) => [u.id, u]));
+          : Promise.resolve([]),
+      ]);
+      const userMap = new Map(users.map((u) => [u.id, u]));
+      const settleMap = new Map(settleEvents.map((e) => [e.aggregateId, (e.payload || {}) as Record<string, any>]));
 
-      return docs.map((d: any) => {
+      const grouped = new Map<string, any>();
+      for (const d of docs) {
         const matchedUser = d.customerId ? userMap.get(d.customerId) : null;
-        return {
+        const cashierUser = d.createdBy ? userMap.get(d.createdBy) : null;
+        const settleMeta = settleMap.get(d.id);
+        const table = d.diningTableId ? tableMap.get(d.diningTableId) : null;
+        const receiptNo = String(settleMeta?.receiptNo || d.docNo || `INV-${d.id.slice(0, 8).toUpperCase()}`);
+        const primaryPayment = (d.payments || []).find((p: any) => p.status === 'CAPTURED') || d.payments?.[0];
+        const paymentMode = primaryPayment?.method || settleMeta?.paymentMethod || 'CASH';
+
+        const mappedItems = (d.lines || []).map((l: any) => ({
+          id: l.id,
+          name: l.variant?.item?.name || 'Item',
+          qty: Number(l.qty),
+          price: Number(l.unitPrice),
+          lineTotal: Number(l.lineTotal),
+        }));
+
+        const existing = grouped.get(receiptNo);
+        if (existing) {
+          existing.subtotal = Number((existing.subtotal + Number(d.subtotal)).toFixed(2));
+          existing.discountAmount = Number((existing.discountAmount + Number(d.discountTotal)).toFixed(2));
+          existing.taxableAmount = Number((existing.taxableAmount + Number(d.taxableTotal)).toFixed(2));
+          existing.cgstAmount = Number((existing.cgstAmount + Number(d.cgst)).toFixed(2));
+          existing.sgstAmount = Number((existing.sgstAmount + Number(d.sgst)).toFixed(2));
+          existing.gstAmount = Number((existing.gstAmount + Number(d.cgst.plus(d.sgst))).toFixed(2));
+          existing.grandTotal = Number((existing.grandTotal + Number(d.grandTotal)).toFixed(2));
+          existing.items = [...existing.items, ...mappedItems];
+          existing.orderCount += 1;
+          continue;
+        }
+
+        grouped.set(receiptNo, {
           id: d.id,
-          invoiceNo: d.docNo || `INV-${d.id.slice(0, 8).toUpperCase()}`,
+          invoiceNo: receiptNo,
+          orderCount: 1,
+          channel: d.channel,
           date: d.createdAt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
           time: d.createdAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }),
           createdAt: d.createdAt.toISOString(),
-          tableName: d.diningTableId ? (tableMap.get(d.diningTableId) || 'Dining Table') : 'Counter Sale',
-          area: 'Dine-In Floor',
+          branchName: settleMeta?.branchName || branch?.name || branch?.business?.name || '',
+          address: settleMeta?.address || branchAddress,
+          phone: settleMeta?.phone || branch?.phone || '',
+          gstin: settleMeta?.gstin || branch?.business?.gstin || '',
+          cashier: settleMeta?.cashierName || cashierUser?.name || 'Staff',
+          tableName: d.diningTableId ? (table?.name || 'Dining Table') : (d.channel === 'TAKEAWAY' ? 'Takeaway / Counter Sale' : 'Counter Sale'),
+          area: d.diningTableId ? (table?.area || 'Dine-In') : 'Counter Takeaway',
           customerId: d.customerId || null,
-          customerPhone: matchedUser?.phone || (d.customerId ? 'App Customer' : 'Walk-in Guest'),
-          customerName: matchedUser?.name || 'Walk-in Guest',
+          customerPhone: settleMeta?.customerPhone || matchedUser?.phone || (d.customerId ? 'App Customer' : 'Walk-in Guest'),
+          customerName: settleMeta?.customerName || matchedUser?.name || 'Walk-in Guest',
+          couponCode: (d.discounts || []).find((x: any) => x.source === 'COUPON')?.sourceRef || null,
           subtotal: Number(d.subtotal),
           discountAmount: Number(d.discountTotal),
           taxableAmount: Number(d.taxableTotal),
-          gstRate: 5,
+          gstRate: Number(d.taxableTotal) > 0 ? Number(((Number(d.cgst.plus(d.sgst)) / Number(d.taxableTotal)) * 100).toFixed(2)) : 0,
           gstAmount: Number(d.cgst.plus(d.sgst)),
           cgstAmount: Number(d.cgst),
           sgstAmount: Number(d.sgst),
           grandTotal: Number(d.grandTotal),
-          paymentMode: 'PAID',
-          items: (d.lines || []).map((l: any) => ({
-            id: l.id,
-            name: l.variant?.item?.name || 'Item',
-            qty: Number(l.qty),
-            price: Number(l.unitPrice),
-            lineTotal: Number(l.lineTotal)
-          }))
-        };
-      });
+          paymentMode,
+          paymentReference: primaryPayment?.reference || settleMeta?.paymentReference || receiptNo,
+          cashTendered: settleMeta?.cashTendered ?? null,
+          changeDue: settleMeta?.changeDue ?? null,
+          items: mappedItems,
+        });
+      }
+
+      return Array.from(grouped.values()).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
     });
   }
 
@@ -488,78 +929,78 @@ export class RestaurantService {
   }
 
   async priceOrderWithin(tx: Prisma.TransactionClient, businessId: string, dto: Pick<CreateRestaurantOrderDto, 'branchId' | 'placeOfSupply' | 'lines' | 'couponCode'>) {
-      const existingTaxProfile = await tx.businessTaxProfile.findFirst({ where: { businessId, effectiveTo: null }, orderBy: { effectiveFrom: 'desc' } });
-      const branch = await tx.branch.findFirst({ where: { businessId } });
-      const activeTaxProfile = existingTaxProfile ?? {
-        id: uuidv7(),
-        businessId,
-        gstin: null,
-        stateCode: branch?.state?.slice(0, 2) || '21',
-        registration: 'UNREGISTERED' as any,
-        eInvoiceEnabled: false,
-        eWayBillEnabled: false,
-        defaultPlaceOfSupply: branch?.state?.slice(0, 2) || '21',
-        effectiveFrom: new Date('2020-01-01'),
-        effectiveTo: null,
-        createdAt: new Date(),
-      };
-      const variants = await tx.itemVariant.findMany({ where: { businessId, id: { in: dto.lines.map((line) => line.variantId) }, item: { isActive: true, OR: [{ categoryId: null }, { category: { isActive: true } }] } }, include: { item: { include: { taxRate: true, baseUnit: true, category: true } }, conversions: true, prices: { where: { AND: [{ OR: [{ branchId: dto.branchId }, { branchId: null }] }, { OR: [{ channel: 'DINE_IN' }, { channel: null }] }, { priceList: { isActive: true } }, { validFrom: { lte: new Date() } }, { OR: [{ validTo: null }, { validTo: { gte: new Date() } }] }] }, orderBy: [{ branchId: { sort: 'desc', nulls: 'last' } }, { channel: { sort: 'desc', nulls: 'last' } }, { validFrom: 'desc' }, { id: 'asc' }] } } });
-      const byId = new Map(variants.map((v) => [v.id, v]));
-      const allModifierIds = [...new Set(dto.lines.flatMap((line) => line.modifierIds ?? []))];
-      const modifiers = await tx.modifier.findMany({ where: { businessId, id: { in: allModifierIds }, isActive: true } });
-      if (modifiers.length !== allModifierIds.length) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Invalid modifier selection', HttpStatus.BAD_REQUEST);
-      const modifierById = new Map(modifiers.map((m) => [m.id, m]));
-      const prepared = dto.lines.map((line) => {
-        const variant = byId.get(line.variantId);
-        if (!variant) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Order item not found', HttpStatus.NOT_FOUND);
-        const categoryDetails = (variant.item.category?.details ?? {}) as Record<string, Prisma.JsonValue>;
-        if (Array.isArray(categoryDetails.availableChannels) && categoryDetails.availableChannels.length > 0 && !categoryDetails.availableChannels.includes('Dine-in')) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Category is not available for dine-in', HttpStatus.CONFLICT);
-        const menuDetails = ((variant.attributes as Record<string, Prisma.JsonValue>)?.menu ?? {}) as Record<string, Prisma.JsonValue>;
-        const fallbackMenuPrice = menuDetails.discountedPrice
-          ? new Prisma.Decimal(String(menuDetails.discountedPrice))
-          : menuDetails.sellingPrice
-            ? new Prisma.Decimal(String(menuDetails.sellingPrice))
-            : null;
-        const price = variant.prices.find(p => p.unitId === line.unitId)?.price
-          ?? fallbackMenuPrice
-          ?? (line.unitId === variant.item.baseUnitId ? variant.item.mrp : null);
-        if (!price) throw new DomainException(ErrorCode.VALIDATION_FAILED, `No dine-in price for ${variant.item.name}`, HttpStatus.CONFLICT);
-        const selected = (line.modifierIds ?? []).map((id) => modifierById.get(id)!);
-        const unitPrice = price.plus(selected.reduce((sum, modifier) => sum.plus(modifier.priceDelta), zero()));
-        const qty = new Prisma.Decimal(line.quantity);
-        if (!qty.isFinite() || qty.lte(0) || qty.gt(99)) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Invalid quantity', HttpStatus.BAD_REQUEST);
-        const factor = line.unitId === variant.item.baseUnitId ? new Prisma.Decimal(1) : variant.conversions.find((c) => c.unitId === line.unitId)?.factorToBase;
-        if (!factor) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Invalid sales unit', HttpStatus.BAD_REQUEST);
-        const tax = calculateTax({ quantity: qty, unitPrice, taxRate: variant.item.taxRate?.rate ?? 0, cessRate: variant.item.taxRate?.cess ?? 0, priceIncludesTax: variant.item.priceIncludesTax, intraState: activeTaxProfile.stateCode === dto.placeOfSupply, exempt: activeTaxProfile.registration === 'COMPOSITION' || (variant.item.taxRate?.isExempt ?? false) });
-        return { line, variant, selected, qty, baseQty: qty.mul(factor), unitPrice, tax };
+    const existingTaxProfile = await tx.businessTaxProfile.findFirst({ where: { businessId, effectiveTo: null }, orderBy: { effectiveFrom: 'desc' } });
+    const branch = await tx.branch.findFirst({ where: { businessId } });
+    const activeTaxProfile = existingTaxProfile ?? {
+      id: uuidv7(),
+      businessId,
+      gstin: null,
+      stateCode: branch?.state?.slice(0, 2) || '21',
+      registration: 'UNREGISTERED' as any,
+      eInvoiceEnabled: false,
+      eWayBillEnabled: false,
+      defaultPlaceOfSupply: branch?.state?.slice(0, 2) || '21',
+      effectiveFrom: new Date('2020-01-01'),
+      effectiveTo: null,
+      createdAt: new Date(),
+    };
+    const variants = await tx.itemVariant.findMany({ where: { businessId, id: { in: dto.lines.map((line) => line.variantId) }, item: { isActive: true, OR: [{ categoryId: null }, { category: { isActive: true } }] } }, include: { item: { include: { taxRate: true, baseUnit: true, category: true } }, conversions: true, prices: { where: { AND: [{ OR: [{ branchId: dto.branchId }, { branchId: null }] }, { OR: [{ channel: 'DINE_IN' }, { channel: null }] }, { priceList: { isActive: true } }, { validFrom: { lte: new Date() } }, { OR: [{ validTo: null }, { validTo: { gte: new Date() } }] }] }, orderBy: [{ branchId: { sort: 'desc', nulls: 'last' } }, { channel: { sort: 'desc', nulls: 'last' } }, { validFrom: 'desc' }, { id: 'asc' }] } } });
+    const byId = new Map(variants.map((v) => [v.id, v]));
+    const allModifierIds = [...new Set(dto.lines.flatMap((line) => line.modifierIds ?? []))];
+    const modifiers = await tx.modifier.findMany({ where: { businessId, id: { in: allModifierIds }, isActive: true } });
+    if (modifiers.length !== allModifierIds.length) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Invalid modifier selection', HttpStatus.BAD_REQUEST);
+    const modifierById = new Map(modifiers.map((m) => [m.id, m]));
+    const prepared = dto.lines.map((line) => {
+      const variant = byId.get(line.variantId);
+      if (!variant) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Order item not found', HttpStatus.NOT_FOUND);
+      const categoryDetails = (variant.item.category?.details ?? {}) as Record<string, Prisma.JsonValue>;
+      if (Array.isArray(categoryDetails.availableChannels) && categoryDetails.availableChannels.length > 0 && !categoryDetails.availableChannels.includes('Dine-in')) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Category is not available for dine-in', HttpStatus.CONFLICT);
+      const menuDetails = ((variant.attributes as Record<string, Prisma.JsonValue>)?.menu ?? {}) as Record<string, Prisma.JsonValue>;
+      const fallbackMenuPrice = menuDetails.discountedPrice
+        ? new Prisma.Decimal(String(menuDetails.discountedPrice))
+        : menuDetails.sellingPrice
+          ? new Prisma.Decimal(String(menuDetails.sellingPrice))
+          : null;
+      const price = variant.prices.find(p => p.unitId === line.unitId)?.price
+        ?? fallbackMenuPrice
+        ?? (line.unitId === variant.item.baseUnitId ? variant.item.mrp : null);
+      if (!price) throw new DomainException(ErrorCode.VALIDATION_FAILED, `No dine-in price for ${variant.item.name}`, HttpStatus.CONFLICT);
+      const selected = (line.modifierIds ?? []).map((id) => modifierById.get(id)!);
+      const unitPrice = price.plus(selected.reduce((sum, modifier) => sum.plus(modifier.priceDelta), zero()));
+      const qty = new Prisma.Decimal(line.quantity);
+      if (!qty.isFinite() || qty.lte(0) || qty.gt(99)) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Invalid quantity', HttpStatus.BAD_REQUEST);
+      const factor = line.unitId === variant.item.baseUnitId ? new Prisma.Decimal(1) : variant.conversions.find((c) => c.unitId === line.unitId)?.factorToBase;
+      if (!factor) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Invalid sales unit', HttpStatus.BAD_REQUEST);
+      const tax = calculateTax({ quantity: qty, unitPrice, taxRate: variant.item.taxRate?.rate ?? 0, cessRate: variant.item.taxRate?.cess ?? 0, priceIncludesTax: variant.item.priceIncludesTax, intraState: activeTaxProfile.stateCode === dto.placeOfSupply, exempt: activeTaxProfile.registration === 'COMPOSITION' || (variant.item.taxRate?.isExempt ?? false) });
+      return { line, variant, selected, qty, baseQty: qty.mul(factor), unitPrice, tax };
+    });
+    const coupon = dto.couponCode ? await resolveCoupon(tx, businessId, dto.couponCode) : null;
+    const couponAmount = coupon ? couponDiscount(coupon, prepared.reduce((sum, line) => sum.plus(line.tax.gross), zero())) : zero();
+    if (coupon) {
+      const allocations = allocateCouponDiscount(prepared.map((line) => line.tax.gross), couponAmount);
+      prepared.forEach((entry, index) => {
+        entry.tax = calculateTax({ quantity: entry.qty, unitPrice: entry.unitPrice, discount: allocations[index]!, taxRate: entry.variant.item.taxRate?.rate ?? 0, cessRate: entry.variant.item.taxRate?.cess ?? 0, priceIncludesTax: entry.variant.item.priceIncludesTax, intraState: activeTaxProfile.stateCode === dto.placeOfSupply, exempt: activeTaxProfile.registration === 'COMPOSITION' || (entry.variant.item.taxRate?.isExempt ?? false) });
       });
-      const coupon = dto.couponCode ? await resolveCoupon(tx, businessId, dto.couponCode) : null;
-      const couponAmount = coupon ? couponDiscount(coupon, prepared.reduce((sum, line) => sum.plus(line.tax.gross), zero())) : zero();
-      if (coupon) {
-        const allocations = allocateCouponDiscount(prepared.map((line) => line.tax.gross), couponAmount);
-        prepared.forEach((entry, index) => {
-          entry.tax = calculateTax({ quantity: entry.qty, unitPrice: entry.unitPrice, discount: allocations[index]!, taxRate: entry.variant.item.taxRate?.rate ?? 0, cessRate: entry.variant.item.taxRate?.cess ?? 0, priceIncludesTax: entry.variant.item.priceIncludesTax, intraState: activeTaxProfile.stateCode === dto.placeOfSupply, exempt: activeTaxProfile.registration === 'COMPOSITION' || (entry.variant.item.taxRate?.isExempt ?? false) });
-        });
-      }
-      return { prepared, coupon, couponAmount };
+    }
+    return { prepared, coupon, couponAmount };
   }
 
   async createOrderWithin(tx: Prisma.TransactionClient, businessId: string, actorId: string, idempotencyKey: string, dto: CreateRestaurantOrderDto, customerId?: string) {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${businessId + ':' + idempotencyKey}, 0))`;
-      const replay = await tx.salesDocument.findUnique({ where: { businessId_idempotencyKey: { businessId, idempotencyKey } }, include: { lines: true } });
-      if (replay) {
-        if (replay.createdBy !== actorId || (customerId && replay.customerId !== customerId)) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Idempotency key belongs to another order', HttpStatus.CONFLICT);
-        return replay;
-      }
-      if (dto.terminalId && !await tx.billingTerminal.findFirst({ where: { id: dto.terminalId, businessId, branchId: dto.branchId, isActive: true } })) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Billing terminal not found', HttpStatus.NOT_FOUND);
-      const session = await tx.tableSession.findFirst({ where: { id: dto.tableSessionId, businessId, branchId: dto.branchId, status: 'OPEN' } });
-      if (!session) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Open table session not found', HttpStatus.NOT_FOUND);
-      const { prepared, coupon, couponAmount } = await this.priceOrderWithin(tx, businessId, dto);
-      const sum = (pick: (line: typeof prepared[number]) => Prisma.Decimal) => prepared.reduce((value, line) => value.plus(pick(line)), zero());
-      const id = uuidv7();
-      const document = await tx.salesDocument.create({ data: { id, businessId, branchId: dto.branchId, terminalId: dto.terminalId ?? null, customerId: customerId ?? null, docType: SalesDocumentType.ORDER, channel: 'DINE_IN', status: SalesDocumentStatus.OPEN, diningTableId: session.tableId, tableSessionId: session.id, placeOfSupply: dto.placeOfSupply, subtotal: sum((l) => l.tax.gross), discountTotal: sum((l) => l.tax.discount), taxableTotal: sum((l) => l.tax.taxableValue), cgst: sum((l) => l.tax.cgst), sgst: sum((l) => l.tax.sgst), igst: sum((l) => l.tax.igst), cess: sum((l) => l.tax.cess), roundOff: zero(), grandTotal: sum((l) => l.tax.lineTotal), paidTotal: zero(), balanceDue: sum((l) => l.tax.lineTotal), idempotencyKey, createdBy: actorId, discounts: { create: coupon ? [{ id: uuidv7(), businessId, source: 'COUPON', sourceRef: coupon.code, amount: couponAmount }] : [] }, lines: { create: prepared.map((entry) => ({ id: uuidv7(), businessId, variantId: entry.variant.id, unitId: entry.line.unitId, qty: entry.qty, baseQty: entry.baseQty, mrp: entry.variant.item.mrp, unitPrice: entry.unitPrice, discount: entry.tax.discount, taxableValue: entry.tax.taxableValue, taxRate: entry.variant.item.taxRate?.rate ?? zero(), cgst: entry.tax.cgst, sgst: entry.tax.sgst, igst: entry.tax.igst, cess: entry.tax.cess, lineTotal: entry.tax.lineTotal, hsnSac: entry.variant.item.hsnSac, modifiers: entry.selected.map((m) => ({ id: m.id, name: m.name, priceDelta: m.priceDelta.toFixed(2) })), kitchenStatus: entry.variant.item.kitchenStationId ? 'NEW' : null, note: entry.line.note ?? null })) } }, include: { lines: true } });
-      await tx.outboxEvent.create({ data: { id: uuidv7(), businessId, branchId: dto.branchId, eventType: 'restaurant.order.opened', aggregateId: id, payload: { documentId: id, tableSessionId: session.id } } });
-      return document;
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${businessId + ':' + idempotencyKey}, 0))`;
+    const replay = await tx.salesDocument.findUnique({ where: { businessId_idempotencyKey: { businessId, idempotencyKey } }, include: { lines: true } });
+    if (replay) {
+      if (replay.createdBy !== actorId || (customerId && replay.customerId !== customerId)) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Idempotency key belongs to another order', HttpStatus.CONFLICT);
+      return replay;
+    }
+    if (dto.terminalId && !await tx.billingTerminal.findFirst({ where: { id: dto.terminalId, businessId, branchId: dto.branchId, isActive: true } })) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Billing terminal not found', HttpStatus.NOT_FOUND);
+    const session = await tx.tableSession.findFirst({ where: { id: dto.tableSessionId, businessId, branchId: dto.branchId, status: 'OPEN' } });
+    if (!session) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Open table session not found', HttpStatus.NOT_FOUND);
+    const { prepared, coupon, couponAmount } = await this.priceOrderWithin(tx, businessId, dto);
+    const sum = (pick: (line: typeof prepared[number]) => Prisma.Decimal) => prepared.reduce((value, line) => value.plus(pick(line)), zero());
+    const id = uuidv7();
+    const document = await tx.salesDocument.create({ data: { id, businessId, branchId: dto.branchId, terminalId: dto.terminalId ?? null, customerId: customerId ?? null, docType: SalesDocumentType.ORDER, channel: 'DINE_IN', status: SalesDocumentStatus.OPEN, diningTableId: session.tableId, tableSessionId: session.id, placeOfSupply: dto.placeOfSupply, subtotal: sum((l) => l.tax.gross), discountTotal: sum((l) => l.tax.discount), taxableTotal: sum((l) => l.tax.taxableValue), cgst: sum((l) => l.tax.cgst), sgst: sum((l) => l.tax.sgst), igst: sum((l) => l.tax.igst), cess: sum((l) => l.tax.cess), roundOff: zero(), grandTotal: sum((l) => l.tax.lineTotal), paidTotal: zero(), balanceDue: sum((l) => l.tax.lineTotal), idempotencyKey, createdBy: actorId, discounts: { create: coupon ? [{ id: uuidv7(), businessId, source: 'COUPON', sourceRef: coupon.code, amount: couponAmount }] : [] }, lines: { create: prepared.map((entry) => ({ id: uuidv7(), businessId, variantId: entry.variant.id, unitId: entry.line.unitId, qty: entry.qty, baseQty: entry.baseQty, mrp: entry.variant.item.mrp, unitPrice: entry.unitPrice, discount: entry.tax.discount, taxableValue: entry.tax.taxableValue, taxRate: entry.variant.item.taxRate?.rate ?? zero(), cgst: entry.tax.cgst, sgst: entry.tax.sgst, igst: entry.tax.igst, cess: entry.tax.cess, lineTotal: entry.tax.lineTotal, hsnSac: entry.variant.item.hsnSac, modifiers: entry.selected.map((m) => ({ id: m.id, name: m.name, priceDelta: m.priceDelta.toFixed(2) })), kitchenStatus: entry.variant.item.kitchenStationId ? 'NEW' : null, note: entry.line.note ?? null })) } }, include: { lines: true } });
+    await tx.outboxEvent.create({ data: { id: uuidv7(), businessId, branchId: dto.branchId, eventType: 'restaurant.order.opened', aggregateId: id, payload: { documentId: id, tableSessionId: session.id } } });
+    return document;
   }
 
   sendToKitchen(businessId: string, actorId: string, documentId: string) {
@@ -567,35 +1008,35 @@ export class RestaurantService {
   }
 
   async sendToKitchenWithin(tx: Prisma.TransactionClient, businessId: string, actorId: string, documentId: string) {
-      const document = await tx.salesDocument.findFirst({ where: { id: documentId, businessId, docType: 'ORDER', status: 'OPEN' }, include: { lines: { include: { variant: { include: { item: true } } } } } });
-      if (!document) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Open restaurant order not found', HttpStatus.NOT_FOUND);
-      let defaultStationId: string | null = null;
-      const needsFallback = document.lines.some((line) => !line.variant.item.kitchenStationId);
-      if (needsFallback) {
-        let station = await tx.kitchenStation.findFirst({ where: { businessId, branchId: document.branchId, isActive: true }, orderBy: { createdAt: 'asc' } });
-        if (!station) {
-          station = await tx.kitchenStation.create({ data: { id: uuidv7(), businessId, branchId: document.branchId, name: 'Main Kitchen', isActive: true } });
-        }
-        defaultStationId = station.id;
+    const document = await tx.salesDocument.findFirst({ where: { id: documentId, businessId, docType: 'ORDER', status: 'OPEN' }, include: { lines: { include: { variant: { include: { item: true } } } } } });
+    if (!document) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Open restaurant order not found', HttpStatus.NOT_FOUND);
+    let defaultStationId: string | null = null;
+    const needsFallback = document.lines.some((line) => !line.variant.item.kitchenStationId);
+    if (needsFallback) {
+      let station = await tx.kitchenStation.findFirst({ where: { businessId, branchId: document.branchId, isActive: true }, orderBy: { createdAt: 'asc' } });
+      if (!station) {
+        station = await tx.kitchenStation.create({ data: { id: uuidv7(), businessId, branchId: document.branchId, name: 'Main Kitchen', isActive: true } });
       }
-      const routable = document.lines.filter((line) => (line.variant.item.kitchenStationId || defaultStationId) && (line.kitchenStatus === 'NEW' || line.kitchenStatus === null));
-      if (!routable.length) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'No new kitchen lines to send', HttpStatus.CONFLICT);
-      const groups = new Map<string, typeof routable>();
-      for (const line of routable) {
-        const sid = line.variant.item.kitchenStationId || defaultStationId!;
-        groups.set(sid, [...(groups.get(sid) ?? []), line]);
-      }
-      const tickets = [];
-      for (const [stationId, lines] of groups) {
-        const existingTicket = await tx.kitchenOrderTicket.findFirst({ where: { businessId, documentId, stationId } });
-        if (existingTicket) { tickets.push(existingTicket); continue; }
-        const sequence = 1;
-        const ticket = await tx.kitchenOrderTicket.create({ data: { id: uuidv7(), businessId, branchId: document.branchId, stationId, documentId, tableSessionId: document.tableSessionId, sequence, createdBy: actorId } });
-        await tx.kitchenOrderTicketLine.createMany({ data: lines.map((line) => ({ id: uuidv7(), businessId, ticketId: ticket.id, salesLineId: line.id, itemName: line.variant.item.name, qty: line.qty, modifiers: line.modifiers as Prisma.InputJsonValue, note: line.note })) });
-        tickets.push({ ...ticket, lines: await tx.kitchenOrderTicketLine.findMany({ where: { ticketId: ticket.id } }) });
-      }
-      await tx.outboxEvent.create({ data: { id: uuidv7(), businessId, branchId: document.branchId, eventType: 'restaurant.kot.created', aggregateId: documentId, payload: { documentId, ticketIds: tickets.map((ticket) => ticket.id) } } });
-      return tickets;
+      defaultStationId = station.id;
+    }
+    const routable = document.lines.filter((line) => (line.variant.item.kitchenStationId || defaultStationId) && (line.kitchenStatus === 'NEW' || line.kitchenStatus === null));
+    if (!routable.length) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'No new kitchen lines to send', HttpStatus.CONFLICT);
+    const groups = new Map<string, typeof routable>();
+    for (const line of routable) {
+      const sid = line.variant.item.kitchenStationId || defaultStationId!;
+      groups.set(sid, [...(groups.get(sid) ?? []), line]);
+    }
+    const tickets = [];
+    for (const [stationId, lines] of groups) {
+      const existingTicket = await tx.kitchenOrderTicket.findFirst({ where: { businessId, documentId, stationId } });
+      if (existingTicket) { tickets.push(existingTicket); continue; }
+      const sequence = 1;
+      const ticket = await tx.kitchenOrderTicket.create({ data: { id: uuidv7(), businessId, branchId: document.branchId, stationId, documentId, tableSessionId: document.tableSessionId, sequence, createdBy: actorId } });
+      await tx.kitchenOrderTicketLine.createMany({ data: lines.map((line) => ({ id: uuidv7(), businessId, ticketId: ticket.id, salesLineId: line.id, itemName: line.variant.item.name, qty: line.qty, modifiers: line.modifiers as Prisma.InputJsonValue, note: line.note })) });
+      tickets.push({ ...ticket, lines: await tx.kitchenOrderTicketLine.findMany({ where: { ticketId: ticket.id } }) });
+    }
+    await tx.outboxEvent.create({ data: { id: uuidv7(), businessId, branchId: document.branchId, eventType: 'restaurant.kot.created', aggregateId: documentId, payload: { documentId, ticketIds: tickets.map((ticket) => ticket.id) } } });
+    return tickets;
   }
 
   kitchen(businessId: string, branchId: string, includeCompleted = false) {
@@ -613,9 +1054,9 @@ export class RestaurantService {
       const userMap = new Map(customerUsers.map(u => [u.id, u]));
       const qrEvents = docIds.length > 0
         ? await tx.outboxEvent.findMany({
-            where: { businessId, aggregateId: { in: docIds }, eventType: 'restaurant.customer.submitted' },
-            select: { aggregateId: true, payload: true },
-          })
+          where: { businessId, aggregateId: { in: docIds }, eventType: 'restaurant.customer.submitted' },
+          select: { aggregateId: true, payload: true },
+        })
         : [];
       const qrEventMap = new Map(qrEvents.map(e => [e.aggregateId, (e.payload || {}) as Record<string, any>]));
 
@@ -653,6 +1094,49 @@ export class RestaurantService {
       const ticketLines = await tx.kitchenOrderTicketLine.findMany({ where: { businessId, ticketId } });
       await tx.salesLine.updateMany({ where: { businessId, id: { in: ticketLines.map(line => line.salesLineId) } }, data: { kitchenStatus: status === 'ACCEPTED' ? 'NEW' : status } });
       await tx.salesDocument.updateMany({ where: { businessId, id: ticket.documentId }, data: { version: { increment: 1 } } });
+
+      if (status === 'CANCELLED') {
+        const remainingActive = await tx.kitchenOrderTicket.count({
+          where: { businessId, documentId: ticket.documentId, status: { not: 'CANCELLED' } },
+        });
+        if (remainingActive === 0) {
+          const doc = await tx.salesDocument.findFirst({
+            where: { id: ticket.documentId, businessId },
+            select: { id: true, status: true, diningTableId: true, tableSessionId: true },
+          });
+          if (doc && doc.status === 'OPEN') {
+            await tx.salesDocument.update({
+              where: { id: doc.id },
+              data: { status: 'CANCELLED' },
+            });
+            const otherOpenCount = await tx.salesDocument.count({
+              where: {
+                businessId,
+                status: { in: ['OPEN', 'DRAFT'] },
+                OR: [
+                  ...(doc.tableSessionId ? [{ tableSessionId: doc.tableSessionId }] : []),
+                  ...(doc.diningTableId ? [{ diningTableId: doc.diningTableId }] : []),
+                ],
+              },
+            });
+            if (otherOpenCount === 0) {
+              if (doc.tableSessionId) {
+                await tx.tableSession.updateMany({
+                  where: { id: doc.tableSessionId, businessId, status: 'OPEN' },
+                  data: { status: 'CLOSED', closedAt: now },
+                });
+              }
+              if (doc.diningTableId) {
+                await tx.diningTable.updateMany({
+                  where: { id: doc.diningTableId, businessId },
+                  data: { status: 'AVAILABLE' },
+                });
+              }
+            }
+          }
+        }
+      }
+
       await tx.outboxEvent.create({ data: { id: uuidv7(), businessId, branchId: ticket.branchId, eventType: 'restaurant.kot.status_changed', aggregateId: ticketId, payload: { ticketId, status } } });
       return updated;
     });
@@ -998,19 +1482,45 @@ export class RestaurantService {
     });
   }
 
-  generateUpiQr(businessId: string, branchId: string, amount: string, tableCode?: string, orderId?: string) {
-    const amt = parseFloat(amount || '0').toFixed(2);
-    const ref = orderId || `ORD-${Date.now().toString().slice(-6)}`;
-    const tableTag = tableCode ? `Table_${tableCode}` : 'CafePOS';
-    const upiUri = `upi://pay?pa=billing@heylane&pn=HeyLane+Restaurant&am=${amt}&tr=${ref}&cu=INR&tn=${tableTag}`;
-    return {
-      upiUri,
-      amount: amt,
-      transactionRef: ref,
-      tableCode: tableCode || null,
-      payeeVpa: 'billing@heylane',
-      payeeName: 'HeyLane Restaurant & Cafe',
-    };
+  async generateUpiQr(businessId: string, branchId: string, amount: string, tableCode?: string, orderId?: string) {
+    return this.db.forTenant(businessId, async (tx) => {
+      const bId = await this.resolveBranchId(tx, businessId, branchId || undefined);
+      const branch = await tx.branch.findFirst({
+        where: { id: bId, businessId, deletedAt: null },
+        select: { id: true, name: true, metadata: true, business: { select: { name: true } } },
+      });
+      if (!branch) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Branch not found', HttpStatus.NOT_FOUND);
+      const upiConfig = extractBranchUpiConfig(branch);
+      if (!upiConfig.isConfigured) {
+        throw new DomainException(
+          ErrorCode.VALIDATION_FAILED,
+          'Branch UPI ID (VPA) is not configured. Add your UPI ID in Business Profile to generate payment QR.',
+          HttpStatus.CONFLICT,
+        );
+      }
+      const amtNum = Number(amount || '0');
+      const amt = (Number.isFinite(amtNum) && amtNum > 0 ? amtNum : 0).toFixed(2);
+      const ref = orderId || `ORD-${Date.now().toString().slice(-6)}`;
+      const tableTag = tableCode ? `Table_${tableCode}` : 'CafePOS';
+      const params = new URLSearchParams({
+        pa: upiConfig.upiVpa,
+        pn: upiConfig.payeeName || branch.name,
+        am: amt,
+        tr: ref,
+        cu: 'INR',
+        tn: `Bill_${tableTag}`,
+      });
+      const upiUri = `upi://pay?${params.toString()}`;
+      return {
+        upiUri,
+        amount: amt,
+        transactionRef: ref,
+        tableCode: tableCode || null,
+        payeeVpa: upiConfig.upiVpa,
+        payeeName: upiConfig.payeeName || branch.name,
+        branchId: branch.id,
+      };
+    });
   }
 
   async getDashboardAnalytics(businessId: string, branchId?: string, date?: string, scope = 'today') {
@@ -1038,14 +1548,14 @@ export class RestaurantService {
         await Promise.all([
           bId
             ? tx.diningTable.findMany({
-                where: { businessId, branchId: bId, isActive: true },
-                orderBy: [{ area: 'asc' }, { code: 'asc' }],
-              })
+              where: { businessId, branchId: bId, isActive: true },
+              orderBy: [{ area: 'asc' }, { code: 'asc' }],
+            })
             : Promise.resolve([]),
           bId
             ? tx.tableSession.findMany({
-                where: { businessId, branchId: bId, ...(historical ? { openedAt: { lt: range.end }, OR: [{ closedAt: null }, { closedAt: { gte: range.end } }] } : { status: 'OPEN' as const }) },
-              })
+              where: { businessId, branchId: bId, ...(historical ? { openedAt: { lt: range.end }, OR: [{ closedAt: null }, { closedAt: { gte: range.end } }] } : { status: 'OPEN' as const }) },
+            })
             : Promise.resolve([]),
           tx.item.findMany({
             where: { businessId, isActive: true },
@@ -1092,10 +1602,10 @@ export class RestaurantService {
           }),
           bId
             ? tx.kitchenOrderTicket.findMany({
-                where: { businessId, branchId: bId },
-                orderBy: { createdAt: 'desc' },
-                take: 200,
-              })
+              where: { businessId, branchId: bId },
+              orderBy: { createdAt: 'desc' },
+              take: 200,
+            })
             : Promise.resolve([]),
           tx.purchaseOrder.findMany({
             where: {
@@ -1424,12 +1934,12 @@ export class RestaurantService {
         scopeKey === 'allTime'
           ? docs
           : scopeKey === 'thisMonth'
-          ? thisMonthDocs
-          : scopeKey === 'thisWeek'
-          ? thisWeekDocs
-          : scopeKey === 'yesterday'
-          ? yesterdayDocs
-          : todayDocs;
+            ? thisMonthDocs
+            : scopeKey === 'thisWeek'
+              ? thisWeekDocs
+              : scopeKey === 'yesterday'
+                ? yesterdayDocs
+                : todayDocs;
       const recentOrders = scopedDocs.slice(0, 8).map((d, idx) => {
         const kotStatus = kotByDocId.get(d.id);
         let displayStatus = 'Completed';
