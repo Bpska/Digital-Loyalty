@@ -3,11 +3,14 @@ import { JwtModule } from '@nestjs/jwt';
 import { IdentityController } from './identity.controller';
 import { IdentityService } from './identity.service';
 import { SetupModule } from '../setup/setup.module';
+import { AsyncJobsModule } from '../../infrastructure/queues/async-jobs.module';
+import { EmailOtpService } from './email-otp.service';
+import { EmailOtpController } from './email-otp.controller';
 
 @Module({
-  imports: [JwtModule.register({}), SetupModule],
-  controllers: [IdentityController],
-  providers: [IdentityService],
+  imports: [JwtModule.register({}), SetupModule, AsyncJobsModule],
+  controllers: [IdentityController, EmailOtpController],
+  providers: [IdentityService, EmailOtpService],
   exports: [IdentityService, JwtModule],
 })
 export class IdentityModule {}

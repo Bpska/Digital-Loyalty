@@ -1,10 +1,11 @@
-import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Queue, Worker, type Job } from 'bullmq';
 import Redis from 'ioredis';
 import type { Environment } from '../../config/environment';
+import { REDIS_QUEUE } from '../redis/redis.tokens';
 
-export type BackgroundJobType = 'email.send' | 'webhook.dispatch' | 'report.generate';
+export type BackgroundJobType = 'email.send' | 'email.otp' | 'webhook.dispatch' | 'report.generate';
 
 export interface BackgroundJobPayload {
   type: BackgroundJobType;
@@ -18,8 +19,12 @@ export class AsyncJobsService implements OnModuleInit, OnModuleDestroy {
   private connection: Redis | null = null;
   private queue: Queue<BackgroundJobPayload> | null = null;
   private worker: Worker<BackgroundJobPayload> | null = null;
+  private readonly handlers = new Map<BackgroundJobType, (data: Record<string, unknown>) => Promise<void>>();
 
-  constructor(private readonly config: ConfigService<Environment, true>) {}
+  constructor(
+    private readonly config: ConfigService<Environment, true>,
+    @Inject(REDIS_QUEUE) private readonly producerConnection: Redis,
+  ) {}
 
   onModuleInit(): void {
     const queueUrl = this.config.get('REDIS_QUEUE_URL', { infer: true });
@@ -33,7 +38,7 @@ export class AsyncJobsService implements OnModuleInit, OnModuleDestroy {
       });
 
       this.queue = new Queue<BackgroundJobPayload>('heylane-background-jobs', {
-        connection: this.connection,
+        connection: this.producerConnection,
         defaultJobOptions: {
           attempts: 3,
           backoff: { type: 'exponential', delay: 2000 },
@@ -46,6 +51,9 @@ export class AsyncJobsService implements OnModuleInit, OnModuleDestroy {
         'heylane-background-jobs',
         async (job: Job<BackgroundJobPayload>) => {
           this.logger.debug(`Processing job ${job.id} (${job.data.type})`);
+          const handler = this.handlers.get(job.data.type);
+          if (handler) await handler(job.data.data);
+          else if (job.data.type === 'email.otp') throw new Error('Email OTP handler is unavailable');
         },
         { connection: this.connection, concurrency: 5 },
       );
@@ -56,6 +64,10 @@ export class AsyncJobsService implements OnModuleInit, OnModuleDestroy {
     } catch (error) {
       this.logger.warn(`BullMQ initialization skipped: ${(error as Error).message}`);
     }
+  }
+
+  registerHandler(type: BackgroundJobType, handler: (data: Record<string, unknown>) => Promise<void>): void {
+    this.handlers.set(type, handler);
   }
 
   async enqueue(type: BackgroundJobType, data: Record<string, unknown>, tenantId?: string): Promise<boolean> {

@@ -28,6 +28,10 @@ const environmentSchema = z.object({
   EMAIL_SMTP_USER: z.string().optional(),
   EMAIL_SMTP_PASS: z.string().optional(),
   EMAIL_FROM: z.string().optional(),
+  EMAIL_OTP_ENABLED: z.enum(['true', 'false']).default('false'),
+  EMAIL_OTP_SECRET: z.string().min(32).optional(),
+  EMAIL_OTP_DAILY_LIMIT: z.coerce.number().int().positive().default(100),
+  EMAIL_SMTP_ALLOW_INSECURE: z.enum(['true', 'false']).default('false'),
 }).refine((data) => {
   if (data.NODE_ENV === 'production') {
     const secret = data.JWT_ACCESS_SECRET.toLowerCase();
@@ -39,6 +43,23 @@ const environmentSchema = z.object({
 }, {
   message: 'JWT_ACCESS_SECRET cannot use insecure placeholder values in production',
   path: ['JWT_ACCESS_SECRET'],
+}).superRefine((data, ctx) => {
+  if (data.EMAIL_OTP_ENABLED !== 'true') return;
+  const required = ['EMAIL_SMTP_HOST', 'EMAIL_SMTP_PORT', 'EMAIL_FROM', 'EMAIL_OTP_SECRET'] as const;
+  for (const key of required) {
+    if (!data[key]) ctx.addIssue({ code: 'custom', path: [key], message: 'Required when email OTP is enabled' });
+  }
+  if (data.NODE_ENV === 'production' || data.EMAIL_SMTP_ALLOW_INSECURE !== 'true') {
+    for (const key of ['EMAIL_SMTP_USER', 'EMAIL_SMTP_PASS'] as const) {
+      if (!data[key]) ctx.addIssue({ code: 'custom', path: [key], message: 'Required for authenticated SMTP' });
+    }
+  }
+  if (data.NODE_ENV === 'production' && data.EMAIL_SMTP_ALLOW_INSECURE === 'true') {
+    ctx.addIssue({ code: 'custom', path: ['EMAIL_SMTP_ALLOW_INSECURE'], message: 'Plain SMTP is restricted to local development' });
+  }
+  if (data.NODE_ENV === 'production' && (data.EMAIL_OTP_SECRET === data.JWT_ACCESS_SECRET || /replace|change-me|placeholder/i.test(data.EMAIL_OTP_SECRET ?? ''))) {
+    ctx.addIssue({ code: 'custom', path: ['EMAIL_OTP_SECRET'], message: 'Use a separate randomly generated secret' });
+  }
 });
 
 export type Environment = z.infer<typeof environmentSchema>;

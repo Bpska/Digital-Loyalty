@@ -6,6 +6,7 @@
 export const ErrorCode = {
   VALIDATION_FAILED: 'VALIDATION_FAILED',
   AUTH_INVALID_CREDENTIALS: 'AUTH_INVALID_CREDENTIALS',
+  AUTH_EMAIL_VERIFICATION_REQUIRED: 'AUTH_EMAIL_VERIFICATION_REQUIRED',
   AUTH_TOKEN_INVALID: 'AUTH_TOKEN_INVALID',
   AUTH_SESSION_REVOKED: 'AUTH_SESSION_REVOKED',
   AUTH_REFRESH_REUSE_DETECTED: 'AUTH_REFRESH_REUSE_DETECTED',
@@ -34,6 +35,7 @@ export const ErrorCode = {
   HL_AUTH_004: 'HL-AUTH-004',
   HL_AUTH_005: 'HL-AUTH-005',
   HL_AUTH_006: 'HL-AUTH-006',
+  HL_AUTH_009: 'HL-AUTH-009',
   HL_SEC_001: 'HL-SEC-001',
   HL_PTS_001: 'HL-PTS-001',
   HL_PTS_002: 'HL-PTS-002',
@@ -57,6 +59,7 @@ export interface LocalizedMessage {
 
 export const HL_CODE_MAP: Record<string, string> = {
   AUTH_INVALID_CREDENTIALS: 'HL-AUTH-001',
+  AUTH_EMAIL_VERIFICATION_REQUIRED: 'HL-AUTH-009',
   AUTH_TOKEN_INVALID: 'HL-AUTH-002',
   AUTH_SESSION_REVOKED: 'HL-AUTH-003',
   AUTH_REFRESH_REUSE_DETECTED: 'HL-AUTH-003',
@@ -115,6 +118,14 @@ export const ERROR_REGISTRY: Record<string, { message: LocalizedMessage; retryab
       en: 'You do not have permission to access this feature.',
       hi: 'आपके पास इस सुविधा तक पहुँचने की अनुमति नहीं है।',
       or: 'ଏହି ସୁବିଧା ବ୍ୟବହାର କରିବାକୁ ଆପଣଙ୍କ ପାଖରେ ଅନୁମତି ନାହିଁ।',
+    },
+    retryable: false,
+  },
+  'HL-AUTH-009': {
+    message: {
+      en: 'Verify your email to continue signing in.',
+      hi: 'साइन इन जारी रखने के लिए अपना ईमेल सत्यापित करें।',
+      or: 'ସାଇନ୍ ଇନ୍ ଜାରି ରଖିବାକୁ ଆପଣଙ୍କ ଇମେଲ୍ ଯାଞ୍ଚ କରନ୍ତୁ।',
     },
     retryable: false,
   },

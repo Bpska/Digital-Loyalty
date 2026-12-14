@@ -29,6 +29,8 @@ final class NestAuthRepository implements AuthRepository {
     required String email,
     required String phone,
     required String password,
+    String? emailChallengeId,
+    String? emailCode,
   }) async {
     final deviceId = await _sessionStore.readOrCreateDeviceId();
     final response = await _api.dio.post<Map<String, dynamic>>(
@@ -40,20 +42,15 @@ final class NestAuthRepository implements AuthRepository {
             ? phone.trim()
             : '+91${phone.replaceAll(RegExp(r'\D'), '')}',
         'password': password,
+        if (emailChallengeId != null) 'emailChallengeId': emailChallengeId,
+        if (emailCode != null) 'emailCode': emailCode,
         'deviceId': deviceId,
         'platform': _detectPlatform(),
         'appVersion': '0.1.0',
       },
       options: Options(extra: {'skipAuth': true}),
     );
-    final session = AuthSession.fromJson(response.data!);
-    await _api.setTokens(session.tokens);
-    await _sessionStore.saveUserProfile(
-      name: session.user.name,
-      phone: session.user.phone ?? '',
-      id: session.user.id,
-    );
-    return session;
+    return _saveSession(response.data!);
   }
 
   @override
@@ -73,7 +70,48 @@ final class NestAuthRepository implements AuthRepository {
       },
       options: Options(extra: {'skipAuth': true}),
     );
-    final session = AuthSession.fromJson(response.data!);
+    return _saveSession(response.data!);
+  }
+
+  @override
+  Future<bool> emailOtpEnabled() async {
+    try {
+      final response = await _api.dio.get<Map<String, dynamic>>(
+        '/auth/email-otp/status', options: Options(extra: {'skipAuth': true}),
+      );
+      return response.data?['enabled'] == true;
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 404) return false;
+      rethrow;
+    }
+  }
+
+  @override
+  Future<EmailOtpChallenge> requestEmailOtp(String email, {required bool registering}) async {
+    final response = await _api.dio.post<Map<String, dynamic>>(
+      '/auth/email-otp/request',
+      data: {'email': email.trim(), 'purpose': registering ? 'register' : 'login'},
+      options: Options(extra: {'skipAuth': true}),
+    );
+    return EmailOtpChallenge.fromJson(response.data!);
+  }
+
+  @override
+  Future<AuthSession> verifyEmailSignIn(String challengeId, String code) async {
+    final response = await _api.dio.post<Map<String, dynamic>>(
+      '/auth/email-otp/verify',
+      data: {
+        'challengeId': challengeId, 'code': code,
+        'deviceId': await _sessionStore.readOrCreateDeviceId(),
+        'platform': _detectPlatform(), 'appVersion': '0.1.0',
+      },
+      options: Options(extra: {'skipAuth': true}),
+    );
+    return _saveSession(response.data!);
+  }
+
+  Future<AuthSession> _saveSession(Map<String, dynamic> data) async {
+    final session = AuthSession.fromJson(data);
     await _api.setTokens(session.tokens);
     await _sessionStore.saveUserProfile(
       name: session.user.name,

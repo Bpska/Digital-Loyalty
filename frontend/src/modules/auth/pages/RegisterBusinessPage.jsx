@@ -1,4 +1,5 @@
 import { useTranslation } from '@/shared/lib/appLanguage';
+import { authApi } from '@/modules/auth/api/authApi';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/shared/store/authStore';
@@ -60,16 +61,6 @@ function getPasswordStrength(pw) {
   return { score: s, label: PW_LABELS[s] || 'Weak' };
 }
 
-function formatSentPhone(raw) {
-  const trimmed = String(raw || '').trim();
-  if (!trimmed) return '+91 98xxx xx210';
-  if (trimmed.startsWith('+')) return trimmed;
-  const digits = trimmed.replace(/\D/g, '');
-  if (digits.length >= 6) {
-    return `+91 ${digits.slice(0, 2)}xxx xx${digits.slice(-3)}`;
-  }
-  return `+91 ${trimmed}`;
-}
 
 export default function RegisterBusinessPage() {
   const { t, lang, setLang } = useTranslation();
@@ -117,6 +108,7 @@ export default function RegisterBusinessPage() {
   const [otpDigits, setOtpDigits] = useState(['', '', '', '', '', '']);
   const [otpErr, setOtpErr] = useState('');
   const [otpConflict, setOtpConflict] = useState(false);
+  const [emailChallenge, setEmailChallenge] = useState(null);
   const [verifying, setVerifying] = useState(false);
   const [resendSecs, setResendSecs] = useState(30);
 
@@ -265,14 +257,31 @@ export default function RegisterBusinessPage() {
     }
 
     setCreatingStep3(true);
-    window.setTimeout(() => {
-      setCreatingStep3(false);
-      setOtpDigits(['', '', '', '', '', '']);
-      setOtpErr('');
-      setOtpConflict(false);
-      setResendSecs(30);
-      showStep(4);
-    }, 450);
+    void (async () => {
+      try {
+        const status = await authApi.emailOtpStatus();
+        if ((status.data ?? status).enabled) {
+          await sendRegistrationEmail();
+          showStep(4);
+        } else {
+          await runVerifyAndRegister(null, null);
+        }
+      } catch (error) {
+        showToast(error.response?.data?.error?.message || error.message || 'Could not request an email code.');
+      } finally {
+        setCreatingStep3(false);
+      }
+    })();
+  };
+
+  const sendRegistrationEmail = async () => {
+    const response = await authApi.requestEmailOtp(email, 'register');
+    const challenge = response.data ?? response;
+    setEmailChallenge(challenge.challengeId);
+    setResendSecs(challenge.resendAfterSeconds ?? 60);
+    setOtpDigits(['', '', '', '', '', '']);
+    setOtpErr('');
+    setOtpConflict(false);
   };
 
   const canonicalCategory =
@@ -282,7 +291,7 @@ export default function RegisterBusinessPage() {
 
   // Step 4 OTP verify + live backend registration
   const runVerifyAndRegister = useCallback(
-    async (code) => {
+    async (code, challengeId = emailChallenge) => {
       if (verifying) return;
       setVerifying(true);
       setOtpErr('');
@@ -290,14 +299,7 @@ export default function RegisterBusinessPage() {
       clearError();
 
       try {
-        if (import.meta.env.DEV && code !== '123456') {
-          await new Promise((r) => setTimeout(r, 350));
-          setOtpErr("That code doesn't match. Check the WhatsApp message and try again.");
-          setOtpDigits(['', '', '', '', '', '']);
-          window.setTimeout(() => otpRefs.current[0]?.focus(), 20);
-          return;
-        }
-        if (!code || String(code).trim().length < 6) {
+        if (challengeId && !/^\d{6}$/.test(code || '')) {
           setOtpErr('Enter the 6-digit verification code.');
           return;
         }
@@ -312,7 +314,7 @@ export default function RegisterBusinessPage() {
           canonicalCategory,
           undefined,
           referralCode.trim() || undefined,
-          { deferStoreCommit: true }
+          { deferStoreCommit: true, emailChallengeId: challengeId, emailCode: code }
         );
 
         if (result && result.ok) {
@@ -337,6 +339,7 @@ export default function RegisterBusinessPage() {
           const storeErr = useAuthStore.getState().error;
           const msg = storeErr || 'Could not create your business account. Please check your details.';
           setOtpErr(msg);
+          if (!challengeId) showToast(msg);
           setOtpConflict(msg.toLowerCase().includes('already registered'));
           setOtpDigits(['', '', '', '', '', '']);
           window.setTimeout(() => otpRefs.current[0]?.focus(), 20);
@@ -351,6 +354,7 @@ export default function RegisterBusinessPage() {
       canonicalCategory,
       clearError,
       email,
+      emailChallenge,
       name,
       navigate,
       password,
@@ -358,6 +362,7 @@ export default function RegisterBusinessPage() {
       referralCode,
       registerBusiness,
       showStep,
+      showToast,
       verifying,
     ]
   );
@@ -667,7 +672,7 @@ export default function RegisterBusinessPage() {
                       <img src="/assets/icons/duotone/ui-info.svg" alt="" />
                       <span>{t("Enter a valid 10 or 11-digit mobile number.")}</span>
                     </p>
-                    <p className="help" id="ph-h">{t("We'll check it with a code on WhatsApp. This is your sign-in number.")}</p>
+                    <p className="help" id="ph-h">{t('You can use this mobile number to sign in later.')}</p>
                   </div>
 
                   <div className="fld">
@@ -847,9 +852,9 @@ export default function RegisterBusinessPage() {
                 <p className="stepname">{t("Step 4 of 4 · Verify")}</p>
                 <h2 className="title" id="t4">{t("Enter the code")}</h2>
                 <p className="lede sent-to">
-                  <span>{t("Sent on WhatsApp to")}</span>{' '}
-                  <b id="sent">{formatSentPhone(phone)}</b>{' '}
-                  <button type="button" className="link" onClick={() => showStep(2)}>{t("Change")}</button>
+                  <span>{t('Check your email at')}</span>{' '}
+                  <b id="sent">{email.trim()}</b>{' '}
+                  <button type="button" className="link" disabled={verifying} onClick={() => showStep(2)}>{t("Change")}</button>
                 </p>
 
                 <div className="form">
@@ -887,32 +892,26 @@ export default function RegisterBusinessPage() {
                   <div className="resend">
                     {resendSecs > 0 ? (
                       <span>{t("Resend in")}{' '}
-                        <span className="t">0:{String(resendSecs).padStart(2, '0')}</span>
+                          <span className="t">{resendSecs}s</span>
                       </span>
                     ) : (
                       <button
                         type="button"
                         className="link"
-                        onClick={() => {
-                          setResendSecs(30);
-                          showToast('New code sent on WhatsApp');
+                         disabled={verifying}
+                         onClick={async () => {
+                           setVerifying(true);
+                           try {
+                             await sendRegistrationEmail();
+                           } catch (error) {
+                             setOtpErr(error.response?.data?.error?.message || error.message || 'Could not send a new code.');
+                           } finally {
+                             setVerifying(false);
+                           }
                         }}
                       >{t("Send a new code")}</button>
                     )}
                   </div>
-                  <div className="alt" style={{ justifyContent: 'flex-start' }}>
-                    <button
-                      type="button"
-                      className="link"
-                      onClick={() => {
-                        setResendSecs(30);
-                        showToast('Code sent by SMS to the same number');
-                      }}
-                    >{t("Get the code by SMS instead")}</button>
-                  </div>
-                  {import.meta.env.DEV && (
-                    <p className="help" style={{ marginTop: '12px' }}>{t("Verification code: 123456")}</p>
-                  )}
                 </div>
               </section>
 

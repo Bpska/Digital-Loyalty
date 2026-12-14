@@ -55,6 +55,8 @@ enum ClientPlatform {
 enum OtpPurpose {
   PHONE_LOGIN
   EMAIL_VERIFY
+  EMAIL_REGISTER
+  EMAIL_LOGIN
   PASSWORD_RESET
   CUSTOMER_LINK
 }

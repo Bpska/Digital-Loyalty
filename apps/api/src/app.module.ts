@@ -71,6 +71,8 @@ import { PublicDirectoryModule } from './modules/public-directory/public-directo
             'req.body.currentPassword',
             'req.body.newPassword',
             'req.body.otp',
+            'req.body.code',
+            'req.body.emailCode',
             'req.body.refreshToken',
             'req.body.fcmToken',
             'req.body.token',

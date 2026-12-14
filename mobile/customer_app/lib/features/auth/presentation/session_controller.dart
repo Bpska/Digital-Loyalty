@@ -23,6 +23,7 @@ AppDatabase appDatabase(Ref ref) =>
 class SessionController extends _$SessionController {
   bool _disposed = false;
   String? _lastErrorMessage;
+  EmailOtpChallenge? emailVerificationChallenge;
 
   String? get errorMessage =>
       _lastErrorMessage ??
@@ -91,13 +92,23 @@ class SessionController extends _$SessionController {
   }
 
   Future<bool> login({required String email, required String password}) async {
+    emailVerificationChallenge = null;
+    return _authenticate(() => ref.read(authRepositoryProvider).login(email: email, password: password));
+  }
+
+  Future<bool> emailOtpEnabled() => ref.read(authRepositoryProvider).emailOtpEnabled();
+
+  Future<EmailOtpChallenge> requestEmailOtp(String email, {required bool registering}) =>
+      ref.read(authRepositoryProvider).requestEmailOtp(email, registering: registering);
+
+  Future<bool> verifyEmailSignIn(String challengeId, String code) =>
+      _authenticate(() => ref.read(authRepositoryProvider).verifyEmailSignIn(challengeId, code));
+
+  Future<bool> _authenticate(Future<AuthSession> Function() authenticate) async {
     state = const AsyncLoading();
     _lastErrorMessage = null;
     try {
-      final session = await ref.read(authRepositoryProvider).login(
-            email: email,
-            password: password,
-          );
+      final session = await authenticate();
       if (!_disposed) {
         state = AsyncData(session);
         _lastErrorMessage = null;
@@ -108,6 +119,13 @@ class SessionController extends _$SessionController {
       }
     } catch (err, stack) {
       if (!_disposed) {
+        final data = err is DioException ? err.response?.data : null;
+        final error = data is Map ? data['error'] : null;
+        if (error is Map && error['code'] == 'AUTH_EMAIL_VERIFICATION_REQUIRED' && error['details'] is Map) {
+          emailVerificationChallenge = EmailOtpChallenge.fromJson(error['details'] as Map);
+          state = const AsyncData(null);
+          return false;
+        }
         state = AsyncError(err, stack);
         _lastErrorMessage = _parseError(err);
       }
@@ -121,33 +139,16 @@ class SessionController extends _$SessionController {
     required String email,
     required String phone,
     required String password,
-  }) async {
-    state = const AsyncLoading();
-    _lastErrorMessage = null;
-    try {
-      final session = await ref.read(authRepositoryProvider).register(
+    String? emailChallengeId,
+    String? emailCode,
+  }) => _authenticate(() => ref.read(authRepositoryProvider).register(
             name: name,
             email: email,
             phone: phone,
             password: password,
-          );
-      if (!_disposed) {
-        state = AsyncData(session);
-        _lastErrorMessage = null;
-        ref.read(scopedContextTrackerProvider).setAccount(session.user.id);
-        unawaited(ref.read(customerActivityTrackerProvider).setCustomer(session.user.id));
-        PushNotificationService.instance.registerCurrentToken();
-        return true;
-      }
-    } catch (err, stack) {
-      if (!_disposed) {
-        state = AsyncError(err, stack);
-        _lastErrorMessage = _parseError(err);
-      }
-      return false;
-    }
-    return false;
-  }
+            emailChallengeId: emailChallengeId,
+            emailCode: emailCode,
+          ));
 
   Future<void> logout() async {
     state = const AsyncLoading();

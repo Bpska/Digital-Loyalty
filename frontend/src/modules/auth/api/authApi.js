@@ -57,4 +57,16 @@ export const authApi = {
   // ── OTP ───────────────────────────────────────────────────────────
   sendOtp: (data) => apiClient.post('/auth/otp/send', data),
   verifyOtp: (data) => apiClient.post('/auth/otp/verify', data),
+  emailOtpStatus: async () => {
+    try {
+      return await apiClient.get('/auth/email-otp/status');
+    } catch (error) {
+      if (error.statusCode === 404) return { enabled: false };
+      throw error;
+    }
+  },
+  requestEmailOtp: (email, purpose) => apiClient.post('/auth/email-otp/request', { email: email.trim(), purpose }),
+  verifyEmailSignIn: (challengeId, code) => apiClient.post('/auth/email-otp/verify', {
+    challengeId, code, platform: 'WEB', deviceId: getClientDeviceId(),
+  }),
 };
