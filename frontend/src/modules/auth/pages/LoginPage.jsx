@@ -164,7 +164,8 @@ export default function LoginPage() {
   const [emailErr, setEmailErr] = useState('');
   const [pwErr, setPwErr] = useState('');
   const [signingInEmail, setSigningInEmail] = useState(false);
-  const [emailOtpEnabled, setEmailOtpEnabled] = useState(false);
+  const [emailOtpStatus, setEmailOtpStatus] = useState('loading');
+  const [emailOtpStatusAttempt, retryEmailOtpStatus] = useState(0);
   const [emailChallenge, setEmailChallenge] = useState(null);
   const [emailCode, setEmailCode] = useState('');
   const [emailCodeError, setEmailCodeError] = useState('');
@@ -173,10 +174,10 @@ export default function LoginPage() {
   useEffect(() => {
     let active = true;
     authApi.emailOtpStatus().then(result => {
-      if (active) setEmailOtpEnabled((result.data ?? result).enabled === true);
-    }).catch(() => {});
+      if (active) setEmailOtpStatus((result.data ?? result).enabled === true ? 'enabled' : 'disabled');
+    }).catch(() => { if (active) setEmailOtpStatus('unavailable'); });
     return () => { active = false; };
-  }, []);
+  }, [emailOtpStatusAttempt]);
 
   useEffect(() => {
     if (emailResend <= 0) return undefined;
@@ -571,6 +572,19 @@ export default function LoginPage() {
       const response = passwordVerified ? await loginWithPassword(address, password) : await authApi.requestEmailOtp(address, 'login');
       if (!response) throw new Error(useAuthStore.getState().error || 'Could not request a code.');
       const challenge = response.data ?? response;
+      if (passwordVerified && !challenge.challengeId && useAuthStore.getState().user) {
+        const user = useAuthStore.getState().user;
+        setEmailChallenge(null);
+        if (!user.businessId && !user.business?.id) {
+          useAuthStore.getState().logout?.();
+          go('email');
+          setEmailErr('This portal is for business accounts only.');
+          return;
+        }
+        setPassword('');
+        handleAuthenticatedUser(user);
+        return;
+      }
       if (!challenge.challengeId) throw new Error('Return to email sign-in and try again.');
       openEmailCode(challenge, address, passwordVerified);
     } catch (error) {
@@ -906,7 +920,13 @@ export default function LoginPage() {
                   </button>
                   <div className="alt">
                     <button type="button" className="link" onClick={() => go('phone')}>{t("Use mobile number instead")}</button>
-                    {emailOtpEnabled && <button type="button" className="link" disabled={offline || signingInEmail} onClick={() => requestEmailSignInCode()}>{t('Sign in with an email code')}</button>}
+                    {emailOtpStatus === 'enabled' && <button type="button" className="link" disabled={offline || signingInEmail} onClick={() => requestEmailSignInCode()}>{t('Sign in with an email code')}</button>}
+                    {emailOtpStatus === 'unavailable' && (
+                      <button type="button" className="link" disabled={offline} onClick={() => {
+                        setEmailOtpStatus('loading');
+                        retryEmailOtpStatus(attempt => attempt + 1);
+                      }}>{t('Email code sign-in unavailable. Retry')}</button>
+                    )}
                   </div>
                 </form>
               </section>
@@ -915,6 +935,11 @@ export default function LoginPage() {
                 <button type="button" className="back" disabled={signingInEmail} onClick={() => { setEmailChallenge(null); go('email'); }}>{t('Back')}</button>
                 <h2 className="title" id="email-code-heading">{t('Enter your email code')}</h2>
                 <p className="lede">{t('If this email is eligible, a code will arrive at')} <strong>{emailChallenge.address}</strong>.</p>
+                {!emailChallenge.passwordVerified && <button type="button" className="link" disabled={signingInEmail} onClick={() => {
+                  setEmailChallenge(null);
+                  go('email');
+                  document.getElementById('hl-pw')?.focus();
+                }}>{t('First time using email? Sign in with your password to verify it.')}</button>}
                 <form className="form" onSubmit={verifyEmailSignInCode}>
                   <label htmlFor="signin-email-code">{t('6-digit code')}</label>
                   <div className="field"><input id="signin-email-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={emailCode} onChange={event => setEmailCode(event.target.value.replace(/\D/g, ''))} /></div>

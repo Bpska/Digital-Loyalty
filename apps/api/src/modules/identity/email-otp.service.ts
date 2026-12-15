@@ -2,6 +2,7 @@ import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { HttpStatus, Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { OtpChallenge, Prisma } from '@prisma/client';
+import { UnrecoverableError } from 'bullmq';
 import type Redis from 'ioredis';
 import { createTransport, type Transporter } from 'nodemailer';
 import { DomainException } from '../../common/errors/domain.exception';
@@ -11,8 +12,8 @@ import { PrismaService } from '../../database/prisma.service';
 import { AsyncJobsService } from '../../infrastructure/queues/async-jobs.service';
 import { REDIS_CACHE, REDIS_QUEUE } from '../../infrastructure/redis/redis.tokens';
 
-type EmailPurpose = 'EMAIL_REGISTER' | 'EMAIL_VERIFY' | 'EMAIL_LOGIN';
-const purposes: readonly string[] = ['EMAIL_REGISTER', 'EMAIL_VERIFY', 'EMAIL_LOGIN'];
+type EmailPurpose = 'EMAIL_REGISTER' | 'EMAIL_VERIFY' | 'EMAIL_LOGIN' | 'EMAIL_CHANGE';
+const purposes: EmailPurpose[] = ['EMAIL_REGISTER', 'EMAIL_VERIFY', 'EMAIL_LOGIN', 'EMAIL_CHANGE'];
 const expirySeconds = 600;
 const resendSeconds = 60;
 const attemptLimit = 5;
@@ -22,11 +23,15 @@ const rateScript = `
   if redis.call('EXISTS', KEYS[1]) == 1 then return 0 end
   if tonumber(redis.call('GET', KEYS[2]) or '0') >= 5 then return 0 end
   if tonumber(redis.call('GET', KEYS[3]) or '0') >= 20 then return 0 end
-  redis.call('SET', KEYS[1], '1', 'EX', ARGV[1])
+  redis.call('SET', KEYS[1], ARGV[2], 'EX', ARGV[1])
   for i = 2, 3 do
     if redis.call('INCR', KEYS[i]) == 1 then redis.call('EXPIRE', KEYS[i], 900) end
   end
   return 1`;
+
+const clearCooldownScript = `
+  if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) end
+  return 0`;
 
 const quotaScript = `
   redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', ARGV[1])
@@ -35,6 +40,14 @@ const quotaScript = `
   redis.call('ZADD', KEYS[1], ARGV[3], ARGV[4])
   redis.call('PEXPIRE', KEYS[1], ARGV[5])
   return count + 1`;
+
+const claimDeliveryScript = `
+  if not redis.call('ZSCORE', KEYS[1], ARGV[1]) then return 0 end
+  redis.call('PSETEX', KEYS[2], ARGV[2], '1')
+  return 1`;
+const releaseUnclaimedScript = `
+  if redis.call('EXISTS', KEYS[2]) == 0 then return redis.call('ZREM', KEYS[1], ARGV[1]) end
+  return 0`;
 
 @Injectable()
 export class EmailOtpService implements OnModuleInit {
@@ -54,46 +67,50 @@ export class EmailOtpService implements OnModuleInit {
   }
 
   onModuleInit(): void {
-    if (this.enabled) this.jobs.registerHandler('email.otp', async ({ challengeId }) => {
-      if (typeof challengeId === 'string') await this.deliver(challengeId);
+    if (this.enabled) this.jobs.registerHandler('email.otp', async ({ challengeId }, lastAttempt) => {
+      if (typeof challengeId === 'string') await this.deliver(challengeId, lastAttempt);
     });
   }
 
   async request(email: string, purpose: 'register' | 'login', ipAddress: string) {
     this.requireEnabled();
     const destination = email.trim().toLowerCase();
-    await this.limitRequest(destination, ipAddress);
     const user = await this.prisma.user.findUnique({
       where: { email: destination },
       select: {
         id: true, emailVerifiedAt: true, isActive: true, deletedAt: true, platformRole: true,
         memberships: {
           where: { isActive: true, deletedAt: null, business: { status: 'ACTIVE', deletedAt: null } },
-          orderBy: { createdAt: 'asc' }, take: 1, select: { role: true },
+          select: { role: true },
         },
       },
     });
-    if (purpose === 'register' && !user) return this.issue(destination, 'EMAIL_REGISTER');
+    if (purpose === 'register' && !user) return this.issue(destination, ipAddress, 'EMAIL_REGISTER');
     if (purpose === 'login' && user?.emailVerifiedAt && user.isActive && !user.deletedAt && this.eligible(user)) {
-      return this.issue(destination, 'EMAIL_LOGIN', user.id);
+      return this.issue(destination, ipAddress, 'EMAIL_LOGIN', user.id);
     }
-    return this.challengeResponse(randomUUID());
+    // Keep public responses and admission behavior independent of account eligibility.
+    return this.issue(destination, ipAddress);
   }
 
   eligible(user: { platformRole: string; memberships: { role: string }[] }): boolean {
-    const role = user.memberships[0]?.role;
-    return user.platformRole === 'NONE' && (role === undefined || role === 'OWNER');
+    return user.platformRole === 'NONE' &&
+      (user.memberships.length === 0 || user.memberships.some(({ role }) => role === 'OWNER'));
   }
 
   async requestForPasswordLogin(email: string, userId: string, ipAddress: string) {
-    await this.limitRequest(email, ipAddress);
-    return this.issue(email, 'EMAIL_VERIFY', userId);
+    return this.issue(email, ipAddress, 'EMAIL_VERIFY', userId);
+  }
+
+  async requestEmailChange(email: string, userId: string, ipAddress: string) {
+    this.requireEnabled();
+    return this.issue(email, ipAddress, 'EMAIL_CHANGE', userId);
   }
 
   async check(challengeId: string, code: string): Promise<OtpChallenge> {
     this.requireEnabled();
     const challenge = await this.prisma.otpChallenge.findUnique({ where: { id: challengeId } });
-    if (!challenge || !purposes.includes(challenge.purpose) || challenge.consumedAt || challenge.expiresAt <= new Date() || challenge.attempts >= attemptLimit) {
+    if (!challenge || !this.isEmailPurpose(challenge.purpose) || challenge.consumedAt || challenge.expiresAt <= new Date() || challenge.attempts >= attemptLimit) {
       throw this.invalid();
     }
     const expected = Buffer.from(challenge.codeHash, 'hex');
@@ -123,6 +140,17 @@ export class EmailOtpService implements OnModuleInit {
     if (updated.count !== 1) throw this.invalid();
   }
 
+  async invalidateAccountCodes(transaction: Prisma.TransactionClient, userId: string): Promise<void> {
+    await transaction.otpChallenge.updateMany({
+      where: { userId, purpose: { in: purposes }, consumedAt: null },
+      data: { consumedAt: new Date() },
+    });
+  }
+
+  private isEmailPurpose(purpose: string): boolean {
+    return purposes.some((candidate) => candidate === purpose);
+  }
+
   invalid(): DomainException {
     return new DomainException(ErrorCode.AUTH_INVALID_CREDENTIALS, 'Invalid or expired email code. Request a new code if needed.', HttpStatus.BAD_REQUEST);
   }
@@ -140,68 +168,102 @@ export class EmailOtpService implements OnModuleInit {
     return digits.toString().padStart(6, '0');
   }
 
-  private async limitRequest(email: string, ipAddress: string): Promise<void> {
-    const sent = await this.quota.zcount(this.quotaKey(), Date.now() - quotaWindowMs, '+inf');
-    if (sent >= this.config.get('EMAIL_OTP_DAILY_LIMIT', { infer: true })) {
-      throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Email codes are temporarily unavailable. If your email is verified, use your password to sign in.', HttpStatus.SERVICE_UNAVAILABLE);
-    }
-    const emailKey = this.digest(`email:${email}`);
-    const ipKey = this.digest(`ip:${ipAddress}`);
-    const allowed = await this.cache.eval(rateScript, 3,
-      `email-otp:cooldown:${emailKey}`, `email-otp:send:${emailKey}`, `email-otp:ip:${ipKey}`, resendSeconds);
-    if (allowed !== 1) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Please wait before requesting another email code.', HttpStatus.TOO_MANY_REQUESTS);
-  }
-
-  private async issue(destination: string, purpose: EmailPurpose, userId?: string) {
+  private async issue(destination: string, ipAddress: string, purpose?: EmailPurpose, userId?: string) {
     const id = randomUUID();
-    await this.prisma.$transaction(async (transaction) => {
-      const now = new Date();
-      await transaction.otpChallenge.updateMany({
-        where: { destination, purpose, consumedAt: null }, data: { consumedAt: now },
-      });
-      await transaction.otpChallenge.create({ data: {
-        id, destination, purpose, ...(userId ? { userId } : {}),
-        codeHash: this.digest(`code:${id}:${this.codeFor(id)}`),
-        expiresAt: new Date(now.getTime() + expirySeconds * 1000),
-      } });
-    });
-    if (!await this.jobs.enqueue('email.otp', { challengeId: id })) {
-      await this.prisma.otpChallenge.updateMany({ where: { id }, data: { consumedAt: new Date() } });
-      this.logger.warn('Email OTP delivery queue is unavailable');
+    const emailKey = this.digest(`email:${destination}`);
+    const cooldownKey = `email-otp:cooldown:${purpose === 'EMAIL_VERIFY' ? 'password:' : ''}${emailKey}`;
+    let reserved = false;
+    try {
+      const allowed = await this.cache.eval(rateScript, 3, cooldownKey, `email-otp:send:${emailKey}`,
+        `email-otp:ip:${this.digest(`ip:${ipAddress}`)}`, resendSeconds, id);
+      if (allowed !== 1) {
+        throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Please wait before requesting another email code.', HttpStatus.TOO_MANY_REQUESTS);
+      }
+      const now = Date.now();
+      const limit = this.config.get('EMAIL_OTP_DAILY_LIMIT', { infer: true });
+      const used = await this.quota.eval(quotaScript, 1, this.quotaKey(),
+        now - quotaWindowMs, limit, now, id, quotaWindowMs) as number;
+      reserved = used > 0;
+      if (!reserved) throw this.unavailable();
+      if (purpose && used === Math.ceil(limit * 0.75)) {
+        this.logger.warn(`Email OTP sending quota reached 75% (${used}/${limit})`);
+      }
+      if (purpose) {
+        await this.prisma.otpChallenge.create({ data: {
+          id, destination, purpose, ...(userId ? { userId } : {}),
+          codeHash: this.digest(`code:${id}:${this.codeFor(id)}`),
+          expiresAt: new Date(now + expirySeconds * 1000),
+        } });
+      }
+      if (!await this.jobs.enqueue('email.otp', { challengeId: id })) throw this.unavailable();
+    } catch (error) {
+      if (reserved) {
+        // If enqueue returned an ambiguous result, a worker might have started delivery.
+        // Keep its reservation unless we successfully cancel the untouched challenge.
+        if (purpose) await this.prisma.otpChallenge.updateMany({
+          where: { id, consumedAt: null }, data: { consumedAt: new Date() },
+        }).catch(() => this.logger.warn('Could not cancel an email OTP after enqueue failure'));
+        await this.quota.eval(releaseUnclaimedScript, 2, this.quotaKey(), this.deliveryKey(id), id)
+          .catch(() => this.logger.warn('Could not release unclaimed email OTP quota'));
+      }
+      await this.cache.eval(clearCooldownScript, 1, cooldownKey, id).catch(() => undefined);
+      if (error instanceof DomainException) throw error;
+      this.logger.warn('Email OTP request could not be queued');
+      throw this.unavailable();
     }
     return this.challengeResponse(id);
+  }
+
+  private unavailable(): DomainException {
+    return new DomainException(ErrorCode.VALIDATION_FAILED,
+      'Email codes are temporarily unavailable. If your email is verified, sign in with your password.',
+      HttpStatus.SERVICE_UNAVAILABLE);
   }
 
   private challengeResponse(challengeId: string) {
     return { challengeId, expiresInSeconds: expirySeconds, resendAfterSeconds: resendSeconds };
   }
 
-  private async deliver(challengeId: string): Promise<void> {
+  private async deliver(challengeId: string, lastAttempt: boolean): Promise<void> {
     const challenge = await this.prisma.otpChallenge.findUnique({ where: { id: challengeId } });
-    if (!challenge || !purposes.includes(challenge.purpose) || challenge.consumedAt || challenge.expiresAt.getTime() <= Date.now() + 30_000) return;
-
-    const sender = this.config.getOrThrow('EMAIL_FROM', { infer: true })!;
-    const limit = this.config.get('EMAIL_OTP_DAILY_LIMIT', { infer: true });
-    const now = Date.now();
-    const used = await this.quota.eval(quotaScript, 1, this.quotaKey(),
-      now - quotaWindowMs, limit, now, randomUUID(), quotaWindowMs) as number;
-    if (!used) {
-      this.logger.warn('Email OTP daily sending quota is exhausted');
+    if (!challenge || !this.isEmailPurpose(challenge.purpose) || challenge.consumedAt || challenge.expiresAt.getTime() <= Date.now() + 30_000) {
+      await this.quota.eval(releaseUnclaimedScript, 2, this.quotaKey(), this.deliveryKey(challengeId), challengeId);
       return;
     }
-    if (used === Math.ceil(limit * 0.75)) this.logger.warn(`Email OTP sending quota reached 75% (${used}/${limit})`);
+    if (!await this.quota.eval(claimDeliveryScript, 2, this.quotaKey(), this.deliveryKey(challengeId),
+      challengeId, quotaWindowMs)) return;
 
     const code = this.codeFor(challenge.id);
     const subject = challenge.purpose === 'EMAIL_LOGIN' ? 'Your HeyLane sign-in code' : 'Verify your HeyLane email address';
     try {
       await this.mailTransport().sendMail({
-        from: sender, to: challenge.destination, subject,
+        from: this.config.getOrThrow('EMAIL_FROM', { infer: true })!, to: challenge.destination, subject,
         text: `Your HeyLane code is ${code}. It expires 10 minutes after you requested it. If you did not request this code, you can ignore this email.`,
       });
       this.logger.debug(`Email OTP accepted by SMTP (${challenge.purpose})`);
-    } catch {
-      throw new Error('Email OTP delivery failed at the SMTP provider');
+    } catch (error) {
+      const responseCode = (error as { responseCode?: number })?.responseCode;
+      const retryable = responseCode !== undefined && responseCode >= 400 && responseCode < 500;
+      if (retryable && !lastAttempt) throw new Error('Email OTP delivery temporarily rejected by SMTP');
+      if (responseCode !== undefined) await this.releaseQuota(challengeId);
+      throw new UnrecoverableError('Email OTP delivery failed at the SMTP provider');
     }
+    // Keep the previous code usable until SMTP accepts the replacement.
+    await this.prisma.otpChallenge.updateMany({
+      where: {
+        id: { not: challengeId }, destination: challenge.destination, purpose: challenge.purpose,
+        userId: challenge.userId, consumedAt: null, createdAt: { lt: challenge.createdAt },
+      },
+      data: { consumedAt: new Date() },
+    }).catch(() => this.logger.warn('Could not invalidate an older email OTP'));
+  }
+
+  private async releaseQuota(id: string): Promise<void> {
+    await this.quota.zrem(this.quotaKey(), id).catch(() => this.logger.warn('Could not release email OTP quota'));
+  }
+
+  private deliveryKey(id: string): string {
+    return `${this.quotaKey()}:delivery:${id}`;
   }
 
   private quotaKey(): string {

@@ -12,6 +12,7 @@ import 'package:scanloyal_customer/core/analytics/customer_activity_tracker.dart
 import 'package:scanloyal_customer/core/l10n/locale_provider.dart';
 import 'package:scanloyal_customer/core/location/user_location_provider.dart';
 import 'package:scanloyal_customer/screens/category/cafe_location_sheet.dart';
+import 'package:scanloyal_customer/screens/auth/email_code_dialog.dart';
 import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
 import 'package:scanloyal_customer/features/dashboard/presentation/dashboard_controller.dart';
 import 'package:scanloyal_customer/features/profile/data/nest_profile_repository.dart';
@@ -370,11 +371,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             if (name.isEmpty) return;
                             setModalState(() => saving = true);
                             try {
-                              await ref.read(profileControllerProvider.notifier).updateProfile(
-                                    name,
-                                    emailCtrl.text.trim(),
-                                    phone: phoneCtrl.text.trim(),
-                                  );
+                              final saved = await _saveProfile(
+                                ctx, name, emailCtrl.text.trim(), phoneCtrl.text.trim(),
+                              );
+                              if (!saved) {
+                                if (ctx.mounted) setModalState(() => saving = false);
+                                return;
+                              }
                               if (ctx.mounted) Navigator.pop(ctx);
                               if (context.mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
@@ -384,11 +387,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                   ),
                                 );
                               }
-                            } catch (_) {
+                            } catch (error) {
                               if (ctx.mounted) {
                                 setModalState(() => saving = false);
                                 ScaffoldMessenger.of(ctx).showSnackBar(
-                                  SnackBar(content: Text(context.tr('Could not update your profile. Please try again.'))),
+                                  SnackBar(content: Text(emailCodeError(error,
+                                    context.tr('Could not update your profile. Please try again.')))),
                                 );
                               }
                             }
@@ -402,6 +406,37 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         ),
       ),
     );
+  }
+
+  Future<bool> _saveProfile(BuildContext context, String name, String email, String phone) async {
+    final profile = ref.read(profileControllerProvider.notifier);
+    Future<void> save([String? id, String? code]) => profile.updateProfile(
+      name, email, phone: phone, emailChallengeId: id, emailCode: code,
+    );
+    try {
+      await save();
+      return true;
+    } catch (error) {
+      final challenge = emailVerificationChallenge(error);
+      if (challenge == null) rethrow;
+      if (!context.mounted) return false;
+      return showEmailCodeDialog(context, email: email, initial: challenge,
+        resend: () async {
+          try {
+            await save();
+            return null;
+          } catch (error) {
+            final next = emailVerificationChallenge(error);
+            if (next == null) rethrow;
+            return next;
+          }
+        },
+        verify: (id, code) async {
+          await save(id, code);
+          return null;
+        },
+      );
+    }
   }
 
   void _showSupportSheet(BuildContext context, bool isDark) {

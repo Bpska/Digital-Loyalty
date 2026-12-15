@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/explicit-function-return-type, @typescript-eslint/no-unused-vars */
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, MessageEvent, Param, Patch, Post, Query, Sse } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, MessageEvent, Param, Patch, Post, Query, Req, Sse } from '@nestjs/common';
+import type { FastifyRequest } from 'fastify';
 import { Observable } from 'rxjs';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentPrincipal, OptionalPrincipal } from '../../common/auth/current-principal.decorator';
@@ -19,7 +20,9 @@ export class CustomerController {
 
   @Get('dashboard') dashboard(@CurrentPrincipal() p: AuthPrincipal) { return this.customer.dashboard(p.userId); }
   @Get('profile') profile(@CurrentPrincipal() p: AuthPrincipal) { return this.customer.profile(p.userId); }
-  @Patch('profile') updateProfile(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: UpdateCustomerProfileDto) { return this.customer.updateProfile(p.userId, dto); }
+  @Patch('profile') updateProfile(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: UpdateCustomerProfileDto, @Req() request: FastifyRequest) {
+    return this.customer.updateProfile(p.userId, dto, request.ip);
+  }
   @Post('profile/avatar') uploadAvatar(@CurrentPrincipal() p: AuthPrincipal, @Body() body?: { avatarUrl?: string }) { return this.customer.uploadAvatar(p.userId, body?.avatarUrl); }
   @Public()
   @Post('support')

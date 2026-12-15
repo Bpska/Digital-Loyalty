@@ -17,6 +17,8 @@ final class FakeProfileRepository implements ProfileRepository {
     required String name,
     required String email,
     String? phone,
+    String? emailChallengeId,
+    String? emailCode,
   }) async => _profile = _profile.copyWith(
     name: name,
     email: email,

@@ -856,6 +856,7 @@ export default function RegisterBusinessPage() {
                   <b id="sent">{email.trim()}</b>{' '}
                   <button type="button" className="link" disabled={verifying} onClick={() => showStep(2)}>{t("Change")}</button>
                 </p>
+                <p className="lede"><Link to="/login">{t('Already registered? Sign in')}</Link></p>
 
                 <div className="form">
                   <span className="label" id="ol">{t("6-digit code")}</span>

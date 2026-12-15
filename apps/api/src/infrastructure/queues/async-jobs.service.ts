@@ -19,7 +19,7 @@ export class AsyncJobsService implements OnModuleInit, OnModuleDestroy {
   private connection: Redis | null = null;
   private queue: Queue<BackgroundJobPayload> | null = null;
   private worker: Worker<BackgroundJobPayload> | null = null;
-  private readonly handlers = new Map<BackgroundJobType, (data: Record<string, unknown>) => Promise<void>>();
+  private readonly handlers = new Map<BackgroundJobType, (data: Record<string, unknown>, lastAttempt: boolean) => Promise<void>>();
 
   constructor(
     private readonly config: ConfigService<Environment, true>,
@@ -52,7 +52,7 @@ export class AsyncJobsService implements OnModuleInit, OnModuleDestroy {
         async (job: Job<BackgroundJobPayload>) => {
           this.logger.debug(`Processing job ${job.id} (${job.data.type})`);
           const handler = this.handlers.get(job.data.type);
-          if (handler) await handler(job.data.data);
+          if (handler) await handler(job.data.data, job.attemptsMade + 1 >= (job.opts.attempts ?? 1));
           else if (job.data.type === 'email.otp') throw new Error('Email OTP handler is unavailable');
         },
         { connection: this.connection, concurrency: 5 },
@@ -66,7 +66,7 @@ export class AsyncJobsService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  registerHandler(type: BackgroundJobType, handler: (data: Record<string, unknown>) => Promise<void>): void {
+  registerHandler(type: BackgroundJobType, handler: (data: Record<string, unknown>, lastAttempt: boolean) => Promise<void>): void {
     this.handlers.set(type, handler);
   }
 

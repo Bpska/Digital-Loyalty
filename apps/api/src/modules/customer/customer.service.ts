@@ -20,6 +20,7 @@ import { CustomerOrdersRepository } from './repositories/customer-orders.reposit
 import { isHotelStayCategory } from '../setup/industry-pack';
 import { activeCoupons, couponExpiry, resolveCoupon, couponDiscount } from '../phase7/coupon.rules';
 import { loadLoyaltyAnalytics } from '../phase7/loyalty.analytics';
+import { EmailOtpService } from '../identity/email-otp.service';
 import type {
   ChangeCustomerPasswordDto,
   CustomerPageDto,
@@ -65,6 +66,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
     @Optional() private readonly push?: PushNotificationService,
     @Optional() private readonly support?: SupportService,
     @Optional() private readonly ordersRepo?: CustomerOrdersRepository,
+    @Optional() private readonly emailOtp?: EmailOtpService,
   ) {}
 
   private get ordersRepository(): CustomerOrdersRepository {
@@ -193,8 +195,12 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
     };
   }
 
-  async updateProfile(userId: string, dto: UpdateCustomerProfileDto) {
+  async updateProfile(userId: string, dto: UpdateCustomerProfileDto, ipAddress = 'unknown') {
     const email = dto.email.trim().toLowerCase();
+    const current = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId }, select: { email: true },
+    });
+    const emailChanged = current.email !== email;
     const duplicate = await this.prisma.user.findFirst({ where: { email, id: { not: userId }, deletedAt: null }, select: { id: true } });
     if (duplicate) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Email is already in use', HttpStatus.CONFLICT);
     const phone = dto.phone?.trim();
@@ -202,10 +208,36 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
       const dupPhone = await this.prisma.user.findFirst({ where: { phone, id: { not: userId }, deletedAt: null }, select: { id: true } });
       if (dupPhone) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Phone number is already in use', HttpStatus.CONFLICT);
     }
-    const user = await this.prisma.user.update({
-      where: { id: userId },
-      data: { name: dto.name.trim(), email, ...(phone ? { phone } : {}) },
-      select: this.profileSelect(),
+    const otp = this.emailOtp;
+    const requiresVerification = emailChanged && otp?.enabled;
+    if (requiresVerification && (!dto.emailChallengeId || !dto.emailCode)) {
+      const challenge = await otp.requestEmailChange(email, userId, ipAddress);
+      throw new DomainException(ErrorCode.AUTH_EMAIL_VERIFICATION_REQUIRED,
+        'Verify the new email address to save your changes.', HttpStatus.CONFLICT, challenge);
+    }
+    const challenge = requiresVerification ? await otp.check(dto.emailChallengeId!, dto.emailCode!) : undefined;
+    if (challenge && (challenge.purpose !== 'EMAIL_CHANGE' || challenge.userId !== userId || challenge.destination !== email)) {
+      throw otp!.invalid();
+    }
+    const user = await this.prisma.$transaction(async (transaction) => {
+      const updated = await transaction.user.updateMany({
+        where: { id: userId, email: current.email },
+        data: {
+          name: dto.name.trim(), ...(phone ? { phone } : {}),
+          ...(emailChanged ? { email, emailVerifiedAt: challenge ? new Date() : null } : {}),
+        },
+      });
+      if (updated.count !== 1) {
+        throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Your profile changed. Reload it and try again.', HttpStatus.CONFLICT);
+      }
+      if (challenge) await otp!.consume(transaction, challenge);
+      if (emailChanged) await otp?.invalidateAccountCodes(transaction, userId);
+      return transaction.user.findUniqueOrThrow({ where: { id: userId }, select: this.profileSelect() });
+    }).catch((error: unknown) => {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Email or phone number is already in use.', HttpStatus.CONFLICT);
+      }
+      throw error;
     });
     await this.cache.delPattern(`customer:${userId}:*`);
     return this.toProfile(user);

@@ -13,6 +13,7 @@ import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
 import 'package:scanloyal_customer/shell/heylane_app_shell.dart';
 import 'package:scanloyal_customer/screens/auth/location_permission_screen.dart';
+import 'email_code_dialog.dart';
 
 class AuthScreen extends ConsumerStatefulWidget {
   const AuthScreen({super.key, this.initialIsRegister = false});
@@ -31,6 +32,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   late bool _isRegister;
   bool _busy = false;
   bool _emailOtpEnabled = false;
+  bool _emailOtpStatusFailed = false;
   final ValueNotifier<bool> _hidePassword = ValueNotifier<bool>(true);
   final ValueNotifier<bool> _hideConfirmation = ValueNotifier<bool>(true);
   String? _error;
@@ -46,9 +48,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   Future<void> _loadEmailOtpStatus() async {
     try {
       final enabled = await ref.read(sessionControllerProvider.notifier).emailOtpEnabled();
-      if (mounted) setState(() => _emailOtpEnabled = enabled);
+      if (mounted) setState(() {
+        _emailOtpEnabled = enabled;
+        _emailOtpStatusFailed = false;
+      });
     } catch (_) {
-      // The existing password flow is still available.
+      if (mounted) setState(() => _emailOtpStatusFailed = true);
     }
   }
 
@@ -96,7 +101,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           Future<EmailOtpChallenge> request() => notifier.requestEmailOtp(email, registering: true);
           success = await _confirmEmail(email, await request(), request, (id, code) async {
             return await register(id, code) ? null : notifier.errorMessage ?? 'Could not create your account.';
-          });
+          }, recoveryHint: 'Already registered? Cancel and log in.');
           if (!success) return;
         } else {
           success = await register();
@@ -106,8 +111,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         final challenge = notifier.emailVerificationChallenge;
         if (!success && challenge != null) {
           success = await _confirmEmail(email, challenge, () async {
-            await notifier.login(email: email, password: _password.text);
-            return notifier.emailVerificationChallenge ?? (throw StateError('Could not request another email code.'));
+            final signedIn = await notifier.login(email: email, password: _password.text);
+            if (signedIn) return null;
+            return notifier.emailVerificationChallenge ?? (throw StateError(notifier.errorMessage ?? 'Could not request another email code.'));
           }, (id, code) async {
             return await notifier.verifyEmailSignIn(id, code) ? null : notifier.errorMessage ?? 'Could not verify the code.';
           });
@@ -123,11 +129,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         return;
       }
       _openSession(registering: registering);
-    } catch (_) {
+    } catch (error) {
       if (mounted) {
         setState(
-          () => _error =
-              context.tr('Could not connect. Please check your connection and try again.'),
+          () => _error = emailCodeError(error,
+              context.tr('Could not connect. Please check your connection and try again.')),
         );
       }
     } finally {
@@ -149,23 +155,21 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       Future<EmailOtpChallenge> request() => notifier.requestEmailOtp(email, registering: false);
       final success = await _confirmEmail(email, await request(), request, (id, code) async {
         return await notifier.verifyEmailSignIn(id, code) ? null : notifier.errorMessage ?? 'Could not sign in.';
-      });
+      }, recoveryHint: 'First time using email? Cancel and sign in with your password to verify it.');
       if (success && mounted) _openSession(registering: false);
-    } catch (_) {
-      if (mounted) setState(() => _error = context.tr('Could not request an email code. Try again shortly.'));
+    } catch (error) {
+      if (mounted) setState(() => _error = emailCodeError(error, context.tr('Could not request an email code. Try again shortly.')));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<bool> _confirmEmail(String email, EmailOtpChallenge initial,
-      Future<EmailOtpChallenge> Function() resend, Future<String?> Function(String, String) verify) async {
+      Future<EmailOtpChallenge?> Function() resend, Future<String?> Function(String, String) verify,
+      {String? recoveryHint}) async {
     if (!mounted) return false;
-    return await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => _EmailCodeDialog(email: email, initial: initial, resend: resend, verify: verify),
-    ) ?? false;
+    return showEmailCodeDialog(context, email: email, initial: initial,
+      resend: resend, verify: verify, recoveryHint: recoveryHint);
   }
 
   void _openSession({required bool registering}) {
@@ -626,6 +630,14 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           onPressed: _busy ? null : _signInWithEmailCode,
                           child: Text(context.tr('Sign in with an email code')),
                         ),
+                      if (!_isRegister && _emailOtpStatusFailed)
+                        TextButton(
+                          onPressed: _busy ? null : () {
+                            setState(() => _emailOtpStatusFailed = false);
+                            unawaited(_loadEmailOtpStatus());
+                          },
+                          child: Text(context.tr('Email code sign-in unavailable. Retry')),
+                        ),
                       Center(
                         child: TextButton(
                           onPressed: _busy
@@ -648,118 +660,6 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _EmailCodeDialog extends StatefulWidget {
-  const _EmailCodeDialog({required this.email, required this.initial, required this.resend, required this.verify});
-
-  final String email;
-  final EmailOtpChallenge initial;
-  final Future<EmailOtpChallenge> Function() resend;
-  final Future<String?> Function(String, String) verify;
-
-  @override
-  State<_EmailCodeDialog> createState() => _EmailCodeDialogState();
-}
-
-class _EmailCodeDialogState extends State<_EmailCodeDialog> {
-  final _code = TextEditingController();
-  late EmailOtpChallenge _challenge;
-  late DateTime _resendAt;
-  late Timer _clock;
-  bool _busy = false;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _setChallenge(widget.initial);
-    _clock = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() {});
-    });
-  }
-
-  void _setChallenge(EmailOtpChallenge challenge) {
-    _challenge = challenge;
-    _resendAt = DateTime.now().add(Duration(seconds: challenge.resendAfterSeconds));
-    _code.clear();
-  }
-
-  @override
-  void dispose() {
-    _clock.cancel();
-    _code.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    if (_busy || AuthValidators.otp(_code.text) != null) return;
-    setState(() { _busy = true; _error = null; });
-    try {
-      final error = await widget.verify(_challenge.id, _code.text);
-      if (!mounted) return;
-      if (error == null) {
-        Navigator.of(context).pop(true);
-      } else {
-        setState(() => _error = error);
-      }
-    } catch (_) {
-      if (mounted) setState(() => _error = context.tr('Could not verify the code. Try again.'));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _resend() async {
-    setState(() { _busy = true; _error = null; });
-    try {
-      final challenge = await widget.resend();
-      if (mounted) setState(() => _setChallenge(challenge));
-    } catch (_) {
-      if (mounted) setState(() => _error = context.tr('Could not request a new code. Try again shortly.'));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final remaining = _resendAt.difference(DateTime.now()).inSeconds;
-    return PopScope(
-      canPop: !_busy,
-      child: AlertDialog(
-        scrollable: true,
-        title: Text(context.tr('Enter your email code')),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('${context.tr('If this email is eligible, a code will arrive at')} ${widget.email}.'),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _code,
-              enabled: !_busy,
-              autofocus: true,
-              autofillHints: const [AutofillHints.oneTimeCode],
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
-              decoration: InputDecoration(labelText: context.tr('6-digit code'), errorText: _error),
-              onChanged: (_) => setState(() {}),
-              onSubmitted: (_) => _submit(),
-            ),
-            TextButton(
-              onPressed: _busy || remaining > 0 ? null : _resend,
-              child: Text(remaining > 0 ? '${context.tr('Resend in')} ${remaining}s' : context.tr('Send a new code')),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(false), child: Text(context.tr('Cancel'))),
-          FilledButton(onPressed: _busy || AuthValidators.otp(_code.text) != null ? null : _submit, child: Text(context.tr('Verify'))),
-        ],
       ),
     );
   }

@@ -33,6 +33,8 @@ export class UpdateCustomerProfileDto {
   @IsString() @Length(1, 160) name!: string;
   @IsEmail() email!: string;
   @IsOptional() @IsString() @Length(7, 20) phone?: string;
+  @IsOptional() @IsUUID() emailChallengeId?: string;
+  @IsOptional() @Matches(/^\d{6}$/) emailCode?: string;
 }
 
 export class ChangeCustomerPasswordDto {

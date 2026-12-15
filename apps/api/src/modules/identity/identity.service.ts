@@ -270,19 +270,23 @@ export class IdentityService {
       const account = await transaction.user.findUnique({ where: { id: challenge.userId! }, include: loginUserInclude });
       if (!account?.isActive || account.deletedAt || account.email !== challenge.destination || !emailOtp.eligible(account) ||
           (challenge.purpose === 'EMAIL_LOGIN' && !account.emailVerifiedAt)) throw emailOtp.invalid();
+      const updated = await transaction.user.updateMany({
+        where: { id: account.id, email: challenge.destination, isActive: true, deletedAt: null },
+        data: { emailVerifiedAt: account.emailVerifiedAt ?? new Date() },
+      });
+      if (updated.count !== 1) throw emailOtp.invalid();
       await emailOtp.consume(transaction, challenge);
-      if (!account.emailVerifiedAt) await transaction.user.update({ where: { id: account.id }, data: { emailVerifiedAt: new Date() } });
       return account;
     });
-    return this.completeLogin(user, dto, network);
+    return this.completeLogin(user, dto, network, user.memberships.find(({ role }) => role === 'OWNER'));
   }
 
   private async completeLogin(
     user: LoginUser,
     dto: Pick<LoginDto, 'deviceId' | 'platform' | 'appVersion'>,
     network: Pick<ClientMetadata, 'ipAddress' | 'userAgent'>,
+    membership = user.memberships[0],
   ): Promise<AuthenticationResult> {
-    const membership = user.memberships[0];
     const tokens = await this.createSession(
       user.id,
       membership?.businessId,

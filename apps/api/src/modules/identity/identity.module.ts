@@ -11,6 +11,6 @@ import { EmailOtpController } from './email-otp.controller';
   imports: [JwtModule.register({}), SetupModule, AsyncJobsModule],
   controllers: [IdentityController, EmailOtpController],
   providers: [IdentityService, EmailOtpService],
-  exports: [IdentityService, JwtModule],
+  exports: [IdentityService, EmailOtpService, JwtModule],
 })
 export class IdentityModule {}
