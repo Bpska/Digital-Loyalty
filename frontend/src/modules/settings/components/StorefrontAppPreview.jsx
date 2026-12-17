@@ -3,16 +3,18 @@ import { Camera, ChevronLeft, Heart, Share2, MapPin, Clock, MessageSquare, Navig
 import { getImageUrl } from '@/core/api/httpClient';
 import { validCoordinates } from './BusinessLocationPicker';
 import MobileBusinessAppPreview from './MobileBusinessAppPreview';
+import { formatHoursRangeByMode, normalizeTimeFormat } from '../utils/businessHoursTime';
+import { getFacilityIconComponent, resolveFacilityIconKey } from '../utils/facilityIcons';
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-function todayStatus(hours, now) {
+function todayStatus(hours, now, mode = '12h') {
   const today = hours?.[DAYS[now.getDay()]];
   const yesterday = hours?.[DAYS[(now.getDay() + 6) % 7]];
   const minutes = now.getHours() * 60 + now.getMinutes();
   const value = (time) => { const [h, m] = String(time || '').split(':').map(Number); return h * 60 + m; };
   const overnight = yesterday && !yesterday.closed && value(yesterday.close) < value(yesterday.open) && minutes < value(yesterday.close);
   const open = overnight || (today && !today.closed && (value(today.close) < value(today.open) ? minutes >= value(today.open) : minutes >= value(today.open) && minutes < value(today.close)));
-  return { open, label: today ? today.closed ? 'Closed today' : `${today.open} – ${today.close}` : 'Hours not set' };
+  return { open, label: formatHoursRangeByMode(today, mode) };
 }
 
 function StorefrontAppPreview({ data, category, vibeData }) {
@@ -25,7 +27,8 @@ function StorefrontAppPreview({ data, category, vibeData }) {
   useEffect(() => { const timer = setInterval(() => setNow(new Date()), 60000); return () => clearInterval(timer); }, []);
   useEffect(() => { if (photos.length < 2) return; const timer = setInterval(() => setPhoto((index) => (index + 1) % photos.length), 5000); return () => clearInterval(timer); }, [photos.length]);
   const index = photo % Math.max(photos.length, 1);
-  const status = todayStatus(data.openingHours, now);
+  const timeFormat = normalizeTimeFormat(data.openingHoursTimeFormat || data.timeFormat);
+  const status = todayStatus(data.openingHours, now, timeFormat);
   const address = [data.addressLine1, data.addressLine2, data.city, data.state, data.postalCode].filter(Boolean).join(', ');
   const hasPin = validCoordinates(data.latitude, data.longitude);
   const mapQuery = hasPin ? `${data.latitude},${data.longitude}` : address;
@@ -64,11 +67,11 @@ function StorefrontAppPreview({ data, category, vibeData }) {
         <div className="px-1 text-sm font-bold"><Ticket className="mx-auto mb-1 h-4 w-4 text-[#6B4700]" />Points<span className="block text-xs font-normal text-slate-500">Member specific</span></div>
       </div>
       <div className="space-y-6 px-5 pb-5 pt-6">
-        {hoursOpen && <div className="rounded-xl bg-white p-3">{Object.entries(data.openingHours || {}).map(([day, hours]) => <div key={day} className="flex justify-between py-1 text-sm"><span>{day}</span><span>{hours.closed ? 'Closed' : `${hours.open} – ${hours.close}`}</span></div>)}</div>}
+        {hoursOpen && <div className="rounded-xl bg-white p-3">{Object.entries(data.openingHours || {}).map(([day, hours]) => <div key={day} className="flex justify-between py-1 text-sm"><span>{day}</span><span>{hours.closed ? 'Closed' : formatHoursRangeByMode(hours, timeFormat)}</span></div>)}</div>}
         {data.description && <section><h3 className="mb-2 text-lg font-bold">About {data.name}</h3><p className="whitespace-pre-wrap text-sm leading-relaxed text-[#3E4A45]">{data.description}</p></section>}
         {isHotel && <section className="grid grid-cols-2 gap-3 rounded-2xl border border-[#E3E1D9] bg-white p-4 text-sm"><div><p className="text-slate-500">Check-in</p><p className="mt-1 font-bold">{data.checkInTime || '14:00'}</p></div><div><p className="text-slate-500">Check-out</p><p className="mt-1 font-bold">{data.checkOutTime || '11:00'}</p></div></section>}
         {!!data.highlightPhotos?.length && <section><h3 className="mb-3 text-lg font-bold">Highlights</h3><div className="flex gap-3 overflow-x-auto">{data.highlightPhotos.map((url, i) => <img key={`${url}-${i}`} src={getImageUrl(url)} alt={`Highlight ${i + 1}`} className="h-36 w-44 shrink-0 rounded-2xl object-cover" />)}</div></section>}
-        {!!data.facilities?.length && <section><h3 className="mb-3 text-lg font-bold">Facilities & amenities</h3><div className="flex flex-wrap gap-2">{data.facilities.map((item) => <span key={item} className="rounded-xl border border-[#E3E1D9] bg-white px-3 py-2 text-sm">{item}</span>)}</div></section>}
+        {!!data.facilities?.length && <section><h3 className="mb-3 text-lg font-bold">Facilities & amenities</h3><div className="flex flex-wrap gap-2">{data.facilities.map((item) => { const Icon = getFacilityIconComponent(resolveFacilityIconKey(item, data.facilityIcons)); return <span key={item} className="inline-flex items-center gap-1.5 rounded-xl border border-[#E3E1D9] bg-white px-3 py-2 text-sm"><Icon className="h-4 w-4 text-[#0B4230]" />{item}</span>; })}</div></section>}
         <section><div className="mb-3 flex items-center justify-between"><h3 className="text-lg font-bold">Lane Vibe</h3><span className="rounded-full bg-[#E3F0EA] px-2 py-1 text-xs font-semibold text-[#007F5F]">{vibeData?.totalReviews ? `${Number(vibeData.overallScore || 0).toFixed(1)} · ${vibeData.totalReviews} Vibes` : '0 Vibes'}</span></div>
           <div className="flex flex-wrap gap-2">{data.tags?.map((tag) => <span key={tag} className="rounded-full bg-[#E3F0EA] px-3 py-1 text-xs">{tag}</span>)}</div>
           {reviews.length ? reviews.slice(0, 3).map((review, i) => <div key={review.id || i} className="mt-3 rounded-2xl bg-white p-3"><div className="flex justify-between text-sm font-semibold"><span>{review.guestName || 'Guest'}</span><span className="flex items-center gap-1"><Star className="h-3 w-3 text-amber-500" />{review.rating}</span></div>{review.comment && <p className="mt-1 text-sm text-slate-600">{review.comment}</p>}</div>) : <p className="mt-3 text-sm text-slate-500">No reviews yet.</p>}

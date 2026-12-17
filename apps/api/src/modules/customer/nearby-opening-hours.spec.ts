@@ -23,4 +23,24 @@ describe('Lane Maps opening hours', () => {
     expect(nearbyOpeningHours({ Monday: { open: '09:00', close: '17:00' } }, india, now).isOpen).toBeNull();
     expect(nearbyOpeningHours(null, india, now).isOpen).toBeNull();
   });
+
+  it('formats opening hours labels using owner 12h or 24h time format', () => {
+    const now = new Date('2026-12-04T07:00:00Z'); // Friday in IST
+    const schedule = { Friday: { open: '07:00', close: '23:00', closed: false } };
+    expect(nearbyOpeningHours(schedule, india, now)).toEqual({
+      label: '7:00 AM – 11:00 PM',
+      isOpen: true,
+      timeFormat: '12h',
+    });
+    expect(nearbyOpeningHours(schedule, india, now, '12h')).toEqual({
+      label: '7:00 AM – 11:00 PM',
+      isOpen: true,
+      timeFormat: '12h',
+    });
+    expect(nearbyOpeningHours(schedule, india, now, '24h')).toEqual({
+      label: '07:00 – 23:00',
+      isOpen: true,
+      timeFormat: '24h',
+    });
+  });
 });

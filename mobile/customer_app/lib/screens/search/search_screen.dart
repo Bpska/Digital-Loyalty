@@ -81,6 +81,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         city: b.city,
         heroImageUrl: b.heroImageUrl ?? '',
         openingHours: b.openingHours,
+        openingHoursTimeFormat: b.openingHoursTimeFormat,
         phone: b.phone,
         points: 0,
       );
@@ -381,6 +382,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           heroImageUrl: item.heroImageUrl,
           address: item.address,
           openingHours: item.openingHours,
+          openingHoursTimeFormat: item.openingHoursTimeFormat,
           points: item.points,
         ),
       ),
@@ -524,6 +526,7 @@ class _PickedItem {
   final String city;
   final String heroImageUrl;
   final String? openingHours;
+  final String? openingHoursTimeFormat;
   final String? phone;
   final int points;
 
@@ -539,6 +542,7 @@ class _PickedItem {
     this.city = '',
     this.heroImageUrl = '',
     this.openingHours,
+    this.openingHoursTimeFormat,
     this.phone,
     required this.points,
   });

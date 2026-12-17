@@ -1,5 +1,8 @@
+import 'package:scanloyal_customer/core/l10n/app_strings.dart';
+import 'package:scanloyal_customer/core/location/user_location_provider.dart';
+import 'package:scanloyal_customer/core/utils/time_format.dart';
+import 'package:scanloyal_customer/screens/category/directory_filter_bar.dart';
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
-import 'package:scanloyal_customer/features/ordering/presentation/table_menu_ordering_screen.dart';
 import 'package:scanloyal_customer/screens/category/category_directory_header.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +10,7 @@ import 'package:scanloyal_customer/features/nearby/domain/nearby_models.dart';
 import 'package:scanloyal_customer/features/nearby/presentation/nearby_controller.dart';
 import 'package:scanloyal_customer/shell/app_shell_controller.dart';
 import 'package:scanloyal_customer/widgets/heylane_floating_tab_bar.dart';
+import 'package:scanloyal_customer/widgets/heylane_image.dart';
 
 const _green = Color(0xFF006B57);
 const _ink = Color(0xFF062F2B);
@@ -22,7 +26,7 @@ class CafeDirectoryScreen extends ConsumerStatefulWidget {
 
 class _CafeDirectoryScreenState extends ConsumerState<CafeDirectoryScreen> {
   String _query = '';
-  bool _nearestFirst = true;
+  DirectoryFilterState _filterState = const DirectoryFilterState();
 
   bool _isCafe(NearbyBranch b) => RegExp(
     r'cafe|café|coffee|bakery|roastery|\btea\b',
@@ -42,19 +46,40 @@ class _CafeDirectoryScreenState extends ConsumerState<CafeDirectoryScreen> {
       'categoryEyebrow': b.category ?? 'Café',
       'subtitle': b.tagline,
       'heroImageUrl': b.coverUrl,
+      'logoUrl': b.logoUrl,
       'coverPhotos': b.coverPhotos,
       'description': b.description ?? b.tagline,
       'featuredQuote': b.featuredQuote,
       'offerPrice': b.offerPrice,
       'offerText': b.offerText,
       'openingHours': b.openingHours,
+      'openingHoursTimeFormat': b.openingHoursTimeFormat,
       'address': b.address,
+      'latitude': b.latitude,
+      'longitude': b.longitude,
     },
   );
 
   @override
   Widget build(BuildContext context) {
     final nearby = ref.watch(nearbyControllerProvider);
+    final savedIds = ref.watch(savedBranchIdsProvider).value ?? const <String>{};
+    final location = ref.watch(userLocationProvider.select((s) => s.location));
+    final allBranches = nearby.value?.branches ?? const <NearbyBranch>[];
+    final searchMatched = allBranches
+        .where(_isCafe)
+        .where(
+          (b) => '${b.businessName} ${b.branchName} ${b.address} ${b.tagline ?? ''}'
+              .toLowerCase()
+              .contains(_query),
+        )
+        .toList();
+    final cafes = applyDirectoryFiltersAndSort(searchMatched, _filterState, savedIds);
+    final cityLabel = location?.label.split(',').first.trim() ?? '';
+    final searchHint = cityLabel.isNotEmpty
+        ? context.tr('Search cafés in {0}...', {'0': cityLabel})
+        : context.tr('Search cafés or locations…');
+
     return Scaffold(
       backgroundColor: context.heyLane.adaptive(_paper, HeyLaneAppearance.darkBackground),
       body: SafeArea(
@@ -62,6 +87,7 @@ class _CafeDirectoryScreenState extends ConsumerState<CafeDirectoryScreen> {
         child: RefreshIndicator(
           onRefresh: () async {
             ref.invalidate(categoryBannersProvider('cafe'));
+            ref.invalidate(savedBranchIdsProvider);
             await ref.read(nearbyControllerProvider.notifier).refresh();
           },
           child: CustomScrollView(
@@ -69,44 +95,28 @@ class _CafeDirectoryScreenState extends ConsumerState<CafeDirectoryScreen> {
             slivers: [
               SliverToBoxAdapter(
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     CategoryDirectoryHeader(
                       category: 'cafe',
-                      searchHint: 'Search cafés or locations…',
+                      title: context.tr('Cafés'),
+                      subtitle: context.tr('Great coffee, good vibes!'),
+                      count: cafes.length,
+                      searchHint: searchHint,
                       onSearchChanged: (value) =>
                           setState(() => _query = value.trim().toLowerCase()),
-                      nearestFirst: _nearestFirst,
-                      onSortPressed: () =>
-                          setState(() => _nearestFirst = !_nearestFirst),
-                    ),
-                    const SizedBox(height: 12),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 18),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              'Nearby Cafés',
-                              style: TextStyle(
-                                fontSize: 23,
-                                fontWeight: FontWeight.w800,
-                                color: context.heyLane.adaptive(_ink, HeyLaneAppearance.darkText),
-                              ),
-                            ),
-                          ),
-                          TextButton(
-                            onPressed: () => AppShellController.selectTab(
-                              HeyLaneTab.laneMaps,
-                              categoryFilter: 'Cafés',
-                            ),
-                            child: Text(
-                              'View Map ›',
-                              style: TextStyle(color: context.heyLane.adaptive(_green, HeyLaneAppearance.darkAccent)),
-                            ),
-                          ),
-                        ],
+                      onMapPressed: () => AppShellController.selectTab(
+                        HeyLaneTab.laneMaps,
+                        categoryFilter: 'Cafés',
+                      ),
+                      filterBar: DirectoryFilterBar(
+                        padding: EdgeInsets.zero,
+                        state: _filterState,
+                        savedCount: savedIds.length,
+                        onChanged: (next) => setState(() => _filterState = next),
                       ),
                     ),
+                    const SizedBox(height: 12),
                   ],
                 ),
               ),
@@ -139,34 +149,34 @@ class _CafeDirectoryScreenState extends ConsumerState<CafeDirectoryScreen> {
                     ),
                   ),
                 ],
-                data: (snapshot) {
-                  final cafes = snapshot.branches
-                      .where(_isCafe)
-                      .where(
-                        (b) => '${b.businessName} ${b.branchName} ${b.address}'
-                            .toLowerCase()
-                            .contains(_query),
-                      )
-                      .toList();
-                  cafes.sort(
-                    (a, b) => _nearestFirst
-                        ? (a.distanceKm ?? double.infinity).compareTo(
-                            b.distanceKm ?? double.infinity,
-                          )
-                        : a.businessName.toLowerCase().compareTo(
-                            b.businessName.toLowerCase(),
-                          ),
-                  );
+                data: (_) {
                   if (cafes.isEmpty) {
                     return [
                       SliverToBoxAdapter(
                         child: Padding(
                           padding: const EdgeInsets.all(32),
-                          child: Text(
-                            _query.isEmpty
-                                ? 'No cafés available in this area yet.'
-                                : 'No cafés match your search.',
-                            textAlign: TextAlign.center,
+                          child: Column(
+                            children: [
+                              Text(
+                                _filterState.savedOnly
+                                    ? context.tr('No saved cafés yet. Tap the bookmark icon on any café card to save it.')
+                                    : _filterState.activeFilterCount > 0
+                                        ? context.tr('No cafés match the active filters.')
+                                        : _query.isEmpty
+                                            ? context.tr('No cafés available in this area yet.')
+                                            : context.tr('No cafés match your search.'),
+                                textAlign: TextAlign.center,
+                              ),
+                              if (_filterState.activeFilterCount > 0) ...[
+                                const SizedBox(height: 10),
+                                TextButton(
+                                  onPressed: () => setState(
+                                    () => _filterState = DirectoryFilterState(sortMode: _filterState.sortMode),
+                                  ),
+                                  child: Text(context.tr('Clear Filters')),
+                                ),
+                              ],
+                            ],
                           ),
                         ),
                       ),
@@ -177,10 +187,15 @@ class _CafeDirectoryScreenState extends ConsumerState<CafeDirectoryScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       sliver: SliverList.builder(
                         itemCount: cafes.length,
-                        itemBuilder: (_, index) => _CafeCard(
-                          branch: cafes[index],
-                          onTap: () => _open(cafes[index]),
-                        ),
+                        itemBuilder: (_, index) {
+                          final branch = cafes[index];
+                          return _CafeCard(
+                            branch: branch,
+                            isSaved: isBranchSaved(branch, savedIds),
+                            onToggleSave: () => toggleDirectorySavedBranch(ref, branch),
+                            onTap: () => _open(branch),
+                          );
+                        },
                       ),
                     ),
                   ];
@@ -204,18 +219,27 @@ BoxDecoration _cardDecoration(BuildContext context, double radius) => BoxDecorat
 );
 
 class _CafeCard extends StatelessWidget {
-  const _CafeCard({required this.branch, required this.onTap});
+  const _CafeCard({
+    required this.branch,
+    required this.isSaved,
+    required this.onToggleSave,
+    required this.onTap,
+  });
+
   final NearbyBranch branch;
+  final bool isSaved;
+  final VoidCallback onToggleSave;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final photos = [
+      branch.logoUrl,
       branch.coverUrl,
       ...branch.coverPhotos,
-      branch.logoUrl,
-    ].whereType<String>().where((url) => url.trim().isNotEmpty);
+    ].whereType<String>().where((url) => url.trim().isNotEmpty).toList();
     final photo = photos.firstOrNull;
+    final uploadedPhotoCount = branch.coverPhotos.where((u) => u.trim().isNotEmpty).length;
     final frame = Container(
       color: context.heyLane.adaptive(const Color(0xFFF2EEE8), HeyLaneAppearance.darkRaised),
       foregroundDecoration: BoxDecoration(
@@ -223,6 +247,11 @@ class _CafeCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
       ),
     );
+    final thumbWidth = MediaQuery.sizeOf(context).width < 360 ? 100.0 : 124.0;
+    final distText = formatDirectoryDistance(branch.distanceKm);
+    final taglineText = branch.tagline?.trim() ?? '';
+    final descriptionText = branch.description?.trim() ?? '';
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: DecoratedBox(
@@ -233,90 +262,205 @@ class _CafeCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(24),
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.all(8),
-              child: Row(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: SizedBox(
-                      width: MediaQuery.sizeOf(context).width < 360 ? 100 : 124,
-                      height: 116,
-                      child: photo == null
-                          ? frame
-                          : Image.network(
-                              photo,
-                              fit: BoxFit.cover,
-                              loadingBuilder: (_, child, progress) =>
-                                  progress == null ? child : frame,
-                              errorBuilder: (_, error, stack) => frame,
-                            ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          branch.businessName,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                            color: context.heyLane.adaptive(_ink, HeyLaneAppearance.darkText),
+              padding: const EdgeInsets.all(10),
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Align(
+                      alignment: Alignment.topLeft,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: SizedBox(
+                          width: thumbWidth,
+                          height: 116,
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              if (photo == null)
+                                frame
+                              else
+                                HeyLaneNetworkImage(
+                                  url: photo,
+                                  width: thumbWidth,
+                                  height: 116,
+                                  fit: BoxFit.cover,
+                                  fallback: frame,
+                                ),
+                              if (uploadedPhotoCount > 1)
+                                Positioned(
+                                  left: 6,
+                                  bottom: 6,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xCC064E3B),
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(Icons.photo_camera_outlined, size: 11, color: Colors.white),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          '$uploadedPhotoCount photos',
+                                          style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
-                        const SizedBox(height: 6),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(
-                              Icons.location_on_outlined,
-                              size: 16,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            branch.businessName,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
                               color: context.heyLane.adaptive(_ink, HeyLaneAppearance.darkText),
                             ),
-                            const SizedBox(width: 3),
-                            Expanded(
-                              child: Text(
-                                branch.address.isNotEmpty
-                                    ? branch.address
-                                    : branch.branchName,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: context.heyLane.adaptive(const Color(0xFF59605D), HeyLaneAppearance.darkMuted),
-                                ),
+                          ),
+                          if (taglineText.isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              taglineText,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: context.heyLane.adaptive(_green, HeyLaneAppearance.darkAccent),
                               ),
                             ),
                           ],
-                        ),
-                        if (branch.openingHours?.isNotEmpty ?? false) ...[
-                          const SizedBox(height: 6),
-                          Text(
-                            branch.openingHours!,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 12, color: context.heyLane.adaptive(_green, HeyLaneAppearance.darkAccent)),
+                          const SizedBox(height: 4),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                Icons.location_on_outlined,
+                                size: 15,
+                                color: context.heyLane.adaptive(_ink, HeyLaneAppearance.darkText),
+                              ),
+                              const SizedBox(width: 3),
+                              Expanded(
+                                child: Text(
+                                  branch.address.isNotEmpty
+                                      ? branch.address
+                                      : branch.branchName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: context.heyLane.adaptive(const Color(0xFF59605D), HeyLaneAppearance.darkMuted),
+                                  ),
+                                ),
+                              ),
+                              if (distText.isNotEmpty) ...[
+                                const SizedBox(width: 6),
+                                Text(
+                                  distText,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: context.heyLane.adaptive(_ink, HeyLaneAppearance.darkText),
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
-                        ],
-                        if (branch.distanceKm != null) ...[
-                          const SizedBox(height: 7),
-                          Text(
-                            '${branch.distanceKm!.toStringAsFixed(1)} km away',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: context.heyLane.adaptive(_ink, HeyLaneAppearance.darkText),
+                          if (branch.isOpen != null || (branch.openingHours?.isNotEmpty ?? false)) ...[
+                            const SizedBox(height: 5),
+                            Row(
+                              children: [
+                                if (branch.isOpen != null) ...[
+                                  Container(
+                                    width: 7,
+                                    height: 7,
+                                    decoration: BoxDecoration(
+                                      color: branch.isOpen! ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    branch.isOpen! ? context.tr('Open now') : context.tr('Closed'),
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: branch.isOpen! ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
+                                    ),
+                                  ),
+                                  if (branch.openingHours?.isNotEmpty ?? false)
+                                    Text(
+                                      ' · ',
+                                      style: TextStyle(fontSize: 12, color: context.heyLane.muted),
+                                    ),
+                                ],
+                                if (branch.openingHours?.isNotEmpty ?? false)
+                                  Expanded(
+                                    child: Text(
+                                      formatBusinessHours(
+                                        branch.openingHours!,
+                                        timeFormat: branch.openingHoursTimeFormat,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: context.heyLane.adaptive(_green, HeyLaneAppearance.darkAccent),
+                                      ),
+                                    ),
+                                  ),
+                              ],
                             ),
-                          ),
+                          ],
+                          if (descriptionText.isNotEmpty) ...[
+                            const SizedBox(height: 5),
+                            Text(
+                              descriptionText,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: context.heyLane.adaptive(const Color(0xFF59605D), HeyLaneAppearance.darkMuted),
+                              ),
+                            ),
+                          ],
                         ],
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        DirectoryBookmarkButton(
+                          saved: isSaved,
+                          onTap: onToggleSave,
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(right: 2, bottom: 2),
+                          child: Icon(
+                            Icons.chevron_right,
+                            color: context.heyLane.adaptive(_ink, HeyLaneAppearance.darkText),
+                            size: 22,
+                          ),
+                        ),
                       ],
                     ),
-                  ),
-                  Icon(Icons.chevron_right, color: context.heyLane.adaptive(_ink, HeyLaneAppearance.darkText), size: 22),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

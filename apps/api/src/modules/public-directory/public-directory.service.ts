@@ -119,7 +119,12 @@ export class PublicDirectoryService {
         const bType = this.resolveBusinessType(b.business.category, b.business.industryPacks);
         const coverPhotos = Array.isArray(meta.coverPhotos) ? meta.coverPhotos.filter(Boolean) : [];
         const coverUrl = coverPhotos[0] || meta.coverPhoto || meta.coverUrl || null;
-        const hours = nearbyOpeningHours(meta.openingHours, b.business.timezone, now);
+        const hours = nearbyOpeningHours(
+          meta.openingHours,
+          b.business.timezone,
+          now,
+          meta.openingHoursTimeFormat ?? meta.timeFormat,
+        );
         const reviews = Array.isArray(meta.vibeReviews) ? meta.vibeReviews : [];
         const avgRating = reviews.length
           ? Number(
@@ -152,6 +157,7 @@ export class PublicDirectoryService {
           coverPhotos,
           tagline: typeof meta.tagline === 'string' ? meta.tagline : '',
           openingHours: hours.label,
+          openingHoursTimeFormat: hours.timeFormat,
           isOpen: hours.isOpen,
           vibeScore: avgRating,
           reviewCount: reviews.length,
@@ -272,7 +278,12 @@ export class PublicDirectoryService {
       const branch = business.branches[0] || null;
       const meta = this.jsonObj(branch?.metadata);
       const bType = this.resolveBusinessType(business.category, business.industryPacks);
-      const hours = nearbyOpeningHours(meta.openingHours, business.timezone, new Date());
+      const hours = nearbyOpeningHours(
+        meta.openingHours,
+        business.timezone,
+        new Date(),
+        meta.openingHoursTimeFormat ?? meta.timeFormat,
+      );
       const coverPhotos = Array.isArray(meta.coverPhotos) ? meta.coverPhotos.filter(Boolean) : [];
       const highlightPhotos = Array.isArray(meta.highlightPhotos) ? meta.highlightPhotos.filter(Boolean) : [];
       const phone = String(meta.phone || branch?.phone || business.memberships[0]?.user?.phone || '').trim() || null;
@@ -417,6 +428,7 @@ export class PublicDirectoryService {
         longitude: branch?.longitude ? Number(branch.longitude) : null,
         phone,
         openingHours: hours.label,
+        openingHoursTimeFormat: hours.timeFormat,
         isOpen: hours.isOpen,
         coverPhotos,
         highlightPhotos,

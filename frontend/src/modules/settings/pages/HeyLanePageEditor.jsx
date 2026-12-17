@@ -48,6 +48,12 @@ import BusinessLocationPicker from '../components/BusinessLocationPicker';
 import StorefrontAppPreview from '../components/StorefrontAppPreview';
 import { branchProfilePatch, profileValidationMessage } from '../utils/branchProfilePatch';
 import { sanitizeBasicPhoneInput, validateBasicPhone } from '@/shared/utils/validation';
+import {
+  FACILITY_ICON_OPTIONS,
+  getFacilityIconComponent,
+  inferFacilityIconKey,
+  resolveFacilityIconKey,
+} from '../utils/facilityIcons';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -90,6 +96,7 @@ const emptyState = () => ({
   coverPhotos: [],
   highlightPhotos: [],
   openingHours: defaultHours(),
+  openingHoursTimeFormat: '12h',
   website: '',
   instagram: '',
   facebook: '',
@@ -106,6 +113,7 @@ const emptyState = () => ({
   idRequirement: '',
   policies: [],
   facilities: [],
+  facilityIcons: {},
 });
 
 const getCategoryPolicyProfile = (rawCategory) => {
@@ -233,19 +241,20 @@ const getCategoryFacilityProfile = (rawCategory) => {
         cat,
       ),
       presets: [
-        'Free WiFi',
-        ...(isHybridDining ? ['Full Dining Menu', 'Family & Group Seating', 'Live Kitchen & Chef Specials', 'Valet Parking'] : []),
+        'Wi-Fi',
+        'Work Friendly',
+        'Good for Groups',
+        'Veg Options',
+        'Parking',
+        'Accessible',
+        ...(isHybridDining ? ['Full Dining Menu', 'Live Kitchen & Chef Specials', 'Valet Parking'] : []),
         'Outdoor Seating',
-        'Parking Available',
         'AC Dining Area',
         'Live Music & Vibe',
         'Takeaway Counter',
         'Pet Friendly Seating',
-        'Vegan & Gluten-Free Options',
-        'Laptop Friendly Tables',
         'Power Outlets at Tables',
         'Digital & UPI Payment',
-        'Wheelchair Accessible',
       ],
     };
   }
@@ -379,6 +388,7 @@ export default function HeyLanePageEditor() {
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState(null); // { type: 'success'|'error', message }
   const [facilityInput, setFacilityInput] = useState('');
+  const [facilityIconInput, setFacilityIconInput] = useState('auto');
   const [registeredCategory, setRegisteredCategory] = useState('BUSINESS');
   const [registeredName, setRegisteredName] = useState('');
   const [uploadingMedia, setUploadingMedia] = useState(false);
@@ -541,6 +551,7 @@ export default function HeyLanePageEditor() {
             coverPhotos: Array.isArray(meta.coverPhotos) ? meta.coverPhotos.filter(Boolean) : [],
             highlightPhotos: Array.isArray(meta.highlightPhotos) ? meta.highlightPhotos : [],
             openingHours: meta.openingHours || defaultHours(),
+            openingHoursTimeFormat: (meta.openingHoursTimeFormat === '24h' || meta.timeFormat === '24h') ? '24h' : '12h',
             website: meta.website || '',
             instagram: meta.instagram || '',
             facebook: meta.facebook || '',
@@ -557,6 +568,9 @@ export default function HeyLanePageEditor() {
             idRequirement: meta.idRequirement || '',
             policies: Array.isArray(meta.policies) ? meta.policies : [],
             facilities: Array.isArray(meta.facilities) ? meta.facilities : [],
+            facilityIcons: (meta.facilityIcons && typeof meta.facilityIcons === 'object' && !Array.isArray(meta.facilityIcons))
+              ? meta.facilityIcons
+              : {},
           };
           initialFormRef.current = loadedForm;
           setForm(loadedForm);
@@ -677,21 +691,41 @@ export default function HeyLanePageEditor() {
   const toggleFacility = (item) =>
     setForm((f) => {
       const current = Array.isArray(f.facilities) ? f.facilities : [];
+      const exists = current.includes(item);
+      const nextFacilities = exists ? current.filter((x) => x !== item) : [...current, item];
+      const nextIcons = { ...(f.facilityIcons || {}) };
+      if (!exists && !nextIcons[item]) {
+        nextIcons[item] = inferFacilityIconKey(item);
+      }
       return {
         ...f,
-        facilities: current.includes(item) ? current.filter((x) => x !== item) : [...current, item],
+        facilities: nextFacilities,
+        facilityIcons: nextIcons,
       };
     });
+
+  const setFacilityIcon = (item, iconKey) =>
+    setForm((f) => ({
+      ...f,
+      facilityIcons: { ...(f.facilityIcons || {}), [item]: iconKey },
+    }));
 
   const addCustomFacility = () => {
     const trimmed = facilityInput.trim();
     if (!trimmed) return;
+    const chosenIcon = facilityIconInput === 'auto'
+      ? inferFacilityIconKey(trimmed)
+      : facilityIconInput;
     setForm((f) => {
       const current = Array.isArray(f.facilities) ? f.facilities : [];
-      if (current.includes(trimmed)) return f;
-      return { ...f, facilities: [...current, trimmed] };
+      const nextIcons = { ...(f.facilityIcons || {}), [trimmed]: chosenIcon };
+      if (current.includes(trimmed)) {
+        return { ...f, facilityIcons: nextIcons };
+      }
+      return { ...f, facilities: [...current, trimmed], facilityIcons: nextIcons };
     });
     setFacilityInput('');
+    setFacilityIconInput('auto');
   };
 
   // ── Save ───────────────────────────────────────────────────────────────────
@@ -785,7 +819,14 @@ export default function HeyLanePageEditor() {
           coverPhotos: resolvedCovers,
           highlightPhotos: resolvedHighlights,
           facilities: Array.isArray(form.facilities) ? form.facilities : [],
+          facilityIcons: Object.fromEntries(
+            (Array.isArray(form.facilities) ? form.facilities : []).map((name) => [
+              name,
+              resolveFacilityIconKey(name, form.facilityIcons),
+            ]),
+          ),
           openingHours: form.openingHours,
+          openingHoursTimeFormat: form.openingHoursTimeFormat === '24h' ? '24h' : '12h',
           website: form.website,
           instagram: form.instagram,
           facebook: form.facebook,
@@ -1245,7 +1286,14 @@ export default function HeyLanePageEditor() {
 
             {/* ── 3. LOCATION ── */}
             {/* ── 4. OPENING HOURS ── */}
-            {activeSection === 'hours' && <BusinessHoursEditor hours={form.openingHours} onChange={(hours) => setMeta('openingHours', hours)} />}
+            {activeSection === 'hours' && (
+              <BusinessHoursEditor
+                hours={form.openingHours}
+                timeFormat={form.openingHoursTimeFormat}
+                onChange={(hours) => setMeta('openingHours', hours)}
+                onTimeFormatChange={(nextFormat) => setMeta('openingHoursTimeFormat', nextFormat)}
+              />
+            )}
 
             {activeSection === 'contact' && (
             <Card className="rounded-2xl border-slate-200 shadow-xs">
@@ -1400,35 +1448,88 @@ export default function HeyLanePageEditor() {
                       <div className="flex flex-wrap gap-2">
                         {facilityProfile.presets.map((item) => {
                           const active = (form.facilities || []).includes(item);
+                          const iconKey = resolveFacilityIconKey(item, form.facilityIcons);
+                          const FacilityIcon = getFacilityIconComponent(iconKey);
                           return (
                             <button
                               key={item}
                               type="button"
                               onClick={() => toggleFacility(item)}
-                              className={`text-xs px-3 py-1.5 rounded-lg font-medium border transition-all ${
+                              className={`inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg font-medium border transition-all ${
                                 active
-                                  ? 'bg-emerald-600 border-emerald-600 text-white shadow-xs'
-                                  : 'bg-white border-slate-200 text-slate-600 hover:border-emerald-400'
+                                  ? 'bg-emerald-700 border-emerald-700 text-white shadow-xs'
+                                  : 'bg-white border-slate-200 text-slate-700 hover:border-emerald-400'
                               }`}
                             >
-                              {active ? '✓ ' : '+ '}{item}
+                              <FacilityIcon className="w-3.5 h-3.5 shrink-0" />
+                              <span>{item}</span>
+                              <span className="text-[10px] opacity-80">{active ? '✓' : '+'}</span>
                             </button>
                           );
                         })}
                         {(form.facilities || [])
                           .filter((f) => !facilityProfile.presets.includes(f))
-                          .map((custom) => (
-                            <button
-                              key={custom}
-                              type="button"
-                              onClick={() => toggleFacility(custom)}
-                              className="text-xs px-3 py-1.5 rounded-lg font-medium border bg-emerald-600 border-emerald-600 text-white shadow-xs"
-                            >
-                              ✓ {custom} ✕
-                            </button>
-                          ))}
+                          .map((custom) => {
+                            const iconKey = resolveFacilityIconKey(custom, form.facilityIcons);
+                            const CustomIcon = getFacilityIconComponent(iconKey);
+                            return (
+                              <button
+                                key={custom}
+                                type="button"
+                                onClick={() => toggleFacility(custom)}
+                                className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg font-medium border bg-emerald-700 border-emerald-700 text-white shadow-xs"
+                              >
+                                <CustomIcon className="w-3.5 h-3.5 shrink-0" />
+                                <span>{custom}</span>
+                                <span className="text-[10px] opacity-80">✕</span>
+                              </button>
+                            );
+                          })}
                       </div>
-                      <div className="flex gap-2">
+                      {(form.facilities || []).length > 0 && (
+                        <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 space-y-2">
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                            Selected Facility Icons (shown on your mobile app page)
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            {(form.facilities || []).map((item) => {
+                              const iconKey = resolveFacilityIconKey(item, form.facilityIcons);
+                              const SelectedIcon = getFacilityIconComponent(iconKey);
+                              return (
+                                <div
+                                  key={`icon-pick-${item}`}
+                                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs"
+                                >
+                                  <SelectedIcon className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                                  <span className="font-semibold text-slate-700">{item}</span>
+                                  <select
+                                    aria-label={`Icon for ${item}`}
+                                    value={iconKey}
+                                    onChange={(e) => setFacilityIcon(item, e.target.value)}
+                                    className="ml-1 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] font-medium text-slate-600 outline-none"
+                                  >
+                                    {FACILITY_ICON_OPTIONS.map((opt) => (
+                                      <option key={opt.key} value={opt.key}>{opt.label}</option>
+                                    ))}
+                                  </select>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                      <div className="flex flex-wrap sm:flex-nowrap gap-2">
+                        <select
+                          aria-label="Custom facility icon"
+                          value={facilityIconInput}
+                          onChange={(e) => setFacilityIconInput(e.target.value)}
+                          className="h-9 rounded-md border border-input bg-white px-2.5 text-xs font-semibold text-slate-700"
+                        >
+                          <option value="auto">Auto Icon</option>
+                          {FACILITY_ICON_OPTIONS.map((opt) => (
+                            <option key={opt.key} value={opt.key}>{opt.label}</option>
+                          ))}
+                        </select>
                         <Input
                           value={facilityInput}
                           onChange={(e) => setFacilityInput(e.target.value)}

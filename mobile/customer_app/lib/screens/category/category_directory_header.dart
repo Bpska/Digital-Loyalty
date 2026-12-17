@@ -12,6 +12,7 @@ import 'package:scanloyal_customer/features/ordering/presentation/ordering_provi
 import 'package:scanloyal_customer/screens/category/cafe_location_sheet.dart';
 import 'package:scanloyal_customer/screens/category/forward_banner_slide.dart';
 import 'package:scanloyal_customer/shell/app_shell_controller.dart';
+import 'package:scanloyal_customer/widgets/heylane_image.dart';
 
 const _green = Color(0xFF006B57);
 const _ink = Color(0xFF062F2B);
@@ -63,17 +64,27 @@ class CategoryDirectoryHeader extends ConsumerWidget {
   const CategoryDirectoryHeader({
     super.key,
     required this.category,
+    this.title,
+    this.subtitle,
+    this.count,
     this.searchHint,
     this.onSearchChanged,
     this.nearestFirst = true,
     this.onSortPressed,
+    this.onMapPressed,
+    this.filterBar,
   });
 
   final String category;
+  final String? title;
+  final String? subtitle;
+  final int? count;
   final String? searchHint;
   final ValueChanged<String>? onSearchChanged;
   final bool nearestFirst;
   final VoidCallback? onSortPressed;
+  final VoidCallback? onMapPressed;
+  final Widget? filterBar;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -85,6 +96,7 @@ class CategoryDirectoryHeader extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
@@ -94,77 +106,173 @@ class CategoryDirectoryHeader extends ConsumerWidget {
                   tooltip: context.tr('Back'),
                   icon: Icon(Icons.arrow_back, color: context.heyLane.adaptive(_ink, HeyLaneAppearance.darkText)),
                   constraints: const BoxConstraints.tightFor(
-                    width: 48,
-                    height: 48,
+                    width: 44,
+                    height: 44,
                   ),
                 ),
               ),
               const SizedBox(width: 10),
-              Expanded(
-                child: _GlassPill(
-                  child: InkWell(
-                    onTap: () => showCafeLocationSheet(context),
-                    borderRadius: BorderRadius.circular(28),
-                    child: SizedBox(
-                      height: 48,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.location_on_outlined,
-                              size: 19,
-                              color: context.heyLane.adaptive(_green, HeyLaneAppearance.darkAccent),
-                            ),
-                            const SizedBox(width: 7),
-                            Expanded(
-                              child: Text(
-                                location?.label ??
-                                    context.tr('Choose your location'),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: context.heyLane.adaptive(_ink, HeyLaneAppearance.darkText),
+              if (title != null && title!.isNotEmpty) ...[
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        count != null ? '$title ($count)' : title!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 21,
+                          fontWeight: FontWeight.w800,
+                          height: 1.1,
+                          color: context.heyLane.adaptive(_ink, HeyLaneAppearance.darkText),
+                        ),
+                      ),
+                      if (subtitle != null && subtitle!.isNotEmpty)
+                        Text(
+                          subtitle!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: context.heyLane.adaptive(const Color(0xFF4F5A56), HeyLaneAppearance.darkMuted),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 162),
+                    child: _GlassPill(
+                      child: InkWell(
+                        onTap: () => showCafeLocationSheet(context),
+                        borderRadius: BorderRadius.circular(28),
+                        child: SizedBox(
+                          height: 44,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.location_on_outlined,
+                                  size: 16,
+                                  color: context.heyLane.adaptive(_green, HeyLaneAppearance.darkAccent),
                                 ),
-                              ),
+                                const SizedBox(width: 4),
+                                Flexible(
+                                  child: Text(
+                                    location?.label ?? context.tr('Location'),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: context.heyLane.adaptive(_ink, HeyLaneAppearance.darkText),
+                                    ),
+                                  ),
+                                ),
+                                Icon(
+                                  Icons.keyboard_arrow_down_rounded,
+                                  size: 18,
+                                  color: context.heyLane.adaptive(_green, HeyLaneAppearance.darkAccent),
+                                ),
+                              ],
                             ),
-                            const SizedBox(width: 4),
-                            Icon(
-                              Icons.keyboard_arrow_down_rounded,
-                              size: 20,
-                              color: context.heyLane.adaptive(_green, HeyLaneAppearance.darkAccent),
-                            ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              _GlassPill(
-                child: IconButton(
-                  onPressed: () =>
-                      AppShellController.pushNamed(context, '/profile'),
-                  tooltip: context.tr('Profile'),
-                  icon: CurrentUserAvatar(size: 30, fallbackName: context.tr('User')),
-                  constraints: const BoxConstraints.tightFor(
-                    width: 48,
-                    height: 48,
+              ] else ...[
+                Expanded(
+                  child: _GlassPill(
+                    child: InkWell(
+                      onTap: () => showCafeLocationSheet(context),
+                      borderRadius: BorderRadius.circular(28),
+                      child: SizedBox(
+                        height: 48,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.location_on_outlined,
+                                size: 19,
+                                color: context.heyLane.adaptive(_green, HeyLaneAppearance.darkAccent),
+                              ),
+                              const SizedBox(width: 7),
+                              Expanded(
+                                child: Text(
+                                  location?.label ??
+                                      context.tr('Choose your location'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: context.heyLane.adaptive(_ink, HeyLaneAppearance.darkText),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Icon(
+                                Icons.keyboard_arrow_down_rounded,
+                                size: 20,
+                                color: context.heyLane.adaptive(_green, HeyLaneAppearance.darkAccent),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-              ),
+              ],
+              const SizedBox(width: 8),
+              if (onMapPressed != null)
+                _GlassPill(
+                  child: IconButton(
+                    onPressed: onMapPressed,
+                    tooltip: context.tr('Map View'),
+                    icon: Icon(
+                      Icons.map_outlined,
+                      size: 21,
+                      color: context.heyLane.adaptive(_ink, HeyLaneAppearance.darkText),
+                    ),
+                    constraints: const BoxConstraints.tightFor(
+                      width: 44,
+                      height: 44,
+                    ),
+                  ),
+                )
+              else
+                _GlassPill(
+                  child: IconButton(
+                    onPressed: () =>
+                        AppShellController.pushNamed(context, '/profile'),
+                    tooltip: context.tr('Profile'),
+                    icon: CurrentUserAvatar(size: 30, fallbackName: context.tr('User')),
+                    constraints: const BoxConstraints.tightFor(
+                      width: 48,
+                      height: 48,
+                    ),
+                  ),
+                ),
             ],
           ),
           if (onSearchChanged != null) ...[
-            const SizedBox(height: 22),
+            const SizedBox(height: 14),
             Row(
               children: [
                 Expanded(
                   child: Container(
-                    height: 56,
+                    height: 50,
                     decoration: BoxDecoration(
                       color: context.heyLane.surface,
                       border: Border.all(color: context.heyLane.adaptive(const Color(0xFFE2E7E4), HeyLaneAppearance.darkOutline)),
@@ -185,28 +293,34 @@ class CategoryDirectoryHeader extends ConsumerWidget {
                         prefixIcon: Icon(Icons.search, color: context.heyLane.adaptive(_ink, HeyLaneAppearance.darkText)),
                         border: InputBorder.none,
                         contentPadding: const EdgeInsets.symmetric(
-                          vertical: 16,
+                          vertical: 14,
                           horizontal: 14,
                         ),
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
-                IconButton.filledTonal(
-                  style: IconButton.styleFrom(
-                    backgroundColor: context.heyLane.adaptive(const Color(0xFFE0EFE1), const Color(0xFF243B31)),
-                    foregroundColor: context.heyLane.adaptive(_green, HeyLaneAppearance.darkAccent),
-                    padding: const EdgeInsets.all(15),
+                if (onSortPressed != null) ...[
+                  const SizedBox(width: 8),
+                  IconButton.filledTonal(
+                    style: IconButton.styleFrom(
+                      backgroundColor: context.heyLane.adaptive(const Color(0xFFE0EFE1), const Color(0xFF243B31)),
+                      foregroundColor: context.heyLane.adaptive(_green, HeyLaneAppearance.darkAccent),
+                      padding: const EdgeInsets.all(14),
+                    ),
+                    tooltip: nearestFirst
+                        ? context.tr('Sort by name')
+                        : context.tr('Sort nearest first'),
+                    onPressed: onSortPressed,
+                    icon: Icon(nearestFirst ? Icons.tune : Icons.sort_by_alpha),
                   ),
-                  tooltip: nearestFirst
-                      ? context.tr('Sort by name')
-                      : context.tr('Sort nearest first'),
-                  onPressed: onSortPressed,
-                  icon: Icon(nearestFirst ? Icons.tune : Icons.sort_by_alpha),
-                ),
+                ],
               ],
             ),
+          ],
+          if (filterBar != null) ...[
+            const SizedBox(height: 12),
+            filterBar!,
           ],
           if (images.isNotEmpty) ...[
             const SizedBox(height: 20),
@@ -303,11 +417,10 @@ class _BannerCarouselState extends State<_BannerCarousel>
                   ForwardBannerSlide(
                     child: SizedBox.expand(
                       key: ValueKey(image.url),
-                      child: Image.network(
-                        image.url,
+                      child: HeyLaneNetworkImage(
+                        url: image.url,
                         fit: BoxFit.cover,
-                        semanticLabel: image.alt,
-                        errorBuilder: (_, _, _) => placeholder,
+                        fallback: placeholder,
                       ),
                     ),
                   ),

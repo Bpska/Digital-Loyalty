@@ -126,8 +126,28 @@ class _PreviewSession extends SessionController {
   FutureOr<AuthSession?> build() => null;
 }
 
-class _OwnerPreviewApp extends StatelessWidget {
+class _OwnerPreviewApp extends StatefulWidget {
   const _OwnerPreviewApp();
+
+  @override
+  State<_OwnerPreviewApp> createState() => _OwnerPreviewAppState();
+}
+
+class _OwnerPreviewAppState extends State<_OwnerPreviewApp> {
+  late final TabBarScrollVisibilityController _scrollController;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController = TabBarScrollVisibilityController();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
@@ -149,37 +169,46 @@ class _OwnerPreviewApp extends StatelessWidget {
             .toList();
         return Stack(
           children: [
-            PlacePageScreen(
-              key: ValueKey(
-                '${payload['businessId']}:${payload['branchId']}:${payload['category']}',
+            NotificationListener<ScrollNotification>(
+              onNotification: _scrollController.handleNotification,
+              child: PlacePageScreen(
+                key: ValueKey(
+                  '${payload['businessId']}:${payload['branchId']}:${payload['category']}',
+                ),
+                businessId: payload['businessId']?.toString(),
+                branchId: payload['branchId']?.toString(),
+                businessType: payload['category']?.toString() ?? 'HOTEL',
+                category: payload['category']?.toString() ?? 'HOTEL',
+                categoryEyebrow: payload['eyebrow']?.toString() ?? '',
+                placeName: payload['name']?.toString() ?? '',
+                subtitle: profile['tagline']?.toString() ?? '',
+                heroImageUrl: photos.isEmpty ? '' : photos.first,
+                logoUrl: profile['logoUrl']?.toString(),
+                coverPhotos: photos,
+                description: profile['about']?.toString(),
+                address: profile['address']?.toString(),
+                phone: payload['phone']?.toString(),
+                openingHours: profile['openingHours']?.toString(),
+                openingHoursTimeFormat: profile['openingHoursTimeFormat']?.toString(),
+                previewProfile: profile,
               ),
-              businessId: payload['businessId']?.toString(),
-              branchId: payload['branchId']?.toString(),
-              businessType: payload['category']?.toString() ?? 'HOTEL',
-              category: payload['category']?.toString() ?? 'HOTEL',
-              categoryEyebrow: payload['eyebrow']?.toString() ?? '',
-              placeName: payload['name']?.toString() ?? '',
-              subtitle: profile['tagline']?.toString() ?? '',
-              heroImageUrl: photos.isEmpty ? '' : photos.first,
-              coverPhotos: photos,
-              description: profile['about']?.toString(),
-              address: profile['address']?.toString(),
-              phone: payload['phone']?.toString(),
-              openingHours: profile['openingHours']?.toString(),
-              previewProfile: profile,
             ),
-            HeyLaneFloatingTabBar(
-              activeTab: HeyLaneTab.home,
-              onTabSelected: (tab) {
-                _runtime.action('tab', {'tab': tab.label});
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      '${tab.label} is outside this business profile preview.',
+            ValueListenableBuilder<bool>(
+              valueListenable: _scrollController.visibility,
+              builder: (_, isVisible, __) => HeyLaneFloatingTabBar(
+                activeTab: HeyLaneTab.home,
+                visible: isVisible,
+                onTabSelected: (tab) {
+                  _runtime.action('tab', {'tab': tab.label});
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        '${tab.label} is outside this business profile preview.',
+                      ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
           ],
         );

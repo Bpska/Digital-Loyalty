@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
@@ -42,10 +44,77 @@ enum TabBarGlassVariant {
   fallback,
 }
 
+/// Shared vertical scroll tracker for hiding [HeyLaneFloatingTabBar] to the left
+/// while scrolling down and smoothly restoring it when scrolling stops.
+class TabBarScrollVisibilityController {
+  TabBarScrollVisibilityController({ValueChanged<bool>? onVisibilityChanged})
+      : _onVisibilityChanged = onVisibilityChanged;
+
+  final ValueChanged<bool>? _onVisibilityChanged;
+  final ValueNotifier<bool> visibility = ValueNotifier<bool>(true);
+  Timer? _revealTimer;
+
+  bool get visible => visibility.value;
+
+  void _setVisible(bool next) {
+    if (visibility.value == next) return;
+    visibility.value = next;
+    _onVisibilityChanged?.call(next);
+  }
+
+  void forceShow() {
+    _revealTimer?.cancel();
+    _setVisible(true);
+  }
+
+  void _hideForScrollDown() {
+    _revealTimer?.cancel();
+    _setVisible(false);
+    _revealTimer = Timer(const Duration(milliseconds: 320), forceShow);
+  }
+
+  void _scheduleReveal({Duration delay = const Duration(milliseconds: 110)}) {
+    _revealTimer?.cancel();
+    _revealTimer = Timer(delay, forceShow);
+  }
+
+  bool handleNotification(ScrollNotification notification) {
+    if (notification.metrics.axis != Axis.vertical) return false;
+    if (notification.metrics.maxScrollExtent <= 0) return false;
+
+    if (notification is ScrollUpdateNotification) {
+      final delta = notification.scrollDelta ?? 0;
+      if (notification.metrics.pixels <= 8 || delta < -1.5) {
+        forceShow();
+      } else if (delta > 1.0 && notification.metrics.pixels > 8) {
+        _hideForScrollDown();
+      }
+    } else if (notification is UserScrollNotification) {
+      if (notification.direction == ScrollDirection.reverse &&
+          notification.metrics.pixels > 8) {
+        _hideForScrollDown();
+      } else if (notification.direction == ScrollDirection.forward ||
+          notification.metrics.pixels <= 8) {
+        forceShow();
+      } else if (notification.direction == ScrollDirection.idle) {
+        _scheduleReveal();
+      }
+    } else if (notification is ScrollEndNotification) {
+      _scheduleReveal();
+    }
+    return false;
+  }
+
+  void dispose() {
+    _revealTimer?.cancel();
+    visibility.dispose();
+  }
+}
+
 /// The official HeyLane floating glass tab bar.
 /// Full pill, height 64, inner padding 6.
 /// Floats 16 from left and right edges, 20 above bottom safe edge.
-class HeyLaneFloatingTabBar extends StatelessWidget {
+class HeyLaneFloatingTabBar extends StatefulWidget {
   final HeyLaneTab activeTab;
   final ValueChanged<HeyLaneTab> onTabSelected;
   final int unreadChatCount;
@@ -62,6 +131,68 @@ class HeyLaneFloatingTabBar extends StatelessWidget {
   });
 
   @override
+  State<HeyLaneFloatingTabBar> createState() => _HeyLaneFloatingTabBarState();
+}
+
+class _HeyLaneFloatingTabBarState extends State<HeyLaneFloatingTabBar>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _visibilityController;
+  late final Animation<Offset> _slideAnimation;
+  late final Animation<double> _opacityAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _visibilityController = AnimationController(
+      vsync: this,
+      value: widget.visible ? 1.0 : 0.0,
+      duration: const Duration(milliseconds: 340),
+      reverseDuration: const Duration(milliseconds: 260),
+    );
+    final curved = CurvedAnimation(
+      parent: _visibilityController,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+    _slideAnimation = Tween<Offset>(
+      begin: const Offset(-1.35, 0),
+      end: Offset.zero,
+    ).animate(curved);
+    _opacityAnimation = Tween<double>(
+      begin: 0.0,
+      end: 1.0,
+    ).animate(
+      CurvedAnimation(
+        parent: _visibilityController,
+        curve: const Interval(0.0, 0.8, curve: Curves.easeOut),
+        reverseCurve: const Interval(0.2, 1.0, curve: Curves.easeIn),
+      ),
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant HeyLaneFloatingTabBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.visible != widget.visible) {
+      final disableAnimations =
+          MediaQuery.maybeOf(context)?.disableAnimations == true;
+      if (disableAnimations) {
+        _visibilityController.value = widget.visible ? 1.0 : 0.0;
+      } else if (widget.visible) {
+        _visibilityController.forward();
+      } else {
+        _visibilityController.reverse();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _visibilityController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).padding.bottom;
     final effectiveBottomInset = bottomInset > 0 ? bottomInset : 8.0;
@@ -69,9 +200,9 @@ class HeyLaneFloatingTabBar extends StatelessWidget {
     // Check system accessibility reduced transparency setting
     final bool reduceTransparency =
         MediaQuery.maybeOf(context)?.accessibleNavigation == true ||
-        variant == TabBarGlassVariant.fallback;
+        widget.variant == TabBarGlassVariant.fallback;
 
-    final isNight = variant == TabBarGlassVariant.night || context.heyLane.isDark;
+    final isNight = widget.variant == TabBarGlassVariant.night || context.heyLane.isDark;
 
     // Spec colors based on tokens & V4Nav spec
     final Color barBackground = reduceTransparency
@@ -101,14 +232,11 @@ class HeyLaneFloatingTabBar extends StatelessWidget {
       bottom: effectiveBottomInset + 8.0,
       height: HeyLaneSpacing.tabBarHeight,
       child: IgnorePointer(
-        ignoring: !visible,
-        child: AnimatedSlide(
-          offset: visible ? Offset.zero : const Offset(0, 1.8),
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
-          child: AnimatedOpacity(
-            opacity: visible ? 1.0 : 0.0,
-            duration: const Duration(milliseconds: 180),
+        ignoring: !widget.visible,
+        child: SlideTransition(
+          position: _slideAnimation,
+          child: FadeTransition(
+            opacity: _opacityAnimation,
             child: Container(
         decoration: BoxDecoration(
           borderRadius: HeyLaneRadius.borderFull,
@@ -145,7 +273,7 @@ class HeyLaneFloatingTabBar extends StatelessWidget {
                   LayoutBuilder(
                     builder: (context, constraints) {
                       final itemWidth = constraints.maxWidth / HeyLaneTab.values.length;
-                      final activeIndex = HeyLaneTab.values.indexOf(activeTab);
+                      final activeIndex = HeyLaneTab.values.indexOf(widget.activeTab);
                       final bool disableAnimations = MediaQuery.maybeOf(context)?.disableAnimations == true;
 
                       return Stack(
@@ -169,9 +297,9 @@ class HeyLaneFloatingTabBar extends StatelessWidget {
                           ),
                           Row(
                             children: HeyLaneTab.values.map((tab) {
-                              final isActive = tab == activeTab;
+                              final isActive = tab == widget.activeTab;
                               final badgeCount =
-                                  tab == HeyLaneTab.chat ? unreadChatCount : 0;
+                                  tab == HeyLaneTab.chat ? widget.unreadChatCount : 0;
 
                               return Expanded(
                                 child: _TabBarItem(
@@ -181,7 +309,7 @@ class HeyLaneFloatingTabBar extends StatelessWidget {
                                   badgeCount: badgeCount,
                                   onTap: () {
                                     HapticFeedback.lightImpact();
-                                    onTabSelected(tab);
+                                    widget.onTabSelected(tab);
                                   },
                                 ),
                               );

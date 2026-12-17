@@ -35,6 +35,7 @@ import 'package:scanloyal_customer/features/ordering/presentation/cafe_dining_su
 import 'package:scanloyal_customer/features/hotel/presentation/hotel_booking_suite.dart';
 import 'package:scanloyal_customer/screens/place/salon_services_screen.dart';
 import 'package:scanloyal_customer/screens/place/grocery_products_screen.dart';
+import 'package:scanloyal_customer/screens/place/cafe_place_front_view.dart';
 
 // TEMPORARY: set defaultValue to false after testing, or launch with
 // --dart-define=CAFE_DEMO_PHOTOS=false. No demo images are saved to the backend.
@@ -52,13 +53,17 @@ class PlacePageScreen extends ConsumerStatefulWidget {
   final String categoryEyebrow;
   final String subtitle;
   final String heroImageUrl;
+  final String? logoUrl;
   final List<String> coverPhotos;
   final String? description;
   final String? featuredQuote;
   final String? offerPrice;
   final String? offerText;
   final String? openingHours;
+  final String? openingHoursTimeFormat;
   final String? address;
+  final double? latitude;
+  final double? longitude;
   final int points;
   final int pointsNeeded;
   final bool showMenuFlag; // Feature flag for "People order" section (default: false per spec)
@@ -75,13 +80,17 @@ class PlacePageScreen extends ConsumerStatefulWidget {
     this.categoryEyebrow = '',
     this.subtitle = '',
     this.heroImageUrl = '',
+    this.logoUrl,
     this.coverPhotos = const [],
     this.description,
     this.featuredQuote,
     this.offerPrice,
     this.offerText,
     this.openingHours,
+    this.openingHoursTimeFormat,
     this.address,
+    this.latitude,
+    this.longitude,
     this.points = 0,
     this.pointsNeeded = 1000,
     this.showMenuFlag = false, // Proposed feature behind flag
@@ -250,13 +259,13 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
   double? get _effectiveLat {
     final v = _profileData?['latitude'];
     if (v is num) return v.toDouble();
-    return double.tryParse(v?.toString() ?? '');
+    return double.tryParse(v?.toString() ?? '') ?? widget.latitude;
   }
 
   double? get _effectiveLng {
     final v = _profileData?['longitude'];
     if (v is num) return v.toDouble();
-    return double.tryParse(v?.toString() ?? '');
+    return double.tryParse(v?.toString() ?? '') ?? widget.longitude;
   }
 
   String get _effectivePhone {
@@ -284,7 +293,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
     }
     _heroAutoSlideTimer = Timer.periodic(const Duration(seconds: 2), (_) {
       if (!mounted || !_photoPageController.hasClients) return;
-      final count = _resolvedPhotos.length;
+      final count = isCafeOrDining ? _realPhotosOnly().length : _resolvedPhotos.length;
       if (count <= 1) return;
       if (_photoPageController.position.isScrollingNotifier.value) return;
       final next = _currentPhotoIndex + 1;
@@ -511,9 +520,188 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
 
   final List<Map<String, String>> _menuItems = const [];
 
+  String _formattedCafeCategory() {
+    final raw = (widget.category?.trim().isNotEmpty == true
+            ? widget.category!
+            : (_profileData?['category']?.toString() ?? 'Café'))
+        .trim();
+    final upper = raw.toUpperCase();
+    if (upper == 'RESTRO_CAFE' || upper == 'RESTRO CAFE') return 'Restro Café';
+    if (upper == 'CAFE') return 'Café';
+    if (upper == 'RESTAURANT') return 'Restaurant';
+    return raw;
+  }
+
+  List<String> _realHighlightUrls() {
+    final raw = _profileData?['highlightImages'];
+    final urls = <String>[];
+    if (raw is List) {
+      for (final item in raw) {
+        if (item is String && item.trim().isNotEmpty) {
+          urls.add(item.trim());
+        } else if (item is Map && item['url'] != null && item['url'].toString().trim().isNotEmpty) {
+          urls.add(item['url'].toString().trim());
+        }
+      }
+    }
+    return urls;
+  }
+
+  List<String> _realPhotosOnly() {
+    final urls = <String>[];
+    void addUnique(String url) {
+      final clean = url.trim();
+      if (clean.isNotEmpty && !urls.contains(clean)) urls.add(clean);
+    }
+
+    for (final m in _resolvedMedia) {
+      if ((m['type']?.toString().toUpperCase() ?? 'IMAGE') != 'VIDEO') {
+        addUnique(m['url']?.toString() ?? '');
+      }
+    }
+    for (final u in _realHighlightUrls()) {
+      addUnique(u);
+    }
+    for (final u in widget.coverPhotos) {
+      addUnique(u);
+    }
+    addUnique(widget.heroImageUrl);
+    return urls;
+  }
+
+  List<Map<String, dynamic>> _cafeCombinedMedia() {
+    final list = <Map<String, dynamic>>[];
+    final seen = <String>{};
+    for (final m in _resolvedMedia) {
+      final u = m['url']?.toString().trim() ?? '';
+      if (u.isNotEmpty && seen.add(u)) {
+        list.add(m);
+      }
+    }
+    for (final u in _realPhotosOnly()) {
+      if (seen.add(u)) {
+        list.add({'url': u, 'type': 'IMAGE'});
+      }
+    }
+    return list;
+  }
+
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).padding.bottom;
+
+    if (isCafeOrDining) {
+      final rawHours = (_profileData?['openingHours']?.toString().trim().isNotEmpty == true)
+          ? _profileData!['openingHours'].toString().trim()
+          : (widget.openingHours?.trim().isNotEmpty == true
+              ? widget.openingHours!.trim()
+              : '7:00 AM – 11:00 PM');
+      final formattedHours = formatBusinessHours(rawHours, timeFormat: _effectiveTimeFormat);
+      final rawFacilities = _profileData?['facilities'];
+      final facilitiesList = rawFacilities is List
+          ? rawFacilities.map((e) => e?.toString().trim() ?? '').where((s) => s.isNotEmpty).toList()
+          : const <String>[];
+      final rawFacilityIcons = _profileData?['facilityIcons'];
+      final facilityIconsMap = rawFacilityIcons is Map
+          ? rawFacilityIcons.map((k, v) => MapEntry(k.toString(), v?.toString() ?? ''))
+          : const <String, String>{};
+      final rawVibe = _profileData?['vibe'];
+      final vibeMap = rawVibe is Map ? Map<String, dynamic>.from(rawVibe) : null;
+      final rawLoyalty = _profileData?['loyalty'];
+      final loyaltyMap = rawLoyalty is Map ? Map<String, dynamic>.from(rawLoyalty) : null;
+      final lat = _effectiveLat;
+      final lng = _effectiveLng;
+
+      return Scaffold(
+        backgroundColor: context.heyLane.isDark ? context.heyLane.background : const Color(0xFFF8F6F0),
+        body: CafePlaceFrontView(
+          businessId: widget.businessId ?? (_profileData?['businessId']?.toString() ?? ''),
+          branchId: widget.branchId ?? _profileData?['branchId']?.toString(),
+          placeName: widget.placeName,
+          categoryLabel: _formattedCafeCategory(),
+          tagline: (_profileData?['tagline']?.toString().trim().isNotEmpty == true)
+              ? _profileData!['tagline'].toString().trim()
+              : widget.subtitle.trim(),
+          logoUrl: (_profileData?['logoUrl']?.toString().trim().isNotEmpty == true)
+              ? _profileData!['logoUrl'].toString().trim()
+              : widget.logoUrl,
+          about: _effectiveAbout,
+          address: _effectiveAddress,
+          phone: _effectivePhone,
+          website: (_profileData?['website']?.toString().trim() ?? ''),
+          distanceLabel: _distanceLabel,
+          latitude: lat,
+          longitude: lng,
+          isOpen: _profileData?['isOpen'] is bool ? _profileData!['isOpen'] as bool : null,
+          openingHours: formattedHours,
+          photos: _realPhotosOnly(),
+          highlightImages: _realHighlightUrls(),
+          resolvedMedia: _cafeCombinedMedia(),
+          facilities: facilitiesList,
+          facilityIcons: facilityIconsMap,
+          vibeData: vibeMap,
+          loyalty: loyaltyMap,
+          offerPrice: widget.offerPrice,
+          offerText: widget.offerText,
+          isSaved: _isSaved,
+          photoPageController: _photoPageController,
+          currentPhotoIndex: _currentPhotoIndex,
+          onPhotoPageChanged: (index) => setState(() => _currentPhotoIndex = index),
+          onBack: () {
+            if (OwnerPreviewRuntime.current != null && !Navigator.of(context).canPop()) {
+              OwnerPreviewRuntime.current!.action('back');
+            } else {
+              Navigator.of(context).maybePop();
+            }
+          },
+          onToggleSave: _toggleFavorite,
+          onShare: _sharePlace,
+          onCall: () {
+            if (_effectivePhone.isNotEmpty) {
+              launchUrl(Uri(scheme: 'tel', path: _effectivePhone));
+            } else {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(context.tr('Phone number not provided yet.'))),
+              );
+            }
+          },
+          onDirections: _openDirections,
+          onOpenChat: _openDirectChat,
+          onOpenHoursSheet: () => _showHoursAndAddressSheet(context, formattedHours),
+          onOpenMediaGallery: (initialIndex) {
+            final mediaList = _cafeCombinedMedia();
+            Navigator.of(context, rootNavigator: true).push(
+              MaterialPageRoute(
+                builder: (_) => PlaceMediaGalleryScreen(
+                  placeName: widget.placeName,
+                  media: mediaList,
+                  initialIndex: initialIndex,
+                ),
+              ),
+            );
+          },
+          onOpenFullMap: () {
+            if (lat != null && lng != null) {
+              Navigator.of(context, rootNavigator: true).push(
+                MaterialPageRoute(
+                  builder: (_) => _FullPlaceMapScreen(
+                    placeName: widget.placeName,
+                    address: _effectiveAddress,
+                    target: LatLng(lat, lng),
+                    onDirections: _openDirections,
+                  ),
+                ),
+              );
+            } else {
+              _openDirections();
+            }
+          },
+          reviewSection: _buildLaneVibeSection(context),
+          highlightsSection: _buildHighlightsSection(context),
+          policiesSection: _buildPoliciesSection(context),
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: context.heyLane.background,
@@ -918,11 +1106,19 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
   }
 
   // QUICK-FACTS STRIP
+  String? get _effectiveTimeFormat {
+    final fromProfile = _profileData?['openingHoursTimeFormat']?.toString().trim();
+    if (fromProfile != null && fromProfile.isNotEmpty) return fromProfile;
+    final fromWidget = widget.openingHoursTimeFormat?.trim();
+    if (fromWidget != null && fromWidget.isNotEmpty) return fromWidget;
+    return null;
+  }
+
   Widget _buildQuickFactsStrip({bool overlap = true}) {
     final rawHours = (_profileData?['openingHours']?.toString().trim().isNotEmpty == true)
         ? _profileData!['openingHours'].toString().trim()
         : (widget.openingHours?.trim().isNotEmpty == true ? widget.openingHours!.trim() : '7:00 AM – 11:00 PM');
-    final hours = formatBusinessHours(rawHours);
+    final hours = formatBusinessHours(rawHours, timeFormat: _effectiveTimeFormat);
 
     String? liveDistance = _distanceLabel;
     final userLoc = ref.watch(userLocationProvider).location;
@@ -2416,7 +2612,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                             weeklyMap[day.substring(0, 3).toLowerCase()] ??
                             fallbackHours)
                         .toString();
-                    final dayHours = formatBusinessHours(rawDayVal);
+                    final dayHours = formatBusinessHours(rawDayVal, timeFormat: _effectiveTimeFormat);
                     return Padding(
                       padding: EdgeInsets.only(bottom: idx == days.length - 1 ? 0 : 8),
                       child: Row(
@@ -2490,7 +2686,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
         : ((widget.openingHours != null && widget.openingHours!.trim().isNotEmpty)
             ? widget.openingHours!
             : '7:00 AM – 11:00 PM');
-    final effectiveHours = formatBusinessHours(rawHours);
+    final effectiveHours = formatBusinessHours(rawHours, timeFormat: _effectiveTimeFormat);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

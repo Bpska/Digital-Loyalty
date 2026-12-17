@@ -86,8 +86,25 @@ function TimeSelector({ label, value, mode, onChange }) {
   );
 }
 
-export default function BusinessHoursEditor({ hours, onChange }) {
-  const [timeFormat, setTimeFormat] = useState('12h'); // '12h' | '24h'
+export default function BusinessHoursEditor({
+  hours,
+  timeFormat: controlledTimeFormat,
+  onChange,
+  onTimeFormatChange,
+}) {
+  const [internalTimeFormat, setInternalTimeFormat] = useState('12h'); // '12h' | '24h'
+  const timeFormat = controlledTimeFormat === '24h' || controlledTimeFormat === '12h'
+    ? controlledTimeFormat
+    : internalTimeFormat;
+
+  const setTimeFormat = (next) => {
+    const normalized = next === '24h' ? '24h' : '12h';
+    if (onTimeFormatChange) {
+      onTimeFormatChange(normalized);
+    } else {
+      setInternalTimeFormat(normalized);
+    }
+  };
 
   const setDay = (day, field, value) =>
     onChange({ ...hours, [day]: { open: '09:00', close: '21:00', ...hours[day], [field]: value } });

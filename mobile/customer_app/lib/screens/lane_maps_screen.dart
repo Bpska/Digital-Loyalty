@@ -51,6 +51,7 @@ class MapPlaceItem {
   final String? offerPrice;
   final String? offerText;
   final String? openingHours;
+  final String? openingHoursTimeFormat;
   final String? address;
   final String walkTime;
   final String friendQuote;
@@ -75,6 +76,7 @@ class MapPlaceItem {
     this.offerPrice,
     this.offerText,
     this.openingHours,
+    this.openingHoursTimeFormat,
     this.address,
     required this.walkTime,
     required this.friendQuote,
@@ -260,6 +262,7 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
           offerPrice: p.offerPrice,
           offerText: p.offerText,
           openingHours: p.openingHours,
+          openingHoursTimeFormat: p.openingHoursTimeFormat,
           address: p.address,
           walkTime: label,
           friendQuote: p.friendQuote,
@@ -420,13 +423,11 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
     final catKey = _categoryKeyFor(b.category);
     final fallbackImg = _fallbackImageFor(catKey);
 
-    final String img = (b.coverUrl != null && b.coverUrl!.isNotEmpty)
-        ? b.coverUrl!
-        : (b.coverPhotos.isNotEmpty
-              ? b.coverPhotos.first
-              : ((b.logoUrl != null && b.logoUrl!.isNotEmpty)
-                    ? b.logoUrl!
-                    : fallbackImg));
+    final String img = (b.logoUrl != null && b.logoUrl!.isNotEmpty)
+        ? b.logoUrl!
+        : ((b.coverUrl != null && b.coverUrl!.isNotEmpty)
+            ? b.coverUrl!
+            : (b.coverPhotos.isNotEmpty ? b.coverPhotos.first : fallbackImg));
 
     return MapPlaceItem(
       id: b.id,
@@ -450,6 +451,7 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
       offerPrice: b.offerPrice,
       offerText: b.offerText,
       openingHours: b.openingHours,
+      openingHoursTimeFormat: b.openingHoursTimeFormat,
       address: b.address,
       walkTime: distance,
       friendQuote: b.featuredQuote ?? '',
@@ -819,10 +821,10 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
                                   itemCount: photos.length,
                                   physics: const PageScrollPhysics(),
                                   onPageChanged: (idx) => setSheetState(() => photoIndex = idx),
-                                  itemBuilder: (_, idx) => Image.network(
-                                    photos[idx],
+                                  itemBuilder: (_, idx) => HeyLaneNetworkImage(
+                                    url: photos[idx],
                                     fit: BoxFit.cover,
-                                    errorBuilder: (_, _, _) => Container(color: const Color(0xFFF0E9DF)),
+                                    fallback: Container(color: const Color(0xFFF0E9DF)),
                                   ),
                                 ),
                                 if (photos.length > 1)
@@ -931,6 +933,7 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
           offerPrice: place.offerPrice,
           offerText: place.offerText,
           openingHours: place.openingHours,
+          openingHoursTimeFormat: place.openingHoursTimeFormat,
           address: place.address,
         ),
         transitionsBuilder: (_, animation, _, child) {

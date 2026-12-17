@@ -22,6 +22,7 @@ abstract class NearbyBranch with _$NearbyBranch {
     String? offerText,
     String? offerPrice,
     String? openingHours,
+    String? openingHoursTimeFormat,
     bool? isOpen,
     String? category,
     @Default(<String, String>{}) Map<String, String> icons,

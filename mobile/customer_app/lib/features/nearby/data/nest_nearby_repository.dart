@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:scanloyal_customer/core/api/api_client.dart';
+import 'package:scanloyal_customer/core/utils/time_format.dart';
 import 'package:scanloyal_customer/features/nearby/data/drift_nearby_cache.dart';
 import 'package:scanloyal_customer/features/nearby/domain/nearby_models.dart';
 import 'package:scanloyal_customer/features/nearby/domain/nearby_repository.dart';
@@ -11,6 +12,10 @@ final class NestNearbyRepository implements NearbyRepository {
 
   Map<String, dynamic> _sanitizeBranchJson(Map<String, dynamic> raw) {
     final copy = Map<String, dynamic>.from(raw);
+    final timeFormat = (copy['openingHoursTimeFormat'] ?? copy['timeFormat'])?.toString().trim();
+    if (timeFormat != null && timeFormat.isNotEmpty) {
+      copy['openingHoursTimeFormat'] = timeFormat;
+    }
     final oh = copy['openingHours'];
     if (oh is Map) {
       final dayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -19,7 +24,10 @@ final class NestNearbyRepository implements NearbyRepository {
       if (entry is Map) {
         copy['openingHours'] = entry['closed'] == true
             ? 'Closed today'
-            : '${entry['open'] ?? '07:00'} – ${entry['close'] ?? '23:00'}';
+            : formatBusinessHours(
+                '${entry['open'] ?? '07:00'} – ${entry['close'] ?? '23:00'}',
+                timeFormat: timeFormat,
+              );
       } else {
         copy['openingHours'] = null;
       }

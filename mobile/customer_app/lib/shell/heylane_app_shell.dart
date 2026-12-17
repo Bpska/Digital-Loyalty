@@ -1,6 +1,5 @@
 import 'package:scanloyal_customer/services/push_notification_service.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/core/analytics/customer_activity_tracker.dart';
 import 'package:scanloyal_customer/features/chat/chat_providers.dart';
@@ -40,11 +39,19 @@ class HeyLaneAppShell extends ConsumerStatefulWidget {
 class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
   late HeyLaneTab _currentTab;
   bool _isTabBarVisible = true;
+  late final TabBarScrollVisibilityController _tabBarScrollController;
 
   @override
   void initState() {
     super.initState();
     _currentTab = widget.initialTab;
+    _tabBarScrollController = TabBarScrollVisibilityController(
+      onVisibilityChanged: (next) {
+        if (mounted && _isTabBarVisible != next) {
+          setState(() => _isTabBarVisible = next);
+        }
+      },
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) PushNotificationService.instance.markNavigationReady();
     });
@@ -53,6 +60,7 @@ class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
 
   @override
   void dispose() {
+    _tabBarScrollController.dispose();
     PushNotificationService.instance.markNavigationUnavailable();
     if (AppShellController.onSelectTab == _switchTabProgrammatically) {
       AppShellController.onSelectTab = null;
@@ -68,6 +76,7 @@ class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
     if (categoryFilter != null && laneMapsKey.currentState != null) {
       laneMapsKey.currentState!.setFilterCategory(categoryFilter);
     }
+    _tabBarScrollController.forceShow();
     if (_currentTab != tab) {
       setState(() {
         _currentTab = tab;
@@ -90,6 +99,7 @@ class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
   }
 
   void _onTabSelected(HeyLaneTab tab) {
+    _tabBarScrollController.forceShow();
     if (tab == _currentTab) {
       // Tapping the active tab: scroll to top, then pop to root
       final scrollController = AppShellController.tabScrollControllers[tab];
@@ -128,6 +138,7 @@ class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
           return;
         }
         if (_currentTab != HeyLaneTab.home) {
+          _tabBarScrollController.forceShow();
           setState(() {
             _currentTab = HeyLaneTab.home;
             _isTabBarVisible = true;
@@ -144,27 +155,7 @@ class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
             // Build the initial tab only; keep later visits alive without ticking
             // the hidden map, shimmer, and other offscreen animations.
             NotificationListener<ScrollNotification>(
-              onNotification: (notification) {
-                if (notification.metrics.axis != Axis.vertical) return false;
-                if (notification is UserScrollNotification) {
-                  if (notification.direction == ScrollDirection.reverse &&
-                      notification.metrics.pixels > 16) {
-                    if (_isTabBarVisible) {
-                      setState(() => _isTabBarVisible = false);
-                    }
-                  } else if (notification.direction == ScrollDirection.forward ||
-                      notification.metrics.pixels <= 16) {
-                    if (!_isTabBarVisible) {
-                      setState(() => _isTabBarVisible = true);
-                    }
-                  }
-                } else if (notification is ScrollUpdateNotification &&
-                    notification.metrics.pixels <= 8 &&
-                    !_isTabBarVisible) {
-                  setState(() => _isTabBarVisible = true);
-                }
-                return false;
-              },
+              onNotification: _tabBarScrollController.handleNotification,
               child: LazyTabStack(
                 index: HeyLaneTab.values.indexOf(_currentTab),
                 children: HeyLaneTab.values.map((tab) {

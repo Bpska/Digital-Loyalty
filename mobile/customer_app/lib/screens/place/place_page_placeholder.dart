@@ -11,13 +11,17 @@ class PlacePagePlaceholder extends StatelessWidget {
   final String? placeName;
   final String? categoryEyebrow;
   final String? heroImageUrl;
+  final String? logoUrl;
   final List<String>? coverPhotos;
   final String? description;
   final String? featuredQuote;
   final String? offerPrice;
   final String? offerText;
   final String? openingHours;
+  final String? openingHoursTimeFormat;
   final String? address;
+  final double? latitude;
+  final double? longitude;
 
   const PlacePagePlaceholder({
     super.key,
@@ -29,13 +33,17 @@ class PlacePagePlaceholder extends StatelessWidget {
     this.placeName,
     this.categoryEyebrow,
     this.heroImageUrl,
+    this.logoUrl,
     this.coverPhotos,
     this.description,
     this.featuredQuote,
     this.offerPrice,
     this.offerText,
     this.openingHours,
+    this.openingHoursTimeFormat,
     this.address,
+    this.latitude,
+    this.longitude,
   });
 
   @override
@@ -50,6 +58,7 @@ class PlacePagePlaceholder extends StatelessWidget {
     String name = placeName ?? '';
     String eyebrow = categoryEyebrow ?? '';
     String? hero = heroImageUrl;
+    String? logo = logoUrl;
     List<String> photos = coverPhotos ?? [];
     String? sub;
     String? desc = description;
@@ -57,7 +66,10 @@ class PlacePagePlaceholder extends StatelessWidget {
     String? offPrice = offerPrice;
     String? offText = offerText;
     String? hours = openingHours;
+    String? hoursTimeFormat = openingHoursTimeFormat;
     String? addr = address;
+    double? lat = latitude;
+    double? lng = longitude;
 
     if (args is Map<String, dynamic>) {
       bId = args['businessId'] as String? ?? bId;
@@ -69,12 +81,16 @@ class PlacePagePlaceholder extends StatelessWidget {
       eyebrow = args['categoryEyebrow'] as String? ?? eyebrow;
       sub = args['subtitle'] as String? ?? sub;
       hero = args['heroImageUrl'] as String? ?? hero;
+      logo = args['logoUrl'] as String? ?? logo;
       desc = args['description'] as String? ?? desc;
       quote = args['featuredQuote'] as String? ?? quote;
       offPrice = args['offerPrice'] as String? ?? offPrice;
       offText = args['offerText'] as String? ?? offText;
       hours = args['openingHours'] as String? ?? hours;
+      hoursTimeFormat = args['openingHoursTimeFormat'] as String? ?? hoursTimeFormat;
       addr = args['address'] as String? ?? addr;
+      lat = (args['latitude'] as num?)?.toDouble() ?? lat;
+      lng = (args['longitude'] as num?)?.toDouble() ?? lng;
 
       if (args['coverPhotos'] is List) {
         photos = (args['coverPhotos'] as List)
@@ -100,13 +116,17 @@ class PlacePagePlaceholder extends StatelessWidget {
       heroImageUrl: (hero != null && hero.isNotEmpty)
           ? hero
           : (photos.isNotEmpty ? photos.first : ''),
+      logoUrl: logo,
       coverPhotos: photos,
       description: desc,
       featuredQuote: quote,
       offerPrice: offPrice,
       offerText: offText,
       openingHours: hours,
+      openingHoursTimeFormat: hoursTimeFormat,
       address: addr,
+      latitude: lat,
+      longitude: lng,
     );
   }
 }

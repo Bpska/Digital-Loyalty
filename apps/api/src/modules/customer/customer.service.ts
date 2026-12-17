@@ -1,5 +1,5 @@
 import { deleteMediaImage, purgeExpiredMediaFiles, saveMediaImage } from '../../common/media-image';
-import { nearbyOpeningHours } from './nearby-opening-hours';
+import { nearbyOpeningHours, formatWeeklyOpeningHours } from './nearby-opening-hours';
 import type { AuthPrincipal } from '../../common/http/request-context';
 /* eslint-disable @typescript-eslint/explicit-function-return-type */
 import { createHash } from 'node:crypto';
@@ -663,7 +663,12 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
       const offerText = meta.offerText || null;
       const offerPrice = meta.offerPrice || null;
       const customTags = Array.isArray(meta.tags) && meta.tags.length > 0 ? meta.tags : [];
-      const hours = nearbyOpeningHours(meta.openingHours, b.business.timezone, now);
+      const hours = nearbyOpeningHours(
+        meta.openingHours,
+        b.business.timezone,
+        now,
+        meta.openingHoursTimeFormat ?? meta.timeFormat,
+      );
 
       return {
         id: b.id,
@@ -688,6 +693,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
         offerText,
         offerPrice,
         openingHours: hours.label,
+        openingHoursTimeFormat: hours.timeFormat,
         isOpen: hours.isOpen,
         vibeScore: 0,
         vibeTags: customTags,
@@ -722,6 +728,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
         offerText: null,
         offerPrice: null,
         openingHours: null,
+        openingHoursTimeFormat: '12h',
         isOpen: null,
         vibeScore: 0,
         vibeTags: [],
@@ -3247,6 +3254,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
                 id: true,
                 name: true,
                 category: true,
+                timezone: true,
                 industryPacks: { where: { enabled: true }, select: { pack: true } },
               },
             },
@@ -3265,6 +3273,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
                 id: true,
                 name: true,
                 category: true,
+                timezone: true,
                 industryPacks: { where: { enabled: true }, select: { pack: true } },
               },
             },
@@ -3375,21 +3384,17 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
       }
     }
 
-    // Format openingHours whether stored as string or day-map object
-    let openingHoursText: string | null = null;
-    if (typeof meta.openingHours === 'string' && meta.openingHours.trim()) {
-      openingHoursText = meta.openingHours.trim();
-    } else if (meta.openingHours && typeof meta.openingHours === 'object') {
-      const dayKeys = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-      const todayKey = dayKeys[new Date().getDay()] ?? 'monday';
-      const oh = meta.openingHours as Record<string, { open?: string; close?: string; closed?: boolean }>;
-      const todayEntry = oh[todayKey] || oh['monday'];
-      if (todayEntry) {
-        openingHoursText = todayEntry.closed
-          ? 'Closed today'
-          : `${todayEntry.open || '07:00'} – ${todayEntry.close || '23:00'}`;
-      }
-    }
+    const hoursResult = nearbyOpeningHours(
+      meta.openingHours,
+      branch?.business?.timezone || 'Asia/Kolkata',
+      new Date(),
+      meta.openingHoursTimeFormat ?? meta.timeFormat,
+    );
+    const openingHoursText = hoursResult.label;
+    const weeklyHours = formatWeeklyOpeningHours(
+      meta.openingHours,
+      meta.openingHoursTimeFormat ?? meta.timeFormat,
+    );
 
     // Policies
     const activePolicy = hotelProperty?.policies?.[0] || null;
@@ -3494,7 +3499,15 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
       latitude: resolvedLat,
       longitude: resolvedLng,
       openingHours: openingHoursText,
+      openingHoursTimeFormat: hoursResult.timeFormat,
+      isOpen: hoursResult.isOpen,
+      weeklyHours,
       tagline: typeof meta.tagline === 'string' ? meta.tagline.trim() : '',
+      logoUrl: typeof meta.logoUrl === 'string' && meta.logoUrl.trim() ? meta.logoUrl.trim() : null,
+      website: typeof meta.website === 'string' ? meta.website.trim() : '',
+      instagram: typeof meta.instagram === 'string' ? meta.instagram.trim() : '',
+      facebook: typeof meta.facebook === 'string' ? meta.facebook.trim() : '',
+      socialLinks: Array.isArray(meta.socialLinks) ? meta.socialLinks : [],
       about:
         (typeof meta.description === 'string' && meta.description.trim())
           ? meta.description.trim()
@@ -3504,6 +3517,10 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
       heroMedia,
       highlightImages,
       facilities: Array.from(facilitySet),
+      facilityIcons:
+        meta.facilityIcons && typeof meta.facilityIcons === 'object' && !Array.isArray(meta.facilityIcons)
+          ? meta.facilityIcons
+          : {},
       policies: {
         sectionTitle: (typeof meta.policySectionTitle === 'string' && meta.policySectionTitle.trim()) ? meta.policySectionTitle.trim() : '',
         secondaryLabel: (typeof meta.policySecondaryLabel === 'string' && meta.policySecondaryLabel.trim()) ? meta.policySecondaryLabel.trim() : '',

@@ -1,3 +1,5 @@
+import { formatHoursRangeByMode, normalizeTimeFormat } from './businessHoursTime.js';
+
 export const MOBILE_PREVIEW_CHANNEL = 'heylane.owner-preview';
 const unwrap = value => value?.data ?? value;
 const clone = value => JSON.parse(JSON.stringify(value));
@@ -15,6 +17,7 @@ export function mobilePreviewPayload({ data, businessId, branchId, vibeData, cat
       : { sectionTitle: 'Hotel & Stay Policies', cancellationLabel: 'Cancellation & Refund Policy', secondaryLabel: 'ID & Check-in Requirement' };
   const day = new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'Asia/Kolkata' }).format(new Date());
   const hours = data.openingHours?.[day];
+  const openingHoursTimeFormat = normalizeTimeFormat(data.openingHoursTimeFormat || data.timeFormat);
   const address = [data.addressLine1, data.addressLine2, data.city, data.state, data.postalCode].filter(Boolean).join(', ');
   return {
     category: type, businessId: businessId || '', branchId: branchId || '', name: data.name || '', phone: data.phone || '',
@@ -23,8 +26,13 @@ export function mobilePreviewPayload({ data, businessId, branchId, vibeData, cat
       businessId: businessId || '', branchId: branchId || '', category: type, address, about: data.description || '', tagline: data.tagline || '',
       latitude: data.latitude === '' || data.latitude == null ? null : Number(data.latitude), longitude: data.longitude === '' || data.longitude == null ? null : Number(data.longitude),
       heroMedia: (data.coverPhotos || []).filter(Boolean).map(url => ({ url: imageUrl(url), type: 'IMAGE' })),
-      highlightImages: (data.highlightPhotos || []).filter(Boolean).map(imageUrl), facilities: data.facilities || [],
-      openingHours: hours ? hours.closed ? 'Closed today' : `${hours.open} – ${hours.close}` : 'Hours not set',
+      highlightImages: (data.highlightPhotos || []).filter(Boolean).map(imageUrl),
+      facilities: data.facilities || [],
+      facilityIcons: data.facilityIcons || {},
+      logoUrl: data.logoUrl ? imageUrl(data.logoUrl) : null,
+      website: data.website || '',
+      openingHours: formatHoursRangeByMode(hours, openingHoursTimeFormat),
+      openingHoursTimeFormat,
       policies: { ...policyLabels, checkInTime: type === 'HOTEL' ? data.checkInTime || '' : '', checkOutTime: type === 'HOTEL' ? data.checkOutTime || '' : '', cancellationPolicy: data.cancellationPolicy || '', idRequirement: data.idRequirement || '', houseRules: data.houseRules || '', customPolicies: data.policies || [] },
       vibe: { ...(vibeData || {}), popularVibeTags: data.tags || [], reviews: vibeData?.reviews || [] },
     },
