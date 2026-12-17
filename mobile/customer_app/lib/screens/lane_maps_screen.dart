@@ -2,12 +2,12 @@ import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'dart:async';
 import 'dart:ui' show ImageFilter;
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:scanloyal_customer/core/location/user_location_provider.dart';
 import 'package:scanloyal_customer/features/chat/chat_providers.dart';
 import 'package:scanloyal_customer/features/dashboard/domain/dashboard_models.dart';
@@ -309,6 +309,7 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
     );
   }
 
+  // ignore: unused_element
   Future<void> _toggleFavoritePlace(MapPlaceItem place) async {
     final next = await SavedPlacesStore.toggleFavorite(_toSavedRecord(place));
     if (!mounted) return;
@@ -649,6 +650,7 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
                   ),
                   value: isNight,
                   onChanged: (val) {
+                    // ignore: deprecated_member_use
                     _mapController?.setMapStyle(
                       val && _mapType == MapType.normal ? _nightMapStyle : null,
                     );
@@ -710,6 +712,7 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
     );
   }
 
+  // ignore: unused_element
   void _onCardSwiped(int index, List<MapPlaceItem> visiblePlaces) {
     if (_selectedPlace == null && index >= 0 && index < visiblePlaces.length) {
       final place = visiblePlaces[index];
@@ -756,6 +759,7 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
     );
   }
 
+  // ignore: unused_element
   void _showPlacePreviewSheet(MapPlaceItem place) {
     setState(() => _selectedPlace = place);
     final photos = place.coverPhotos.isNotEmpty

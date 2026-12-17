@@ -1,6 +1,7 @@
 import 'package:scanloyal_customer/core/location/user_location_provider.dart';
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:scanloyal_customer/screens/category/cafe_directory_screen.dart';
 import 'package:scanloyal_customer/screens/category/category_directory_header.dart';
@@ -535,6 +536,7 @@ class _CategoryDirectoryScreenState
     );
   }
 
+  // ignore: unused_element
   Widget _buildUpcomingSalonBookingsSliver(BuildContext context) {
     final salonAsync = ref.watch(salonBookingsProvider);
     final upcoming = (salonAsync.value ?? const <Map<String, dynamic>>[])

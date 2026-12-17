@@ -22,7 +22,6 @@ import androidx.glance.layout.Box
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
-import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
@@ -34,11 +33,7 @@ import androidx.glance.unit.ColorProvider
 
 class HeyLaneWidget : GlanceAppWidget() {
 
-    private val pillBg = Color(0xFFFAF9F5)
-    private val brandEmerald = Color(0xFF0D503C)
-    private val softEmerald = Color(0xFFEAF4F0)
-    private val textDark = Color(0xFF14211C)
-    private val textMuted = Color(0xFF5A6B64)
+    private val textMuted = Color(0xFF3E544C)
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val mapIntent = Intent(Intent.ACTION_VIEW, Uri.parse("heylane://map"), context, MainActivity::class.java).apply {
@@ -52,43 +47,39 @@ class HeyLaneWidget : GlanceAppWidget() {
             Box(
                 modifier = GlanceModifier
                     .fillMaxSize()
-                    .background(brandEmerald)
+                    .background(ImageProvider(R.drawable.bg_liquid_glass_widget))
                     .cornerRadius(28.dp)
-                    .padding(2.dp),
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Row(
-                    modifier = GlanceModifier
-                        .fillMaxSize()
-                        .background(pillBg)
-                        .cornerRadius(26.dp)
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    modifier = GlanceModifier.fillMaxSize(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     // HeyLane Logo (opens Lane Map)
                     Box(
                         modifier = GlanceModifier
-                            .size(36.dp)
-                            .cornerRadius(18.dp)
+                            .size(38.dp)
+                            .cornerRadius(19.dp)
                             .clickable(actionStartActivity(mapIntent)),
                         contentAlignment = Alignment.Center
                     ) {
                         Image(
                             provider = ImageProvider(R.mipmap.ic_launcher),
                             contentDescription = "HeyLane",
-                            modifier = GlanceModifier.size(32.dp).cornerRadius(16.dp)
+                            modifier = GlanceModifier.size(34.dp).cornerRadius(17.dp)
                         )
                     }
 
                     Spacer(modifier = GlanceModifier.width(8.dp))
 
-                    // Google-style Search Bar Area (opens Lane Map directly)
+                    // Liquid Glass Search Capsule (opens Lane Map directly)
                     Row(
                         modifier = GlanceModifier
                             .defaultWeight()
-                            .height(38.dp)
-                            .background(softEmerald)
-                            .cornerRadius(19.dp)
+                            .height(40.dp)
+                            .background(ImageProvider(R.drawable.bg_liquid_glass_search))
+                            .cornerRadius(20.dp)
                             .padding(horizontal = 12.dp)
                             .clickable(actionStartActivity(mapIntent)),
                         verticalAlignment = Alignment.CenterVertically
@@ -100,7 +91,7 @@ class HeyLaneWidget : GlanceAppWidget() {
                         )
                         Spacer(modifier = GlanceModifier.width(8.dp))
                         Text(
-                            text = "Search HeyLane Map...",
+                            text = "Search HeyLane...",
                             style = TextStyle(
                                 color = ColorProvider(textMuted),
                                 fontSize = 13.sp,
@@ -112,12 +103,12 @@ class HeyLaneWidget : GlanceAppWidget() {
 
                     Spacer(modifier = GlanceModifier.width(8.dp))
 
-                    // Small QR Scanner Button (opens QR Scanner directly)
+                    // Liquid Glass QR Scanner Button (opens QR Scanner directly)
                     Box(
                         modifier = GlanceModifier
-                            .size(38.dp)
-                            .background(brandEmerald)
-                            .cornerRadius(19.dp)
+                            .size(40.dp)
+                            .background(ImageProvider(R.drawable.bg_liquid_glass_scanner))
+                            .cornerRadius(20.dp)
                             .clickable(actionStartActivity(scanIntent)),
                         contentAlignment = Alignment.Center
                     ) {

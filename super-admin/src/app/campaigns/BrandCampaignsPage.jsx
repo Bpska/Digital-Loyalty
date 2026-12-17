@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Image as ImageIcon, Plus, ArrowUp, ArrowDown, Trash2, Eye, CheckCircle2 } from 'lucide-react';
-import { api, apiError } from '../../lib/api';
+import { Plus, ArrowUp, ArrowDown, Trash2, Eye } from 'lucide-react';
+import { API_BASE_URL, apiError } from '../../lib/api';
+import { adminService } from '../../services/adminService';
 
 const SECTIONS = [
   { id: 'cafe', label: 'Café' },
@@ -13,73 +14,86 @@ const SECTIONS = [
   { id: 'ride', label: 'Ride' },
 ];
 
-export const BrandCampaignsPage = () => {
+const emptyDraft = {
+  imageUrl: '',
+  alt: '',
+  headline: '',
+  ctaLabel: '',
+  ctaDestination: '',
+  status: 'PUBLISHED',
+  startAt: '',
+  endAt: '',
+};
+
+export function BrandCampaignsPage() {
   const [section, setSection] = useState('cafe');
+  const [draft, setDraft] = useState(emptyDraft);
+  return <CampaignEditor key={section} section={section} onSectionChange={setSection} draft={draft} setDraft={setDraft} />;
+}
+
+function CampaignEditor({ section, onSectionChange, draft, setDraft }) {
   const [slides, setSlides] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [previewIdx, setPreviewIdx] = useState(0);
 
-  const [draft, setDraft] = useState({
-    imageUrl: '',
-    alt: '',
-    headline: '',
-    ctaLabel: '',
-    ctaDestination: '',
-    status: 'PUBLISHED',
-    startAt: '',
-    endAt: '',
-    timezone: 'Asia/Kolkata',
-  });
-
-  const loadSection = async (cat = section) => {
-    setLoading(true);
-    setError('');
-    try {
-      const res = await api.get(`/admin/category-banners/${cat}`);
-      const list = res.data?.slides ?? res.data?.data?.slides ?? [];
-      setSlides(list);
-      setPreviewIdx(0);
-    } catch (e) {
-      setError(apiError(e));
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    void loadSection(section);
+    let active = true;
+    adminService.getCategoryBanners(section).then(({ slides }) => {
+      if (!active) return;
+      setSlides(slides);
+      setLoaded(true);
+    }).catch((err) => {
+      if (active) setError(apiError(err));
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => { active = false; };
   }, [section]);
+
+  const busy = saving || uploading;
 
   const handleImageFile = async (e) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
+    setUploading(true);
     const reader = new FileReader();
+    reader.onerror = () => {
+      setError('Could not read the image.');
+      setUploading(false);
+    };
     reader.onload = async () => {
       try {
         setError('');
-        const res = await api.post('/admin/category-banners/images', { image: reader.result });
-        const url = res.data?.imageUrl ?? res.data?.data?.imageUrl;
-        if (url) setDraft((d) => ({ ...d, imageUrl: url }));
+        const { imageUrl } = await adminService.uploadCategoryBanner(reader.result);
+        setDraft((d) => ({ ...d, imageUrl }));
       } catch (err) {
         setError(apiError(err));
+      } finally {
+        setUploading(false);
       }
     };
     reader.readAsDataURL(file);
   };
 
   const saveSlides = async (nextSlides, msg = 'Brand campaigns saved.') => {
+    if (!loaded || busy) return false;
     setSaving(true);
     setError('');
     setNotice('');
     try {
-      const res = await api.put(`/admin/category-banners/${section}`, { slides: nextSlides });
-      setSlides(res.data?.slides ?? nextSlides);
+      const { slides } = await adminService.saveCategoryBanners(section, nextSlides);
+      setSlides(slides);
       setNotice(msg);
+      return true;
     } catch (err) {
       setError(apiError(err));
+      return false;
     } finally {
       setSaving(false);
     }
@@ -105,8 +119,9 @@ export const BrandCampaignsPage = () => {
         timezone: 'Asia/Kolkata',
       },
     ];
-    await saveSlides(next, `Campaign added to ${section.toUpperCase()} section.`);
-    setDraft({ imageUrl: '', alt: '', headline: '', ctaLabel: '', ctaDestination: '', status: 'PUBLISHED', startAt: '', endAt: '', timezone: 'Asia/Kolkata' });
+    if (await saveSlides(next, `Campaign added to ${section.toUpperCase()} section.`)) {
+      setDraft(emptyDraft);
+    }
   };
 
   const moveSlide = (idx, dir) => {
@@ -128,6 +143,7 @@ export const BrandCampaignsPage = () => {
   };
 
   const previewSlide = slides[previewIdx] || slides[0];
+  const apiBase = new URL(API_BASE_URL, window.location.origin);
 
   return (
     <div className="page-stack">
@@ -147,7 +163,8 @@ export const BrandCampaignsPage = () => {
           <button
             key={s.id}
             type="button"
-            onClick={() => setSection(s.id)}
+            disabled={busy}
+            onClick={() => onSectionChange(s.id)}
             className={`rounded-lg px-3.5 py-2 text-xs font-semibold border ${section === s.id ? 'bg-emerald-700 text-white border-emerald-700' : 'bg-white text-slate-700 border-slate-200'}`}
           >
             {s.label}
@@ -160,7 +177,7 @@ export const BrandCampaignsPage = () => {
           <h2 className="text-sm font-bold text-slate-900">Add Campaign to {SECTIONS.find((s) => s.id === section)?.label}</h2>
           <label className="block font-medium text-slate-700">
             Upload Hero Image (JPG/PNG/WebP)
-            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleImageFile} className="mt-1 block w-full text-xs" />
+            <input type="file" accept="image/jpeg,image/png,image/webp" disabled={!loaded || busy} onChange={handleImageFile} className="mt-1 block w-full text-xs" />
           </label>
           <label className="block font-medium text-slate-700">
             Image URL
@@ -204,7 +221,7 @@ export const BrandCampaignsPage = () => {
               <input type="datetime-local" value={draft.endAt} onChange={(e) => setDraft((d) => ({ ...d, endAt: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5" />
             </label>
           </div>
-          <button type="submit" disabled={saving} className="flex items-center gap-1.5 rounded-lg bg-emerald-700 px-4 py-2 font-semibold text-white hover:bg-emerald-800">
+          <button type="submit" disabled={!loaded || busy} className="flex items-center gap-1.5 rounded-lg bg-emerald-700 px-4 py-2 font-semibold text-white hover:bg-emerald-800">
             <Plus size={14} /> {saving ? 'Saving...' : 'Save Campaign Slide'}
           </button>
         </form>
@@ -214,9 +231,9 @@ export const BrandCampaignsPage = () => {
             <h2 className="text-sm font-bold text-slate-900 flex items-center gap-1.5"><Eye size={15} /> Live Section Preview ({section.toUpperCase()})</h2>
             <span className="text-[11px] text-slate-500">Timezone: Asia/Kolkata (IST)</span>
           </div>
-          {previewSlide ? (
+          {loading ? <p role="status" className="text-sm text-slate-600">Loading campaigns…</p> : previewSlide ? (
             <div className="relative h-48 w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">
-              <img src={previewSlide.imageUrl} alt={previewSlide.alt} className="h-full w-full object-cover" />
+              <img src={new URL(previewSlide.imageUrl, apiBase).href} alt={previewSlide.alt} className="h-full w-full object-cover" />
               {(previewSlide.headline || previewSlide.ctaLabel) && (
                 <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent p-4 text-white flex items-end justify-between gap-2">
                   <p className="text-sm font-bold">{previewSlide.headline}</p>
@@ -224,7 +241,7 @@ export const BrandCampaignsPage = () => {
                 </div>
               )}
             </div>
-          ) : (
+          ) : loaded && (
             <div className="h-48 flex items-center justify-center rounded-2xl border border-dashed border-slate-300 text-xs text-slate-400">
               No active slides — hero &amp; spacing hidden in app.
             </div>
@@ -238,12 +255,12 @@ export const BrandCampaignsPage = () => {
                   <span className="block text-[11px] text-slate-500">Status: {s.status || 'PUBLISHED'}</span>
                 </button>
                 <div className="flex items-center gap-1">
-                  <button type="button" onClick={() => moveSlide(idx, -1)} className="p-1 text-slate-600 hover:bg-slate-100 rounded"><ArrowUp size={13} /></button>
-                  <button type="button" onClick={() => moveSlide(idx, 1)} className="p-1 text-slate-600 hover:bg-slate-100 rounded"><ArrowDown size={13} /></button>
-                  <button type="button" onClick={() => toggleStatus(idx, (s.status || 'PUBLISHED') === 'PUBLISHED' ? 'DISABLED' : 'PUBLISHED')} className="rounded border px-2 py-0.5 text-[11px]">
+                  <button type="button" disabled={busy} onClick={() => moveSlide(idx, -1)} className="p-1 text-slate-600 hover:bg-slate-100 rounded"><ArrowUp size={13} /></button>
+                  <button type="button" disabled={busy} onClick={() => moveSlide(idx, 1)} className="p-1 text-slate-600 hover:bg-slate-100 rounded"><ArrowDown size={13} /></button>
+                  <button type="button" disabled={busy} onClick={() => toggleStatus(idx, (s.status || 'PUBLISHED') === 'PUBLISHED' ? 'DISABLED' : 'PUBLISHED')} className="rounded border px-2 py-0.5 text-[11px]">
                     {(s.status || 'PUBLISHED') === 'PUBLISHED' ? 'Disable' : 'Publish'}
                   </button>
-                  <button type="button" onClick={() => removeSlide(idx)} className="p-1 text-rose-600 hover:bg-rose-50 rounded"><Trash2 size={13} /></button>
+                  <button type="button" disabled={busy} onClick={() => removeSlide(idx)} className="p-1 text-rose-600 hover:bg-rose-50 rounded"><Trash2 size={13} /></button>
                 </div>
               </div>
             ))}
@@ -252,4 +269,4 @@ export const BrandCampaignsPage = () => {
       </div>
     </div>
   );
-};
+}

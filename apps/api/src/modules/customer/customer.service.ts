@@ -875,17 +875,20 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
       return match ? Number(match[1]) : 0;
     };
     const reviews: Array<Record<string, unknown>> = [];
+    const seen = new Set<string>();
     for (const b of branches) {
       const meta = this.jsonObject(b.metadata);
       const list = Array.isArray(meta['vibeReviews']) ? meta['vibeReviews'] : [];
       for (const item of list) {
         if (!item || typeof item !== 'object') continue;
         const rev = item as Record<string, unknown>;
-        if (rev['userId'] !== userId) continue;
+        const id = rev['id'];
+        if (rev['userId'] !== userId || typeof id !== 'string' || seen.has(id)) continue;
+        seen.add(id);
         const ms = timestampMs(rev);
         const createdAt = typeof rev['createdAt'] === 'string'
           ? rev['createdAt']
-          : ms > 0
+          : ms > 0 && Number.isFinite(new Date(ms).getTime())
             ? new Date(ms).toISOString()
             : undefined;
         reviews.push({
@@ -899,7 +902,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
         });
       }
     }
-    reviews.sort((a, b) => timestampMs(b) - timestampMs(a));
+    reviews.sort((a, b) => timestampMs(b) - timestampMs(a) || String(b['id']).localeCompare(String(a['id'])));
     return { reviews };
   }
 

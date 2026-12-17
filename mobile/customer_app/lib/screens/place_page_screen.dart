@@ -3319,26 +3319,12 @@ class HotelRoomsSelectionScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: context.heyLane.background,
-      appBar: AppBar(
-        backgroundColor: context.heyLane.background,
-        foregroundColor: context.heyLane.text,
-        elevation: 0,
-        title: Text(context.tr('Select Room'), style: HeyLaneType.title2(color: context.heyLane.text)),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-          child: HotelBookingSuite(
-            businessId: businessId,
-            branchId: branchId,
-            propertyName: propertyName,
-            address: address,
-            phone: phone,
-          ),
-        ),
-      ),
+    return HotelBookingSuite(
+      businessId: businessId,
+      branchId: branchId,
+      propertyName: propertyName,
+      address: address,
+      phone: phone,
     );
   }
 }

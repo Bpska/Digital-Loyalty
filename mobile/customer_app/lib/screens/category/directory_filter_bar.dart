@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
@@ -272,7 +273,7 @@ class _DirectoryFilterBarState extends State<DirectoryFilterBar>
                     child: SizeTransition(
                       sizeFactor: _sizeAnim,
                       axis: Axis.horizontal,
-                      axisAlignment: -1.0,
+                      alignment: Alignment.centerLeft,
                       child: SlideTransition(
                         position: _slideAnim,
                         child: FadeTransition(

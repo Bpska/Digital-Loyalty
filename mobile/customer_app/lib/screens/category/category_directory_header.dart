@@ -3,6 +3,7 @@ import 'package:scanloyal_customer/widgets/heylane_avatar.dart';
 import 'dart:async';
 import 'dart:ui' show ImageFilter;
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -18,8 +19,8 @@ const _green = Color(0xFF006B57);
 const _ink = Color(0xFF062F2B);
 const categoryHeaderPaper = Color(0xFFFBF6F1);
 
-class _BannerImage {
-  const _BannerImage(
+class CategoryBannerImage {
+  const CategoryBannerImage(
     this.url,
     this.alt, {
     this.headline,
@@ -34,31 +35,38 @@ class _BannerImage {
   final String? ctaDestination;
 }
 
-final categoryBannersProvider = FutureProvider.autoDispose.family((
-  ref,
-  String category,
-) async {
-  final api = ref.watch(diningApiProvider);
-  final response = await api.dio.get<Map<String, dynamic>>(
-    '/app/category-banners/$category',
-  );
-  final slides = response.data?['slides'] as List<dynamic>;
-  return slides
-      .cast<Map<String, dynamic>>()
-      .map((slide) {
-        final url = response.realUri
-            .resolve(slide['imageUrl'] as String)
-            .toString();
-        return _BannerImage(
-          url,
-          slide['alt'] as String,
-          headline: slide['headline'] as String?,
-          ctaLabel: slide['ctaLabel'] as String?,
-          ctaDestination: slide['ctaDestination'] as String?,
+final categoryBannersProvider = FutureProvider.autoDispose
+    .family<List<CategoryBannerImage>, String>((ref, String category) async {
+      final api = ref.watch(diningApiProvider);
+      final response = await api.dio.get<Map<String, dynamic>>(
+        '/app/category-banners/$category',
+      );
+      final slides = response.data?['slides'];
+      if (slides is! List) return const [];
+
+      final images = <CategoryBannerImage>[];
+      for (final slide in slides.whereType<Map<String, dynamic>>()) {
+        final rawUrl = slide['imageUrl'];
+        if (rawUrl is! String || rawUrl.trim().isEmpty) continue;
+        final path = Uri.tryParse(rawUrl.trim());
+        if (path == null) continue;
+        final url = response.realUri.resolveUri(path);
+        if ((url.scheme != 'https' && url.scheme != 'http') ||
+            url.host.isEmpty) {
+          continue;
+        }
+        images.add(
+          CategoryBannerImage(
+            url.toString(),
+            slide['alt']?.toString() ?? '',
+            headline: slide['headline']?.toString(),
+            ctaLabel: slide['ctaLabel']?.toString(),
+            ctaDestination: slide['ctaDestination']?.toString(),
+          ),
         );
-      })
-      .toList(growable: false);
-});
+      }
+      return images;
+    });
 
 class CategoryDirectoryHeader extends ConsumerWidget {
   const CategoryDirectoryHeader({
@@ -335,7 +343,7 @@ class CategoryDirectoryHeader extends ConsumerWidget {
 class _BannerCarousel extends StatefulWidget {
   const _BannerCarousel({required this.images});
 
-  final List<_BannerImage> images;
+  final List<CategoryBannerImage> images;
 
   @override
   State<_BannerCarousel> createState() => _BannerCarouselState();
@@ -407,8 +415,9 @@ class _BannerCarouselState extends State<_BannerCarousel>
                   ? null
                   : (details) {
                       final velocity = details.primaryVelocity ?? 0;
-                      if (velocity != 0)
+                      if (velocity != 0) {
                         _select(_page + (velocity < 0 ? 1 : -1));
+                      }
                       _startTimer();
                     },
               child: Stack(

@@ -107,8 +107,7 @@ export class CategoryBannersService {
   }
 
   async upload(image: string) {
-    const uploadsRoot = join(__dirname, '../../../../../uploads');
-    return { imageUrl: await saveMediaImage(image, 'category-banners', uploadsRoot) };
+    return { imageUrl: await saveMediaImage(image, 'category-banners') };
   }
 
   starterImage(file: string) {

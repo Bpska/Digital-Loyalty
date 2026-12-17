@@ -4,6 +4,7 @@ import 'package:scanloyal_customer/core/utils/time_format.dart';
 import 'package:scanloyal_customer/screens/category/directory_filter_bar.dart';
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/screens/category/category_directory_header.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/features/nearby/domain/nearby_models.dart';

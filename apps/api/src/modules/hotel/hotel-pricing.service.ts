@@ -105,7 +105,7 @@ export class HotelPricingService {
 
   async publicPropertyRooms(id: string, branchId?: string) {
     const cleanBranchId = branchId?.trim() || undefined;
-    return this.cache.wrap(`public:hotel:rooms:v4:${id}:${cleanBranchId ?? 'any'}`, 30, async () => {
+    return this.cache.wrap(`public:hotel:rooms:v7:${id}:${cleanBranchId ?? 'any'}`, 30, async () => {
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
       const select = {
         id: true,
@@ -136,20 +136,24 @@ export class HotelPricingService {
           },
         },
       };
+      const branchFilter = cleanBranchId
+        ? { OR: [{ branchId: cleanBranchId }, { branchId: null }] }
+        : {};
       let prop = await this.prisma.hotelProperty.findFirst({
         where: {
           ...(isUuid ? { id } : { slug: id }),
-          ...(cleanBranchId ? { branchId: cleanBranchId } : {}),
+          ...branchFilter,
           status: 'LIVE',
           listedOnMarketplace: true,
         },
         select,
+        orderBy: { createdAt: 'asc' },
       });
       if (!prop && isUuid) {
         prop = await this.prisma.hotelProperty.findFirst({
           where: {
             businessId: id,
-            ...(cleanBranchId ? { branchId: cleanBranchId } : {}),
+            ...branchFilter,
             status: 'LIVE',
             listedOnMarketplace: true,
           },
@@ -172,6 +176,36 @@ export class HotelPricingService {
       }
 
       const amenityNameByCode = new Map(standardRoomAmenities.map((a) => [a.code, a.name]));
+      const normalizeMediaList = (raw: unknown): Array<{ id?: string; url: string; caption?: string; tag?: string }> => {
+        let list: unknown[] = [];
+        if (Array.isArray(raw)) {
+          list = raw;
+        } else if (typeof raw === 'string' && raw.trim()) {
+          try {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) list = parsed;
+          } catch {
+            list = [];
+          }
+        }
+        const seen = new Set<string>();
+        const out: Array<{ id?: string; url: string; caption?: string; tag?: string }> = [];
+        for (const item of list) {
+          if (!item || typeof item !== 'object') continue;
+          const obj = item as Record<string, unknown>;
+          const assetId = typeof obj.id === 'string' ? obj.id : undefined;
+          const sourceUrl = typeof obj.url === 'string' ? obj.url.trim() : '';
+          if (!sourceUrl || seen.has(sourceUrl)) continue;
+          seen.add(sourceUrl);
+          out.push({
+            ...(assetId ? { id: assetId } : {}),
+            url: publicHotelMediaUrl(assetId, sourceUrl),
+            ...(typeof obj.caption === 'string' ? { caption: obj.caption } : {}),
+            ...(typeof obj.tag === 'string' ? { tag: obj.tag } : {}),
+          });
+        }
+        return out;
+      };
       return {
         id: prop.id,
         businessId: prop.businessId,
@@ -200,22 +234,16 @@ export class HotelPricingService {
             basePrice, weekendRate, extraAdultCharge,
             ratePlans: roomType.ratePlans,
             amenities: roomType.amenities,
-            mediaAssets: (roomType.mediaAssets || []).map((m) => ({
-              ...m,
-              url: publicHotelMediaUrl(m.id, m.url),
-            })),
+            mediaAssets: normalizeMediaList(roomType.mediaAssets),
             rooms: (roomType.rooms || []).map((room) => ({
               id: room.id,
               number: room.number,
               floor: room.floor,
               usesOwnMedia: room.usesOwnMedia,
-              mediaAssets: (room.mediaAssets || []).map((m) => ({
-                ...m,
-                url: publicHotelMediaUrl(m.id, m.url),
-              })),
+              mediaAssets: normalizeMediaList(room.mediaAssets),
               amenities: Array.isArray(room.amenityCodes)
                 ? (room.amenityCodes as string[]).map((code) => ({ name: amenityNameByCode.get(code) || code }))
-                : null,
+                : [],
             })),
           };
         }),
