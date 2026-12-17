@@ -292,7 +292,9 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
     }
     _heroAutoSlideTimer = Timer.periodic(const Duration(seconds: 2), (_) {
       if (!mounted || !_photoPageController.hasClients) return;
-      final count = isCafeOrDining ? _realPhotosOnly().length : _resolvedPhotos.length;
+      final count = (isCafeOrDining || isHotelOrStay || isSalon)
+          ? _realPhotosOnly().length
+          : _resolvedPhotos.length;
       if (count <= 1) return;
       if (_photoPageController.position.isScrollingNotifier.value) return;
       final next = _currentPhotoIndex + 1;
@@ -516,6 +518,30 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
 
   final List<Map<String, String>> _menuItems = const [];
 
+  String _formattedFrontCategory() {
+    if (isHotelOrStay) {
+      final raw = (widget.category?.trim().isNotEmpty == true
+              ? widget.category!
+              : (_profileData?['category']?.toString() ?? 'Hotel & Stay'))
+          .trim();
+      final upper = raw.toUpperCase();
+      if (upper == 'HOTEL' || upper == 'STAY' || upper == 'STAYS') return 'Hotel & Stay';
+      if (upper == 'RESTRO_HOTEL' || upper == 'RESTRO HOTEL') return 'Restro Hotel';
+      return raw;
+    }
+    if (isSalon) {
+      final raw = (widget.category?.trim().isNotEmpty == true
+              ? widget.category!
+              : (_profileData?['category']?.toString() ?? 'Salon & Spa'))
+          .trim();
+      final upper = raw.toUpperCase();
+      if (upper == 'SALON') return 'Salon & Beauty';
+      if (upper == 'SPA') return 'Spa & Wellness';
+      return raw;
+    }
+    return _formattedCafeCategory();
+  }
+
   String _formattedCafeCategory() {
     final raw = (widget.category?.trim().isNotEmpty == true
             ? widget.category!
@@ -586,12 +612,12 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).padding.bottom;
 
-    if (isCafeOrDining) {
+    if (isCafeOrDining || isHotelOrStay || isSalon) {
       final rawHours = (_profileData?['openingHours']?.toString().trim().isNotEmpty == true)
           ? _profileData!['openingHours'].toString().trim()
           : (widget.openingHours?.trim().isNotEmpty == true
               ? widget.openingHours!.trim()
-              : '7:00 AM – 11:00 PM');
+              : (isHotelOrStay ? 'Open 24 hours' : '7:00 AM – 11:00 PM'));
       final formattedHours = formatBusinessHours(rawHours, timeFormat: _effectiveTimeFormat);
       final rawFacilities = _profileData?['facilities'];
       final facilitiesList = rawFacilities is List
@@ -607,14 +633,39 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
       final loyaltyMap = rawLoyalty is Map ? Map<String, dynamic>.from(rawLoyalty) : null;
       final lat = _effectiveLat;
       final lng = _effectiveLng;
+      String? effectiveDist = _distanceLabel;
+      final userLoc = ref.watch(userLocationProvider).location;
+      if (effectiveDist == null && userLoc != null && lat != null && lng != null) {
+        final meters = Geolocator.distanceBetween(userLoc.latitude, userLoc.longitude, lat, lng);
+        effectiveDist = meters < 1000
+            ? '${meters.round()} m away'
+            : '${(meters / 1000).toStringAsFixed(1)} km away';
+      }
+      final frontKind = isHotelOrStay
+          ? PlaceFrontKind.hotel
+          : (isSalon ? PlaceFrontKind.salon : PlaceFrontKind.cafe);
+      final bizId = widget.businessId ?? (_profileData?['businessId']?.toString() ?? '');
+      void openSalonCatalog() {
+        Navigator.of(context, rootNavigator: true).push(
+          MaterialPageRoute(
+            builder: (_) => SalonServicesScreen(
+              businessId: bizId.isNotEmpty ? bizId : (widget.branchId ?? ''),
+              branchId: widget.branchId,
+              businessName: widget.placeName,
+              initialServices: _salonServices,
+            ),
+          ),
+        );
+      }
 
       return Scaffold(
         backgroundColor: context.heyLane.isDark ? context.heyLane.background : const Color(0xFFF8F6F0),
         body: CafePlaceFrontView(
-          businessId: widget.businessId ?? (_profileData?['businessId']?.toString() ?? ''),
+          frontKind: frontKind,
+          businessId: bizId,
           branchId: widget.branchId ?? _profileData?['branchId']?.toString(),
           placeName: widget.placeName,
-          categoryLabel: _formattedCafeCategory(),
+          categoryLabel: _formattedFrontCategory(),
           tagline: (_profileData?['tagline']?.toString().trim().isNotEmpty == true)
               ? _profileData!['tagline'].toString().trim()
               : widget.subtitle.trim(),
@@ -625,7 +676,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
           address: _effectiveAddress,
           phone: _effectivePhone,
           website: (_profileData?['website']?.toString().trim() ?? ''),
-          distanceLabel: _distanceLabel,
+          distanceLabel: effectiveDist,
           latitude: lat,
           longitude: lng,
           isOpen: _profileData?['isOpen'] is bool ? _profileData!['isOpen'] as bool : null,
@@ -692,6 +743,11 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
               _openDirections();
             }
           },
+          onBookPrimary: isHotelOrStay
+              ? _openSelectRooms
+              : (isSalon ? openSalonCatalog : null),
+          onOpenFullCatalog: isSalon ? openSalonCatalog : null,
+          initialSalonServices: isSalon ? _salonServices : const [],
           reviewSection: _buildLaneVibeSection(context),
           highlightsSection: _buildHighlightsSection(context),
           policiesSection: _buildPoliciesSection(context),

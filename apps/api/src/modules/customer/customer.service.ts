@@ -18,6 +18,7 @@ import { PushNotificationService } from '../../infrastructure/push/push-notifica
 import { SupportService } from '../support/support.service';
 import { CustomerOrdersRepository } from './repositories/customer-orders.repository';
 import { isHotelStayCategory } from '../setup/industry-pack';
+import { isPrivateHotelMediaTag, publicHotelMediaUrl } from '../hotel/hotel-media-url';
 import { activeCoupons, couponExpiry, resolveCoupon, couponDiscount } from '../phase7/coupon.rules';
 import { loadLoyaltyAnalytics } from '../phase7/loyalty.analytics';
 import type {
@@ -654,7 +655,9 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
       const coords = resolveCoords(b.id, b.business.name, b.city, b.latitude, b.longitude);
       const bType = getBusinessType(b.business.category, b.business.industryPacks);
       const meta = (b.metadata && typeof b.metadata === 'object' ? b.metadata : {}) as Record<string, any>;
-      const coverPhotos = Array.isArray(meta.coverPhotos) ? meta.coverPhotos.filter(Boolean) : [];
+      const rawCoverPhotos = Array.isArray(meta.coverPhotos) ? meta.coverPhotos.filter(Boolean) : [];
+      const fallbackHighlightPhotos = Array.isArray(meta.highlightPhotos) ? meta.highlightPhotos.filter(Boolean) : [];
+      const coverPhotos = rawCoverPhotos.length > 0 ? rawCoverPhotos : fallbackHighlightPhotos;
       const coverUrl = coverPhotos.length > 0 ? coverPhotos[0] : (meta.coverPhoto || meta.coverUrl || null);
       const logoUrl = meta.logoUrl || null;
       const tagline = meta.tagline || null;
@@ -856,6 +859,50 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
     };
   }
 
+  async getMyVibeReviews(userId: string) {
+    if (!userId) return { reviews: [] as Array<Record<string, unknown>> };
+    const branches = await this.prisma.branch.findMany({
+      where: { deletedAt: null, metadata: { path: ['vibeReviews'], array_contains: [{ userId }] } },
+      select: { id: true, businessId: true, name: true, metadata: true, business: { select: { name: true } } },
+    });
+    const timestampMs = (rev: Record<string, unknown>): number => {
+      if (typeof rev['createdAt'] === 'string' || rev['createdAt'] instanceof Date) {
+        const parsed = new Date(rev['createdAt'] as string | Date).getTime();
+        if (Number.isFinite(parsed)) return parsed;
+      }
+      const id = typeof rev['id'] === 'string' ? rev['id'] : '';
+      const match = id.match(/^vibe-(\d+)/);
+      return match ? Number(match[1]) : 0;
+    };
+    const reviews: Array<Record<string, unknown>> = [];
+    for (const b of branches) {
+      const meta = this.jsonObject(b.metadata);
+      const list = Array.isArray(meta['vibeReviews']) ? meta['vibeReviews'] : [];
+      for (const item of list) {
+        if (!item || typeof item !== 'object') continue;
+        const rev = item as Record<string, unknown>;
+        if (rev['userId'] !== userId) continue;
+        const ms = timestampMs(rev);
+        const createdAt = typeof rev['createdAt'] === 'string'
+          ? rev['createdAt']
+          : ms > 0
+            ? new Date(ms).toISOString()
+            : undefined;
+        reviews.push({
+          ...rev,
+          businessId: rev['businessId'] || b.businessId,
+          branchId: rev['branchId'] || b.id,
+          branchName: rev['branchName'] || b.name,
+          businessName: rev['businessName'] || b.business?.name || null,
+          photos: Array.isArray(rev['photos']) ? rev['photos'].filter((p): p is string => typeof p === 'string' && p.length > 0) : [],
+          ...(createdAt ? { createdAt } : {}),
+        });
+      }
+    }
+    reviews.sort((a, b) => timestampMs(b) - timestampMs(a));
+    return { reviews };
+  }
+
   async submitVibeReview(dto: SubmitVibeReviewDto, userId?: string) {
     let guestName = dto.guestName?.trim();
     if (!guestName && userId) {
@@ -879,6 +926,10 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
         });
       }
     } catch { }
+
+    if (userId && !branch) {
+      throw new BadRequestException('Choose a valid place');
+    }
 
     const resolvedBusinessId = branch?.businessId || dto.businessId;
     const id = `vibe-${Date.now()}-${uuidv7()}`;
@@ -3322,25 +3373,28 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
       addMedia(meta.coverPhoto, 'IMAGE', undefined, 'Cover');
       addMedia(meta.coverUrl, 'IMAGE', undefined, 'Cover');
     }
+    if (Array.isArray(meta.highlightPhotos)) {
+      for (const h of meta.highlightPhotos) addMedia(h, 'IMAGE', undefined, 'Highlight');
+    }
     if (Array.isArray(meta.videos)) {
       for (const v of meta.videos) addMedia(v, 'VIDEO', undefined, 'Video');
     }
-    // Only fall back to seeded hotelProperty media if admin has not uploaded any coverPhotos
-    if (heroMedia.length === 0) {
-      if (hotelProperty?.storefrontProfile?.coverImage) {
-        addMedia(hotelProperty.storefrontProfile.coverImage, 'IMAGE', undefined, 'Cover');
+    // Include published/active hotel showcase media (rewriting private /uploads/hotel/ paths to public showcase route)
+    if (hotelProperty?.storefrontProfile?.coverImage && !/^\/uploads\/hotel\//i.test(hotelProperty.storefrontProfile.coverImage)) {
+      addMedia(hotelProperty.storefrontProfile.coverImage, 'IMAGE', undefined, 'Cover');
+    }
+    if (Array.isArray(hotelProperty?.mediaAssets)) {
+      for (const m of hotelProperty.mediaAssets) {
+        if (isPrivateHotelMediaTag(m.tag)) continue;
+        addMedia(publicHotelMediaUrl(m.id, m.url), m.mediaType === 'VIDEO' ? 'VIDEO' : 'IMAGE', m.caption || undefined, m.tag || undefined);
       }
-      if (Array.isArray(hotelProperty?.mediaAssets)) {
-        for (const m of hotelProperty.mediaAssets) {
-          addMedia(m.url, m.mediaType === 'VIDEO' ? 'VIDEO' : 'IMAGE', m.caption || undefined, m.tag || undefined);
-        }
-      }
-      if (Array.isArray(hotelProperty?.roomTypes)) {
-        for (const rt of hotelProperty.roomTypes) {
-          if (Array.isArray(rt.mediaAssets)) {
-            for (const rm of rt.mediaAssets) {
-              addMedia(rm.url, rm.mediaType === 'VIDEO' ? 'VIDEO' : 'IMAGE', rm.caption || rt.name, 'Room');
-            }
+    }
+    if (Array.isArray(hotelProperty?.roomTypes)) {
+      for (const rt of hotelProperty.roomTypes) {
+        if (Array.isArray(rt.mediaAssets)) {
+          for (const rm of rt.mediaAssets) {
+            if (isPrivateHotelMediaTag(rm.tag)) continue;
+            addMedia(publicHotelMediaUrl(rm.id, rm.url), rm.mediaType === 'VIDEO' ? 'VIDEO' : 'IMAGE', rm.caption || rt.name, 'Room');
           }
         }
       }
@@ -3355,13 +3409,15 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
     }
     if (highlightImages.length === 0 && Array.isArray(hotelProperty?.mediaAssets)) {
       for (const m of hotelProperty.mediaAssets) {
+        if (isPrivateHotelMediaTag(m.tag)) continue;
+        const resolvedUrl = publicHotelMediaUrl(m.id, m.url);
         if (
           m.mediaType !== 'VIDEO' &&
-          typeof m.url === 'string' &&
+          resolvedUrl &&
           /highlight|feature|exterior|lobby|pool/i.test(String(m.tag || '')) &&
-          !highlightImages.includes(m.url)
+          !highlightImages.includes(resolvedUrl)
         ) {
-          highlightImages.push(m.url);
+          highlightImages.push(resolvedUrl);
         }
       }
     }

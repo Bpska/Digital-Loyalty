@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/core/location/user_location_provider.dart';
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
@@ -49,13 +50,53 @@ class _CategoryDirectoryScreenState
   String _subtitleForKey(BuildContext context, String key) {
     return switch (key) {
       'restaurant' => context.tr('Great food, memorable dining!'),
-      'hotel' || 'stays' => context.tr('Comfortable stays nearby!'),
+      'stay' || 'hotel' || 'stays' => context.tr('Comfortable stays nearby!'),
       'salon' => context.tr('Fresh looks, self-care!'),
       'kirana' => context.tr('Daily essentials & groceries!'),
       'pharmacy' => context.tr('Medicines & health essentials!'),
       'clinic' => context.tr('Trusted care near you!'),
       _ => context.tr('Explore trusted places nearby!'),
     };
+  }
+
+  bool get _useCafeDirectoryStyle =>
+      widget.categoryKey == 'stay' || widget.categoryKey == 'salon';
+
+  void _openBranchPlace(NearbyBranch b) {
+    AppShellController.pushNamed(
+      context,
+      '/place',
+      arguments: {
+        'businessId': b.businessId,
+        'branchId': b.id,
+        'businessType': widget.categoryKey == 'stay'
+            ? 'HOTEL'
+            : (widget.categoryKey == 'salon'
+                  ? 'SALON'
+                  : (widget.categoryKey == 'cafe'
+                        ? 'CAFE'
+                        : (widget.categoryKey == 'restaurant'
+                              ? 'RESTAURANT'
+                              : b.category))),
+        'category': b.category,
+        'phone': b.phone,
+        'placeName': b.businessName,
+        'categoryEyebrow': b.category ?? widget.categoryTitle,
+        'subtitle': b.tagline,
+        'heroImageUrl': b.coverUrl,
+        'logoUrl': b.logoUrl,
+        'coverPhotos': b.coverPhotos,
+        'description': b.description ?? b.tagline,
+        'featuredQuote': b.featuredQuote,
+        'offerPrice': b.offerPrice,
+        'offerText': b.offerText,
+        'openingHours': b.openingHours,
+        'openingHoursTimeFormat': b.openingHoursTimeFormat,
+        'address': b.address,
+        'latitude': b.latitude,
+        'longitude': b.longitude,
+      },
+    );
   }
 
   Future<void> _refresh() async {
@@ -138,6 +179,8 @@ class _CategoryDirectoryScreenState
     if (widget.categoryKey == 'cafe') return const CafeDirectoryScreen();
     final nearbyAsync = ref.watch(nearbyControllerProvider);
     final savedIds = ref.watch(savedBranchIdsProvider).value ?? const <String>{};
+    final location = ref.watch(userLocationProvider.select((s) => s.location));
+    final cityLabel = location?.label.split(',').first.trim() ?? '';
     final rawBranches = nearbyAsync.value?.branches ?? const <NearbyBranch>[];
     final searchMatched = rawBranches.where(_matchesCategory).where((b) {
       if (_searchQuery.isEmpty) return true;
@@ -146,6 +189,17 @@ class _CategoryDirectoryScreenState
           .contains(_searchQuery);
     }).toList();
     final filteredMatching = applyDirectoryFiltersAndSort(searchMatched, _filterState, savedIds);
+    final searchHint = widget.categoryKey == 'stay'
+        ? (cityLabel.isNotEmpty
+            ? context.tr('Search hotels in {0}...', {'0': cityLabel})
+            : context.tr('Search hotels or locations…'))
+        : widget.categoryKey == 'salon'
+            ? (cityLabel.isNotEmpty
+                ? context.tr('Search salons in {0}...', {'0': cityLabel})
+                : context.tr('Search salons or locations…'))
+            : context.tr('Search {0} or locations…', {
+                '0': widget.categoryTitle.toLowerCase(),
+              });
 
     return Scaffold(
       backgroundColor: context.heyLane.adaptive(categoryHeaderPaper, HeyLaneAppearance.darkBackground),
@@ -157,26 +211,30 @@ class _CategoryDirectoryScreenState
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
               SliverToBoxAdapter(
-                child: CategoryDirectoryHeader(
-                  category: widget.categoryKey,
-                  title: widget.categoryTitle,
-                  subtitle: _subtitleForKey(context, widget.categoryKey),
-                  count: filteredMatching.length,
-                  searchHint: context.tr('Search {0} or locations…', {
-                    '0': widget.categoryTitle.toLowerCase(),
-                  }),
-                  onSearchChanged: (value) =>
-                      setState(() => _searchQuery = value.trim().toLowerCase()),
-                  onMapPressed: () => AppShellController.selectTab(
-                    HeyLaneTab.laneMaps,
-                    categoryFilter: widget.categoryTitle,
-                  ),
-                  filterBar: DirectoryFilterBar(
-                    padding: EdgeInsets.zero,
-                    state: _filterState,
-                    savedCount: savedIds.length,
-                    onChanged: (next) => setState(() => _filterState = next),
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    CategoryDirectoryHeader(
+                      category: widget.categoryKey,
+                      title: widget.categoryTitle,
+                      subtitle: _subtitleForKey(context, widget.categoryKey),
+                      count: filteredMatching.length,
+                      searchHint: searchHint,
+                      onSearchChanged: (value) =>
+                          setState(() => _searchQuery = value.trim().toLowerCase()),
+                      onMapPressed: () => AppShellController.selectTab(
+                        HeyLaneTab.laneMaps,
+                        categoryFilter: widget.categoryTitle,
+                      ),
+                      filterBar: DirectoryFilterBar(
+                        padding: EdgeInsets.zero,
+                        state: _filterState,
+                        savedCount: savedIds.length,
+                        onChanged: (next) => setState(() => _filterState = next),
+                      ),
+                    ),
+                    if (_useCafeDirectoryStyle) const SizedBox(height: 12),
+                  ],
                 ),
               ),
               nearbyAsync.when<Widget>(
@@ -277,6 +335,27 @@ class _CategoryDirectoryScreenState
                     );
                   }
 
+                  if (_useCafeDirectoryStyle) {
+                    return SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 130),
+                      sliver: SliverList.builder(
+                        itemCount: matching.length,
+                        itemBuilder: (_, index) {
+                          final b = matching[index];
+                          return DirectoryPlaceCard(
+                            branch: b,
+                            isSaved: isBranchSaved(b, savedIds),
+                            onToggleSave: () => toggleDirectorySavedBranch(ref, b),
+                            onTap: () => _openBranchPlace(b),
+                            fallbackIcon: widget.categoryKey == 'stay'
+                                ? Icons.hotel_outlined
+                                : Icons.content_cut_rounded,
+                          );
+                        },
+                      ),
+                    );
+                  }
+
                   return SliverPadding(
                     padding: const EdgeInsets.fromLTRB(20, 12, 20, 120),
                     sliver: SliverList.separated(
@@ -292,41 +371,7 @@ class _CategoryDirectoryScreenState
 
                         return GestureDetector(
                           behavior: HitTestBehavior.opaque,
-                          onTap: () {
-                            AppShellController.pushNamed(
-                              context,
-                              '/place',
-                              arguments: {
-                                'businessId': b.businessId,
-                                'branchId': b.id,
-                                'businessType': widget.categoryKey == 'stay'
-                                    ? 'HOTEL'
-                                    : (widget.categoryKey == 'cafe'
-                                          ? 'CAFE'
-                                          : (widget.categoryKey == 'restaurant'
-                                                ? 'RESTAURANT'
-                                                : b.category)),
-                                'category': b.category,
-                                'phone': b.phone,
-                                'placeName': b.businessName,
-                                'categoryEyebrow':
-                                    b.category ?? widget.categoryTitle,
-                                'subtitle': b.tagline,
-                                'heroImageUrl': b.coverUrl,
-                                'logoUrl': b.logoUrl,
-                                'coverPhotos': b.coverPhotos,
-                                'description': b.description ?? b.tagline,
-                                'featuredQuote': b.featuredQuote,
-                                'offerPrice': b.offerPrice,
-                                'offerText': b.offerText,
-                                'openingHours': b.openingHours,
-                                'openingHoursTimeFormat': b.openingHoursTimeFormat,
-                                'address': b.address,
-                                'latitude': b.latitude,
-                                'longitude': b.longitude,
-                              },
-                            );
-                          },
+                          onTap: () => _openBranchPlace(b),
                           child: Container(
                             decoration: HeyLaneElevation.cardDecoration(context,
                               borderRadius: HeyLaneRadius.borderL,

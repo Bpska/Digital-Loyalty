@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { HotelPrivateMediaController } from './hotel-private-media.controller';
+import { HotelPublicMediaController } from './hotel-public-media.controller';
 import { HotelPrivateMediaService } from './hotel-private-media.service';
 import { HotelController } from './hotel.controller';
 import { HotelService } from './hotel.service';
@@ -21,6 +22,7 @@ import { HotelExtranetService } from './hotel-extranet.service';
 @Module({
   controllers: [
     HotelPrivateMediaController,
+    HotelPublicMediaController,
     HotelController,
     HotelAriController,
     PublicHotelPricingController,

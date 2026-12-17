@@ -12,6 +12,7 @@ import { createReadStream, existsSync, mkdirSync, statSync } from 'node:fs';
 import { extname, join, resolve, sep } from 'node:path';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
+import { isPrivateHotelUploadPath } from './common/http/private-upload-path';
 import { attachRequestContext } from './common/http/request-context.hook';
 import type { ContextualRequest } from './common/http/request-context';
 import type { Environment } from './config/environment';
@@ -75,7 +76,7 @@ export async function createApplication(): Promise<NestFastifyApplication> {
       if (!relPath || relPath.includes('\0') || relPath.includes('..') || relPath.toLowerCase().endsWith('.svg')) {
         return reply.code(403).send({ message: 'Forbidden' });
       }
-      if (relPath.startsWith('hotel/')) {
+      if (isPrivateHotelUploadPath(relPath)) {
         const authHeader = req.headers.authorization || '';
         const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
         if (!token) {

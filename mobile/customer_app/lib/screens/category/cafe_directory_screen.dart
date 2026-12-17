@@ -189,7 +189,7 @@ class _CafeDirectoryScreenState extends ConsumerState<CafeDirectoryScreen> {
                         itemCount: cafes.length,
                         itemBuilder: (_, index) {
                           final branch = cafes[index];
-                          return _CafeCard(
+                          return DirectoryPlaceCard(
                             branch: branch,
                             isSaved: isBranchSaved(branch, savedIds),
                             onToggleSave: () => toggleDirectorySavedBranch(ref, branch),
@@ -218,18 +218,21 @@ BoxDecoration _cardDecoration(BuildContext context, double radius) => BoxDecorat
   ],
 );
 
-class _CafeCard extends StatelessWidget {
-  const _CafeCard({
+class DirectoryPlaceCard extends StatelessWidget {
+  const DirectoryPlaceCard({
+    super.key,
     required this.branch,
     required this.isSaved,
     required this.onToggleSave,
     required this.onTap,
+    this.fallbackIcon,
   });
 
   final NearbyBranch branch;
   final bool isSaved;
   final VoidCallback onToggleSave;
   final VoidCallback onTap;
+  final IconData? fallbackIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -246,6 +249,14 @@ class _CafeCard extends StatelessWidget {
         border: Border.all(color: context.heyLane.adaptive(const Color(0xFFE3DDD4), HeyLaneAppearance.darkOutline)),
         borderRadius: BorderRadius.circular(16),
       ),
+      alignment: Alignment.center,
+      child: fallbackIcon != null
+          ? Icon(
+              fallbackIcon,
+              size: 32,
+              color: context.heyLane.adaptive(const Color(0xFF9AA39E), HeyLaneAppearance.darkMuted),
+            )
+          : null,
     );
     final thumbWidth = MediaQuery.sizeOf(context).width < 360 ? 100.0 : 124.0;
     final distText = formatDirectoryDistance(branch.distanceKm);

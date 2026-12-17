@@ -16,6 +16,7 @@ import { signHotelQuote, verifyHotelQuoteSignature } from './pricing/hotel-quote
 import { resolveBusinessTaxForStay } from './pricing/business-tax-default';
 import { applyHotelSeasonalRate } from './hotel-seasonal-pricing';
 import { hotelDateKey } from './hotel-local-dates';
+import { publicHotelMediaUrl } from './hotel-media-url';
 import { standardRoomAmenities } from './room-setup-options';
 
 import { RedisCacheService } from '../../infrastructure/redis/redis-cache.service';
@@ -123,13 +124,13 @@ export class HotelPricingService {
             ratePlans: { take: 1, select: { ratePlanId: true, ratePlan: { select: { id: true, name: true, mealPlan: true, adjustmentAmount: true } } } },
             extraPaxConfigs: { take: 1, select: { extraAdultCharge: true, extraMattressCharge: true } },
             amenities: { select: { amenity: { select: { name: true } } } },
-            mediaAssets: { where: { OR: [{ roomId: null }, { room: { status: 'ACTIVE' as const } }] }, orderBy: { sortOrder: 'asc' as const }, take: 6, select: { url: true, caption: true, tag: true } },
+            mediaAssets: { where: { OR: [{ roomId: null }, { room: { status: 'ACTIVE' as const } }] }, orderBy: { sortOrder: 'asc' as const }, take: 6, select: { id: true, url: true, caption: true, tag: true } },
             rooms: {
               where: { status: 'ACTIVE' as const },
               orderBy: { number: 'asc' as const },
               select: {
                 id: true, number: true, floor: true, usesOwnMedia: true, amenityCodes: true,
-                mediaAssets: { orderBy: { sortOrder: 'asc' as const }, select: { url: true, caption: true, tag: true } },
+                mediaAssets: { orderBy: { sortOrder: 'asc' as const }, select: { id: true, url: true, caption: true, tag: true } },
               },
             },
           },
@@ -197,13 +198,21 @@ export class HotelPricingService {
             sizeSqft: roomType.sizeSqft, baseOccupancy: roomType.baseOccupancy,
             maxAdults: roomType.maxAdults, maxOccupancy: roomType.maxOccupancy,
             basePrice, weekendRate, extraAdultCharge,
-            ratePlans: roomType.ratePlans, amenities: roomType.amenities, mediaAssets: roomType.mediaAssets,
+            ratePlans: roomType.ratePlans,
+            amenities: roomType.amenities,
+            mediaAssets: (roomType.mediaAssets || []).map((m) => ({
+              ...m,
+              url: publicHotelMediaUrl(m.id, m.url),
+            })),
             rooms: (roomType.rooms || []).map((room) => ({
               id: room.id,
               number: room.number,
               floor: room.floor,
               usesOwnMedia: room.usesOwnMedia,
-              mediaAssets: room.mediaAssets,
+              mediaAssets: (room.mediaAssets || []).map((m) => ({
+                ...m,
+                url: publicHotelMediaUrl(m.id, m.url),
+              })),
               amenities: Array.isArray(room.amenityCodes)
                 ? (room.amenityCodes as string[]).map((code) => ({ name: amenityNameByCode.get(code) || code }))
                 : null,

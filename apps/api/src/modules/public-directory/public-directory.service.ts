@@ -4,6 +4,7 @@ import { RedisCacheService } from '../../infrastructure/redis/redis-cache.servic
 import { nearbyOpeningHours } from '../customer/nearby-opening-hours';
 import { publicHotelHeroCaptions } from '../hotel/hotel-hero-captions';
 import { isHotelStayCategory } from '../setup/industry-pack';
+import { isPrivateHotelMediaTag, publicHotelMediaUrl } from '../hotel/hotel-media-url';
 
 export interface ListPublicPlacesQuery {
   city?: string | undefined;
@@ -372,7 +373,10 @@ export class PublicDirectoryService {
             bedType: rt.bedType,
             sizeSqft: rt.sizeSqft,
             pricePerNight: Number(rt.ratePlans?.[0]?.ratePlan?.basePrice ?? 0),
-            images: (rt.mediaAssets || []).map((m: any) => m.url).filter(Boolean),
+            images: (rt.mediaAssets || [])
+              .filter((m: any) => !isPrivateHotelMediaTag(m.tag))
+              .map((m: any) => publicHotelMediaUrl(m.id, m.url))
+              .filter(Boolean),
           }))
         : [];
 

@@ -9,9 +9,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:scanloyal_customer/core/config/app_environment.dart';
+import 'package:scanloyal_customer/core/image/image_url_optimizer.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/ordering_providers.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/table_menu_ordering_screen.dart';
+import 'package:scanloyal_customer/screens/place/salon_services_screen.dart';
 import 'package:scanloyal_customer/screens/visiting_history_screen.dart';
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
@@ -102,13 +104,37 @@ IconData cafeFacilityIcon(String rawName, Map<String, String> facilityIcons) {
   if (RegExp(r'coffee|tea|brew|bakery').hasMatch(lower)) {
     return Icons.coffee_outlined;
   }
-  if (RegExp(r'24\/7|emergency|front desk|hour').hasMatch(lower)) {
+  if (RegExp(r'24\/7|emergency|front desk|hour|check-?in').hasMatch(lower)) {
     return Icons.access_time_rounded;
+  }
+  if (RegExp(r'gym|fitness|workout').hasMatch(lower)) {
+    return Icons.fitness_center_rounded;
+  }
+  if (RegExp(r'spa|massage|sauna|steam|facial|salon|hair|groom|nail|manicure').hasMatch(lower)) {
+    return Icons.spa_outlined;
+  }
+  if (RegExp(r'laundry|housekeeping|ironing|dry clean').hasMatch(lower)) {
+    return Icons.local_laundry_service_outlined;
+  }
+  if (RegExp(r'elevator|lift').hasMatch(lower)) {
+    return Icons.elevator_outlined;
+  }
+  if (RegExp(r'banquet|conference|meeting|event|hall').hasMatch(lower)) {
+    return Icons.meeting_room_outlined;
+  }
+  if (RegExp(r'\btv\b|smart tv|cable|netflix').hasMatch(lower)) {
+    return Icons.tv_rounded;
+  }
+  if (RegExp(r'locker|safe').hasMatch(lower)) {
+    return Icons.lock_outline_rounded;
   }
   return Icons.check_circle_outline_rounded;
 }
 
+enum PlaceFrontKind { cafe, hotel, salon }
+
 class CafePlaceFrontView extends ConsumerStatefulWidget {
+  final PlaceFrontKind frontKind;
   final String businessId;
   final String? branchId;
   final String placeName;
@@ -149,9 +175,13 @@ class CafePlaceFrontView extends ConsumerStatefulWidget {
   final Widget reviewSection;
   final Widget highlightsSection;
   final Widget policiesSection;
+  final VoidCallback? onBookPrimary;
+  final VoidCallback? onOpenFullCatalog;
+  final List<Map<String, dynamic>> initialSalonServices;
 
   const CafePlaceFrontView({
     super.key,
+    this.frontKind = PlaceFrontKind.cafe,
     required this.businessId,
     this.branchId,
     required this.placeName,
@@ -192,6 +222,9 @@ class CafePlaceFrontView extends ConsumerStatefulWidget {
     required this.reviewSection,
     required this.highlightsSection,
     required this.policiesSection,
+    this.onBookPrimary,
+    this.onOpenFullCatalog,
+    this.initialSalonServices = const [],
   });
 
   @override
@@ -199,26 +232,45 @@ class CafePlaceFrontView extends ConsumerStatefulWidget {
 }
 
 class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
-  int _selectedTab = 0; // 0: Overview, 1: Menu, 2: Photos, 3: Lane Vibe, 4: Passes
+  int _selectedTab = 0; // 0: Overview, 1: Menu/Rooms/Services, 2: Photos, 3: Lane Vibe, 4: Passes
   bool _aboutExpanded = false;
   List<Map<String, dynamic>> _menuItems = const [];
   bool _menuLoading = true;
   String? _menuBranchId;
   String _menuCategoryFilter = 'All';
+  List<Map<String, dynamic>> _hotelRooms = const [];
+  bool _hotelLoading = true;
+  bool _hotelRoomsFull = false;
+  String? _hotelAnnouncement;
+  List<Map<String, dynamic>> _salonServices = const [];
+  bool _salonLoading = true;
+  String _salonCategoryFilter = 'All';
   CancelToken? _cancelToken;
 
   @override
   void initState() {
     super.initState();
-    _loadMenu();
+    if (widget.initialSalonServices.isNotEmpty) {
+      _salonServices = List<Map<String, dynamic>>.from(widget.initialSalonServices);
+      _salonLoading = false;
+    }
+    _loadCatalog();
   }
 
   @override
   void didUpdateWidget(covariant CafePlaceFrontView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.businessId != widget.businessId ||
-        oldWidget.branchId != widget.branchId) {
-      _loadMenu();
+        oldWidget.branchId != widget.branchId ||
+        oldWidget.frontKind != widget.frontKind) {
+      _loadCatalog();
+    } else if (widget.frontKind == PlaceFrontKind.salon &&
+        widget.initialSalonServices.isNotEmpty &&
+        _salonServices.isEmpty) {
+      setState(() {
+        _salonServices = List<Map<String, dynamic>>.from(widget.initialSalonServices);
+        _salonLoading = false;
+      });
     }
   }
 
@@ -227,6 +279,197 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
     _cancelToken?.cancel();
     super.dispose();
   }
+
+  Future<void> _loadCatalog() async {
+    switch (widget.frontKind) {
+      case PlaceFrontKind.hotel:
+        await _loadHotelRooms();
+        break;
+      case PlaceFrontKind.salon:
+        await _loadSalonServices();
+        break;
+      case PlaceFrontKind.cafe:
+        await _loadMenu();
+        break;
+    }
+  }
+
+  Future<void> _loadHotelRooms() async {
+    if (widget.businessId.trim().isEmpty) {
+      if (mounted) setState(() => _hotelLoading = false);
+      return;
+    }
+    _cancelToken?.cancel();
+    _cancelToken = CancelToken();
+    if (mounted) setState(() => _hotelLoading = true);
+    final api = ref.read(diningApiProvider);
+    try {
+      dynamic matched;
+      final branchId = widget.branchId?.trim();
+      try {
+        final res = await api.dio.get<dynamic>(
+          '/public/hotels/properties/${widget.businessId}/rooms',
+          queryParameters: (branchId != null && branchId.isNotEmpty)
+              ? {'branchId': branchId}
+              : null,
+          cancelToken: _cancelToken,
+        );
+        if (res.data is Map && (res.data as Map).isNotEmpty) {
+          matched = res.data;
+        }
+      } on DioException catch (e) {
+        if (e.response?.statusCode == 404) {
+          final res = await api.dio.get<dynamic>(
+            '/public/hotels/properties',
+            cancelToken: _cancelToken,
+          );
+          if (res.data is List) {
+            for (final p in res.data as List) {
+              if (p is Map &&
+                  p['businessId'] == widget.businessId &&
+                  (branchId == null || branchId.isEmpty || p['branchId'] == branchId)) {
+                matched = p;
+                break;
+              }
+            }
+          }
+        } else {
+          rethrow;
+        }
+      }
+      if (!mounted) return;
+      if (matched is Map) {
+        final roomTypes = (matched['roomTypes'] as List? ?? []).whereType<Map>();
+        final parsed = <Map<String, dynamic>>[];
+        List<String> parseImgs(List rawMedia) => rawMedia
+            .whereType<Map>()
+            .where((m) =>
+                m['tag']?.toString().toUpperCase() != 'VIDEO' &&
+                (m['mediaType']?.toString().toUpperCase() ?? 'IMAGE') != 'VIDEO')
+            .map((m) => m['url']?.toString().trim() ?? '')
+            .where((u) => u.isNotEmpty)
+            .toList();
+        List<String> parseAmens(List raw) => raw
+            .whereType<Map>()
+            .map((a) => (a['amenity'] is Map ? a['amenity']['name'] : a['name'])?.toString().trim() ?? '')
+            .where((s) => s.isNotEmpty)
+            .toList();
+
+        for (final rt in roomTypes) {
+          final plans = rt['ratePlans'] as List? ?? [];
+          final firstPlan = plans.isNotEmpty ? plans.first : null;
+          final nestedPlan = firstPlan is Map ? (firstPlan['ratePlan'] ?? firstPlan) : null;
+          final rawPrice = rt['basePrice'] ??
+              rt['baseRate'] ??
+              (firstPlan is Map ? (firstPlan['basePrice'] ?? firstPlan['price']) : null) ??
+              (nestedPlan is Map ? (nestedPlan['basePrice'] ?? nestedPlan['price']) : null);
+          final price = rawPrice is num ? rawPrice : num.tryParse(rawPrice?.toString() ?? '');
+          final catImages = parseImgs(rt['mediaAssets'] as List? ?? []);
+          final rooms = (rt['rooms'] as List? ?? []).whereType<Map>().toList();
+          String? fallbackRoomImg;
+          if (catImages.isEmpty) {
+            for (final r in rooms) {
+              final rImgs = parseImgs(r['mediaAssets'] as List? ?? []);
+              if (rImgs.isNotEmpty) {
+                fallbackRoomImg = rImgs.first;
+                break;
+              }
+            }
+          }
+          final rawDesc = (rt['description'] ?? '').toString();
+          final cleanDesc = rawDesc.replaceAll(RegExp(r'\n?<!--PRICING_CONFIG:.*?-->'), '').trim();
+          parsed.add({
+            'id': rt['id']?.toString() ?? '',
+            'name': (rt['name'] ?? 'Room').toString().trim(),
+            'description': cleanDesc,
+            'bedType': (rt['bedType'] ?? '').toString().trim(),
+            'sizeSqft': rt['sizeSqft'],
+            'maxAdults': rt['maxAdults'],
+            'maxOccupancy': rt['maxOccupancy'],
+            'pricePerNight': price,
+            'images': catImages.isNotEmpty
+                ? catImages
+                : (fallbackRoomImg != null ? [fallbackRoomImg] : <String>[]),
+            'amenities': parseAmens(rt['amenities'] as List? ?? []),
+            'roomCount': rooms.length,
+          });
+        }
+        final promos = (matched['promotions'] as List? ?? []).whereType<Map>().toList();
+        final announcement = (matched['hotelAnnouncement'] ??
+                (promos.isNotEmpty ? promos.first['announcement'] : null) ??
+                '')
+            .toString()
+            .trim();
+        setState(() {
+          _hotelRooms = parsed;
+          _hotelRoomsFull = matched['manualRoomsFull'] == true || matched['roomsFull'] == true;
+          _hotelAnnouncement = announcement.isEmpty ? null : announcement;
+          _hotelLoading = false;
+        });
+      } else {
+        setState(() => _hotelLoading = false);
+      }
+    } catch (_) {
+      if (mounted) setState(() => _hotelLoading = false);
+    }
+  }
+
+  Future<void> _loadSalonServices() async {
+    if (widget.businessId.trim().isEmpty) {
+      if (mounted) setState(() => _salonLoading = false);
+      return;
+    }
+    _cancelToken?.cancel();
+    _cancelToken = CancelToken();
+    if (mounted && _salonServices.isEmpty) setState(() => _salonLoading = true);
+    try {
+      final api = ref.read(diningApiProvider);
+      final res = await api.dio.get<dynamic>(
+        '/customer/salon/services',
+        queryParameters: {'businessId': widget.businessId},
+        cancelToken: _cancelToken,
+      );
+      final raw = res.data;
+      final list = raw is List
+          ? raw
+          : (raw is Map && raw['services'] is List ? raw['services'] as List : const []);
+      if (!mounted) return;
+      setState(() {
+        _salonServices = list
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .where((s) => (s['status'] ?? 'AVAILABLE').toString().toUpperCase() != 'INACTIVE')
+            .toList();
+        _salonLoading = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _salonLoading = false);
+    }
+  }
+
+  IconData get _brandIcon => switch (widget.frontKind) {
+    PlaceFrontKind.hotel => Icons.hotel_rounded,
+    PlaceFrontKind.salon => Icons.spa_rounded,
+    PlaceFrontKind.cafe => Icons.coffee_rounded,
+  };
+
+  IconData get _heroPlaceholderIcon => switch (widget.frontKind) {
+    PlaceFrontKind.hotel => Icons.hotel_outlined,
+    PlaceFrontKind.salon => Icons.content_cut_rounded,
+    PlaceFrontKind.cafe => Icons.local_cafe_outlined,
+  };
+
+  String get _placeNoun => switch (widget.frontKind) {
+    PlaceFrontKind.hotel => 'hotel',
+    PlaceFrontKind.salon => 'salon',
+    PlaceFrontKind.cafe => 'café',
+  };
+
+  String get _primaryTabTitle => switch (widget.frontKind) {
+    PlaceFrontKind.hotel => context.tr('Rooms'),
+    PlaceFrontKind.salon => context.tr('Services'),
+    PlaceFrontKind.cafe => context.tr('Menu'),
+  };
 
   Future<void> _loadMenu() async {
     if (widget.businessId.trim().isEmpty) {
@@ -506,6 +749,7 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
   Widget _buildHeroCarousel(BuildContext context, {required double heroHeight}) {
     final photos = widget.photos;
     final total = photos.length;
+    final heroWidth = MediaQuery.sizeOf(context).width;
 
     return SizedBox(
       height: heroHeight,
@@ -526,11 +770,14 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
                 }
                 return HeyLaneNetworkImage(
                   url: url,
+                  width: heroWidth,
+                  height: heroHeight,
+                  category: ImageCategory.heroBanner,
                   fit: BoxFit.cover,
                   fallback: Container(
                     color: _cafeForest,
                     alignment: Alignment.center,
-                    child: const Icon(Icons.coffee_rounded, size: 54, color: Colors.white54),
+                    child: Icon(_brandIcon, size: 54, color: Colors.white54),
                   ),
                 );
               },
@@ -545,7 +792,7 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
                 ),
               ),
               alignment: Alignment.center,
-              child: const Icon(Icons.local_cafe_outlined, size: 54, color: Colors.white54),
+              child: Icon(_heroPlaceholderIcon, size: 54, color: Colors.white54),
             ),
 
           // Subtle top/bottom gradient
@@ -664,7 +911,12 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
     final totalReviews = ((vibe['totalReviews'] ?? vibe['reviewCount'] ?? 0) as num).toInt();
     final hasLogo = widget.logoUrl != null && widget.logoUrl!.trim().isNotEmpty;
     final shortAddr = _shortAddress(widget.address);
-    final catText = widget.categoryLabel.trim().isNotEmpty ? widget.categoryLabel.trim() : 'Café';
+    final defaultCatLabel = switch (widget.frontKind) {
+      PlaceFrontKind.hotel => context.tr('Hotel & Stay'),
+      PlaceFrontKind.salon => context.tr('Salon & Spa'),
+      PlaceFrontKind.cafe => 'Café',
+    };
+    final catText = widget.categoryLabel.trim().isNotEmpty ? widget.categoryLabel.trim() : defaultCatLabel;
     final subLine = widget.tagline.trim().isNotEmpty ? '$catText · ${widget.tagline.trim()}' : catText;
 
     return Padding(
@@ -691,9 +943,9 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
                         width: 72,
                         height: 72,
                         fit: BoxFit.cover,
-                        fallback: const Icon(Icons.coffee_rounded, size: 32, color: Colors.white),
+                        fallback: Icon(_brandIcon, size: 32, color: Colors.white),
                       )
-                    : const Icon(Icons.coffee_rounded, size: 32, color: Colors.white),
+                    : Icon(_brandIcon, size: 32, color: Colors.white),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -937,7 +1189,17 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
                   child: FilledButton(
                     onPressed: () {
                       if (_selectedTab == 1) {
-                        _openTableMenu(order: false);
+                        switch (widget.frontKind) {
+                          case PlaceFrontKind.hotel:
+                            widget.onBookPrimary?.call();
+                            break;
+                          case PlaceFrontKind.salon:
+                            widget.onOpenFullCatalog?.call();
+                            break;
+                          case PlaceFrontKind.cafe:
+                            _openTableMenu(order: false);
+                            break;
+                        }
                       } else {
                         setState(() => _selectedTab = 1);
                       }
@@ -950,17 +1212,28 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
                         borderRadius: BorderRadius.circular(999),
                       ),
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.menu_book_outlined, size: 15),
-                        SizedBox(width: 5),
+                        Icon(
+                          switch (widget.frontKind) {
+                            PlaceFrontKind.hotel => Icons.bed_outlined,
+                            PlaceFrontKind.salon => Icons.content_cut_rounded,
+                            PlaceFrontKind.cafe => Icons.menu_book_outlined,
+                          },
+                          size: 15,
+                        ),
+                        const SizedBox(width: 5),
                         Flexible(
                           child: Text(
-                            'View Menu',
+                            switch (widget.frontKind) {
+                              PlaceFrontKind.hotel => context.tr('View Rooms'),
+                              PlaceFrontKind.salon => context.tr('View Services'),
+                              PlaceFrontKind.cafe => context.tr('View Menu'),
+                            },
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
                           ),
                         ),
                       ],
@@ -977,7 +1250,19 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
                     color: _cafeCtaYellow,
                     borderRadius: BorderRadius.circular(999),
                     child: InkWell(
-                      onTap: () => _openTableMenu(order: true),
+                      onTap: () {
+                        switch (widget.frontKind) {
+                          case PlaceFrontKind.hotel:
+                            widget.onBookPrimary?.call();
+                            break;
+                          case PlaceFrontKind.salon:
+                            (widget.onBookPrimary ?? widget.onOpenFullCatalog)?.call();
+                            break;
+                          case PlaceFrontKind.cafe:
+                            _openTableMenu(order: true);
+                            break;
+                        }
+                      },
                       borderRadius: BorderRadius.circular(999),
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -985,21 +1270,33 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
                           borderRadius: BorderRadius.circular(999),
                           border: Border.all(color: _cafeCtaYellowBorder),
                         ),
-                        child: const Row(
+                        child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.qr_code_2_rounded, size: 19, color: _cafeInk),
-                            SizedBox(width: 5),
+                            Icon(
+                              switch (widget.frontKind) {
+                                PlaceFrontKind.hotel => Icons.king_bed_outlined,
+                                PlaceFrontKind.salon => Icons.event_available_rounded,
+                                PlaceFrontKind.cafe => Icons.qr_code_2_rounded,
+                              },
+                              size: 19,
+                              color: _cafeInk,
+                            ),
+                            const SizedBox(width: 5),
                             Flexible(
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'Scan QR',
+                                    switch (widget.frontKind) {
+                                      PlaceFrontKind.hotel => context.tr('Book Room'),
+                                      PlaceFrontKind.salon => context.tr('Book Slot'),
+                                      PlaceFrontKind.cafe => context.tr('Scan QR'),
+                                    },
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
+                                    style: const TextStyle(
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w800,
                                       color: _cafeInk,
@@ -1007,10 +1304,14 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
                                     ),
                                   ),
                                   Text(
-                                    'Order at Table',
+                                    switch (widget.frontKind) {
+                                      PlaceFrontKind.hotel => context.tr('Check Dates & Book'),
+                                      PlaceFrontKind.salon => context.tr('Instant Appointment'),
+                                      PlaceFrontKind.cafe => context.tr('Order at Table'),
+                                    },
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
+                                    style: const TextStyle(
                                       fontSize: 9,
                                       fontWeight: FontWeight.w600,
                                       color: Color(0xFF3E4C44),
@@ -1112,7 +1413,7 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
   }) {
     final tabs = [
       context.tr('Overview'),
-      context.tr('Menu'),
+      _primaryTabTitle,
       '${context.tr('Photos')} (${widget.photos.isNotEmpty ? widget.photos.length : widget.resolvedMedia.length})',
       context.tr('Lane Vibe'),
       context.tr('Passes'),
@@ -1165,13 +1466,32 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
   }) {
     switch (_selectedTab) {
       case 1:
-        return _buildMenuTab(
-          context,
-          cardSurface: cardSurface,
-          primaryText: primaryText,
-          mutedText: mutedText,
-          borderColor: borderColor,
-        );
+        switch (widget.frontKind) {
+          case PlaceFrontKind.hotel:
+            return _buildHotelRoomsTab(
+              context,
+              cardSurface: cardSurface,
+              primaryText: primaryText,
+              mutedText: mutedText,
+              borderColor: borderColor,
+            );
+          case PlaceFrontKind.salon:
+            return _buildSalonServicesTab(
+              context,
+              cardSurface: cardSurface,
+              primaryText: primaryText,
+              mutedText: mutedText,
+              borderColor: borderColor,
+            );
+          case PlaceFrontKind.cafe:
+            return _buildMenuTab(
+              context,
+              cardSurface: cardSurface,
+              primaryText: primaryText,
+              mutedText: mutedText,
+              borderColor: borderColor,
+            );
+        }
       case 2:
         return _buildPhotosTab(context, primaryText: primaryText, mutedText: mutedText);
       case 3:
@@ -1293,10 +1613,13 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
     final loyaltySubtitle = loyaltyMap != null && loyaltyMap['isActive'] == true
         ? (loyaltyPts > 0
             ? 'You have $loyaltyPts pts · Tap to view rewards & passes.'
-            : 'Unlock exclusive offers and benefits at this café.')
-        : 'Unlock exclusive offers and benefits at this café.';
+            : 'Unlock exclusive offers and benefits at this $_placeNoun.')
+        : 'Unlock exclusive offers and benefits at this $_placeNoun.';
     final visibleFacilities = widget.facilities.take(6).toList();
     final hasMoreFacilities = widget.facilities.length > 6;
+    final visibleMenu = _menuItems.take(5).toList();
+    final visibleRooms = _hotelRooms.take(5).toList();
+    final visibleServices = _salonServices.take(5).toList();
     final visibleHighlights = widget.highlightImages.take(4).toList();
     final hasMoreHighlights = widget.highlightImages.length > 4;
 
@@ -1500,7 +1823,11 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
                                 const SizedBox(width: 5),
                                 Expanded(
                                   child: Text(
-                                    context.tr('Message Café'),
+                                    switch (widget.frontKind) {
+                                      PlaceFrontKind.hotel => context.tr('Message Hotel'),
+                                      PlaceFrontKind.salon => context.tr('Message Salon'),
+                                      PlaceFrontKind.cafe => context.tr('Message Café'),
+                                    },
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
@@ -1696,6 +2023,324 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
             ),
           ),
 
+          // 3b. Catalog Preview before Highlights (Menu for Cafe, Rooms for Hotel, Services for Salon)
+          if (widget.frontKind == PlaceFrontKind.hotel &&
+              (_hotelRoomsFull || (_hotelAnnouncement?.isNotEmpty ?? false))) ...[
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: _hotelRoomsFull ? const Color(0xFFFEE2E2) : const Color(0xFFEAF3EE),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: _hotelRoomsFull ? const Color(0xFFFCA5A5) : const Color(0xFFC5DFD0),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    _hotelRoomsFull ? Icons.block_rounded : Icons.campaign_outlined,
+                    size: 18,
+                    color: _hotelRoomsFull ? const Color(0xFFB91C1C) : _cafeForest,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      _hotelRoomsFull
+                          ? context.tr('Online room sales are currently paused by the hotel.')
+                          : _hotelAnnouncement!,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: _hotelRoomsFull ? const Color(0xFF991B1B) : _cafeInk,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          if (widget.frontKind == PlaceFrontKind.hotel && visibleRooms.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            _buildCatalogStripHeader(
+              title: context.tr('Rooms & Stays'),
+              onViewAll: () => setState(() => _selectedTab = 1),
+              primaryText: primaryText,
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 158,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: visibleRooms.length + 1,
+                separatorBuilder: (_, __) => const SizedBox(width: 10),
+                itemBuilder: (_, idx) {
+                  if (idx == visibleRooms.length) {
+                    return _buildViewAllStripCard(
+                      subtitle: '${_hotelRooms.length} rooms',
+                      onTap: () => setState(() => _selectedTab = 1),
+                      mutedText: mutedText,
+                    );
+                  }
+                  final room = visibleRooms[idx];
+                  final imgs = (room['images'] as List?)?.whereType<String>().toList() ?? const <String>[];
+                  final img = imgs.isNotEmpty ? imgs.first : '';
+                  final name = room['name']?.toString() ?? 'Room';
+                  final price = room['pricePerNight'];
+                  final bed = room['bedType']?.toString() ?? '';
+                  return _buildPreviewSquareCard(
+                    imageUrl: img,
+                    title: name,
+                    subtitle: price is num
+                        ? '₹${price.toStringAsFixed(0)}/night'
+                        : (bed.isNotEmpty ? bed : context.tr('View details')),
+                    subtitleIsPrice: price is num,
+                    fallbackIcon: Icons.bed_outlined,
+                    cardSurface: cardSurface,
+                    primaryText: primaryText,
+                    mutedText: mutedText,
+                    borderColor: borderColor,
+                    onTap: () => setState(() => _selectedTab = 1),
+                  );
+                },
+              ),
+            ),
+          ] else if (widget.frontKind == PlaceFrontKind.salon && visibleServices.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            _buildCatalogStripHeader(
+              title: context.tr('Popular Services'),
+              onViewAll: () => setState(() => _selectedTab = 1),
+              primaryText: primaryText,
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 158,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: visibleServices.length + 1,
+                separatorBuilder: (_, __) => const SizedBox(width: 10),
+                itemBuilder: (_, idx) {
+                  if (idx == visibleServices.length) {
+                    return _buildViewAllStripCard(
+                      subtitle: '${_salonServices.length} services',
+                      onTap: () => setState(() => _selectedTab = 1),
+                      mutedText: mutedText,
+                    );
+                  }
+                  final srv = visibleServices[idx];
+                  final img = _extractSalonServiceImage(srv);
+                  final name = srv['name']?.toString() ?? 'Service';
+                  final base = (srv['price'] as num?)?.toDouble();
+                  final offer = (srv['offerPrice'] as num?)?.toDouble();
+                  final eff = (offer != null && offer > 0 && base != null && offer < base) ? offer : base;
+                  final duration = (srv['durationMinutes'] as num?)?.toInt();
+                  return _buildPreviewSquareCard(
+                    imageUrl: img,
+                    title: name,
+                    subtitle: eff != null
+                        ? '₹${eff.toStringAsFixed(0)}${duration != null ? ' · ${duration}m' : ''}'
+                        : (duration != null ? '$duration min' : context.tr('Book now')),
+                    subtitleIsPrice: eff != null,
+                    fallbackIcon: Icons.spa_outlined,
+                    cardSurface: cardSurface,
+                    primaryText: primaryText,
+                    mutedText: mutedText,
+                    borderColor: borderColor,
+                    onTap: () => setState(() => _selectedTab = 1),
+                  );
+                },
+              ),
+            ),
+          ] else if (widget.frontKind == PlaceFrontKind.cafe && visibleMenu.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  context.tr('Menu Highlights'),
+                  style: TextStyle(
+                    fontSize: 17.5,
+                    fontWeight: FontWeight.w800,
+                    color: primaryText,
+                  ),
+                ),
+                InkWell(
+                  onTap: () => setState(() => _selectedTab = 1),
+                  borderRadius: BorderRadius.circular(8),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 4),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          context.tr('View all'),
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: _cafeForest,
+                          ),
+                        ),
+                        const Icon(Icons.chevron_right_rounded, size: 16, color: _cafeForest),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 158,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: visibleMenu.length + 1,
+                separatorBuilder: (_, __) => const SizedBox(width: 10),
+                itemBuilder: (_, idx) {
+                  if (idx == visibleMenu.length) {
+                    return Material(
+                      color: const Color(0xFFEAF3EE),
+                      borderRadius: BorderRadius.circular(14),
+                      child: InkWell(
+                        onTap: () => setState(() => _selectedTab = 1),
+                        borderRadius: BorderRadius.circular(14),
+                        child: Container(
+                          width: 104,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: const Color(0xFFC5DFD0)),
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Container(
+                                width: 34,
+                                height: 34,
+                                decoration: const BoxDecoration(
+                                  color: _cafeForest,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.arrow_forward_rounded,
+                                  size: 18,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              const SizedBox(height: 7),
+                              Text(
+                                context.tr('View all'),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: _cafeForest,
+                                ),
+                              ),
+                              Text(
+                                '${_menuItems.length} items',
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w500,
+                                  color: mutedText,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  }
+                  final item = visibleMenu[idx];
+                  final img = (item['imageUrl'] ?? item['image'] ?? item['photoUrl'] ?? '')
+                      .toString()
+                      .trim();
+                  final name = item['name']?.toString() ?? '';
+                  final cat = item['categoryName']?.toString().trim() ?? '';
+                  final price = item['price'];
+                  return Material(
+                    color: cardSurface,
+                    borderRadius: BorderRadius.circular(14),
+                    child: InkWell(
+                      onTap: () => setState(() => _selectedTab = 1),
+                      borderRadius: BorderRadius.circular(14),
+                      child: Container(
+                        width: 128,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: borderColor),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            ClipRRect(
+                              borderRadius: const BorderRadius.vertical(top: Radius.circular(13)),
+                              child: SizedBox(
+                                width: double.infinity,
+                                height: 96,
+                                child: img.isNotEmpty
+                                    ? HeyLaneNetworkImage(url: img, fit: BoxFit.cover)
+                                    : Container(
+                                        color: const Color(0xFFF0EDE4),
+                                        alignment: Alignment.center,
+                                        child: const Icon(
+                                          Icons.restaurant_menu_rounded,
+                                          color: _cafeForest,
+                                          size: 26,
+                                        ),
+                                      ),
+                              ),
+                            ),
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(9, 6, 9, 6),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: primaryText,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    if (price is num)
+                                      Text(
+                                        '₹${price.toStringAsFixed(0)}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w800,
+                                          color: _cafeForest,
+                                        ),
+                                      )
+                                    else if (cat.isNotEmpty)
+                                      Text(
+                                        cat,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          color: mutedText,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+
           // 4. Highlights (max 4 + View all > opens Photos tab)
           if (visibleHighlights.isNotEmpty) ...[
             const SizedBox(height: 16),
@@ -1815,6 +2460,659 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
 
           const SizedBox(height: 16),
           widget.policiesSection,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCatalogStripHeader({
+    required String title,
+    required VoidCallback onViewAll,
+    required Color primaryText,
+  }) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          title,
+          style: TextStyle(
+            fontSize: 17.5,
+            fontWeight: FontWeight.w800,
+            color: primaryText,
+          ),
+        ),
+        InkWell(
+          onTap: onViewAll,
+          borderRadius: BorderRadius.circular(8),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 4),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  context.tr('View all'),
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: _cafeForest,
+                  ),
+                ),
+                const Icon(Icons.chevron_right_rounded, size: 16, color: _cafeForest),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildViewAllStripCard({
+    required String subtitle,
+    required VoidCallback onTap,
+    required Color mutedText,
+  }) {
+    return Material(
+      color: const Color(0xFFEAF3EE),
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          width: 104,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFC5DFD0)),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: const BoxDecoration(
+                  color: _cafeForest,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.arrow_forward_rounded,
+                  size: 18,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(height: 7),
+              Text(
+                context.tr('View all'),
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: _cafeForest,
+                ),
+              ),
+              Text(
+                subtitle,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w500,
+                  color: mutedText,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPreviewSquareCard({
+    required String imageUrl,
+    required String title,
+    required String subtitle,
+    required bool subtitleIsPrice,
+    required IconData fallbackIcon,
+    required Color cardSurface,
+    required Color primaryText,
+    required Color mutedText,
+    required Color borderColor,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: cardSurface,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          width: 132,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: borderColor),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(13)),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 96,
+                  child: imageUrl.isNotEmpty
+                      ? HeyLaneNetworkImage(url: imageUrl, fit: BoxFit.cover)
+                      : Container(
+                          color: const Color(0xFFF0EDE4),
+                          alignment: Alignment.center,
+                          child: Icon(fallbackIcon, color: _cafeForest, size: 26),
+                        ),
+                ),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(9, 6, 9, 6),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: primaryText,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: subtitleIsPrice ? 12 : 11,
+                          fontWeight: subtitleIsPrice ? FontWeight.w800 : FontWeight.w500,
+                          color: subtitleIsPrice ? _cafeForest : mutedText,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _extractSalonServiceImage(Map<String, dynamic> s) {
+    final direct = (s['imageUrl'] ?? s['image'] ?? s['photoUrl'] ?? '').toString().trim();
+    if (direct.isNotEmpty) return direct;
+    final media = s['media'];
+    if (media is List) {
+      for (final m in media) {
+        if (m is Map && (m['kind'] ?? 'IMAGE') != 'VIDEO') {
+          final u = (m['url'] ?? '').toString().trim();
+          if (u.isNotEmpty) return u;
+        }
+      }
+    }
+    return '';
+  }
+
+  Widget _buildHotelRoomsTab(
+    BuildContext context, {
+    required Color cardSurface,
+    required Color primaryText,
+    required Color mutedText,
+    required Color borderColor,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: widget.onBookPrimary,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _cafeForest,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  icon: const Icon(Icons.king_bed_outlined, size: 17),
+                  label: Text(context.tr('Check Dates & Book Room')),
+                ),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton.icon(
+                onPressed: widget.onOpenChat,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: _cafeForest,
+                  side: BorderSide(color: borderColor),
+                  backgroundColor: cardSurface,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                icon: const Icon(Icons.chat_bubble_outline_rounded, size: 17),
+                label: Text(context.tr('Enquire')),
+              ),
+            ],
+          ),
+          if (_hotelRoomsFull || (_hotelAnnouncement?.isNotEmpty ?? false)) ...[
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: _hotelRoomsFull ? const Color(0xFFFEE2E2) : const Color(0xFFEAF3EE),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: _hotelRoomsFull ? const Color(0xFFFCA5A5) : const Color(0xFFC5DFD0),
+                ),
+              ),
+              child: Text(
+                _hotelRoomsFull
+                    ? context.tr('Online room sales are currently paused by the hotel.')
+                    : _hotelAnnouncement!,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: _hotelRoomsFull ? const Color(0xFF991B1B) : _cafeInk,
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          if (_hotelLoading)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 28),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (_hotelRooms.isEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: cardSurface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: borderColor),
+              ),
+              child: Text(
+                context.tr('No room categories available yet.'),
+                style: TextStyle(color: mutedText),
+              ),
+            )
+          else
+            ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: _hotelRooms.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 10),
+              itemBuilder: (_, idx) {
+                final room = _hotelRooms[idx];
+                final imgs = (room['images'] as List?)?.whereType<String>().toList() ?? const <String>[];
+                final img = imgs.isNotEmpty ? imgs.first : '';
+                final name = room['name']?.toString() ?? 'Room';
+                final desc = room['description']?.toString().trim() ?? '';
+                final bed = room['bedType']?.toString().trim() ?? '';
+                final sizeSqft = room['sizeSqft'];
+                final maxOcc = room['maxOccupancy'] ?? room['maxAdults'];
+                final price = room['pricePerNight'];
+                final metaBits = <String>[
+                  if (bed.isNotEmpty) bed,
+                  if (maxOcc != null) '$maxOcc Guests',
+                  if (sizeSqft != null) '$sizeSqft sq.ft',
+                ];
+                return InkWell(
+                  onTap: widget.onBookPrimary,
+                  borderRadius: BorderRadius.circular(14),
+                  child: Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: cardSurface,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: borderColor),
+                    ),
+                    child: Row(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: SizedBox(
+                            width: 72,
+                            height: 72,
+                            child: img.isNotEmpty
+                                ? HeyLaneNetworkImage(url: img, fit: BoxFit.cover)
+                                : Container(
+                                    color: const Color(0xFFF0EDE4),
+                                    alignment: Alignment.center,
+                                    child: const Icon(Icons.bed_outlined, color: _cafeForest, size: 28),
+                                  ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: primaryText,
+                                ),
+                              ),
+                              if (metaBits.isNotEmpty) ...[
+                                const SizedBox(height: 3),
+                                Text(
+                                  metaBits.join(' · '),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: _cafeForest,
+                                  ),
+                                ),
+                              ],
+                              if (desc.isNotEmpty) ...[
+                                const SizedBox(height: 3),
+                                Text(
+                                  desc,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(fontSize: 12, color: mutedText),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            if (price is num)
+                              Text(
+                                '₹${price.toStringAsFixed(0)}',
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800,
+                                  color: _cafeForest,
+                                ),
+                              ),
+                            if (price is num)
+                              Text(
+                                '/night',
+                                style: TextStyle(fontSize: 10.5, color: mutedText),
+                              ),
+                            const SizedBox(height: 4),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                              decoration: BoxDecoration(
+                                color: _cafeForest,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                context.tr('Select'),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSalonServicesTab(
+    BuildContext context, {
+    required Color cardSurface,
+    required Color primaryText,
+    required Color mutedText,
+    required Color borderColor,
+  }) {
+    final categories = <String>{'All'};
+    for (final s in _salonServices) {
+      final c = s['category']?.toString().trim() ?? '';
+      if (c.isNotEmpty) categories.add(c);
+    }
+    final filtered = _salonCategoryFilter == 'All'
+        ? _salonServices
+        : _salonServices
+            .where((s) => (s['category']?.toString().trim() ?? '') == _salonCategoryFilter)
+            .toList();
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: widget.onOpenFullCatalog,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: _cafeForest,
+                    side: BorderSide(color: borderColor),
+                    backgroundColor: cardSurface,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  icon: const Icon(Icons.grid_view_rounded, size: 17),
+                  label: Text(context.tr('Full Service Catalogue')),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: widget.onBookPrimary ?? widget.onOpenFullCatalog,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _cafeForest,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  icon: const Icon(Icons.event_available_rounded, size: 17),
+                  label: Text(context.tr('Book Appointment')),
+                ),
+              ),
+            ],
+          ),
+          if (categories.length > 1) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 36,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: categories.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                itemBuilder: (_, idx) {
+                  final cat = categories.elementAt(idx);
+                  final selected = cat == _salonCategoryFilter;
+                  return ChoiceChip(
+                    label: Text(cat),
+                    selected: selected,
+                    onSelected: (_) => setState(() => _salonCategoryFilter = cat),
+                    selectedColor: _cafeForest,
+                    backgroundColor: cardSurface,
+                    labelStyle: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: selected ? Colors.white : primaryText,
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          if (_salonLoading)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 28),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (filtered.isEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: cardSurface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: borderColor),
+              ),
+              child: Text(
+                context.tr('No salon services available yet.'),
+                style: TextStyle(color: mutedText),
+              ),
+            )
+          else
+            ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: filtered.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 10),
+              itemBuilder: (_, idx) {
+                final srv = filtered[idx];
+                final img = _extractSalonServiceImage(srv);
+                final name = srv['name']?.toString() ?? 'Service';
+                final cat = srv['category']?.toString().trim() ?? '';
+                final desc = srv['description']?.toString().trim() ?? '';
+                final duration = (srv['durationMinutes'] as num?)?.toInt() ?? 30;
+                final base = (srv['price'] as num?)?.toDouble() ?? 0;
+                final offer = (srv['offerPrice'] as num?)?.toDouble();
+                final eff = (offer != null && offer > 0 && offer < base) ? offer : base;
+                final hasDisc = offer != null && offer > 0 && offer < base;
+
+                return InkWell(
+                  onTap: () => showSalonBookingSheet(
+                    context,
+                    businessId: widget.businessId,
+                    businessName: widget.placeName,
+                    service: srv,
+                    allServices: _salonServices,
+                  ),
+                  borderRadius: BorderRadius.circular(14),
+                  child: Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: cardSurface,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: borderColor),
+                    ),
+                    child: Row(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: SizedBox(
+                            width: 64,
+                            height: 64,
+                            child: img.isNotEmpty
+                                ? HeyLaneNetworkImage(url: img, fit: BoxFit.cover)
+                                : Container(
+                                    color: const Color(0xFFF0EDE4),
+                                    alignment: Alignment.center,
+                                    child: const Icon(Icons.spa_outlined, color: _cafeForest),
+                                  ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: primaryText,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                '$duration min${cat.isNotEmpty ? ' · $cat' : ''}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: _cafeForest,
+                                ),
+                              ),
+                              if (desc.isNotEmpty) ...[
+                                const SizedBox(height: 2),
+                                Text(
+                                  desc,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(fontSize: 11.5, color: mutedText),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              '₹${eff.toStringAsFixed(0)}',
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                color: _cafeForest,
+                              ),
+                            ),
+                            if (hasDisc)
+                              Text(
+                                '₹${base.toStringAsFixed(0)}',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: mutedText,
+                                  decoration: TextDecoration.lineThrough,
+                                ),
+                              ),
+                            const SizedBox(height: 4),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: _cafeForest,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                context.tr('Book'),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
         ],
       ),
     );
@@ -2226,7 +3524,11 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
                 border: Border.all(color: borderColor),
               ),
               child: Text(
-                context.tr('No active passes or offers listed at this café yet.'),
+                switch (widget.frontKind) {
+                  PlaceFrontKind.hotel => context.tr('No active passes or offers listed at this hotel yet.'),
+                  PlaceFrontKind.salon => context.tr('No active passes or offers listed at this salon yet.'),
+                  PlaceFrontKind.cafe => context.tr('No active passes or offers listed at this café yet.'),
+                },
                 style: TextStyle(fontSize: 13, color: mutedText),
               ),
             ),
