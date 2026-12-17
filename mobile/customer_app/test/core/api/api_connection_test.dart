@@ -98,8 +98,9 @@ void main() {
           expect(request.receiveTimeout, isNotNull);
           return json(tokens());
         }
-        if (request.headers['Authorization'] != 'Bearer new-access')
+        if (request.headers['Authorization'] != 'Bearer new-access') {
           return json({}, 401);
+        }
         return json({'customerName': 'Ananya', 'wallets': []});
       }, failover: true);
       final response = await api.dio.get<Map<String, dynamic>>(
@@ -123,11 +124,12 @@ void main() {
       var offline = true;
       final api = client((request) async {
         if (request.path == '/auth/refresh') {
-          if (offline)
+          if (offline) {
             throw DioException(
               requestOptions: request,
               type: DioExceptionType.connectionError,
             );
+          }
           return json(tokens());
         }
         return request.headers['Authorization'] == 'Bearer new-access'

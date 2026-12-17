@@ -1279,7 +1279,7 @@ function HotelDashboardContent() {
                       className="px-2.5 py-1.5 rounded-lg bg-[#FAF4EC] hover:bg-[#FFF3E6] text-[11px] font-bold text-[#3B1A0B] flex items-center gap-1.5 cursor-pointer"
                     >
                       <Sliders className="w-3.5 h-3.5 text-[#C25216]" />
-                      <span>14-Day Tape Chart</span>
+                      <span>Full Booking Calendar</span>
                     </button>
                     <button
                       type="button"

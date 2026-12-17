@@ -50,7 +50,12 @@ final class ImageUrlOptimizer {
 
       // 1. Unsplash CDN (images.unsplash.com)
       if (uri.host.contains('unsplash.com')) {
-        return _optimizeUnsplash(uri, width: width, height: height, quality: quality);
+        return _optimizeUnsplash(
+          uri,
+          width: width,
+          height: height,
+          quality: quality,
+        );
       }
 
       // 2. Google User Content CDN (lh3.googleusercontent.com)
@@ -59,15 +64,13 @@ final class ImageUrlOptimizer {
       }
 
       // 3. Cloudinary CDN (res.cloudinary.com)
-      if (uri.host.contains('cloudinary.com') && uri.path.contains('/upload/')) {
+      if (uri.host.contains('cloudinary.com') &&
+          uri.path.contains('/upload/')) {
         return _optimizeCloudinary(url, width: width, height: height);
       }
 
-      // 4. ScanLoyal / Generic image server supporting w, h query params
-      if (uri.scheme.startsWith('http')) {
-        return _optimizeGenericServer(uri, width: width, height: height);
-      }
-
+      // Unknown hosts and signed upload URLs have no resizing contract. Keep
+      // their URLs intact; changing the query can break signatures/cache keys.
       return url;
     } catch (e) {
       debugPrint('Error optimizing image URL ($url): $e');
@@ -101,8 +104,8 @@ final class ImageUrlOptimizer {
     final sizeSpec = (width != null && height != null)
         ? '=w$width-h$height-c'
         : (width != null)
-            ? '=w$width-c'
-            : '=h$height-c';
+        ? '=w$width-c'
+        : '=h$height-c';
 
     if (match != null) {
       return url.substring(0, match.start) + sizeSpec;
@@ -111,11 +114,7 @@ final class ImageUrlOptimizer {
     }
   }
 
-  static String _optimizeCloudinary(
-    String url, {
-    int? width,
-    int? height,
-  }) {
+  static String _optimizeCloudinary(String url, {int? width, int? height}) {
     final uploadIndex = url.indexOf('/upload/');
     if (uploadIndex == -1) return url;
 
@@ -136,29 +135,5 @@ final class ImageUrlOptimizer {
     }
 
     return '$before$transform$after';
-  }
-
-  static String _optimizeGenericServer(
-    Uri uri, {
-    int? width,
-    int? height,
-  }) {
-    // Only append if server already appears to support image queries or if w/h isn't set
-    final queryParams = Map<String, String>.from(uri.queryParameters);
-    var modified = false;
-
-    if (width != null && (!queryParams.containsKey('w') && !queryParams.containsKey('width'))) {
-      queryParams['w'] = width.toString();
-      modified = true;
-    }
-    if (height != null && (!queryParams.containsKey('h') && !queryParams.containsKey('height'))) {
-      queryParams['h'] = height.toString();
-      modified = true;
-    }
-
-    if (modified) {
-      return uri.replace(queryParameters: queryParams).toString();
-    }
-    return uri.toString();
   }
 }

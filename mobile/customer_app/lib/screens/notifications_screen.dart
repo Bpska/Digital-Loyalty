@@ -1,5 +1,5 @@
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
@@ -27,7 +27,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     try {
       await action();
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -35,6 +35,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             ),
           ),
         );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -160,7 +161,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                         padding: const EdgeInsets.fromLTRB(20, 18, 20, 30),
                         itemCount: items.isEmpty ? 1 : items.length,
                         itemBuilder: (context, index) {
-                          if (items.isEmpty)
+                          if (items.isEmpty) {
                             return Padding(
                               padding: const EdgeInsets.only(top: 100),
                               child: Column(
@@ -205,6 +206,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                                 ],
                               ),
                             );
+                          }
                           final item = items[index];
                           return Padding(
                             key: ValueKey(item.id),
@@ -216,7 +218,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                                 child: InkWell(
                                   borderRadius: BorderRadius.circular(24),
                                   onTap: () async {
-                                    if (!item.isRead)
+                                    if (!item.isRead) {
                                       await _perform(
                                         () => ref
                                             .read(
@@ -225,8 +227,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                                             )
                                             .read(item.id),
                                       );
-                                    if (context.mounted)
+                                    }
+                                    if (context.mounted) {
                                       openNotification(context, item.toJson());
+                                    }
                                   },
                                   child: Padding(
                                     padding: const EdgeInsets.all(16),

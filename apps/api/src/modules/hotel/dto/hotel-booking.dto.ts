@@ -49,3 +49,9 @@ export class CreateBusinessHotelBookingDto {
   @ApiPropertyOptional() @IsOptional() @IsBoolean() autoCheckIn?: boolean;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() identityVerified?: boolean;
 }
+
+export class UpdateHotelBookingGuestDto {
+  @ApiProperty() @IsString() @Length(2, 160) @Matches(/^[\p{L}\s.'-]+$/u) guestName!: string;
+  @ApiProperty() @IsString() @Matches(/^(\+91[\s-]?)?[0-9]{10,11}$/) guestPhone!: string;
+  @ApiPropertyOptional({ nullable: true }) @IsOptional() @IsEmail() @Length(3, 254) guestEmail?: string | null;
+}

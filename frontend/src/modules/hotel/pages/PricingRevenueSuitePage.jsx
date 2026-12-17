@@ -1,12 +1,15 @@
 import HotelRevenueSummary from '../components/HotelRevenueSummary';
 import HotelRevenueTrend from '../components/HotelRevenueTrend';
+import HotelSeasonalPrices from '../components/HotelSeasonalPrices';
+import HotelBulkRoomPrices from '../components/HotelBulkRoomPrices';
+import { seasonalAdjustmentValue, seasonalRuleStatus } from '../utils/seasonalPricing';
 import { hotelRevenueCsv } from '../utils/revenueCsv';
 import { frontDeskRevenueBounds, frontDeskRevenuePeriod, revenuePeriod } from '../utils/revenuePeriod';
 import '../components/hotelRevenue.css';
 import CountBadge from '@/shared/components/ui/CountBadge';
 import { countSuffix } from '@/shared/utils/countDisplay';
 import HotelNavHeader from '../components/HotelNavHeader';
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useSearchParams, useNavigate, Link } from 'react-router-dom';
 import {
   TrendingUp,
@@ -65,6 +68,13 @@ import {
 import { hotelApi } from '@/modules/hotel/api/hotelApi';
 import { safeErrorMessage, extractFieldErrors } from '@/core/api/apiError';
 
+const seasonalStatusStyles = {
+  'Live Now': 'text-[#F59820]',
+  Scheduled: 'text-[#F59820]',
+  Paused: 'text-slate-300',
+  Expired: 'text-slate-300',
+};
+
 export default function PricingRevenueSuitePage({
   defaultTab = 'dashboard',
   showHeader = true,
@@ -109,9 +119,19 @@ export default function PricingRevenueSuitePage({
 
   // Subsection Data
   const [roomTypes, setRoomTypes] = useState([]);
+  const sectionRequest = useRef(0);
+  const [sectionPropertyId, setSectionPropertyId] = useState(null);
   const [ratePlans, setRatePlans] = useState([]);
-  const [seasonalRules, setSeasonalRules] = useState([]);
-  const [promotions, setPromotions] = useState([]);
+  const [seasonalResult, setSeasonalResult] = useState(null);
+  const [seasonalRevision, refreshSeasonal] = useState(0);
+  const [seasonalMutation, setSeasonalMutation] = useState(null);
+  const [seasonalDeleteId, setSeasonalDeleteId] = useState(null);
+  const currentSeasonalResult = seasonalResult?.propertyId === selectedPropertyId
+    && seasonalResult.revision === seasonalRevision ? seasonalResult : null;
+  const seasonalRules = currentSeasonalResult?.rules || [];
+  const [promotionResult, setPromotionResult] = useState(null);
+  const currentPromotionResult = promotionResult?.propertyId === selectedPropertyId ? promotionResult : null;
+  const promotions = currentPromotionResult?.offers ?? [];
   const [packages, setPackages] = useState([]);
   const [revenueData, setRevenueData] = useState(null);
 
@@ -142,10 +162,15 @@ export default function PricingRevenueSuitePage({
     notes: '',
   });
   const [isSavingSeasonal, setIsSavingSeasonal] = useState(false);
+  const [useSeasonalMultiplier, setUseSeasonalMultiplier] = useState(false);
+  const seasonalIsSurge = seasonalForm.adjustmentType === 'PERCENT_INCREASE';
+  const seasonalIsMultiplier = seasonalIsSurge && useSeasonalMultiplier;
+  const seasonalAdjustment = seasonalAdjustmentValue(seasonalForm.adjustmentValue, seasonalIsMultiplier);
   const [seasonalModalError, setSeasonalModalError] = useState('');
 
   const [promoForm, setPromoForm] = useState({
     name: '',
+    announcement: '',
     discountType: 'PERCENT', // 'PERCENT' | 'FIXED'
     discountValue: 10,
     selectedRoomTypeIds: ['ALL'],
@@ -158,6 +183,9 @@ export default function PricingRevenueSuitePage({
     isActive: true,
   });
   const [isSavingPromo, setIsSavingPromo] = useState(false);
+  const [promoDeleteId, setPromoDeleteId] = useState('');
+  const [promoWriteId, setPromoWriteId] = useState('');
+  const [promoModalError, setPromoModalError] = useState('');
   const [promoFilter, setPromoFilter] = useState('ALL');
   const [copiedCode, setCopiedCode] = useState('');
   const [simTariff, setSimTariff] = useState(1500);
@@ -251,7 +279,8 @@ export default function PricingRevenueSuitePage({
       const props = await hotelApi.getProperties();
       const list = Array.isArray(props) ? props : (props?.data || []);
       setProperties(list);
-      const propId = propertyIdOverride || selectedPropertyId || list[0]?.id;
+      const savedPropertyId = localStorage.getItem('klyro_selected_hotel_property_id');
+      const propId = propertyIdOverride || selectedPropertyId || list.find(property => property.id === savedPropertyId)?.id || list[0]?.id;
       if (propId) {
         setSelectedPropertyId(propId);
         await refreshSectionData(propId);
@@ -264,19 +293,22 @@ export default function PricingRevenueSuitePage({
   }, [selectedPropertyId]);
 
   const refreshSectionData = async (propId) => {
+    const request = ++sectionRequest.current;
     try {
-      const [rTypes, rPlans, sRules, promos, pkgs, rev] = await Promise.all([
+      const [rTypes, rPlans, promos, pkgs, rev] = await Promise.all([
         hotelApi.getRoomPricing(propId).catch(() => hotelApi.getRoomTypes(propId).catch(() => [])),
         hotelApi.getRatePlans(propId).catch(() => []),
-        hotelApi.getSeasonalPricing(propId).catch(() => []),
-        hotelApi.getPromotions(propId).catch(() => []),
+        hotelApi.getPromotions(propId)
+          .then(result => ({ offers: Array.isArray(result) ? result : result?.data ?? [] }))
+          .catch(error => ({ error: safeErrorMessage(error, 'Could not load offers.') })),
         hotelApi.getPackages(propId).catch(() => []),
         unifiedRevenue ? Promise.resolve(null) : hotelApi.getRevenueAnalytics(propId).catch(() => null),
       ]);
+      if (request !== sectionRequest.current) return;
       setRoomTypes(Array.isArray(rTypes) ? rTypes : (rTypes?.data || []));
+      setSectionPropertyId(propId);
       setRatePlans(Array.isArray(rPlans) ? rPlans : (rPlans?.data || []));
-      setSeasonalRules(Array.isArray(sRules) ? sRules : (sRules?.data || []));
-      setPromotions(Array.isArray(promos) ? promos : (promos?.data || []));
+      setPromotionResult({ propertyId: propId, ...promos });
       setPackages(Array.isArray(pkgs) ? pkgs : (pkgs?.data || []));
       if (!unifiedRevenue) setRevenueData(rev || null);
     } catch (err) {
@@ -288,9 +320,23 @@ export default function PricingRevenueSuitePage({
     loadInitialData();
   }, []);
 
+  useEffect(() => {
+    if (!selectedPropertyId || activeTab !== 'seasonal') return;
+    let current = true;
+    const request = { propertyId: selectedPropertyId, revision: seasonalRevision };
+    hotelApi.getSeasonalPricing(selectedPropertyId).then(rules => {
+      if (current) setSeasonalResult({ ...request, rules });
+    }).catch(error => {
+      if (current) setSeasonalResult({ ...request, error: safeErrorMessage(error, 'Could not load seasonal pricing.') });
+    });
+    return () => { current = false; };
+  }, [activeTab, selectedPropertyId, seasonalRevision]);
+
   const handlePropertyChange = async (e) => {
     const id = e.target.value;
     setSelectedPropertyId(id);
+    localStorage.setItem('klyro_selected_hotel_property_id', id);
+    setPromoDeleteId('');
     setLoading(true);
     await refreshSectionData(id);
     setLoading(false);
@@ -539,6 +585,7 @@ export default function PricingRevenueSuitePage({
 
   const handleCreateSeasonal = async (e) => {
     if (e) e.preventDefault();
+    if (isSavingSeasonal || !selectedPropertyId || sectionPropertyId !== selectedPropertyId) return;
     setSeasonalModalError('');
     if (!seasonalForm.name.trim()) {
       setSeasonalModalError('Please enter a season name (e.g. New Year Special)');
@@ -552,8 +599,8 @@ export default function PricingRevenueSuitePage({
       setSeasonalModalError('End date must be on or after start date');
       return;
     }
-    if (!seasonalForm.adjustmentValue || Number(seasonalForm.adjustmentValue) <= 0) {
-      setSeasonalModalError('Please enter a valid price or percentage value greater than 0');
+    if (!Number.isFinite(seasonalAdjustment) || seasonalAdjustment < 0.01 || seasonalAdjustment > (seasonalIsSurge ? 500 : 10000000)) {
+      setSeasonalModalError(seasonalIsMultiplier ? 'Enter a multiplier greater than 1 and up to 6.' : 'Enter a valid seasonal price or percentage increase.');
       return;
     }
 
@@ -569,13 +616,14 @@ export default function PricingRevenueSuitePage({
         endDate: seasonalForm.endDate,
         roomTypeIds: isAll ? ['ALL'] : selectedCats,
         roomTypeId: !isAll && selectedCats.length === 1 ? selectedCats[0] : undefined,
-        adjustmentType: seasonalForm.adjustmentType,
-        adjustmentValue: Number(seasonalForm.adjustmentValue),
+        adjustmentType: seasonalIsMultiplier ? 'MULTIPLIER' : seasonalForm.adjustmentType,
+        adjustmentValue: seasonalIsMultiplier ? Number(seasonalForm.adjustmentValue) : seasonalAdjustment,
         minStayDays: Number(seasonalForm.minStayNights || 1),
         description: seasonalForm.notes || undefined,
       }, selectedPropertyId);
 
       setShowAddSeasonalModal(false);
+      setUseSeasonalMultiplier(false);
       setSeasonalModalError('');
       const ruleName = seasonalForm.name.trim();
       setSeasonalForm({
@@ -590,7 +638,7 @@ export default function PricingRevenueSuitePage({
       });
       setSuccessMsg(`Seasonal pricing rule "${ruleName}" created and activated successfully!`);
       setTimeout(() => setSuccessMsg(''), 4500);
-      refreshSectionData(selectedPropertyId);
+      refreshSeasonal(revision => revision + 1);
     } catch (err) {
       const msg = safeErrorMessage(err, 'Failed to create seasonal pricing rule');
       setSeasonalModalError(msg);
@@ -601,23 +649,35 @@ export default function PricingRevenueSuitePage({
   };
 
   const handleDeleteSeasonal = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this seasonal pricing rule?')) return;
+    if (seasonalMutation || seasonalDeleteId !== id) return;
+    setSeasonalMutation({ id, action: 'delete' });
+    setError('');
     try {
       await hotelApi.deleteSeasonalPricing(id);
+      setSeasonalDeleteId(null);
       setSuccessMsg('Seasonal rule deleted');
       setTimeout(() => setSuccessMsg(''), 3000);
-      refreshSectionData(selectedPropertyId);
+      refreshSeasonal(revision => revision + 1);
     } catch (err) {
       setError(safeErrorMessage(err, 'Failed to delete rule'));
+    } finally {
+      setSeasonalMutation(null);
     }
   };
 
   const handleToggleSeasonal = async (id, currentStatus) => {
+    if (seasonalMutation) return;
+    setSeasonalMutation({ id, action: 'toggle' });
+    setError('');
     try {
       await hotelApi.toggleSeasonalPricing(id, !currentStatus);
-      refreshSectionData(selectedPropertyId);
+      setSuccessMsg(currentStatus ? 'Seasonal rule paused' : 'Seasonal rule activated');
+      setTimeout(() => setSuccessMsg(''), 3000);
+      refreshSeasonal(revision => revision + 1);
     } catch (err) {
       setError(safeErrorMessage(err, 'Failed to update rule status'));
+    } finally {
+      setSeasonalMutation(null);
     }
   };
 
@@ -656,31 +716,33 @@ export default function PricingRevenueSuitePage({
 
   const handleCreatePromo = async (e) => {
     if (e) e.preventDefault();
+    if (isSavingPromo) return;
     if (!promoForm.name.trim()) {
-      setError('Please enter an offer name (e.g. New Year Special, Festive Early Bird)');
+      setPromoModalError('Please enter an offer name.');
       return;
     }
     if (!promoForm.discountValue || Number(promoForm.discountValue) <= 0) {
-      setError('Please enter a valid discount amount greater than 0');
+      setPromoModalError('Please enter a valid discount amount greater than 0');
       return;
     }
     if (promoForm.discountType === 'PERCENT' && Number(promoForm.discountValue) > 100) {
-      setError('Percentage discount cannot exceed 100%');
+      setPromoModalError('Percentage discount cannot exceed 100%');
       return;
     }
     if (promoForm.validFrom && promoForm.validTo && new Date(promoForm.validFrom) > new Date(promoForm.validTo)) {
-      setError('Validity end date must be on or after start date');
+      setPromoModalError('Validity end date must be on or after start date');
       return;
     }
 
     setIsSavingPromo(true);
-    setError('');
+    setPromoModalError('');
     try {
       const selectedCats = promoForm.selectedRoomTypeIds || [];
       const isAll = selectedCats.length === 0 || selectedCats.includes('ALL');
 
       await hotelApi.createPromotion({
         name: promoForm.name.trim(),
+        announcement: promoForm.announcement.trim() || undefined,
         code: promoForm.code ? promoForm.code.trim().toUpperCase() : undefined,
         discountType: promoForm.discountType,
         discountValue: Number(promoForm.discountValue),
@@ -697,6 +759,7 @@ export default function PricingRevenueSuitePage({
       const offerName = promoForm.name.trim();
       setPromoForm({
         name: '',
+        announcement: '',
         discountType: 'PERCENT',
         discountValue: 10,
         selectedRoomTypeIds: ['ALL'],
@@ -708,32 +771,30 @@ export default function PricingRevenueSuitePage({
         usageLimit: '',
         isActive: true,
       });
-      setSuccessMsg(`Discount offer "${offerName}" saved and activated successfully!`);
+      setSuccessMsg(`Offer "${offerName}" saved.`);
       setTimeout(() => setSuccessMsg(''), 4500);
       refreshSectionData(selectedPropertyId);
     } catch (err) {
-      setError(safeErrorMessage(err, 'Failed to create discount'));
+      setPromoModalError(safeErrorMessage(err, 'Failed to create discount'));
     } finally {
       setIsSavingPromo(false);
     }
   };
 
-  const handleDeletePromo = async (id) => {
-    if (!window.confirm('Delete this promotional discount?')) return;
+  const updatePromo = async (id, action, message) => {
+    if (promoWriteId) return;
+    setPromoWriteId(id);
+    setError('');
+    setSuccessMsg('');
     try {
-      await hotelApi.deletePromotion(id);
-      refreshSectionData(selectedPropertyId);
+      await action();
+      setPromoDeleteId('');
+      setSuccessMsg(message);
+      await refreshSectionData(selectedPropertyId);
     } catch (err) {
-      setError(safeErrorMessage(err, 'Failed to delete promotion'));
-    }
-  };
-
-  const handleTogglePromo = async (id, currentStatus) => {
-    try {
-      await hotelApi.togglePromotion(id, currentStatus !== 'ACTIVE');
-      refreshSectionData(selectedPropertyId);
-    } catch (err) {
-      setError(safeErrorMessage(err, 'Failed to update promotion'));
+      setError(safeErrorMessage(err, 'Failed to change the offer'));
+    } finally {
+      setPromoWriteId('');
     }
   };
 
@@ -1025,10 +1086,12 @@ export default function PricingRevenueSuitePage({
       {/* Section heading and property actions */}
       {showHeader && (
         <HotelNavHeader
+          availabilityPropertyId={selectedPropertyId}
         title={({"room-pricing":"Room Pricing","seasonal":"Seasonal Pricing","discounts":"Discounts & Packages","dashboard":"Revenue Dashboard","reports":"Revenue Reports"})[activeTab] || 'Pricing & Revenue'}
         subtitle={unifiedRevenue ? 'Track revenue, room performance and detailed reports for any period.' : 'Manage rates, offers, and property revenue.'}
         actionSlot={properties.length > 1 ? (<select aria-label="Hotel property"
                       value={selectedPropertyId}
+                      disabled={isSavingPromo || Boolean(promoWriteId) || showAddPromoModal}
                       onChange={handlePropertyChange}
                       className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:opacity-50"
                     >
@@ -1100,6 +1163,18 @@ export default function PricingRevenueSuitePage({
               </button>
             </div>
           </div>
+
+          {selectedPropertyId && selectedPropertyId === sectionPropertyId && (
+            <HotelBulkRoomPrices key={selectedPropertyId} propertyId={selectedPropertyId} roomTypes={roomTypes}
+              onRefresh={() => refreshSectionData(selectedPropertyId)}
+              onSaved={items => {
+                const savedRates = new Map(items.map(item => [item.roomTypeId, item.baseRate]));
+                setRoomTypes(previous => previous.map(type => savedRates.has(type.id)
+                  ? { ...type, baseRate: savedRates.get(type.id), pricing: { ...type.pricing, baseRate: savedRates.get(type.id) } }
+                  : type));
+              }}
+            />
+          )}
 
           {/* Category Quick Filter & Selection Pills */}
           {roomTypes.length > 0 && (
@@ -1343,8 +1418,9 @@ export default function PricingRevenueSuitePage({
             </div>
             <button
               type="button"
+              disabled={!selectedPropertyId || sectionPropertyId !== selectedPropertyId}
               onClick={() => setShowAddSeasonalModal(true)}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#007F5F] hover:bg-[#004D39] text-white text-xs font-black transition-all shadow-sm active:scale-95 shrink-0"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#007F5F] hover:bg-[#004D39] text-white text-xs font-black transition-all shadow-sm active:scale-95 shrink-0 disabled:opacity-50"
             >
               <PlusCircle className="w-4 h-4" />
               <span>+ Create Seasonal Price</span>
@@ -1404,7 +1480,7 @@ export default function PricingRevenueSuitePage({
                   {seasonalRules.length > 0 ? (
                     seasonalRules.map((r) => {
                       const matchedRt = roomTypes.find((t) => t.id === r.roomTypeId);
-                      const timeStatus = getRuleTimeStatus(r.startDate, r.endDate, r.isActive);
+                      const timeStatus = seasonalRuleStatus(r, activeProperty?.timeZone || 'Asia/Kolkata');
                       const startDateStr = String(r.startDate).slice(0, 10);
                       const endDateStr = String(r.endDate).slice(0, 10);
                       const isFixed = r.adjustmentType === 'FIXED_PRICE' || r.adjustmentType === 'FIXED_AMOUNT';
@@ -1423,8 +1499,8 @@ export default function PricingRevenueSuitePage({
                             </span>
                           </td>
                           <td className="py-3.5 px-4">
-                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${timeStatus.color}`}>
-                              {timeStatus.label}
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border border-[#3D1C00] bg-[#1A1A1A] ${seasonalStatusStyles[timeStatus]}`}>
+                              {timeStatus}
                             </span>
                           </td>
                           <td className="py-3.5 px-4">
@@ -1440,7 +1516,7 @@ export default function PricingRevenueSuitePage({
                               </span>
                             ) : (
                               <span className="text-purple-700 font-mono text-sm">
-                                +{Number(r.adjustmentValue)}%
+                                {r.adjustmentType === 'MULTIPLIER' ? `${Number(r.adjustmentValue)}×` : `+${Number(r.adjustmentValue)}%`}
                                 <span className="text-[10px] text-slate-400 font-normal"> Surge</span>
                               </span>
                             )}
@@ -1448,45 +1524,39 @@ export default function PricingRevenueSuitePage({
                           <td className="py-3.5 px-4 text-center">
                             <button
                               type="button"
+                              disabled={Boolean(seasonalMutation)}
                               onClick={() => handleToggleSeasonal(r.id, r.isActive)}
-                              className={`px-3 py-1 rounded-full text-[10px] font-black uppercase transition-all ${
+                              className={`px-3 py-1 rounded-full text-[10px] font-black uppercase transition-all disabled:opacity-50 ${
                                 r.isActive
                                   ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
                                   : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
                               }`}
                             >
-                              {r.isActive ? 'Active' : 'Disabled'}
+                              {seasonalMutation?.id === r.id && seasonalMutation.action === 'toggle'
+                                ? 'Saving…' : r.isActive ? 'Pause' : 'Reactivate'}
                             </button>
                           </td>
                           <td className="py-3.5 px-4 text-right">
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteSeasonal(r.id)}
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
-                              title="Delete rule"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
+                            {seasonalDeleteId === r.id ? (
+                              <div className="inline-flex items-center gap-2 rounded-lg border border-[#3D1C00] bg-[#1A1A1A] p-2 text-white">
+                                <button type="button" disabled={Boolean(seasonalMutation)} onClick={() => setSeasonalDeleteId(null)}>Keep rule</button>
+                                <button type="button" disabled={Boolean(seasonalMutation)} onClick={() => handleDeleteSeasonal(r.id)} className="text-[#F59820] disabled:opacity-50">
+                                  {seasonalMutation?.id === r.id && seasonalMutation.action === 'delete' ? 'Deleting…' : 'Confirm delete'}
+                                </button>
+                              </div>
+                            ) : (
+                              <button type="button" disabled={Boolean(seasonalMutation)} onClick={() => setSeasonalDeleteId(r.id)} className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors" aria-label={`Delete ${r.name}`}>
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            )}
                           </td>
                         </tr>
                       );
                     })
                   ) : (
                     <tr>
-                      <td colSpan={7} className="py-14 text-center text-slate-400">
-                        <CalendarDays className="w-10 h-10 text-slate-300 mx-auto mb-2" />
-                        <h4 className="text-sm font-extrabold text-slate-700">No Seasonal Pricing Rules Configured</h4>
-                        <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-                          Create seasonal tariffs for holidays, peak festive dates, and long weekends.
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => setShowAddSeasonalModal(true)}
-                          className="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#007F5F] hover:bg-[#004D39] text-white text-xs font-bold shadow-sm transition-all"
-                        >
-                          <PlusCircle className="w-4 h-4" />
-                          <span>+ Create Seasonal Price</span>
-                        </button>
+                      <td colSpan={7} className="bg-[#1A1A1A] py-10 text-center text-slate-200">
+                        <HotelSeasonalPrices propertyId={selectedPropertyId} rules={seasonalRules} loading={Boolean(selectedPropertyId && !currentSeasonalResult)} error={currentSeasonalResult?.error} onRetry={() => refreshSeasonal(revision => revision + 1)} statusOnly />
                       </td>
                     </tr>
                   )}
@@ -1520,6 +1590,7 @@ export default function PricingRevenueSuitePage({
               <button
                 type="button"
                 onClick={() => setShowAddPromoModal(true)}
+                disabled={!selectedPropertyId}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#007F5F] hover:bg-[#004D39] text-white text-xs font-black transition-all shadow-sm active:scale-95 shrink-0"
               >
                 <PlusCircle className="w-4 h-4" />
@@ -1697,6 +1768,7 @@ export default function PricingRevenueSuitePage({
                                     Auto-Applied Discount
                                   </span>
                                 )}
+                                {p.announcement && <p className="mt-1 max-w-64 break-words text-xs text-slate-600">{p.announcement}</p>}
                               </div>
                             </div>
                           </td>
@@ -1750,25 +1822,33 @@ export default function PricingRevenueSuitePage({
                           <td className="py-3.5 px-4 text-center">
                             <button
                               type="button"
-                              onClick={() => handleTogglePromo(p.id, p.status)}
+                              disabled={Boolean(promoWriteId)}
+                              onClick={() => updatePromo(p.id, () => hotelApi.togglePromotion(p.id, p.status !== 'ACTIVE'), p.status === 'ACTIVE' ? 'Offer paused.' : 'Offer activated.')}
                               className={`px-3 py-1 rounded-full text-[10px] font-black uppercase transition-all ${
                                 p.status === 'ACTIVE'
                                   ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
                                   : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
                               }`}
                             >
-                              {p.status === 'ACTIVE' ? 'Active' : 'Paused'}
+                              {promoWriteId === p.id ? 'Saving…' : p.status === 'ACTIVE' ? 'Active' : 'Paused'}
                             </button>
                           </td>
                           <td className="py-3.5 px-4 text-right">
-                            <button
+                            {promoDeleteId === p.id ? (
+                              <div className="min-w-28 rounded-lg border border-[#3D1C00] bg-[#1A1A1A] p-2 text-xs text-white">
+                                <p className="mb-1">Delete this offer?</p>
+                                <button type="button" disabled={Boolean(promoWriteId)} onClick={() => updatePromo(p.id, () => hotelApi.deletePromotion(p.id), 'Offer deleted.')} className="mr-2 font-bold text-[#F59820]">Delete</button>
+                                <button type="button" disabled={Boolean(promoWriteId)} onClick={() => setPromoDeleteId('')} className="underline">Keep</button>
+                              </div>
+                            ) : <button
                               type="button"
-                              onClick={() => handleDeletePromo(p.id)}
+                              disabled={Boolean(promoWriteId)}
+                              onClick={() => setPromoDeleteId(p.id)}
                               className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
                               title="Delete discount"
                             >
                               <Trash2 className="w-4 h-4" />
-                            </button>
+                            </button>}
                           </td>
                         </tr>
                       );
@@ -1776,6 +1856,15 @@ export default function PricingRevenueSuitePage({
                   ) : (
                     <tr>
                       <td colSpan={7} className="py-14 text-center text-slate-400">
+                        {!currentPromotionResult && selectedPropertyId ? (
+                          <p role="status">Loading offers…</p>
+                        ) : currentPromotionResult?.error ? (
+                          <div role="alert" className="text-rose-700">
+                            <p>{currentPromotionResult.error}</p>
+                            <button type="button" className="mt-2 font-bold underline" onClick={() => refreshSectionData(selectedPropertyId)}>Retry offers</button>
+                          </div>
+                        ) : (
+                          <>
                         <Tag className="w-10 h-10 text-slate-300 mx-auto mb-2" />
                         <h4 className="text-sm font-extrabold text-slate-700">No Discounts Found</h4>
                         <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
@@ -1784,11 +1873,14 @@ export default function PricingRevenueSuitePage({
                         <button
                           type="button"
                           onClick={() => setShowAddPromoModal(true)}
+                          disabled={!selectedPropertyId}
                           className="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#007F5F] hover:bg-[#004D39] text-white text-xs font-bold shadow-sm transition-all"
                         >
                           <PlusCircle className="w-4 h-4" />
                           <span>+ Create Discount</span>
                         </button>
+                          </>
+                        )}
                       </td>
                     </tr>
                   )}
@@ -3057,7 +3149,7 @@ export default function PricingRevenueSuitePage({
               {/* Step 6: Enter the New Price or Percentage */}
               <div className="space-y-1">
                 <label className="block text-slate-800 font-bold">
-                  5. Enter New Price or Percentage *
+                  5. Enter New Price, Percentage or Multiplier *
                 </label>
                 {seasonalForm.adjustmentType === 'FIXED_PRICE' || seasonalForm.adjustmentType === 'FIXED_AMOUNT' ? (
                   <div className="relative">
@@ -3076,25 +3168,29 @@ export default function PricingRevenueSuitePage({
                     </span>
                   </div>
                 ) : (
-                  <div className="relative">
-                    <span className="absolute left-3.5 top-2.5 text-purple-600 font-black text-sm">+</span>
+                  <div className="flex items-center gap-2">
+                    <select aria-label="Seasonal adjustment unit" value={useSeasonalMultiplier ? 'multiplier' : 'percentage'} onChange={event => { setUseSeasonalMultiplier(event.target.value === 'multiplier'); setSeasonalForm(previous => ({ ...previous, adjustmentValue: '' })); }} className="rounded-xl border border-[#3D1C00] bg-[#1A1A1A] px-2 py-2.5 text-[#F59820]">
+                      <option value="percentage">Percentage (%)</option>
+                      <option value="multiplier">Multiplier (×)</option>
+                    </select>
                     <input
                       type="number"
-                      min="1"
-                      max="500"
+                      aria-label={seasonalIsMultiplier ? 'Seasonal multiplier' : 'Seasonal percentage increase'}
+                      min={seasonalIsMultiplier ? '1.01' : '0.01'}
+                      max={seasonalIsMultiplier ? '6' : '500'}
+                      step="0.01"
                       required
-                      placeholder="e.g. 25"
+                      placeholder={seasonalIsMultiplier ? 'e.g. 1.5' : 'e.g. 25'}
                       value={seasonalForm.adjustmentValue}
                       onChange={(e) => setSeasonalForm({ ...seasonalForm, adjustmentValue: e.target.value })}
                       className="w-full pl-8 pr-8 py-2.5 rounded-xl border border-slate-300 font-mono font-bold text-slate-900 text-sm focus:ring-2 focus:ring-[#007F5F]"
                     />
-                    <span className="absolute right-3.5 top-2.5 text-slate-400 font-bold text-sm">%</span>
                   </div>
                 )}
               </div>
 
               {/* Step 7: Live Rate Preview */}
-              {seasonalForm.adjustmentValue && Number(seasonalForm.adjustmentValue) > 0 && (
+              {seasonalForm.adjustmentValue && seasonalAdjustment > 0 && (
                 <div className="p-3.5 rounded-2xl bg-gradient-to-br from-slate-900 to-emerald-950 text-white space-y-2">
                   <div className="flex items-center justify-between pb-1.5 border-b border-white/10">
                     <span className="text-[11px] uppercase tracking-wider font-extrabold text-emerald-300 flex items-center gap-1.5">
@@ -3116,8 +3212,8 @@ export default function PricingRevenueSuitePage({
                         const base = Number(rt.baseRate || 0);
                         const isFixed = seasonalForm.adjustmentType === 'FIXED_PRICE' || seasonalForm.adjustmentType === 'FIXED_AMOUNT';
                         const newRate = isFixed
-                          ? Number(seasonalForm.adjustmentValue)
-                          : Math.round(base * (1 + Number(seasonalForm.adjustmentValue) / 100));
+                          ? seasonalAdjustment
+                          : Math.round(base * (1 + seasonalAdjustment / 100) * 100) / 100;
                         const diff = newRate - base;
 
                         return (
@@ -3210,6 +3306,7 @@ export default function PricingRevenueSuitePage({
             </div>
 
             <form onSubmit={handleCreatePromo} className="space-y-5 text-xs font-semibold">
+              {promoModalError && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-rose-800">{promoModalError}</p>}
               {/* Step 3: Offer Name */}
               <div>
                 <label className="block text-slate-800 font-black mb-1.5">
@@ -3227,6 +3324,11 @@ export default function PricingRevenueSuitePage({
                   A recognizable title shown in marketing, front-desk checkout, and invoices.
                 </span>
               </div>
+
+              <label className="block rounded-xl border border-[#3D1C00] bg-[#1A1A1A] p-3 text-white">
+                <span className="mb-1 block font-bold">Public announcement (optional)</span>
+                <textarea value={promoForm.announcement} onChange={event => setPromoForm({ ...promoForm, announcement: event.target.value })} maxLength={240} rows={2} className="w-full rounded-lg border border-[#3D1C00] bg-[#0D0D0D] p-2" />
+              </label>
 
               {/* Step 4 & 5: Discount Type and Discount Amount */}
               <div className="space-y-2">
@@ -3596,7 +3698,7 @@ export default function PricingRevenueSuitePage({
                   ) : (
                     <>
                       <CheckCircle2 className="w-4 h-4" />
-                      <span>Save and Activate Discount Rule</span>
+                      <span>{promoForm.isActive ? 'Save and Activate Discount Rule' : 'Save Discount Rule'}</span>
                     </>
                   )}
                 </button>

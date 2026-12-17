@@ -333,14 +333,6 @@ export const HOTEL_SIDEBAR_GROUPS = [
         permission: 'hotel:front-desk'
       },
       {
-        id: 'hotel-frontdesk-calendar',
-        label: '1.5 Booking Calendar',
-        path: '/hotel/front-desk/calendar',
-        icon: CalendarDays,
-        permission: 'hotel:front-desk'
-      },
-
-      {
         id: 'hotel-housekeeping',
         label: '1.6 Housekeeping & Cleaning',
         path: '/hotel/housekeeping',
@@ -353,13 +345,6 @@ export const HOTEL_SIDEBAR_GROUPS = [
         path: '/hotel/room-maintenance',
         icon: Wrench,
         permission: 'hotel:maintenance'
-      },
-      {
-        id: 'hotel-frontdesk-police',
-        label: '1.8 Guest Verification & Police Register',
-        path: '/hotel/front-desk/police-register',
-        icon: ShieldCheck,
-        permission: 'hotel:kyc'
       },
       {
         id: 'hotel-frontdesk-revenue-dash',
@@ -405,23 +390,9 @@ export const HOTEL_SIDEBAR_GROUPS = [
       },
       {
         id: 'hotel-room-pricing',
-        label: '2.5 Room Pricing',
+        label: '2.5 Room & Seasonal Pricing',
         path: '/hotel/room-pricing',
         icon: DollarSign,
-        permission: 'hotel:rates'
-      },
-      {
-        id: 'hotel-seasonal-pricing',
-        label: '2.6 Seasonal Pricing',
-        path: '/hotel/seasonal-pricing',
-        icon: Calendar,
-        permission: 'hotel:rates'
-      },
-      {
-        id: 'hotel-discounts-packages',
-        label: '2.7 Discounts & Packages',
-        path: '/hotel/discounts-packages',
-        icon: Tag,
         permission: 'hotel:rates'
       }
     ]

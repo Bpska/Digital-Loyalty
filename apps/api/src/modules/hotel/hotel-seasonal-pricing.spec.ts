@@ -28,6 +28,18 @@ describe('seasonal hotel rates', () => {
     expect(() => applyHotelSeasonalRate(new Prisma.Decimal(2400), 'category-a', '2026-12-29', 2, [rule(), rule({ id: 'property-rule', roomTypeId: null })])).toThrow(/overlap/);
   });
 
+  it('uses the highest eligible festival multiplier once, including the start date', () => {
+    const rules = [
+      rule({ id: 'smaller', adjustmentType: 'MULTIPLIER', adjustmentValue: 1.5 }),
+      rule({ id: 'larger', roomTypeId: null, adjustmentType: 'MULTIPLIER', adjustmentValue: 2, minStayDays: 2 }),
+      rule({ id: 'different-room', roomTypeId: 'category-b', adjustmentType: 'MULTIPLIER', adjustmentValue: 4 }),
+    ];
+    const price = (date: string, nights: number) => applyHotelSeasonalRate(new Prisma.Decimal(2400), 'category-a', date, nights, rules);
+    expect(price('2026-12-28', 2).basePrice.toFixed(2)).toBe('2400.00');
+    expect(price('2026-12-29', 2)).toMatchObject({ basePrice: new Prisma.Decimal(4800), ruleId: 'larger' });
+    expect(price('2026-12-29', 1)).toMatchObject({ basePrice: new Prisma.Decimal(3600), ruleId: 'smaller' });
+  });
+
   it('ignores rules configured for another category', () => {
     const other = rule({ roomTypeId: 'category-b' });
     expect(applyHotelSeasonalRate(new Prisma.Decimal(2400), 'category-a', '2026-12-29', 1, [other]).basePrice.toFixed(2)).toBe('2400.00');

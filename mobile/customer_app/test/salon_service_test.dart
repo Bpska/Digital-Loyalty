@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scanloyal_customer/features/salon/domain/salon_models.dart';
 import 'package:scanloyal_customer/features/salon/presentation/salon_service_suite.dart';

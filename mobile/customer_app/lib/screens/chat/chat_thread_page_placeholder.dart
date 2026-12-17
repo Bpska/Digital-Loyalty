@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:scanloyal_customer/screens/chat_thread_screen.dart';
 
 class ChatThreadPagePlaceholder extends StatelessWidget {

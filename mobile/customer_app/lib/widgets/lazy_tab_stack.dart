@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 
 /// Mount a tab on its first visit, retain its state, and pause hidden tickers.
 class LazyTabStack extends StatefulWidget {

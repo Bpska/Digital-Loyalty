@@ -94,6 +94,7 @@ const emptyState = () => ({
   hotelStarRating: '',
   hotelContactEmail: '',
   coverPhotos: [],
+  hotelHeroCaptions: [],
   highlightPhotos: [],
   openingHours: defaultHours(),
   openingHoursTimeFormat: '12h',
@@ -390,6 +391,7 @@ export default function HeyLanePageEditor() {
   const [facilityInput, setFacilityInput] = useState('');
   const [facilityIconInput, setFacilityIconInput] = useState('auto');
   const [registeredCategory, setRegisteredCategory] = useState('BUSINESS');
+  const [pendingHeroDelete, setPendingHeroDelete] = useState(null);
   const [registeredName, setRegisteredName] = useState('');
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [searchParams] = useSearchParams();
@@ -549,6 +551,7 @@ export default function HeyLanePageEditor() {
             hotelStarRating: meta.hotelStarRating ?? '',
             hotelContactEmail: meta.hotelContactEmail || '',
             coverPhotos: Array.isArray(meta.coverPhotos) ? meta.coverPhotos.filter(Boolean) : [],
+            hotelHeroCaptions: Array.isArray(meta.hotelHeroCaptions) ? meta.hotelHeroCaptions : [],
             highlightPhotos: Array.isArray(meta.highlightPhotos) ? meta.highlightPhotos : [],
             openingHours: meta.openingHours || defaultHours(),
             openingHoursTimeFormat: (meta.openingHoursTimeFormat === '24h' || meta.timeFormat === '24h') ? '24h' : '12h',
@@ -607,8 +610,18 @@ export default function HeyLanePageEditor() {
 
 
 
-  const removePhoto = (idx) =>
-    setForm((f) => ({ ...f, coverPhotos: f.coverPhotos.filter((_, i) => i !== idx) }));
+  const removePhoto = (idx) => {
+    setForm(f => ({ ...f, coverPhotos: f.coverPhotos.filter((_, i) => i !== idx) }));
+    setPendingHeroDelete(null);
+  };
+
+  const editHeroCaption = (url, field, value) => {
+    setForm(current => {
+      const existing = current.hotelHeroCaptions.find(caption => caption.url === url);
+      const next = { ...existing, url, [field]: value };
+      return { ...current, hotelHeroCaptions: [...current.hotelHeroCaptions.filter(caption => caption.url !== url), next] };
+    });
+  };
 
   // Helper to downscale and compress images before uploading
   const compressImage = (file, maxWidth = 1200, quality = 0.82) => {
@@ -779,12 +792,15 @@ export default function HeyLanePageEditor() {
 
       // Upload any remaining data-URL photos to backend instead of dropping them
       const resolvedCovers = [];
+      const resolvedHeroCaptions = [];
       for (const p of form.coverPhotos || []) {
-        if (typeof p === 'string' && p.startsWith('data:')) {
-          resolvedCovers.push(await uploadMediaDataUrl(p));
-        } else if (typeof p === 'string' && p.trim()) {
-          resolvedCovers.push(p.trim());
-        }
+        if (typeof p !== 'string' || !p.trim()) continue;
+        const url = p.startsWith('data:') ? await uploadMediaDataUrl(p) : p.trim();
+        resolvedCovers.push(url);
+        const caption = form.hotelHeroCaptions.find(item => item.url === p);
+        const title = String(caption?.title || '').trim();
+        const subtitle = String(caption?.subtitle || '').trim();
+        if (title || subtitle) resolvedHeroCaptions.push({ url, title, subtitle });
       }
 
       const resolvedHighlights = [];
@@ -817,6 +833,7 @@ export default function HeyLanePageEditor() {
           logoUrl: form.logoUrl,
           ...(isHotelStayCategory(registeredCategory) ? { hotelStarRating: form.hotelStarRating, hotelContactEmail: form.hotelContactEmail } : {}),
           coverPhotos: resolvedCovers,
+          ...(isHotelStayCategory(registeredCategory) ? { hotelHeroCaptions: resolvedHeroCaptions } : {}),
           highlightPhotos: resolvedHighlights,
           facilities: Array.isArray(form.facilities) ? form.facilities : [],
           facilityIcons: Object.fromEntries(
@@ -861,6 +878,7 @@ export default function HeyLanePageEditor() {
       setForm((f) => ({
         ...f,
         coverPhotos: resolvedCovers,
+        hotelHeroCaptions: resolvedHeroCaptions,
         highlightPhotos: resolvedHighlights,
       }));
 
@@ -1162,14 +1180,21 @@ export default function HeyLanePageEditor() {
                 </p>
 
                 <section aria-label="Cover photos" className="space-y-3">
-                  <FieldLabel hint="(up to 10 photos)">Cover Photos ({form.coverPhotos.length}/10)</FieldLabel>
+                  <FieldLabel hint="(up to 10 photos)">{isHotelStayCategory(registeredCategory) ? 'Hotel Hero Photos' : 'Cover Photos'} ({form.coverPhotos.length}/10)</FieldLabel>
                   <p className="text-xs text-slate-500">The first photo is the cover shown in the app. Use the arrows to reorder your cover photos.</p>
                 {/* Photo grid with sequence controls */}
                 {form.coverPhotos.length > 0 && (
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                     {form.coverPhotos.map((url, idx) => (
                       <div key={idx} className="space-y-1">
-                        <PhotoCard url={url} index={idx} onRemove={() => removePhoto(idx)} />
+                        <PhotoCard url={url} index={idx} onRemove={() => isHotelStayCategory(registeredCategory) ? setPendingHeroDelete(url) : removePhoto(idx)} />
+                        {isHotelStayCategory(registeredCategory) && (
+                          <div className="space-y-2 rounded-lg border border-[#3D1C00] bg-[#1A1A1A] p-2 text-xs text-white">
+                            <label className="grid gap-1">Title<Input value={form.hotelHeroCaptions.find(item => item.url === url)?.title || ''} maxLength={120} onChange={event => editHeroCaption(url, 'title', event.target.value)} className="border-[#3D1C00] bg-[#0D0D0D] text-white" /></label>
+                            <label className="grid gap-1">Subtitle<Input value={form.hotelHeroCaptions.find(item => item.url === url)?.subtitle || ''} maxLength={240} onChange={event => editHeroCaption(url, 'subtitle', event.target.value)} className="border-[#3D1C00] bg-[#0D0D0D] text-white" /></label>
+                            {pendingHeroDelete === url && <div className="flex flex-wrap gap-2"><button type="button" onClick={() => setPendingHeroDelete(null)}>Keep photo</button><button type="button" onClick={() => removePhoto(idx)} className="font-semibold text-[#F59820]">Remove photo</button></div>}
+                          </div>
+                        )}
                         <div className="flex items-center justify-between px-1 text-[11px] text-slate-500">
                           <span className="font-semibold">Slide #{idx + 1}</span>
                           <div className="flex gap-1">

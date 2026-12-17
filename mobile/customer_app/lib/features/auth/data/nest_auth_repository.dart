@@ -17,8 +17,9 @@ final class NestAuthRepository implements AuthRepository {
     try {
       if (Platform.isAndroid) return 'ANDROID';
       if (Platform.isIOS) return 'IOS';
-      if (Platform.isWindows || Platform.isMacOS || Platform.isLinux)
+      if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
         return 'WEB';
+      }
     } catch (_) {}
     return 'ANDROID';
   }

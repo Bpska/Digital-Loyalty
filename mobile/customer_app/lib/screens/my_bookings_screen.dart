@@ -1,11 +1,13 @@
+// ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart' show CupertinoPageRoute;
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:scanloyal_customer/features/bookings/bookings_providers.dart';
 import 'package:scanloyal_customer/features/chat/chat_providers.dart';
 import 'package:scanloyal_customer/features/hotel/presentation/hotel_booking_controller.dart';
 import 'package:scanloyal_customer/screens/chat_thread_screen.dart';
+import 'package:scanloyal_customer/features/ordering/presentation/dining_order_details_screen.dart';
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_spacing.dart';
@@ -95,9 +97,15 @@ class _BookingList extends ConsumerWidget {
         return RefreshIndicator(
           color: HeyLaneColors.emerald,
           onRefresh: () async {
+            ref.invalidate(chatFeedStreamProvider);
             ref.invalidate(hotelBookingsProvider);
             ref.invalidate(cafeOrdersProvider);
             ref.invalidate(salonBookingsProvider);
+            await Future.wait<void>([
+              ref.read(hotelBookingsProvider.future).then((_) {}, onError: (_) {}),
+              ref.read(cafeOrdersProvider.future).then((_) {}, onError: (_) {}),
+              ref.read(salonBookingsProvider.future).then((_) {}, onError: (_) {}),
+            ]);
           },
           child: ListView.builder(
             padding: const EdgeInsets.all(HeyLaneSpacing.screenMargin),
@@ -199,6 +207,7 @@ class _BookingCardState extends ConsumerState<_BookingCard> {
     try {
       String successMessage = context.tr('Cancelled successfully');
       if (type == 'hotel') {
+        final unableToCancelMsg = context.tr('Unable to cancel booking');
         final trimmed = reasonCtrl.text.trim();
         final result = await ref.read(hotelBookingControllerProvider.notifier).cancelBooking(
           bookingId: id,
@@ -206,7 +215,7 @@ class _BookingCardState extends ConsumerState<_BookingCard> {
         );
         if (result == null) {
           final errMsg = ref.read(hotelBookingControllerProvider).errorMessage;
-          throw StateError(errMsg ?? context.tr('Unable to cancel booking'));
+          throw StateError(errMsg ?? unableToCancelMsg);
         }
         if (result.refundAmount > 0) {
           successMessage = '${result.message} (Refund ₹${result.refundAmount.toStringAsFixed(2)})';
@@ -323,7 +332,10 @@ class _BookingCardState extends ConsumerState<_BookingCard> {
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: chatId != null
+      onTap: type == 'cafe' && data['diningOrder'] == true && id.isNotEmpty
+          ? () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(
+              builder: (_) => DiningOrderDetailsScreen(orderId: id, businessName: businessName)))
+          : chatId != null
           ? () => Navigator.of(context, rootNavigator: true).push(
                 CupertinoPageRoute<void>(
                   builder: (_) => ChatThreadScreen(chatId: chatId, placeName: businessName),

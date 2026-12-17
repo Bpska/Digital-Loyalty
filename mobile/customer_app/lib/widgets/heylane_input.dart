@@ -1,6 +1,6 @@
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:flutter/services.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
@@ -17,6 +17,7 @@ class HeyLaneTextInput extends StatefulWidget {
   final ValueChanged<String>? onChanged;
   final TextInputType keyboardType;
   final bool obscureText;
+  final bool isPassword;
   final HeyLaneIconName? prefixIcon;
   final Widget? suffix;
   final String? errorText;
@@ -29,6 +30,7 @@ class HeyLaneTextInput extends StatefulWidget {
     this.onChanged,
     this.keyboardType = TextInputType.text,
     this.obscureText = false,
+    this.isPassword = false,
     this.prefixIcon,
     this.suffix,
     this.errorText,
@@ -110,6 +112,8 @@ class _HeyLaneTextInputState extends State<HeyLaneTextInput> {
                   onChanged: widget.onChanged,
                   keyboardType: widget.keyboardType,
                   obscureText: widget.obscureText,
+                  autocorrect: !(widget.isPassword || widget.obscureText),
+                  enableSuggestions: !(widget.isPassword || widget.obscureText),
                   style: HeyLaneType.input(color: context.heyLane.text),
                   decoration: InputDecoration(
                     hintText: widget.hint == null ? null : context.tr(widget.hint!),

@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:scanloyal_customer/core/image/image_url_optimizer.dart';
 
 /// Configures and manages bounded image memory caching across the application.

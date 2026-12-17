@@ -1,9 +1,8 @@
-import { useBusinessGst } from '../utils/useBusinessGst';
-import { calculateBusinessGst } from '../utils/businessGst';
-import BusinessGstSummary from '../components/BusinessGstSummary';
+import { safeErrorMessage } from '@/core/api/apiError';
+import { createSecureId } from '@/shared/utils/secureId';
 import PageBreadcrumbTrail from '@/shared/components/layout/PageBreadcrumbTrail';
 import { tenantStorageKey } from '@/shared/api/tenantStorage';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { readCheckoutDraft } from '../utils/checkoutDraft';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
@@ -21,6 +20,7 @@ import {
   Download,
   Share2,
   CheckCircle2,
+  CircleAlert,
   ArrowLeft,
   Plus,
   Minus,
@@ -70,13 +70,7 @@ function ConfirmedBillCheckoutPage({ draft }) {
   const [discountType, setDiscountType] = useState('PERCENT'); // 'PERCENT' | 'FLAT'
   const [discountValue, setDiscountValue] = useState(0); // 0, 5, 10, 15, 20 etc.
   const couponCode = draft.couponCode || null;
-  const couponDiscountAmount = Math.max(0, Number(draft.discountAmount) || 0);
   const isExistingTableOrder = Boolean(selectedTableId && selectedTableId !== 'COUNTER');
-  const businessGst = useBusinessGst();
-  const { gstRate } = businessGst;
-  const applyGst = gstRate > 0;
-  const [packagingCharge, setPackagingCharge] = useState(0);
-
   // Payment method
   const [paymentMode, setPaymentMode] = useState('CASH'); // 'CASH' | 'UPI' | 'CARD'
   const [cashTendered, setCashTendered] = useState('');
@@ -89,7 +83,11 @@ function ConfirmedBillCheckoutPage({ draft }) {
   // Generated receipt modal
   const [finalReceipt, setFinalReceipt] = useState(null);
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
-  const [toastMessage, setToastMessage] = useState(null);
+  const [paymentNotice, setPaymentNotice] = useState(null);
+  const [quoteResult, setQuoteResult] = useState(null);
+  const [quoteRevision, setQuoteRevision] = useState(0);
+  const [checkoutId] = useState(() => draft.checkoutId || createSecureId());
+  const paymentInFlight = useRef(false);
   const branchAddress = [
     activeBranch?.addressLine1,
     activeBranch?.addressLine2,
@@ -99,15 +97,14 @@ function ConfirmedBillCheckoutPage({ draft }) {
   ].filter(Boolean).join(', ') || activeBranch?.address || '';
   const cashierName = user?.name || user?.fullName || 'Staff';
 
-  const showToast = (msg) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000);
+  const showPaymentNotice = (message, type = 'error') => {
+    setPaymentNotice({ message, type, at: new Date() });
   };
 
   // Modify item quantity
   const handleUpdateItemQty = (index, delta) => {
     const updated = [...billItems];
-    const newQty = updated[index].qty + delta;
+    const newQty = Number(updated[index].qty) + delta;
     if (newQty <= 0) {
       updated.splice(index, 1);
     } else {
@@ -117,39 +114,40 @@ function ConfirmedBillCheckoutPage({ draft }) {
   };
 
   // ── FINANCIAL CALCULATIONS ──
-  const subtotal = billItems.reduce((sum, item) => sum + (Number(item.price) || 0) * (Number(item.qty) || 1), 0);
+  const pricingRequest = useMemo(() => ({
+    branchId: activeBranch?.id,
+    ...(isExistingTableOrder ? { tableId: selectedTableId } : {
+      items: billItems.map(item => ({
+        id: item.id, itemId: item.itemId || item.id, variantId: item.variantId || undefined, qty: Number(item.qty),
+      })),
+      ...(discountType === 'PERCENT'
+        ? { discountPercent: Number(discountValue) || 0 }
+        : { discountAmount: Math.max(0, Number(discountValue) || 0) }),
+    }),
+  }), [activeBranch?.id, isExistingTableOrder, selectedTableId, billItems, discountType, discountValue]);
 
-  const afterCoupon = Math.max(0, subtotal - couponDiscountAmount);
-  const extraDiscountAmount =
-    discountType === 'PERCENT'
-      ? Number(((afterCoupon * (Number(discountValue) || 0)) / 100).toFixed(2))
-      : Math.min(afterCoupon, Math.max(0, Number(discountValue) || 0));
-  const discountAmount = Number((couponDiscountAmount + extraDiscountAmount).toFixed(2));
+  useEffect(() => {
+    if (!isExistingTableOrder && !billItems.length) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const result = await restaurantApi.previewBill(pricingRequest, controller.signal);
+        const quote = result?.data ?? result;
+        if (!Array.isArray(quote?.items) || !Number.isFinite(quote.grandTotal)) throw new Error('Billing returned an invalid total.');
+        if (!controller.signal.aborted) setQuoteResult({ request: pricingRequest, revision: quoteRevision, quote });
+      } catch (error) {
+        if (!controller.signal.aborted) setQuoteResult({ request: pricingRequest, revision: quoteRevision, error: safeErrorMessage(error, 'Could not load the bill total.') });
+      }
+    }, 150);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [pricingRequest, quoteRevision, isExistingTableOrder, billItems.length]);
 
-  const discountedAmount = Math.max(0, subtotal - discountAmount);
-  const { base: computedTaxable, tax: computedGst, total: computedTaxTotal } = calculateBusinessGst(discountedAmount, businessGst);
-
-  const useServerTableTotals =
-    isExistingTableOrder &&
-    extraDiscountAmount === 0 &&
-    (Number(packagingCharge) || 0) === 0 &&
-    draft.total !== undefined &&
-    draft.total !== null &&
-    billItems.length === (draft.items || []).length;
-
-  const gstAmount = useServerTableTotals && draft.tax !== undefined ? Number(draft.tax) : computedGst;
-  const taxableAmount = useServerTableTotals
-    ? Number(Math.max(0, Number(draft.total) - gstAmount).toFixed(2))
-    : computedTaxable;
-
-  const currentGstRate = applyGst ? Math.max(0, Number(gstRate) || 0) : 0;
-  const halfRate = Number((currentGstRate / 2).toFixed(3));
-  const cgstAmount = (gstAmount / 2).toFixed(2);
-  const sgstAmount = (gstAmount / 2).toFixed(2);
-
-  const grandTotal = useServerTableTotals
-    ? Number(Number(draft.total).toFixed(2))
-    : Math.round((computedTaxTotal + (Number(packagingCharge) || 0)) * 100) / 100;
+  const currentQuote = quoteResult?.request === pricingRequest && quoteResult.revision === quoteRevision ? quoteResult : null;
+  const quote = currentQuote?.quote;
+  const displayItems = quote?.items ?? billItems;
+  const { subtotal = 0, discountAmount = 0, taxableAmount = 0, cgst = 0, sgst = 0, igst = 0, cess = 0, grandTotal = 0, paidTotal = 0 } = quote ?? {};
+  const gstAmount = cgst + sgst + igst + cess;
+  const taxRows = [['CGST', cgst], ['SGST', sgst], ['IGST', igst], ['Cess', cess]].filter(([, amount]) => amount > 0);
 
   const parsedCashTendered = cashTendered === '' ? NaN : Number(cashTendered);
   const isCashInsufficient =
@@ -161,13 +159,17 @@ function ConfirmedBillCheckoutPage({ draft }) {
   // Fetch branch-configured UPI QR from backend whenever Grand Total or branch updates
   useEffect(() => {
     let cancelled = false;
-    if (paymentMode !== 'UPI' || grandTotal <= 0) {
+    if (paymentMode !== 'UPI' || !quote || grandTotal <= 0) {
       setUpiQrDataUrl('');
       setUpiMeta(null);
       setUpiQrError('');
       return;
     }
     setUpiQrError('');
+    setUpiMeta(null);
+    setUpiQrDataUrl('');
+    setUpiConfirmed(false);
+    setUpiReference('');
     (async () => {
       try {
         const res = await restaurantApi.getUpiQr({
@@ -205,90 +207,85 @@ function ConfirmedBillCheckoutPage({ draft }) {
     return () => {
       cancelled = true;
     };
-  }, [paymentMode, grandTotal, activeBranch?.id, currentTable?.name, draft?.orderRef]);
+  }, [paymentMode, quote, grandTotal, activeBranch?.id, currentTable?.name, draft?.orderRef]);
 
   // ── CLICK "PAYMENT SUCCESS" BUTTON ──
   const handlePaymentSuccess = async () => {
-    if (!businessGst.ready || isProcessingPayment) return;
+    if (!quote || paymentInFlight.current || finalReceipt) return;
     if (billItems.length === 0) {
-      showToast('Cannot process payment on an empty bill.');
+      showPaymentNotice('Add an item before confirming payment.');
       return;
     }
     if (paymentMode === 'CASH') {
       if (cashTendered === '' || !Number.isFinite(parsedCashTendered)) {
-        showToast('Enter the actual cash amount received from the customer.');
+        showPaymentNotice('Enter the actual cash amount received from the customer.');
         return;
       }
       if (parsedCashTendered < grandTotal) {
-        showToast(`Insufficient cash received: ₹${parsedCashTendered.toFixed(2)} is less than bill total ₹${grandTotal.toFixed(2)}.`);
+        showPaymentNotice(`Insufficient cash received: ₹${parsedCashTendered.toFixed(2)} is less than bill total ₹${grandTotal.toFixed(2)}.`);
         return;
       }
     }
     if (paymentMode === 'UPI' && grandTotal > 0) {
-      if (upiQrError || !upiMeta?.payeeVpa) {
-        showToast(upiQrError || 'Configure branch UPI ID in Business Profile first.');
+      if (upiQrError || !upiMeta?.payeeVpa || Number(upiMeta.amount) !== grandTotal) {
+        showPaymentNotice(upiQrError || 'Wait for the UPI QR for this bill total.');
         return;
       }
       if (!upiReference.trim() || upiReference.trim().length < 4) {
-        showToast('Enter the customer UPI transaction reference / UTR before confirming.');
+        showPaymentNotice('Enter the customer UPI transaction reference / UTR before confirming.');
         return;
       }
       if (!upiConfirmed) {
-        showToast('Confirm that UPI payment is verified before issuing the receipt.');
+        showPaymentNotice('Confirm that UPI payment is verified before issuing the receipt.');
         return;
       }
     }
 
+    paymentInFlight.current = true;
     setIsProcessingPayment(true);
+    setPaymentNotice(null);
 
     const now = new Date();
-    const clientInvoiceNo = `INV-${now.getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
 
     let settleData = null;
     // Save payment before clearing the confirmed bill or releasing its table.
     try {
       const res = await restaurantApi.settleBill(
         {
-          tableId: isExistingTableOrder ? selectedTableId : undefined,
-          invoiceNo: clientInvoiceNo,
-          grandTotal,
+          ...pricingRequest,
+          expectedTotal: grandTotal,
           paymentMode,
-          paymentReference: paymentMode === 'UPI' ? upiReference.trim() : undefined,
           upiConfirmed: paymentMode === 'UPI' ? upiConfirmed : undefined,
+          paymentReference: paymentMode === 'UPI' ? upiReference.trim() : undefined,
           cashTendered: paymentMode === 'CASH' ? parsedCashTendered : undefined,
           amountPaid: paymentMode === 'CASH' ? parsedCashTendered : grandTotal,
-          discountAmount,
-          extraDiscountAmount,
-          couponCode,
+          couponCode: couponCode || undefined,
           customerPhone,
           customerName,
-          branchId: activeBranch?.id,
-          checkoutId: draft.checkoutId,
-          items: billItems.map((it) => ({
-            id: it.id,
-            itemId: it.itemId || it.id,
-            variantId: it.variantId || null,
-            name: it.name,
-            qty: Number(it.qty || it.quantity || 1),
-            price: Number(it.price || 0),
-          })),
+          checkoutId,
         },
-        draft.checkoutId,
+        checkoutId,
       );
       settleData = res?.data || res;
+      if (typeof settleData?.invoiceNo !== 'string' || !settleData.invoiceNo.trim()) {
+        throw new Error('The server did not return a receipt number. Retry this bill to recover the receipt.');
+      }
     } catch (e) {
+      paymentInFlight.current = false;
       setIsProcessingPayment(false);
-      showToast(e?.error?.message || e?.response?.data?.message || e?.message || 'Payment could not be saved. Please try again.');
+      if ((e?.statusCode ?? e?.response?.status) === 409 && /bill total changed/i.test(e.message)) setQuoteRevision(value => value + 1);
+      const message = safeErrorMessage(e, 'Payment could not be confirmed. Please try again.');
+      showPaymentNotice(message === 'Request validation failed' ? 'The server rejected the checkout details. Review the bill and payment details, then try again.' : message);
       return;
     }
 
-    const authoritativeInvoiceNo = settleData?.invoiceNo || clientInvoiceNo;
+    const authoritativeInvoiceNo = settleData.invoiceNo;
     const receiptPayload = {
       invoiceNo: authoritativeInvoiceNo,
       date: now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
       time: now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }),
       branchName: settleData?.branchName || activeBranch?.name || foodBrand.defaultBusinessName,
-      gstin: settleData?.gstin ?? businessGst.gstin,
+      gstin: settleData.gstin,
       address: settleData?.address || branchAddress,
       phone: settleData?.phone || activeBranch?.phone || '',
       tableName: currentTable?.name || 'Counter Sale',
@@ -296,23 +293,23 @@ function ConfirmedBillCheckoutPage({ draft }) {
       customerPhone: customerPhone || 'Walk-in Guest',
       customerName: customerName || 'Valued Customer',
       cashier: settleData?.cashier || cashierName,
-      items: billItems,
+      items: displayItems,
       subtotal,
       discountAmount,
       couponCode,
       discountPercent: discountType === 'PERCENT' ? discountValue : 0,
       taxableAmount,
-      gstRate: currentGstRate,
-      priceIncludesTax: businessGst.priceIncludesTax,
       gstAmount,
-      cgstAmount,
-      sgstAmount,
-      packagingCharge,
+      cgstAmount: cgst,
+      sgstAmount: sgst,
+      igstAmount: igst,
+      cessAmount: cess,
+      paidTotal,
       grandTotal: settleData?.grandTotal !== undefined ? Number(settleData.grandTotal) : grandTotal,
       paymentMode,
       paymentReference: settleData?.paymentReference || (paymentMode === 'UPI' ? upiReference.trim() : undefined),
       cashTendered: paymentMode === 'CASH' ? parsedCashTendered : null,
-      changeDue: paymentMode === 'CASH' ? changeDue : null
+      changeDue: paymentMode === 'CASH' ? Number(settleData.changeDue ?? changeDue) : null
     };
 
     // Update the local table cache after successful settlement.
@@ -346,12 +343,16 @@ function ConfirmedBillCheckoutPage({ draft }) {
 
     // 3. Save completed invoice to storage
     try {
-      const invoices = JSON.parse(localStorage.getItem(tenantStorageKey('heylane_invoices')) || '[]');
-      localStorage.setItem(tenantStorageKey('heylane_invoices'), JSON.stringify([receiptPayload, ...invoices]));
+      const invoiceKey = tenantStorageKey('heylane_invoices');
+      const invoices = JSON.parse(localStorage.getItem(invoiceKey) || '[]');
+      localStorage.setItem(invoiceKey, JSON.stringify([receiptPayload, ...invoices.filter(invoice => invoice.invoiceNo !== authoritativeInvoiceNo)]));
     } catch { }
 
-    // Clear pending bill
-    localStorage.removeItem(tenantStorageKey('heylane_pending_bill'));
+    try {
+      const draftKey = tenantStorageKey('heylane_pending_bill');
+      const pending = JSON.parse(localStorage.getItem(draftKey) || 'null');
+      if (pending?.tableId === draft.tableId && pending.checkoutId === draft.checkoutId) localStorage.removeItem(draftKey);
+    } catch { }
 
     // Cross-tab broadcast
     window.dispatchEvent(new Event('heylane_table_updated'));
@@ -359,7 +360,7 @@ function ConfirmedBillCheckoutPage({ draft }) {
 
     setIsProcessingPayment(false);
     setFinalReceipt(receiptPayload);
-    showToast(`✓ Payment Success! Invoice ${authoritativeInvoiceNo} generated.`);
+    showPaymentNotice(`Receipt ${authoritativeInvoiceNo} generated.`, 'success');
   };
 
   // Start Next Bill / Reset
@@ -538,7 +539,7 @@ function ConfirmedBillCheckoutPage({ draft }) {
             </span>
           </div>
           <p className="text-xs sm:text-[13px] text-[#6F5444] font-medium mt-0.5">
-            Apply discounts, review business GST, select payment method, and click <strong>Payment Success</strong> to issue the receipt.
+            Review the bill total and confirm the payment to generate a receipt.
           </p>
         </div>
 
@@ -552,11 +553,20 @@ function ConfirmedBillCheckoutPage({ draft }) {
         />
       </div>
 
-      {/* ── TOAST ALERT ── */}
-      {toastMessage && (
-        <div className="mb-5 p-3.5 bg-emerald-600 text-white rounded-2xl flex items-center justify-center gap-2 text-xs sm:text-sm font-bold shadow-md animate-in fade-in slide-in-from-top-1">
-          <CheckCircle2 className="w-4 h-4 shrink-0" />
-          <span>{toastMessage}</span>
+      {paymentNotice && (
+        <div
+          role={paymentNotice.type === 'error' ? 'alert' : 'status'}
+          className={`mb-5 flex items-start gap-2 rounded-2xl border p-3.5 text-xs sm:text-sm ${paymentNotice.type === 'error' ? 'border-red-200 bg-red-50 text-red-900' : 'border-emerald-200 bg-emerald-50 text-emerald-900'}`}
+        >
+          {paymentNotice.type === 'error' ? <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> : <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />}
+          <div className="flex-1">
+            <p className="font-bold">{paymentNotice.type === 'error' ? 'Receipt not confirmed' : 'Payment saved'}</p>
+            <p>{paymentNotice.message}</p>
+            <time dateTime={paymentNotice.at.toISOString()} className="mt-1 block text-xs">
+              {paymentNotice.at.toLocaleTimeString('en-IN', { timeStyle: 'short', timeZone: 'Asia/Kolkata' })} IST
+            </time>
+          </div>
+          <button type="button" onClick={() => setPaymentNotice(null)} aria-label="Dismiss payment notice"><X className="h-4 w-4" /></button>
         </div>
       )}
 
@@ -636,11 +646,9 @@ function ConfirmedBillCheckoutPage({ draft }) {
           <div className="bg-[#FFFDFB] border border-[#EFE2D3] rounded-2xl p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] space-y-3">
             <div className="flex items-center justify-between pb-2.5 border-b border-[#F2E5D7]">
               <span className="text-xs font-extrabold text-[#4A1D0A] uppercase tracking-wider">
-                Bill Items ({billItems.length})
+                Bill Items ({displayItems.length})
               </span>
-              <span className="text-xs font-mono font-bold text-[#6F5444]">
-                Subtotal: ₹{subtotal}
-              </span>
+              {quote && <span className="text-xs font-mono font-bold text-[#6F5444]">Subtotal: ₹{subtotal.toFixed(2)}</span>}
             </div>
 
             {billItems.length === 0 ? (
@@ -653,15 +661,16 @@ function ConfirmedBillCheckoutPage({ draft }) {
               </div>
             ) : (
               <div className="space-y-2">
-                {billItems.map((item, idx) => (
+                {displayItems.map((item, idx) => (
                   <div
                     key={idx}
                     className="p-3 bg-[#FAF3EB]/70 border border-[#EAD7C4] rounded-2xl flex items-center justify-between text-xs"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="flex items-center gap-1.5 shrink-0">
+                      {isExistingTableOrder ? <span className="shrink-0 font-mono font-bold">×{item.qty}</span> : <div className="flex items-center gap-1.5 shrink-0">
                         <button
                           type="button"
+                          disabled={isProcessingPayment}
                           onClick={() => handleUpdateItemQty(idx, -1)}
                           className="w-6 h-6 rounded-lg bg-white border border-[#DFC8B0] flex items-center justify-center font-bold text-[#4A200D] hover:bg-[#FAF1E6] cursor-pointer"
                         >
@@ -672,12 +681,13 @@ function ConfirmedBillCheckoutPage({ draft }) {
                         </span>
                         <button
                           type="button"
+                          disabled={isProcessingPayment}
                           onClick={() => handleUpdateItemQty(idx, 1)}
                           className="w-6 h-6 rounded-lg bg-white border border-[#DFC8B0] flex items-center justify-center font-bold text-[#4A200D] hover:bg-[#FAF1E6] cursor-pointer"
                         >
                           +
                         </button>
-                      </div>
+                      </div>}
 
                       <div className="truncate">
                         <span className="font-extrabold text-[#2B1409] truncate block">
@@ -693,14 +703,15 @@ function ConfirmedBillCheckoutPage({ draft }) {
                       <span className="font-mono font-black text-[#4A1D0A] text-sm">
                         ₹{item.price * item.qty}
                       </span>
-                      <button
+                      {!isExistingTableOrder && <button
                         type="button"
+                        disabled={isProcessingPayment}
                         onClick={() => handleUpdateItemQty(idx, -item.qty)}
                         className="text-[#9C8171] hover:text-[#DC2626] p-1 cursor-pointer"
                         title="Remove item"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      </button>}
                     </div>
                   </div>
                 ))}
@@ -708,8 +719,7 @@ function ConfirmedBillCheckoutPage({ draft }) {
             )}
           </div>
 
-          {/* 3. Discount & Tax Adjustments Card */}
-          <div className="bg-[#FFFDFB] border border-[#EFE2D3] rounded-2xl p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] space-y-4">
+          {isExistingTableOrder ? <p className="text-xs text-[#6F5444]">Edit items on the table’s active order before returning to checkout.</p> : <fieldset disabled={isProcessingPayment} className="bg-[#FFFDFB] border border-[#EFE2D3] rounded-2xl p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] space-y-4">
             <span className="text-xs font-extrabold text-[#4A1D0A] uppercase tracking-wider block">
               Discounts & Tax Configuration
             </span>
@@ -766,8 +776,7 @@ function ConfirmedBillCheckoutPage({ draft }) {
               </div>
             </div>
 
-            <BusinessGstSummary settings={businessGst} />
-          </div>
+          </fieldset>}
         </div>
 
         {/* ════════ RIGHT COLUMN (5 COLS): PAYMENT & FINAL SUMMARY ════════ */}
@@ -797,18 +806,13 @@ function ConfirmedBillCheckoutPage({ draft }) {
                 <span className="font-mono font-bold text-[#2B1409]">₹{taxableAmount.toFixed(2)}</span>
               </div>
 
-              {applyGst && currentGstRate > 0 && (
-                <>
-                  <div className="flex items-center justify-between text-[#7D6252] text-[11px]">
-                    <span>CGST ({halfRate}%)</span>
-                    <span className="font-mono font-bold text-[#4A200D]">₹{cgstAmount}</span>
-                  </div>
-                  <div className="flex items-center justify-between text-[#7D6252] text-[11px]">
-                    <span>SGST ({halfRate}%)</span>
-                    <span className="font-mono font-bold text-[#4A200D]">₹{sgstAmount}</span>
-                  </div>
-                </>
-              )}
+              {taxRows.map(([label, amount]) => (
+                <div key={label} className="flex items-center justify-between text-[#7D6252] text-[11px]">
+                  <span>{label}</span>
+                  <span className="font-mono font-bold text-[#4A200D]">₹{amount.toFixed(2)}</span>
+                </div>
+              ))}
+              {paidTotal > 0 && <div className="flex justify-between"><span>Already paid</span><span>₹{paidTotal.toFixed(2)}</span></div>}
 
               {/* Grand Total */}
               <div className="pt-3 border-t border-[#F2E5D7] flex items-center justify-between">
@@ -818,11 +822,17 @@ function ConfirmedBillCheckoutPage({ draft }) {
                 </div>
                 <div className="text-right">
                   <span className="text-2xl sm:text-3xl font-black font-mono tracking-tight text-[#8B3E12]">
-                    ₹{grandTotal}
+                    {quote ? `₹${grandTotal.toFixed(2)}` : '—'}
                   </span>
                 </div>
               </div>
             </div>
+
+            {!quote && billItems.length > 0 && (currentQuote?.error ? (
+              <p role="alert" className="text-xs font-semibold text-red-700">
+                {currentQuote.error} <button type="button" className="underline" onClick={() => setQuoteRevision(value => value + 1)}>Retry bill total</button>
+              </p>
+            ) : <p role="status" className="text-xs text-[#6F5444]">Calculating bill total…</p>)}
 
             {/* Payment Method Selector */}
             <div className="pt-3 border-t border-[#F2E5D7] space-y-2.5">
@@ -951,12 +961,12 @@ function ConfirmedBillCheckoutPage({ draft }) {
             <button
               type="button"
               onClick={handlePaymentSuccess}
-              disabled={billItems.length === 0 || isProcessingPayment || !businessGst.ready}
+              disabled={!quote || isProcessingPayment || Boolean(finalReceipt)}
               className="w-full py-3.5 bg-gradient-to-r from-[#8B3E12] to-[#6E2E0B] hover:from-[#7A350E] hover:to-[#592306] disabled:opacity-50 text-white text-sm font-black rounded-2xl shadow-md flex items-center justify-center gap-2 transition-all transform active:scale-98 tracking-wide uppercase cursor-pointer"
             >
               <CheckCircle2 className="w-5 h-5 stroke-[2.5]" />
               <span>
-                {isProcessingPayment ? 'Processing...' : 'Payment Success (Create Receipt)'}
+                {isProcessingPayment ? 'Saving payment…' : 'Confirm Payment & Generate Receipt'}
               </span>
             </button>
           </div>
@@ -967,7 +977,7 @@ function ConfirmedBillCheckoutPage({ draft }) {
       {finalReceipt && (
         <CafeTaxInvoiceReceipt
           receipt={finalReceipt}
-          onClose={() => setFinalReceipt(null)}
+          onClose={handleStartNewBill}
           onNextTable={handleStartNewBill}
           nextTableLabel="Next Table"
         />

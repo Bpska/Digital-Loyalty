@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:scanloyal_customer/screens/place_page_screen.dart';
 
 /// PlacePagePlaceholder forwards to the fully implemented PlacePageScreen.

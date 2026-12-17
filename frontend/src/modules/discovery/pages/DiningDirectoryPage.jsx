@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams, useLocation } from 'react-router-dom'
 import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import LaneViewSearch from './LaneViewSearch';
 import { apiClient } from '@/shared/api/client';
 import httpClient, { safeErrorMessage } from '@/core/api/httpClient';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
@@ -209,8 +210,6 @@ export default function DiningDirectoryPage({ view = false }) {
   const [locating, setLocating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState(null);
-  const [rows, setRows] = useState([]);
-  const [loadingRows, setLoadingRows] = useState(false);
 
   const flash = useCallback((type, message) => {
     setToast({ type, message });
@@ -280,31 +279,6 @@ export default function DiningDirectoryPage({ view = false }) {
     activeBranch?.addressLine1,
     activeBranch?.city,
   ]);
-
-  // Load published businesses when in Lane View mode
-  useEffect(() => {
-    if (!view) return;
-    setLoadingRows(true);
-    apiClient
-      .get('/customer/nearby-branches')
-      .then((response) => {
-        const items = (response.data?.items ?? response.items ?? []).map((b) => ({
-          id: b.id,
-          branchId: b.branchId || b.id,
-          businessId: b.businessId || b.id,
-          name: b.businessName || b.name,
-          branchName: b.branchName || b.name,
-          businessType: (b.businessType || 'RETAIL').toUpperCase(),
-          address: b.address || '',
-          city: b.city || '',
-          latitude: typeof b.latitude === 'number' ? b.latitude : null,
-          longitude: typeof b.longitude === 'number' ? b.longitude : null,
-        }));
-        setRows(items);
-      })
-      .catch(() => {})
-      .finally(() => setLoadingRows(false));
-  }, [view]);
 
   const reverseGeocode = useCallback(async (lat, lng) => {
     try {
@@ -463,57 +437,10 @@ export default function DiningDirectoryPage({ view = false }) {
     : '/lane-map';
 
   if (view) {
-    return (
-      <main className="w-full space-y-5 pb-16 text-[#2B1409]">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-5 shadow-2xs">
-          <div>
-            <h1 className="text-xl font-extrabold text-[#2B1409]">Lane View Directory</h1>
-            <p className="text-xs text-[#6F5444] mt-0.5">
-              Published business locations using saved branch coordinates.
-            </p>
-          </div>
-          <Link
-            to={laneMapPath}
-            style={{
-              backgroundColor: 'var(--cafe-accent, #111111)',
-              color: 'var(--cafe-accent-text, #FFFFFF)',
-            }}
-            className="h-9 px-4 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 self-start shadow-2xs hover:opacity-95 transition-opacity"
-          >
-            <MapPin className="w-3.5 h-3.5" />
-            <span>Set My Business Location</span>
-          </Link>
-        </div>
-
-        {loadingRows ? (
-          <p className="text-sm text-[#6F5444]">Loading locations…</p>
-        ) : (
-          <ul className="grid gap-4 md:grid-cols-3">
-            {rows.map((b) => (
-              <li
-                key={b.id}
-                className="rounded-2xl border border-[#EFE2D3] bg-[#FFFDFB] p-4 shadow-2xs"
-              >
-                <h2 className="font-extrabold text-[#2B1409]">{b.name}</h2>
-                <p className="text-xs text-[#7D6252] mt-0.5">
-                  {b.businessType} · {b.branchName}
-                </p>
-                <p className="text-xs text-[#6F5444] mt-2">
-                  {b.address || b.city || 'Address not set'}
-                </p>
-                <Link
-                  to={`/discovery/business/${b.businessId}?branchId=${b.branchId}`}
-                  style={{ color: 'var(--cafe-accent, #111111)' }}
-                  className="mt-3 inline-flex items-center gap-1 text-xs font-bold hover:underline"
-                >
-                  Open storefront →
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </main>
-    );
+    const savedCenter = pin.latitude !== '' && pin.longitude !== ''
+      ? { latitude: Number(pin.latitude), longitude: Number(pin.longitude) }
+      : undefined;
+    return <LaneViewSearch savedCenter={savedCenter} laneMapPath={laneMapPath} />;
   }
 
   return (

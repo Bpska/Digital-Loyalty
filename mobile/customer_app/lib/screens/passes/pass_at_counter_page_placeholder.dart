@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:scanloyal_customer/screens/pass_at_counter_screen.dart';
 
 /// PassAtCounterPage placeholder delegating directly to PassAtCounterScreen

@@ -163,6 +163,9 @@ final class NestHotelRepository implements HotelRepository {
     required String checkOut,
     required List<QuoteRoomItem> rooms,
     String? couponCode,
+    String? stayMode,
+    int? packHours,
+    String? checkInTime,
   }) async {
     final response = await _api.dio.post<Map<String, dynamic>>(
       '/public/hotels/$propertyId/quotes',
@@ -172,6 +175,10 @@ final class NestHotelRepository implements HotelRepository {
         'rooms': rooms.map((room) => room.toJson()).toList(),
         if (couponCode != null && couponCode.isNotEmpty)
           'couponCode': couponCode,
+        if (stayMode != null && stayMode.isNotEmpty) 'stayMode': stayMode,
+        if (packHours != null) 'packHours': packHours,
+        if (checkInTime != null && checkInTime.isNotEmpty)
+          'checkInTime': checkInTime,
       },
       options: Options(extra: {'skipAuth': true}),
     );

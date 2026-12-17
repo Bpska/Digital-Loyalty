@@ -1,10 +1,9 @@
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:scanloyal_customer/features/chat/chat_providers.dart';
-import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
 
 /// Screen allowing customers to book table / appointment / service slots directly

@@ -16,6 +16,7 @@ import { signHotelQuote, verifyHotelQuoteSignature } from './pricing/hotel-quote
 import { resolveBusinessTaxForStay } from './pricing/business-tax-default';
 import { applyHotelSeasonalRate } from './hotel-seasonal-pricing';
 import { hotelDateKey } from './hotel-local-dates';
+import { standardRoomAmenities } from './room-setup-options';
 
 import { RedisCacheService } from '../../infrastructure/redis/redis-cache.service';
 
@@ -67,7 +68,8 @@ export class HotelPricingService {
 
       const dynamicOffers = dbPromotions.map((p) => ({
         id: p.id,
-        title: p.name,
+        title: p.name.split('||')[0] || p.name,
+        announcement: p.announcement,
         discountType: p.type,
         discountValue: Number(p.value),
         ...(p.type === 'PERCENT' ? { discountPercent: Number(p.value) } : {}),
@@ -110,6 +112,8 @@ export class HotelPricingService {
         branchId: true,
         name: true,
         timeZone: true,
+        manualRoomsFull: true,
+        hourlyStayConfigs: true,
         roomTypes: {
           where: { isActive: true },
           orderBy: { sort: 'asc' as const },
@@ -120,6 +124,14 @@ export class HotelPricingService {
             extraPaxConfigs: { take: 1, select: { extraAdultCharge: true, extraMattressCharge: true } },
             amenities: { select: { amenity: { select: { name: true } } } },
             mediaAssets: { where: { OR: [{ roomId: null }, { room: { status: 'ACTIVE' as const } }] }, orderBy: { sortOrder: 'asc' as const }, take: 6, select: { url: true, caption: true, tag: true } },
+            rooms: {
+              where: { status: 'ACTIVE' as const },
+              orderBy: { number: 'asc' as const },
+              select: {
+                id: true, number: true, floor: true, usesOwnMedia: true, amenityCodes: true,
+                mediaAssets: { orderBy: { sortOrder: 'asc' as const }, select: { url: true, caption: true, tag: true } },
+              },
+            },
           },
         },
       };
@@ -158,11 +170,14 @@ export class HotelPricingService {
         if (!rateDayByRoomType.has(rateDay.roomTypeId)) rateDayByRoomType.set(rateDay.roomTypeId, { basePrice: Number(rateDay.basePrice), extraAdultPrice: Number(rateDay.extraAdultPrice) });
       }
 
+      const amenityNameByCode = new Map(standardRoomAmenities.map((a) => [a.code, a.name]));
       return {
         id: prop.id,
         businessId: prop.businessId,
         branchId: prop.branchId,
         name: prop.name,
+        roomsFull: prop.manualRoomsFull,
+        hourlyStayConfigs: prop.hourlyStayConfigs,
         roomTypes: prop.roomTypes.map((roomType) => {
           let configuredPricing: Record<string, unknown> = {};
           const rawDescription = roomType.description || '';
@@ -183,6 +198,16 @@ export class HotelPricingService {
             maxAdults: roomType.maxAdults, maxOccupancy: roomType.maxOccupancy,
             basePrice, weekendRate, extraAdultCharge,
             ratePlans: roomType.ratePlans, amenities: roomType.amenities, mediaAssets: roomType.mediaAssets,
+            rooms: (roomType.rooms || []).map((room) => ({
+              id: room.id,
+              number: room.number,
+              floor: room.floor,
+              usesOwnMedia: room.usesOwnMedia,
+              mediaAssets: room.mediaAssets,
+              amenities: Array.isArray(room.amenityCodes)
+                ? (room.amenityCodes as string[]).map((code) => ({ name: amenityNameByCode.get(code) || code }))
+                : null,
+            })),
           };
         }),
       };
@@ -228,29 +253,33 @@ export class HotelPricingService {
   createTaxSlab(businessId:string,actorId:string,key:string,propertyId:string,dto:CreateTaxSlabDto){return this.mutate(businessId,actorId,key,'hotel.tax_slab.created',propertyId,dto,async(tx)=>{await this.property(tx,businessId,propertyId);if(dto.maxTariff!==undefined&&dto.maxTariff<dto.minTariff)this.invalid('Maximum tariff must be greater than minimum tariff');if(dto.effectiveTo&&dto.effectiveTo<dto.effectiveFrom)this.invalid('Tax slab effective dates are invalid');return tx.hotelAccommodationTaxSlab.create({data:{id:uuidv7(),businessId,propertyId,...dto,effectiveFrom:dateOnly(dto.effectiveFrom),...(dto.effectiveTo?{effectiveTo:dateOnly(dto.effectiveTo)}:{})}});});}
 
   async quote(propertyId:string,dto:CreateHotelQuoteDto,extension?:{businessId:string;originalCheckIn:string}){
-    let stayDates:Date[];try{const checkout=dateOnly(dto.checkOut);stayDates=datesInRange(dto.checkIn,new Date(checkout.valueOf()-DAY_MS).toISOString().slice(0,10));}catch(error){this.invalid((error as Error).message);}
+    const isHourly = dto.stayMode === 'HOURLY';
+    let stayDates:Date[];try{if(isHourly){stayDates=[dateOnly(dto.checkIn)];}else{const checkout=dateOnly(dto.checkOut);stayDates=datesInRange(dto.checkIn,new Date(checkout.valueOf()-DAY_MS).toISOString().slice(0,10));}}catch(error){this.invalid((error as Error).message);}
     if(stayDates!.length>30)this.invalid('A quote can contain at most 30 nights');
     const property=await this.prisma.hotelProperty.findFirst({where:{id:propertyId,...(extension?{businessId:extension.businessId}:{status:'LIVE' as const,listedOnMarketplace:true})},include:{policies:{where:{isActive:true},orderBy:{version:'desc'},take:1}}});if(!property)throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND,'Live property not found',HttpStatus.NOT_FOUND);
+    if (!extension && property.manualRoomsFull) throw new DomainException(ErrorCode.SOLD_OUT, 'The hotel has paused online room sales.', HttpStatus.CONFLICT);
     if(dto.couponCode)this.invalid('Coupon validation is unavailable until the existing coupon module is migrated to NestJS');
     const requestedByType=new Map<string,number>();for(const room of dto.rooms)requestedByType.set(room.roomTypeId,(requestedByType.get(room.roomTypeId)??0)+room.count);
     const roomTypeIds=[...requestedByType.keys()],ratePlanIds=[...new Set(dto.rooms.map((r)=>r.ratePlanId))];
-    const [roomTypes,ratePlans,inventory,rates,restrictions,promotions,taxSlabs,seasonalRules]=await Promise.all([
+    const [roomTypes,ratePlans,inventory,rates,restrictions,promotions,taxSlabs,seasonalRules,hourlyConfig]=await Promise.all([
       this.prisma.hotelRoomType.findMany({where:{propertyId,id:{in:roomTypeIds},isActive:true}}),
       this.prisma.hotelRatePlan.findMany({where:{propertyId,id:{in:ratePlanIds},isActive:true},include:{roomTypes:true,derivedFrom:true}}),
       this.prisma.hotelInventoryDay.findMany({where:{propertyId,roomTypeId:{in:roomTypeIds},date:{in:stayDates!}}}),
       this.prisma.hotelRateDay.findMany({where:{propertyId,roomTypeId:{in:roomTypeIds},date:{in:stayDates!}}}),
-      this.prisma.hotelRestrictionDay.findMany({where:{propertyId,roomTypeId:{in:roomTypeIds},ratePlanId:{in:ratePlanIds},date:{gte:extension?dateOnly(extension.originalCheckIn):stayDates![0]!,lte:dateOnly(dto.checkOut)}}}),
+      this.prisma.hotelRestrictionDay.findMany({where:{propertyId,roomTypeId:{in:roomTypeIds},ratePlanId:{in:ratePlanIds},date:{gte:extension?dateOnly(extension.originalCheckIn):stayDates![0]!,lte:isHourly?stayDates![0]!:dateOnly(dto.checkOut)}}}),
       this.prisma.hotelPromotion.findMany({where:{propertyId,status:'ACTIVE',stayFrom:{lte:stayDates!.at(-1)!},stayTo:{gte:stayDates![0]!},bookingFrom:{lte:new Date()},bookingTo:{gte:new Date()}},orderBy:{priority:'asc'}}),
       this.prisma.hotelAccommodationTaxSlab.findMany({where:{propertyId,effectiveFrom:{lte:stayDates!.at(-1)!},OR:[{effectiveTo:null},{effectiveTo:{gte:stayDates![0]!}}]}}),
       this.tenants.forTenant<Array<{ id: string; name: string; roomTypeId: string | null; startDate: Date; endDate: Date; adjustmentType: string; adjustmentValue: Prisma.Decimal; minStayDays: number; updatedAt: Date }>>(property.businessId, tx => (tx as any).hotelSeasonalPricingRule.findMany({where:{propertyId,isActive:true,startDate:{lte:stayDates!.at(-1)!},endDate:{gte:stayDates![0]!},OR:[{roomTypeId:null},{roomTypeId:{in:roomTypeIds}}]}})),
+      isHourly ? this.prisma.hotelHourlyStayConfig.findFirst({where:{propertyId,enabled:true}}) : Promise.resolve(null),
     ]);
+    if(isHourly && !hourlyConfig)this.invalid('Hourly stays are not enabled for this property.');
     if(roomTypes.length!==roomTypeIds.length||ratePlans.length!==ratePlanIds.length)this.invalid('Invalid room type or rate plan');
     const roomTypeMap=new Map(roomTypes.map((v)=>[v.id,v])),planMap=new Map(ratePlans.map((v)=>[v.id,v])),invMap=new Map(inventory.map((v)=>[`${v.roomTypeId}:${this.day(v.date)}`,v])),rateMap=new Map(rates.map((v)=>[`${v.roomTypeId}:${v.ratePlanId}:${this.day(v.date)}`,v])),restrictionMap=new Map(restrictions.map((v)=>[`${v.roomTypeId}:${v.ratePlanId}:${this.day(v.date)}`,v]));
     const seasonalRateRules=seasonalRules.map(rule=>({...rule,startDate:this.day(rule.startDate),endDate:this.day(rule.endDate)}));
     for(const [roomTypeId,count] of requestedByType)for(const date of stayDates!){const row=invMap.get(`${roomTypeId}:${this.day(date)}`);if(!row||row.stopSell||row.total-row.sold-row.held-row.blocked-row.outOfOrder<count)throw new DomainException(ErrorCode.SOLD_OUT,`Room type is unavailable on ${this.day(date)}`,HttpStatus.CONFLICT);}
     const childPolicy=(property.policies[0]?.childPolicy??{}) as {freeAgeMax?:number};const pricingNights:PricingNightInput[]=[];
-    dto.rooms.forEach((selection,selectionIndex)=>{const roomType=roomTypeMap.get(selection.roomTypeId)!,plan=planMap.get(selection.ratePlanId)!;if(!plan.roomTypes.some((link)=>link.roomTypeId===selection.roomTypeId))this.invalid('Rate plan is not sold for the selected room type');if(selection.adults>roomType.maxAdults||selection.childAges.length>roomType.maxChildren||selection.adults+selection.childAges.length>roomType.maxOccupancy)this.invalid('Selected occupancy exceeds room limits');const arrivalRestriction=restrictionMap.get(`${selection.roomTypeId}:${selection.ratePlanId}:${extension?.originalCheckIn??dto.checkIn}`);const departureRestriction=restrictionMap.get(`${selection.roomTypeId}:${selection.ratePlanId}:${dto.checkOut}`);if(arrivalRestriction?.closedToArrival||departureRestriction?.closedToDeparture)throw new DomainException(ErrorCode.RESTRICTION_FAILED,'Arrival or departure is closed',HttpStatus.CONFLICT);if(arrivalRestriction&&(extension?Math.round((dateOnly(dto.checkOut).valueOf()-dateOnly(extension.originalCheckIn).valueOf())/DAY_MS):stayDates!.length)<arrivalRestriction.minStay)throw new DomainException(ErrorCode.RESTRICTION_FAILED,'Minimum stay requirement is not met',HttpStatus.CONFLICT);if(arrivalRestriction?.maxStay&&(extension?Math.round((dateOnly(dto.checkOut).valueOf()-dateOnly(extension.originalCheckIn).valueOf())/DAY_MS):stayDates!.length)>arrivalRestriction.maxStay)throw new DomainException(ErrorCode.RESTRICTION_FAILED,'Maximum stay is exceeded',HttpStatus.CONFLICT);for(let copy=0;copy<selection.count;copy++)for(const date of stayDates!){const day=this.day(date);const restriction=restrictionMap.get(`${selection.roomTypeId}:${selection.ratePlanId}:${day}`);if(restriction?.stopSell)throw new DomainException(ErrorCode.RESTRICTION_FAILED,`Rate plan is stopped on ${day}`,HttpStatus.CONFLICT);let rate=rateMap.get(`${selection.roomTypeId}:${selection.ratePlanId}:${day}`);let basePrice=rate?.basePrice;if((!basePrice||basePrice.lte(0))&&plan.derivedFromRatePlanId){rate=rateMap.get(`${selection.roomTypeId}:${plan.derivedFromRatePlanId}:${day}`);if(rate){basePrice=rate.basePrice;if(plan.adjustmentPercent)basePrice=basePrice.mul(Prisma.Decimal.add(100,plan.adjustmentPercent)).div(100);if(plan.adjustmentAmount)basePrice=basePrice.add(plan.adjustmentAmount);}}if(!rate||!basePrice||basePrice.lte(0))throw new DomainException(ErrorCode.RESTRICTION_FAILED,`No sellable rate on ${day}`,HttpStatus.CONFLICT);try{basePrice=applyHotelSeasonalRate(basePrice,selection.roomTypeId,day,stayDates!.length,seasonalRateRules).basePrice;}catch(error){throw new DomainException(ErrorCode.RESTRICTION_FAILED,error instanceof Error?error.message:'Seasonal pricing could not be applied.',HttpStatus.CONFLICT);}pricingNights.push({key:`${selectionIndex}-${copy}`,date:day,roomTypeId:selection.roomTypeId,ratePlanId:selection.ratePlanId,basePrice,extraAdultPrice:rate.extraAdultPrice,extraChildPrice:rate.extraChildPrice,singleOccupancyPrice:rate.singleOccupancyPrice,adults:selection.adults,childAges:selection.childAges,baseOccupancy:roomType.baseOccupancy,childFreeAge:childPolicy.freeAgeMax??5});}});
-    const leadDays=Math.floor((stayDates![0]!.valueOf()-Date.now())/DAY_MS);const eligiblePromotions:PricingPromotion[]=promotions.filter((p)=>stayDates!.length>=p.minNights&&(!p.earlyBirdDays||leadDays>=p.earlyBirdDays)&&(!p.lastMinuteDays||leadDays<=p.lastMinuteDays)&&dto.rooms.every((r)=>(!p.roomTypeIds.length||p.roomTypeIds.includes(r.roomTypeId))&&(!p.ratePlanIds.length||p.ratePlanIds.includes(r.ratePlanId)))).map((p)=>({id:p.id,name:p.name,type:p.type,value:p.value,stackable:p.stackable,priority:p.priority}));
+    dto.rooms.forEach((selection,selectionIndex)=>{const roomType=roomTypeMap.get(selection.roomTypeId)!,plan=planMap.get(selection.ratePlanId)!;if(!plan.roomTypes.some((link)=>link.roomTypeId===selection.roomTypeId))this.invalid('Rate plan is not sold for the selected room type');if(selection.adults>roomType.maxAdults||selection.childAges.length>roomType.maxChildren||selection.adults+selection.childAges.length>roomType.maxOccupancy)this.invalid('Selected occupancy exceeds room limits');if(isHourly){const day=this.day(stayDates![0]!);for(let copy=0;copy<selection.count;copy++)pricingNights.push({key:`${selectionIndex}-${copy}`,date:day,roomTypeId:selection.roomTypeId,ratePlanId:selection.ratePlanId,basePrice:hourlyConfig!.tariffRate,extraAdultPrice:new Prisma.Decimal(0),extraChildPrice:new Prisma.Decimal(0),singleOccupancyPrice:null,adults:selection.adults,childAges:selection.childAges,baseOccupancy:roomType.baseOccupancy,childFreeAge:childPolicy.freeAgeMax??5});return;}const arrivalRestriction=restrictionMap.get(`${selection.roomTypeId}:${selection.ratePlanId}:${extension?.originalCheckIn??dto.checkIn}`);const departureRestriction=restrictionMap.get(`${selection.roomTypeId}:${selection.ratePlanId}:${dto.checkOut}`);if(arrivalRestriction?.closedToArrival||departureRestriction?.closedToDeparture)throw new DomainException(ErrorCode.RESTRICTION_FAILED,'Arrival or departure is closed',HttpStatus.CONFLICT);if(arrivalRestriction&&(extension?Math.round((dateOnly(dto.checkOut).valueOf()-dateOnly(extension.originalCheckIn).valueOf())/DAY_MS):stayDates!.length)<arrivalRestriction.minStay)throw new DomainException(ErrorCode.RESTRICTION_FAILED,'Minimum stay requirement is not met',HttpStatus.CONFLICT);if(arrivalRestriction?.maxStay&&(extension?Math.round((dateOnly(dto.checkOut).valueOf()-dateOnly(extension.originalCheckIn).valueOf())/DAY_MS):stayDates!.length)>arrivalRestriction.maxStay)throw new DomainException(ErrorCode.RESTRICTION_FAILED,'Maximum stay is exceeded',HttpStatus.CONFLICT);for(let copy=0;copy<selection.count;copy++)for(const date of stayDates!){const day=this.day(date);const restriction=restrictionMap.get(`${selection.roomTypeId}:${selection.ratePlanId}:${day}`);if(restriction?.stopSell)throw new DomainException(ErrorCode.RESTRICTION_FAILED,`Rate plan is stopped on ${day}`,HttpStatus.CONFLICT);let rate=rateMap.get(`${selection.roomTypeId}:${selection.ratePlanId}:${day}`);let basePrice=rate?.basePrice;if((!basePrice||basePrice.lte(0))&&plan.derivedFromRatePlanId){rate=rateMap.get(`${selection.roomTypeId}:${plan.derivedFromRatePlanId}:${day}`);if(rate){basePrice=rate.basePrice;if(plan.adjustmentPercent)basePrice=basePrice.mul(Prisma.Decimal.add(100,plan.adjustmentPercent)).div(100);if(plan.adjustmentAmount)basePrice=basePrice.add(plan.adjustmentAmount);}}if(!rate||!basePrice||basePrice.lte(0))throw new DomainException(ErrorCode.RESTRICTION_FAILED,`No sellable rate on ${day}`,HttpStatus.CONFLICT);try{basePrice=applyHotelSeasonalRate(basePrice,selection.roomTypeId,day,stayDates!.length,seasonalRateRules).basePrice;}catch(error){throw new DomainException(ErrorCode.RESTRICTION_FAILED,error instanceof Error?error.message:'Seasonal pricing could not be applied.',HttpStatus.CONFLICT);}pricingNights.push({key:`${selectionIndex}-${copy}`,date:day,roomTypeId:selection.roomTypeId,ratePlanId:selection.ratePlanId,basePrice,extraAdultPrice:rate.extraAdultPrice,extraChildPrice:rate.extraChildPrice,singleOccupancyPrice:rate.singleOccupancyPrice,adults:selection.adults,childAges:selection.childAges,baseOccupancy:roomType.baseOccupancy,childFreeAge:childPolicy.freeAgeMax??5});}});
+    const leadDays=Math.floor((stayDates![0]!.valueOf()-Date.now())/DAY_MS);const eligiblePromotions:PricingPromotion[]=isHourly?[]:promotions.filter((p)=>stayDates!.length>=p.minNights&&(!p.earlyBirdDays||leadDays>=p.earlyBirdDays)&&(!p.lastMinuteDays||leadDays<=p.lastMinuteDays)&&dto.rooms.every((r)=>(!p.roomTypeIds.length||p.roomTypeIds.includes(r.roomTypeId))&&(!p.ratePlanIds.length||p.ratePlanIds.includes(r.ratePlanId)))).map((p)=>({id:p.id,name:p.name,type:p.type,value:p.value,stackable:p.stackable,priority:p.priority}));
     const [businessPack, businessTaxProfiles] = await Promise.all([
       this.prisma.businessIndustryPack.findUnique({ where: { businessId_pack: { businessId: property.businessId, pack: 'HOTEL' } } }),
       this.prisma.businessTaxProfile.findMany({

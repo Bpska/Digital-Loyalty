@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 

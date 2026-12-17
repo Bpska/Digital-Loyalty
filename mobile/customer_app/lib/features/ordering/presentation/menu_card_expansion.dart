@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 
 /// Changes only the card's clip and transform during a transition. The detail
 /// page keeps its full-screen layout, avoiding text reflow on every frame.

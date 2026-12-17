@@ -5,7 +5,7 @@ import 'dart:io';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:scanloyal_customer/core/api/api_client.dart';
 import 'package:scanloyal_customer/shell/app_shell_controller.dart';
@@ -125,8 +125,9 @@ class PushNotificationService {
   void _listenForegroundMessages() {
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
       updates.add(message.data);
-      if (activeChatId != null && message.data['threadId'] == activeChatId)
+      if (activeChatId != null && message.data['threadId'] == activeChatId) {
         return;
+      }
       final notification = message.notification;
       if (notification == null) return;
 
@@ -155,8 +156,9 @@ class PushNotificationService {
 
     _localNotifications.getNotificationAppLaunchDetails().then((details) {
       final response = details?.notificationResponse;
-      if (details?.didNotificationLaunchApp == true && response != null)
+      if (details?.didNotificationLaunchApp == true && response != null) {
         _onNotificationTap(response);
+      }
     });
     _messaging.getInitialMessage().then((message) {
       if (message != null) _handleNotificationNavigation(message);

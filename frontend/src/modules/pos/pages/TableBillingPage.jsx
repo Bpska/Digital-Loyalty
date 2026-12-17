@@ -369,7 +369,7 @@ export default function TableBillingPage() {
 
   // Cashier clicks "Confirm Bill"
   const handleConfirmBill = async (table) => {
-    if (!businessGst.ready || !table?.activeOrder?.items?.length) return;
+    if (!table?.activeOrder?.items?.length) return;
 
     const { subtotal, discountAmount, couponCode, tax, total } = resolveTableOrderBillSummary(
       table.activeOrder,
@@ -892,7 +892,6 @@ export default function TableBillingPage() {
 
                   {/* ── BIG BUTTON: CONFIRM BILL ── */}
                   <button
-                    disabled={!businessGst.ready}
                     onClick={() => handleConfirmBill(selectedTable)}
                     className="w-full py-3.5 bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white font-black text-sm rounded-2xl shadow-sm flex items-center justify-center gap-2 transition-all transform active:scale-98 tracking-wide uppercase"
                   >

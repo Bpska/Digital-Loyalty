@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:scanloyal_customer/screens/search/search_screen.dart';
 
 /// SearchPagePlaceholder forwards to the fully implemented SearchScreen.

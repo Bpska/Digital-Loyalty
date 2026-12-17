@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scanloyal_customer/core/theme/app_theme.dart';
 import 'package:scanloyal_customer/core/widgets/app_bottom_nav.dart';

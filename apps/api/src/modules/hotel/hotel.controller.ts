@@ -14,6 +14,11 @@ import { HotelService } from './hotel.service';
 @Controller('business/hotel')
 export class HotelController {
   constructor(private readonly hotel: HotelService) {}
+  @Get('properties/:id/rate-plans')
+  @RequirePermission('catalogue:read')
+  ratePlans(@CurrentPrincipal() p: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string) {
+    return this.hotel.listRatePlans(p.businessId!, id);
+  }
   @Get('amenities') @RequirePack() @RequirePermission('catalogue:read') amenities(@CurrentPrincipal() p: AuthPrincipal) { return this.hotel.amenities(p.businessId!); }
   @Get('properties') @RequirePermission('catalogue:read') list(@CurrentPrincipal() p: AuthPrincipal) { return this.hotel.list(p.businessId!); }
   @Get('properties/:id') @RequirePermission('catalogue:read') get(@CurrentPrincipal() p: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string) { return this.hotel.get(p.businessId!, id); }

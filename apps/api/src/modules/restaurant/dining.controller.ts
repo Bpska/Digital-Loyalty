@@ -3,7 +3,7 @@ import { CurrentPrincipal } from '../../common/auth/current-principal.decorator'
 import { Public } from '../../common/auth/public.decorator';
 import type { AuthPrincipal } from '../../common/http/request-context';
 import { DiningService } from './dining.service';
-import { DiningTableQuery, SubmitDiningOrder } from './dining.dto';
+import { ConfirmDiningAddition, DiningTableQuery, QuoteDiningAddition, SubmitDiningOrder } from './dining.dto';
 
 @Controller('customer/dining')
 export class DiningController {
@@ -14,4 +14,6 @@ export class DiningController {
   @Post('coupon-quote') quoteCoupon(@Body() dto: SubmitDiningOrder) { return this.service.quoteCoupon(dto); }
   @Post('orders') submit(@CurrentPrincipal() p: AuthPrincipal, @Headers('idempotency-key') key: string, @Body() dto: SubmitDiningOrder) { return this.service.submit(p.userId, key, dto); }
   @Get('orders/:id') order(@CurrentPrincipal() p: AuthPrincipal, @Param('id', new ParseUUIDPipe()) id: string) { return this.service.order(p.userId, id); }
+  @Post('orders/:id/additions/quote') quoteAddition(@CurrentPrincipal() p: AuthPrincipal, @Param('id', new ParseUUIDPipe()) id: string, @Body() dto: QuoteDiningAddition) { return this.service.quoteAddition(p.userId, id, dto); }
+  @Post('orders/:id/additions') addItems(@CurrentPrincipal() p: AuthPrincipal, @Param('id', new ParseUUIDPipe()) id: string, @Headers('idempotency-key') key: string, @Body() dto: ConfirmDiningAddition) { return this.service.addItems(p.userId, id, key, dto); }
 }

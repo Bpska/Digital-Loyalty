@@ -36,6 +36,9 @@ services:
     environment:
       NODE_ENV: production
       PORT: "4000"
+      # Containers are reached through the private Compose network only.
+      # Prefer its exact CIDR in .env when the host network is known.
+      TRUSTED_PROXY_CIDRS: ${TRUSTED_PROXY_CIDRS:-loopback,uniquelocal}
       DATABASE_URL: postgresql://heylane:${POSTGRES_PASSWORD}@postgres:5432/heylane
       DIRECT_URL: postgresql://heylane:${POSTGRES_PASSWORD}@postgres:5432/heylane
       REDIS_CACHE_URL: redis://redis-cache:6379/0
@@ -43,6 +46,7 @@ services:
     ports:
       - "127.0.0.1:${API_PORT:-6003}:4000"
     volumes:
+      - api_uploads:/app/apps/api/uploads
       - api_backups:/app/backups
       - api_logs:/app/logs
       - api_uploads:/app/uploads
@@ -72,5 +76,6 @@ volumes:
   redis_cache_data:
   redis_queue_data:
   api_backups:
+  api_uploads:
   api_logs:
   api_uploads:

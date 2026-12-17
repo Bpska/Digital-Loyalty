@@ -43,7 +43,7 @@ describe('IdentityService password authentication', () => {
     });
   });
 
-  it.each(['Password123!', 'Restaurant@123', 'Kirana@123', 'Pharmacy@123', 'Owner@123', 'subra@09', 'Other-wrong-password'])('rejects an incorrect password: %s', async password => {
+  it.each(['Password123!', 'Restaurant@123', 'Kirana@123', 'Pharmacy@123', 'Owner@123', 'subra@09', 'Other-wrong-password'])('rejects an incorrect password (case %#)', async password => {
     await expect(login(password)).rejects.toMatchObject({ code: 'AUTH_INVALID_CREDENTIALS' });
     expect(createSession).not.toHaveBeenCalled();
     expect(jwt.signAsync).not.toHaveBeenCalled();
@@ -53,6 +53,19 @@ describe('IdentityService password authentication', () => {
     await expect(login('Unique-account-password-9384')).resolves.toMatchObject({
       user: { id: 'test-user' }, tokens: { accessToken: 'test-access-token' },
     });
+    expect(createSession).toHaveBeenCalledTimes(1);
+  });
+
+  it('authenticates an existing legacy test account with a short password', async () => {
+    const storedPassword = 'old123';
+    const legacyHash = await argon2.hash(storedPassword);
+    findUser.mockResolvedValueOnce({
+      id: 'legacy-test-user', name: 'Legacy dummy user', email: 'audit@example.test',
+      phone: null, passwordHash: legacyHash, isActive: true, deletedAt: null,
+      platformRole: 'NONE', memberships: [],
+    });
+    const result = await login(storedPassword);
+    expect(result.user.id).toBe('legacy-test-user');
     expect(createSession).toHaveBeenCalledTimes(1);
   });
 

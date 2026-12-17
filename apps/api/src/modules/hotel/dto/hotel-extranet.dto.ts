@@ -2,7 +2,24 @@
 
 
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsArray, IsBoolean, IsDateString, IsIn, IsInt, IsNotEmpty, IsNumber, IsObject, IsOptional, IsString, Length, Max, MaxLength, Min } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsDateString, IsIn, IsInt, IsNotEmpty, IsNumber, IsObject, IsOptional, IsString, IsUUID, Length, Max, MaxLength, Min, ValidateNested } from 'class-validator';
+import { Type } from 'class-transformer';
+
+export class BulkHotelRoomRateItemDto {
+  @ApiProperty() @IsUUID() roomTypeId!: string;
+  @ApiProperty() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0.01) @Max(9999999999.99) baseRate!: number;
+  @ApiProperty() @IsNumber() @Min(0) expectedBaseRate!: number;
+}
+
+export class BulkHotelRoomRatesDto {
+  @ApiProperty({ type: [BulkHotelRoomRateItemDto] })
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(100) @ValidateNested({ each: true }) @Type(() => BulkHotelRoomRateItemDto)
+  items!: BulkHotelRoomRateItemDto[];
+}
+
+export class UpdateHotelAvailabilityDto {
+  @ApiProperty() @IsBoolean() manualRoomsFull!: boolean;
+}
 
 export class UpdateStorefrontProfileDto {
   @ApiPropertyOptional() @IsOptional() @IsString() coverImage?: string;
@@ -32,6 +49,7 @@ export class UploadMediaDto {
 export class CreatePromotionOfferDto {
   @ApiPropertyOptional() @IsOptional() @IsString() code?: string;
   @ApiProperty() @IsString() name!: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(240) announcement?: string;
   @ApiProperty({ enum: ['PERCENTAGE', 'FLAT', 'PERCENT', 'FIXED'] }) @IsString() discountType!: string;
   @ApiProperty() @IsNumber() discountValue!: number;
   @ApiPropertyOptional({ default: 0 }) @IsOptional() @IsNumber() minBookingValue?: number;
@@ -202,7 +220,7 @@ export class CreateSeasonalPricingDto {
   @ApiPropertyOptional({ type: [String] }) @IsOptional() @IsArray() roomTypeIds?: string[];
   @ApiProperty() @IsDateString() startDate!: string;
   @ApiProperty() @IsDateString() endDate!: string;
-  @ApiPropertyOptional({ default: 'PERCENT_INCREASE' }) @IsOptional() @IsIn(['FIXED_PRICE', 'FIXED_AMOUNT', 'PERCENT_INCREASE']) adjustmentType?: string;
+  @ApiPropertyOptional({ default: 'PERCENT_INCREASE' }) @IsOptional() @IsIn(['FIXED_PRICE', 'FIXED_AMOUNT', 'PERCENT_INCREASE', 'MULTIPLIER']) adjustmentType?: string;
   @ApiProperty() @IsNumber() @Min(0.01) @Max(10000000) adjustmentValue!: number;
   @ApiPropertyOptional({ default: 1 }) @IsOptional() @IsInt() @Min(1) @Max(365) minStayDays?: number;
 }

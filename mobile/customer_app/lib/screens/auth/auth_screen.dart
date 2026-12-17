@@ -1,6 +1,6 @@
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -115,12 +115,15 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     IconData icon, {
     Widget? suffix,
     String? prefix,
+    String? helper,
   }) => InputDecoration(
     labelText: label,
     hintText: hint,
     prefixIcon: Icon(icon, size: 20),
     prefixText: prefix,
     suffixIcon: suffix,
+    helperText: helper,
+    helperMaxLines: 3,
     filled: true,
     fillColor: context.heyLane.background,
     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
@@ -258,6 +261,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           child: Form(
                             key: _formKey,
                             autovalidateMode: _validation,
+                            onChanged: () {
+                              if (_error != null) setState(() => _error = null);
+                            },
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
@@ -425,21 +431,20 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                           ? context.tr('At least 8 characters')
                                           : context.tr('Enter your password'),
                                       Icons.lock_outline_rounded,
+                                      helper: _isRegister
+                                          ? context.tr(AuthValidators.passwordRequirements)
+                                          : null,
                                       suffix: _visibilityButton(
                                         hidden: hidden,
                                         onPressed: () => _hidePassword.value = !hidden,
                                       ),
                                     ),
-                                    validator: (value) =>
-                                        (value?.length ?? 0) > 128
-                                        ? context.tr('Use no more than 128 characters.')
-                                        : _isRegister
-                                        ? (AuthValidators.password(value) == null
-                                              ? null
-                                              : context.tr('Use at least 8 characters.'))
-                                        : ((value?.isEmpty ?? true)
-                                              ? context.tr('Enter your password.')
-                                              : null),
+                                    validator: (value) {
+                                      final message = _isRegister
+                                          ? AuthValidators.passwordMessage(value)
+                                          : AuthValidators.loginPasswordMessage(value);
+                                      return message == null ? null : context.tr(message);
+                                    },
                                   ),
                                 ),
                                 if (_isRegister) ...[

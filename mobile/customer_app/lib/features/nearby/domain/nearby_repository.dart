@@ -11,3 +11,7 @@ abstract interface class NearbyRepository {
     bool forceRefresh = false,
   });
 }
+
+abstract interface class LaneMapsDirectoryRepository {
+  Future<NearbySnapshot> loadDirectory({double? latitude, double? longitude});
+}

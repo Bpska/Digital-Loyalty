@@ -1,5 +1,7 @@
 import 'package:scanloyal_customer/services/push_notification_service.dart';
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/services/widget_service.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/core/analytics/customer_activity_tracker.dart';
 import 'package:scanloyal_customer/features/chat/chat_providers.dart';
@@ -53,7 +55,10 @@ class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
       },
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) PushNotificationService.instance.markNavigationReady();
+      if (mounted) {
+        PushNotificationService.instance.markNavigationReady();
+        WidgetService.initWidget(context, ref);
+      }
     });
     AppShellController.onSelectTab = _switchTabProgrammatically;
   }
@@ -62,6 +67,7 @@ class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
   void dispose() {
     _tabBarScrollController.dispose();
     PushNotificationService.instance.markNavigationUnavailable();
+    WidgetService.dispose();
     if (AppShellController.onSelectTab == _switchTabProgrammatically) {
       AppShellController.onSelectTab = null;
     }

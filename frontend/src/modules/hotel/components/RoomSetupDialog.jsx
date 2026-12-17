@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Bath, BedDouble, Camera, Check, CheckCircle2, ChevronDown, ImagePlus, Info, LoaderCircle, Search, ShieldCheck, Sparkles, Video, X } from 'lucide-react';
 import { hotelApi } from '../api/hotelApi';
-import { getImageUrl } from '@/shared/api/client';
 import { safeErrorMessage } from '@/core/api/apiError';
 import { useRightSlideExit } from '@/shared/hooks/useRightSlideExit';
 import { parseRoomNumbers, selectedAmenityCodes } from '../utils/roomSetup';
-import CategoryDetailsFields, { categoryDetailsDefaults, categoryDetailsPayload } from './CategoryDetailsFields';
-import HotelMediaImage from './HotelMediaImage';
+import CategoryDetailsFields, { categoryDetailsDefaults, categoryDetailsPayload, categoryNamePresets } from './CategoryDetailsFields';
+import HotelMedia from './HotelMedia';
 import CountBadge from '@/shared/components/ui/CountBadge';
 import { extractPhotoUrls, updateBranchHighlightPhotos } from '@/shared/utils/highlightsHelper';
 import { createSecureId } from '@/shared/utils/secureId';
@@ -14,19 +13,22 @@ import '../../settings/components/staffPanelDialog.css';
 import './roomSetupDialog.css';
 
 const uid = createSecureId;
-const preview = item => item.previewUrl || getImageUrl(item.url);
 const readData = file => new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => reject(new Error(`Could not read ${file.name}.`)); reader.readAsDataURL(file); });
+
+const categoryDetailsFromType = type => type
+  ? Object.fromEntries(Object.keys(categoryDetailsDefaults).map(key => [key, type[key] ?? categoryDetailsDefaults[key]]))
+  : { ...categoryDetailsDefaults };
 
 export default function RoomSetupDialog({ propertyId, roomTypes, existingRooms, initialRoomTypeId, editing = false, mediaRoom = null, editRoom = null, categoryEditor = false, onClose, onSaved, onAddCategory }) {
   const [typeId, setTypeId] = useState(initialRoomTypeId || (!categoryEditor ? roomTypes[0]?.id : '') || '');
-  const [categoryDetails, setCategoryDetails] = useState(() => { const type = roomTypes.find(item => item.id === initialRoomTypeId); return type && categoryEditor && editing ? Object.fromEntries(Object.keys(categoryDetailsDefaults).map(key => [key, type[key] ?? categoryDetailsDefaults[key]])) : { ...categoryDetailsDefaults }; });
+  const [categoryDetails, setCategoryDetails] = useState(() => categoryDetailsFromType(roomTypes.find(item => item.id === (initialRoomTypeId || (!categoryEditor ? roomTypes[0]?.id : '')))));
   const [numbersText, setNumbersText] = useState(editRoom?.number || '');
   const [floor, setFloor] = useState(editRoom?.floor || '1');
   const [options, setOptions] = useState(null);
   const [codes, setCodes] = useState([]);
   const [media, setMedia] = useState([]);
-  const [inheritAmenities, setInheritAmenities] = useState(!editRoom || editRoom.amenityCodes == null);
-  const [useOwnMedia, setUseOwnMedia] = useState(Boolean(editRoom?.usesOwnMedia || mediaRoom));
+  const [inheritAmenities, setInheritAmenities] = useState(() => Boolean(editRoom && editRoom.amenityCodes == null));
+  const [useOwnMedia, setUseOwnMedia] = useState(() => Boolean(!categoryEditor && (!editing || editRoom || mediaRoom)));
   const [removed, setRemoved] = useState([]);
   const [amenitySearch, setAmenitySearch] = useState('');
   const [expandedAmenityGroups, setExpandedAmenityGroups] = useState({});
@@ -38,6 +40,8 @@ export default function RoomSetupDialog({ propertyId, roomTypes, existingRooms, 
   const saved = useRef(null);
   const loadedEditRoom = useRef(null);
   const { panelRef, close } = useRightSlideExit(() => { onClose(saved.current); if (saved.current) onSaved(saved.current); });
+  const isNewPresetCategory = !categoryEditor && typeId.startsWith('preset:');
+  const isNewCustomCategory = !categoryEditor && typeId === '__custom__';
   const type = roomTypes.find(type => type.id === typeId);
   const creatingRooms = !categoryEditor && !editing && !mediaRoom && !editRoom;
   const inheritedCategoryMedia = type?.mediaAssets || [];
@@ -53,9 +57,12 @@ export default function RoomSetupDialog({ propertyId, roomTypes, existingRooms, 
     if (categoryEditor && !editing) return;
     if (editRoom && loadedEditRoom.current === editRoom.id) return;
     if (editRoom) loadedEditRoom.current = editRoom.id;
+    if (!categoryEditor && type) {
+      setCategoryDetails(categoryDetailsFromType(type));
+    }
     setCodes(Array.isArray(editRoom?.amenityCodes) ? editRoom.amenityCodes : selectedAmenityCodes(type));
-    setInheritAmenities(!editRoom || editRoom.amenityCodes == null);
-    const nextOwnMedia = Boolean(editRoom?.usesOwnMedia || mediaRoom);
+    setInheritAmenities(Boolean(editRoom && editRoom.amenityCodes == null));
+    const nextOwnMedia = Boolean(creatingRooms || editRoom || mediaRoom);
     setUseOwnMedia(nextOwnMedia);
     const assets = editRoom ? (editRoom.usesOwnMedia ? editRoom.mediaAssets || [] : []) : mediaRoom ? mediaRoom.mediaAssets || [] : type?.mediaAssets || [];
     if (!creatingRooms) setMedia(assets.map(item => ({ ...item, clientId: item.id })));
@@ -83,11 +90,11 @@ export default function RoomSetupDialog({ propertyId, roomTypes, existingRooms, 
     try {
       if ((!categoryEditor && !typeId) || !propertyId) throw new Error('Choose a hotel property and room category first.');
       const numbers = categoryEditor ? [] : editRoom ? [numbersText.trim()] : editing ? [] : parseRoomNumbers(numbersText);
-      if (!categoryEditor && (!editing || editRoom) && (!numbers.length || !numbers[0])) throw new Error('Enter at least one room number.');
+      if (!categoryEditor && (!editing || editRoom) && (!numbers.length || !numbers[0])) throw new Error('Enter a room name.');
       const duplicates = numbers.filter(number => existingRooms.some(room => room.id !== editRoom?.id && String(room.number).trim() === number));
-      if (duplicates.length) throw new Error(`These room numbers already exist: ${duplicates.join(', ')}.`);
+      if (duplicates.length) throw new Error(`These room names already exist: ${duplicates.join(', ')}.`);
       if (!categoryEditor && !floor.trim()) throw new Error('Enter the floor level.');
-      const details = categoryEditor ? categoryDetailsPayload(categoryDetails) : null;
+      const details = (categoryEditor || !mediaRoom) ? categoryDetailsPayload(categoryDetails) : null;
       setSaving(true);
       const photos = media.filter(item => item.tag !== 'VIDEO');
       const coverId = photos.find(item => item.isCover)?.clientId || photos[0]?.clientId;
@@ -99,10 +106,27 @@ export default function RoomSetupDialog({ propertyId, roomTypes, existingRooms, 
         const tag = item.tag === 'VIDEO' || options.photoCategories.some(category => category.tag === item.tag) ? item.tag : 'Room Photo';
         files.push({ ...(id ? { id } : {}), url, tag, caption, isCover: item.clientId === coverId });
       }
+      let resolvedTypeId = typeId;
+      if (!categoryEditor && !mediaRoom) {
+        const creatingCategoryForRoom = isNewPresetCategory || isNewCustomCategory;
+        const categoryPayload = {
+          ...(creatingCategoryForRoom ? {} : { roomTypeId: typeId }),
+          details,
+          amenityCodes: codes,
+          media: creatingCategoryForRoom ? files : [],
+          removeMediaIds: [],
+        };
+        const catHash = JSON.stringify(categoryPayload);
+        if (request.current.catHash !== catHash) request.current.catKey = uid();
+        request.current.catHash = catHash;
+        setUploadProgress('Saving category details…');
+        const categoryResult = await hotelApi.saveCategorySetup(propertyId, categoryPayload, request.current.catKey);
+        resolvedTypeId = categoryResult?.id || categoryResult?.data?.id || categoryResult?.category?.id || typeId;
+      }
       const payload = categoryEditor
         ? { ...(editing ? { roomTypeId: typeId } : {}), details, amenityCodes: codes, media: files, removeMediaIds: removed }
-        : { mode: editRoom ? 'EDIT_ROOM' : mediaRoom ? 'ROOM_MEDIA' : editing ? 'CATEGORY_DETAILS' : 'CREATE_ROOMS', ...(editRoom || mediaRoom ? { roomId: (editRoom || mediaRoom).id } : {}), numbers, floor: floor.trim(), roomTypeId: typeId, amenityCodes: codes, inheritAmenities, useOwnMedia: useOwnMedia || files.length > 0, media: files, removeMediaIds: removed };
-      const hash = JSON.stringify(payload); if (request.current.hash !== hash) request.current = { hash, key: uid() };
+        : { mode: editRoom ? 'EDIT_ROOM' : mediaRoom ? 'ROOM_MEDIA' : editing ? 'CATEGORY_DETAILS' : 'CREATE_ROOMS', ...(editRoom || mediaRoom ? { roomId: (editRoom || mediaRoom).id } : {}), numbers, floor: floor.trim(), roomTypeId: resolvedTypeId, amenityCodes: codes, inheritAmenities, useOwnMedia: useOwnMedia || files.length > 0, media: files, removeMediaIds: removed };
+      const hash = JSON.stringify(payload); if (request.current.hash !== hash) request.current = { ...request.current, hash, key: uid() };
       setUploadProgress('Saving room details…');
       const result = await (categoryEditor ? hotelApi.saveCategorySetup(propertyId, payload, request.current.key) : hotelApi.saveRoomSetup(propertyId, payload, request.current.key));
       const roomPhotoUrls = extractPhotoUrls(files);
@@ -122,23 +146,57 @@ export default function RoomSetupDialog({ propertyId, roomTypes, existingRooms, 
     if (!saving) close();
   }}>
     <form className="staff-panel-form" onSubmit={submit}>
-      <header className="staff-panel-header"><div className="room-setup-heading"><span className="staff-panel-heading-icon"><BedDouble size={21} /></span><div><h2 id="room-setup-title">{categoryEditor ? (editing ? 'Edit room category' : 'Add room category') : editRoom ? `Edit room #${editRoom.number}` : mediaRoom ? `Photos & video for room #${mediaRoom.number}` : editing ? 'Edit room photos & amenities' : 'Add hotel rooms & media'}</h2><p>{categoryEditor ? 'Category details, photos by area and videos.' : 'Room details, photos, videos and amenities.'}</p></div></div><button className="staff-panel-close" type="button" disabled={saving} aria-label="Close room setup" onClick={close}><X size={20} /></button></header>
-      <div className="room-setup-steps"><span><BedDouble size={14} />{categoryEditor ? '1. Category details' : '1. Room details'}</span><span><Camera size={14} />2. Photos & video</span>{!mediaRoom && <span><ShieldCheck size={14} />3. Amenities</span>}</div>
-      <div className="staff-panel-body room-setup-body"><fieldset disabled={saving} className={`room-setup-layout ${mediaRoom ? 'room-setup-media-only' : ''}`}>
+      <header className="staff-panel-header"><div className="room-setup-heading"><span className="staff-panel-heading-icon"><BedDouble size={21} /></span><div><h2 id="room-setup-title">{categoryEditor ? (editing ? 'Edit room category' : 'Add room category') : editRoom ? `Edit room: ${editRoom.number}` : mediaRoom ? `Photos & video for ${mediaRoom.number}` : editing ? 'Edit room photos & amenities' : 'Add hotel rooms & media'}</h2><p>{categoryEditor ? 'Select a default room category or add a custom category.' : 'Room details, photos, videos and amenities.'}</p></div></div><button className="staff-panel-close" type="button" disabled={saving} aria-label="Close room setup" onClick={close}><X size={20} /></button></header>
+      {!categoryEditor && <div className="room-setup-steps"><span><BedDouble size={14} />1. Room details</span><span><Camera size={14} />2. Photos & video</span>{!mediaRoom && <span><ShieldCheck size={14} />3. Amenities</span>}</div>}
+      <div className="staff-panel-body room-setup-body"><fieldset disabled={saving} className={`room-setup-layout ${(mediaRoom || categoryEditor) ? 'room-setup-media-only' : ''}`}>
         <div className="room-setup-main">
-          {categoryEditor ? <CategoryDetailsFields value={categoryDetails} onChange={setCategoryDetails} /> : <section className="room-setup-section"><h3><BedDouble size={16} />Room details</h3><div className="room-setup-fields">
-            {(!editing || editRoom) && <label>{editRoom ? 'Room number' : 'Room number(s)'}<input aria-label="Room numbers" required maxLength={editRoom ? 40 : undefined} placeholder={editRoom ? "e.g. 101" : "101, 102 or 101-105"} value={numbersText} onChange={event => setNumbersText(event.target.value)} /><small>{editRoom ? 'Use a unique room number.' : 'Add one room, a comma-separated list or a range (up to 50).'}</small></label>}
+          {categoryEditor ? <CategoryDetailsFields minimal value={categoryDetails} onChange={setCategoryDetails} /> : <section className="room-setup-section"><h3><BedDouble size={16} />Room details</h3><div className="room-setup-fields">
+            {(!editing || editRoom) && <label>{editRoom ? 'Room name' : 'Room name(s)'}<input aria-label="Room name" required maxLength={editRoom ? 40 : undefined} placeholder={editRoom ? "e.g. Ocean View Suite" : "e.g. Ocean View, Garden Deluxe"} value={numbersText} onChange={event => setNumbersText(event.target.value)} /><small>{editRoom ? 'Use a unique room name.' : 'Enter a room name, or comma-separated names to add multiple rooms.'}</small></label>}
             {(!editing || editRoom) && <label>Floor level<input aria-label="Floor level" required maxLength={40} placeholder="e.g. 1 or Ground floor" value={floor} onChange={event => setFloor(event.target.value)} /></label>}
-            <label className="room-setup-category"><span>Room category {!editing && <button type="button" onClick={() => close(onAddCategory)}>+ Add category</button>}</span><select aria-label="Room category" required value={typeId} onChange={event => setTypeId(event.target.value)} disabled={editing && !editRoom}><option value="">Choose a category</option>{roomTypes.map(item => <option value={item.id} key={item.id}>{item.name} · {item.bedType}</option>)}</select>{type && <small>{type.maxAdults} adults · {type.maxChildren || 0} children · up to {type.maxOccupancy} guests</small>}</label>
+            <label className="room-setup-category"><span>Room category {!editing && <button type="button" onClick={() => close(onAddCategory)}>+ Add category</button>}</span><select aria-label="Room category" required value={typeId} onChange={event => {
+              const nextId = event.target.value;
+              setTypeId(nextId);
+              if (nextId.startsWith('preset:')) {
+                setCategoryDetails(prev => ({ ...prev, name: nextId.slice(7) }));
+              } else if (nextId === '__custom__') {
+                setCategoryDetails(prev => ({ ...prev, name: '' }));
+              } else {
+                const found = roomTypes.find(item => item.id === nextId);
+                if (found) setCategoryDetails(categoryDetailsFromType(found));
+              }
+            }} disabled={editing && !editRoom}>
+              <option value="">Select room category</option>
+              {roomTypes.length > 0 && <optgroup label="Your categories">{roomTypes.map(item => <option value={item.id} key={item.id}>{item.name} · {item.bedType}</option>)}</optgroup>}
+              <optgroup label="Default categories">
+                {categoryNamePresets
+                  .filter(preset => !roomTypes.some(item => String(item.name || '').trim().toLowerCase() === preset.toLowerCase()))
+                  .map(preset => <option key={preset} value={`preset:${preset}`}>{preset}</option>)}
+              </optgroup>
+              <option value="__custom__">Custom category</option>
+            </select>{type && <small>{type.maxAdults} adults · {type.maxChildren || 0} children · up to {type.maxOccupancy} guests</small>}</label>
+            {isNewCustomCategory && (
+              <label className="room-setup-category">Custom category name
+                <input
+                  aria-label="Custom category name"
+                  required
+                  minLength={2}
+                  maxLength={160}
+                  placeholder="e.g. Honeymoon Pool Villa"
+                  value={categoryDetails.name}
+                  onChange={event => setCategoryDetails(prev => ({ ...prev, name: event.target.value }))}
+                />
+              </label>
+            )}
+            {(!editing || editRoom) && <CategoryDetailsFields hideCategoryName value={categoryDetails} onChange={setCategoryDetails} />}
           </div><p className="room-setup-info"><Info size={15} />{creatingRooms ? `Inheriting from "${type?.name || 'category'}": ${inheritedCategoryMedia.filter(m => m.tag !== 'VIDEO').length} photo(s) and ${inheritedCategoryAmenityCodes.length} amenity item(s). Room-specific media or amenity changes are optional.` : editRoom ? 'Room photos and custom amenities override the selected category only when enabled. Otherwise category defaults remain shared.' : mediaRoom ? 'These photos and videos belong only to this room. Other rooms keep their own media.' : 'Category photos and amenities are shared only by rooms using category defaults.'}</p></section>}
-          <section className="room-setup-section"><div className="room-setup-section-top"><div>{!categoryEditor && <label className="room-setup-info"><input type="checkbox" checked={useOwnMedia} onChange={event => { setUseOwnMedia(event.target.checked); if (!event.target.checked) { setMedia([]); setRemoved([]); setAddToHighlights(false); } }} /><span>Use room-specific photos and video. Otherwise this room inherits the category gallery ({inheritedCategoryMedia.filter(m => m.tag !== 'VIDEO').length} photo{inheritedCategoryMedia.filter(m => m.tag !== 'VIDEO').length === 1 ? '' : 's'}).</span></label>}<h3><Camera size={16} />{categoryEditor ? 'Category photos by area' : 'Photos by area'}</h3><p>{categoryEditor ? 'Shared across all rooms in this category unless overridden. Choose one cover photo.' : useOwnMedia ? 'Upload photos specific to this room by area and choose one cover photo.' : 'Currently inheriting the shared category gallery below.'}</p></div><CountBadge count={(!categoryEditor && !useOwnMedia ? inheritedCategoryMedia : media).filter(item => item.tag !== 'VIDEO').length} className="room-setup-count" /></div>
-            {!categoryEditor && !useOwnMedia ? (
+          {!categoryEditor && <section className="room-setup-section"><div className="room-setup-section-top"><div><label className="room-setup-info"><input type="checkbox" checked={useOwnMedia} onChange={event => { setUseOwnMedia(event.target.checked); if (!event.target.checked) { setMedia([]); setRemoved([]); setAddToHighlights(false); } }} /><span>Use room-specific photos and video. Otherwise this room inherits the category gallery ({inheritedCategoryMedia.filter(m => m.tag !== 'VIDEO').length} photo{inheritedCategoryMedia.filter(m => m.tag !== 'VIDEO').length === 1 ? '' : 's'}).</span></label><h3><Camera size={16} />Photos by area</h3><p>{useOwnMedia ? 'Upload photos specific to this room by area and choose one cover photo.' : 'Currently inheriting the shared category gallery below.'}</p></div><CountBadge count={(!useOwnMedia ? inheritedCategoryMedia : media).filter(item => item.tag !== 'VIDEO').length} className="room-setup-count" /></div>
+            {!useOwnMedia ? (
               inheritedCategoryMedia.filter(item => item.tag !== 'VIDEO').length > 0 ? (
                 <div className="room-photo-previews">
                   {inheritedCategoryMedia.filter(item => item.tag !== 'VIDEO').map(item => (
                     <figure key={item.id}>
                       <div>
-                        <HotelMediaImage src={getImageUrl(item.url)} alt={item.caption || item.tag} />
+                        <HotelMedia media={item} alt={item.caption || item.tag} />
                         <span className="room-photo-cover">{item.isCover ? 'Inherited Cover' : item.tag}</span>
                       </div>
                       {item.caption && <p className="text-[11px] text-slate-600 px-1 pt-1 truncate">{item.caption}</p>}
@@ -149,10 +207,10 @@ export default function RoomSetupDialog({ propertyId, roomTypes, existingRooms, 
                 <p className="room-setup-loading">No category photos configured yet. Switch to &ldquo;Use room-specific photos&rdquo; or add photos on the category.</p>
               )
             ) : !options ? <p className="room-setup-loading"><LoaderCircle size={16} className="animate-spin" />Loading photo categories…</p> : <div className="room-photo-categories">{options.photoCategories.map(category => <div className="room-photo-category" key={category.tag}><div><h4>{category.tag === 'Bathroom' ? <Bath size={15} /> : category.tag === 'Bed' ? <BedDouble size={15} /> : <Camera size={15} />}{category.label}</h4><p>{category.hint}</p></div>
-              <div className="room-photo-previews">{media.filter(item => item.tag === category.tag || (category.tag === 'Room Photo' && item.tag !== 'VIDEO' && !options.photoCategories.some(option => option.tag === item.tag))).map(item => <figure key={item.clientId}><div><HotelMediaImage src={preview(item)} alt={item.caption || category.label} /><button type="button" className="room-photo-remove" aria-label={`Remove ${item.name || item.caption || category.label}`} onClick={() => remove(item)}><X size={13} /></button><button type="button" className="room-photo-cover" aria-pressed={item.isCover} onClick={() => setMedia(previous => previous.map(value => ({ ...value, isCover: value.clientId === item.clientId })))}>{item.isCover ? <Check size={12} /> : null}{item.isCover ? 'Cover' : 'Set cover'}</button></div><input aria-label={`Caption for ${item.name || category.label}`} placeholder="Photo caption (optional)" maxLength={240} value={item.caption || ''} onChange={event => setMedia(previous => previous.map(value => value.clientId === item.clientId ? { ...value, caption: event.target.value } : value))} /></figure>)}</div>
+              <div className="room-photo-previews">{media.filter(item => item.tag === category.tag || (category.tag === 'Room Photo' && item.tag !== 'VIDEO' && !options.photoCategories.some(option => option.tag === item.tag))).map(item => <figure key={item.clientId}><div><HotelMedia media={item} alt={item.caption || category.label} /><button type="button" className="room-photo-remove" aria-label={`Remove ${item.name || item.caption || category.label}`} onClick={() => remove(item)}><X size={13} /></button><button type="button" className="room-photo-cover" aria-pressed={item.isCover} onClick={() => setMedia(previous => previous.map(value => ({ ...value, isCover: value.clientId === item.clientId })))}>{item.isCover ? <Check size={12} /> : null}{item.isCover ? 'Cover' : 'Set cover'}</button></div><input aria-label={`Caption for ${item.name || category.label}`} placeholder="Photo caption (optional)" maxLength={240} value={item.caption || ''} onChange={event => setMedia(previous => previous.map(value => value.clientId === item.clientId ? { ...value, caption: event.target.value } : value))} /></figure>)}</div>
               <label className="room-photo-upload"><ImagePlus size={17} /><span>Add {category.label.toLowerCase()} photos</span><input type="file" aria-label={`Upload ${category.label.toLowerCase()} photos`} accept="image/jpeg,image/png,image/webp,image/avif,image/gif" multiple onChange={event => addFiles(event, category.tag)} /></label>
             </div>)}</div>}<p className="room-setup-file-hint">JPG, PNG, WebP, AVIF or GIF · up to 8 MB per photo.</p>
-            {media.some(item => item.tag !== 'VIDEO') && (categoryEditor || useOwnMedia) && (
+            {media.some(item => item.tag !== 'VIDEO') && useOwnMedia && (
               <label className="mt-3 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/70 p-3 cursor-pointer">
                 <input
                   type="checkbox"
@@ -166,10 +224,10 @@ export default function RoomSetupDialog({ propertyId, roomTypes, existingRooms, 
                 </span>
               </label>
             )}
-          </section>
-          <section className="room-setup-section"><h3><Video size={16} />Room walkthrough video <span>Optional</span></h3><p>Help guests understand the room layout before booking.</p><div className="room-setup-video-list">{(categoryEditor || useOwnMedia ? media : inheritedCategoryMedia).filter(item => item.tag === 'VIDEO').map(item => <div key={item.clientId || item.id}><video src={preview(item)} controls preload="metadata" />{(categoryEditor || useOwnMedia) && <button type="button" aria-label="Remove room video" onClick={() => remove(item)}><X size={15} />Remove video</button>}</div>)}</div>{(categoryEditor || useOwnMedia) && <><label className="room-video-upload"><Video size={17} />Upload room video<input type="file" aria-label="Upload room video" accept="video/mp4,video/webm,video/quicktime" onChange={event => addFiles(event, 'VIDEO')} /></label><p className="room-setup-file-hint">MP4, WebM or MOV · up to 30 MB per video.</p></>}</section>
+          </section>}
+          {!categoryEditor && <section className="room-setup-section"><h3><Video size={16} />Room walkthrough video <span>Optional</span></h3><p>Help guests understand the room layout before booking.</p><div className="room-setup-video-list">{(useOwnMedia ? media : inheritedCategoryMedia).filter(item => item.tag === 'VIDEO').map(item => <div key={item.clientId || item.id}><HotelMedia media={item} video controls preload="metadata" />{useOwnMedia && <button type="button" aria-label="Remove room video" onClick={() => remove(item)}><X size={15} />Remove video</button>}</div>)}</div>{useOwnMedia && <><label className="room-video-upload"><Video size={17} />Upload room video<input type="file" aria-label="Upload room video" accept="video/mp4,video/webm,video/quicktime" onChange={event => addFiles(event, 'VIDEO')} /></label><p className="room-setup-file-hint">MP4, WebM or MOV · up to 30 MB per video.</p></>}</section>}
         </div>
-        {!mediaRoom && <section className="room-setup-section room-setup-amenities"><div className="room-setup-section-top"><div><h3><ShieldCheck size={16} />{categoryEditor ? 'Category amenities' : 'Room amenities'}</h3><p>{categoryEditor ? 'Shared defaults inherited by all rooms in this category.' : 'Open a category group to customize or inherit shared defaults.'}</p></div><CountBadge count={codes.length} className="room-setup-count" /></div>{!categoryEditor && <label className="room-setup-info"><input type="checkbox" checked={inheritAmenities} onChange={event => { const nextInherit = event.target.checked; setInheritAmenities(nextInherit); if (nextInherit) setCodes(selectedAmenityCodes(type)); }} /><span>Use category amenities ({inheritedCategoryAmenityCodes.length})</span></label>}<label className="room-amenity-search"><Search size={15} /><input aria-label="Search room amenities" placeholder="Search Wi-Fi, AC, bathtub, balcony…" value={amenitySearch} onChange={event => { setAmenitySearch(event.target.value); setExpandedAmenityGroups({}); }} /></label>
+        {!mediaRoom && !categoryEditor && <section className="room-setup-section room-setup-amenities"><div className="room-setup-section-top"><div><h3><ShieldCheck size={16} />{categoryEditor ? 'Category amenities' : 'Room amenities'}</h3><p>{categoryEditor ? 'Shared defaults inherited by all rooms in this category.' : 'Open a category group to customize or inherit shared defaults.'}</p></div><CountBadge count={codes.length} className="room-setup-count" /></div>{!categoryEditor && <label className="room-setup-info"><input type="checkbox" checked={inheritAmenities} onChange={event => { const nextInherit = event.target.checked; setInheritAmenities(nextInherit); if (nextInherit) setCodes(selectedAmenityCodes(type)); }} /><span>Use category amenities ({inheritedCategoryAmenityCodes.length})</span></label>}<label className="room-amenity-search"><Search size={15} /><input aria-label="Search room amenities" placeholder="Search Wi-Fi, AC, bathtub, balcony…" value={amenitySearch} onChange={event => { setAmenitySearch(event.target.value); setExpandedAmenityGroups({}); }} /></label>
           {!options ? <p className="room-setup-loading">Loading amenities...</p> : groups.map((group, index) => {
             const items = options.amenities.filter(item => item.category === group && item.name.toLowerCase().includes(amenitySearch.trim().toLowerCase()));
             const expanded = expandedAmenityGroups[group] ?? Boolean(amenitySearch.trim());
@@ -184,7 +242,7 @@ export default function RoomSetupDialog({ propertyId, roomTypes, existingRooms, 
           {options && !options.amenities.some(item => item.name.toLowerCase().includes(amenitySearch.trim().toLowerCase())) && <p className="room-setup-loading">No matching amenities. Try another search.</p>}
         </section>}
       </fieldset></div>
-      <footer className="staff-panel-actions room-setup-footer"><div>{error ? <p role="alert" className="staff-panel-error">{error}</p> : <p>{saving ? uploadProgress : categoryEditor ? 'Category details, photos and videos are saved together.' : editRoom ? `Changes update room #${editRoom.number}.` : mediaRoom ? `Changes update media for room #${mediaRoom.number}.` : editing ? 'Changes update this room category.' : 'Room inventory, photos and amenities are saved together.'}</p>}</div><button type="button" disabled={saving} onClick={close}>Cancel</button><button type="submit" className="staff-panel-submit" disabled={saving || !options || (!categoryEditor && !typeId)}>{saving ? <LoaderCircle size={16} className="animate-spin" /> : <Check size={16} />}{saving ? 'Saving…' : editing ? 'Save changes' : categoryEditor ? 'Create category' : 'Create rooms & save details'}</button></footer>
+      <footer className="staff-panel-actions room-setup-footer"><div>{error ? <p role="alert" className="staff-panel-error">{error}</p> : <p>{saving ? uploadProgress : categoryEditor ? 'Category details, photos and videos are saved together.' : editRoom ? `Changes update room ${editRoom.number}.` : mediaRoom ? `Changes update media for room ${mediaRoom.number}.` : editing ? 'Changes update this room category.' : 'Room inventory, photos and amenities are saved together.'}</p>}</div><button type="button" disabled={saving} onClick={close}>Cancel</button><button type="submit" className="staff-panel-submit" disabled={saving || !options || (!categoryEditor && !typeId)}>{saving ? <LoaderCircle size={16} className="animate-spin" /> : <Check size={16} />}{saving ? 'Saving…' : editing ? 'Save changes' : categoryEditor ? 'Create category' : 'Create rooms & save details'}</button></footer>
     </form>
   </dialog>;
 }

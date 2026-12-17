@@ -1,0 +1,14 @@
+{
+  "roots": [
+    "heylane_system"
+  ],
+  "packages": [
+    {
+      "name": "heylane_system",
+      "version": "0.0.0",
+      "dependencies": [],
+      "devDependencies": []
+    }
+  ],
+  "configVersion": 1
+}

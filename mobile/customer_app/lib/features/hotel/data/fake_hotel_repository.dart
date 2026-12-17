@@ -320,6 +320,9 @@ final class FakeHotelRepository implements HotelRepository {
     required String checkOut,
     required List<QuoteRoomItem> rooms,
     String? couponCode,
+    String? stayMode,
+    int? packHours,
+    String? checkInTime,
   }) async {
     await Future.delayed(const Duration(milliseconds: 300));
     final property = await getPropertyDetails(propertyId);

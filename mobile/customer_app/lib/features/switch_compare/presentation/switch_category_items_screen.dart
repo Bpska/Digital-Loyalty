@@ -1,5 +1,5 @@
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/features/switch_compare/domain/switch_models.dart';
 import 'package:scanloyal_customer/features/switch_compare/presentation/product_switch_widgets.dart';

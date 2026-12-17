@@ -22,6 +22,9 @@ abstract interface class HotelRepository {
     required String checkOut,
     required List<QuoteRoomItem> rooms,
     String? couponCode,
+    String? stayMode,
+    int? packHours,
+    String? checkInTime,
   });
 
   Future<HotelHold> createHold({

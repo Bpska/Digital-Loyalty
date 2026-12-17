@@ -615,17 +615,6 @@ export default function HotelInboxPage({ initialTab = 'messages' }) {
                       </div>
                       <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
                     </Link>
-
-                    <Link
-                      to="/hotel/kyc-compliance/verifications"
-                      className="flex items-center justify-between p-3 rounded-xl bg-white hover:bg-teal-50 border border-slate-200 text-slate-800 font-bold text-[11px] transition group shadow-xs"
-                    >
-                      <div className="flex items-center gap-2">
-                        <ShieldCheck className="w-4 h-4 text-blue-600" />
-                        <span>e-KYC & ID Proofs</span>
-                      </div>
-                      <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
-                    </Link>
                   </div>
 
                   {/* House Rules & Amenities Checklist */}

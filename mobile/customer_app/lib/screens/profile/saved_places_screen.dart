@@ -1,5 +1,5 @@
 import 'dart:ui' show ImageFilter;
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:scanloyal_customer/core/storage/saved_places_store.dart';
 import 'package:scanloyal_customer/screens/place/place_page_placeholder.dart';

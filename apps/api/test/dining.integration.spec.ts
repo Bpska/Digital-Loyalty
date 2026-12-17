@@ -261,12 +261,16 @@ integration('Dining HTTP integration with real PostgreSQL and authentication', (
     const tables = await request('GET', `/business/restaurant/tables?branchId=${f.branchId}`, f.token);
     const activeTable = tables.body.find((t: any) => t.id === table2.body.id);
     expect(activeTable.activeOrder).toMatchObject({ orderCount: 2, total: 300 });
+    const tablePreview = await request('POST', '/business/restaurant/bills/preview', f.token, { branchId: f.branchId, tableId: table2.body.id });
+    expect(tablePreview.status).toBe(201);
+    expect(tablePreview.body).toMatchObject({ grandTotal: 300, paidTotal: 0 });
+    expect(tablePreview.body.items).toHaveLength(2);
 
     // Insufficient cash tender must be rejected (CF-01)
     expect((await request('POST', '/business/restaurant/bills/settle', f.token, { branchId: f.branchId, tableId: table2.body.id, paymentMode: 'CASH', cashTendered: 200 }, 'underpay')).status).toBe(400);
 
     // Full multi-order table settlement (CF-03)
-    const settleTable = await request('POST', '/business/restaurant/bills/settle', f.token, { branchId: f.branchId, tableId: table2.body.id, paymentMode: 'CASH', cashTendered: 300 }, 'settle-multi');
+    const settleTable = await request('POST', '/business/restaurant/bills/settle', f.token, { branchId: f.branchId, tableId: table2.body.id, expectedTotal: 300, paymentMode: 'CASH', cashTendered: 300 }, 'settle-multi');
     expect(settleTable.status).toBe(201);
     expect(settleTable.body.documentIds).toHaveLength(2);
     expect(Number(settleTable.body.grandTotal)).toBe(300);
@@ -284,9 +288,18 @@ integration('Dining HTTP integration with real PostgreSQL and authentication', (
     expect(freedTable.activeOrder).toBeNull();
 
     // Takeaway settlement (CF-02)
-    const takeaway = await request('POST', '/business/restaurant/bills/settle', f.token, { branchId: f.branchId, paymentMode: 'CASH', cashTendered: 200, items: [{ variantId, qty: 2 }] }, 'takeaway-1');
+    const takeawayItems = { branchId: f.branchId, discountPercent: 10, items: [{ variantId, qty: 2 }] };
+    const takeawayPreview = await request('POST', '/business/restaurant/bills/preview', f.token, takeawayItems);
+    expect(takeawayPreview.status).toBe(201);
+    expect(takeawayPreview.body).toMatchObject({ subtotal: 200, discountAmount: 20, grandTotal: 180 });
+    const cashSettlement = { ...takeawayItems, paymentMode: 'CASH', cashTendered: 200, extraDiscountAmount: 20 };
+    const stale = await request('POST', '/business/restaurant/bills/settle', f.token, { ...cashSettlement, expectedTotal: 170 }, 'takeaway-1');
+    expect(stale.status).toBe(409);
+    const takeaway = await request('POST', '/business/restaurant/bills/settle', f.token, { ...cashSettlement, expectedTotal: 180 }, 'takeaway-1');
     expect(takeaway.status).toBe(201);
-    expect(Number(takeaway.body.grandTotal)).toBe(200);
+    expect(takeaway.body).toMatchObject({ grandTotal: 180, changeDue: 20 });
+    const replay = await request('POST', '/business/restaurant/bills/settle', f.token, { ...cashSettlement, expectedTotal: 180 }, 'takeaway-1');
+    expect(replay.body.invoiceNo).toBe(takeaway.body.invoiceNo);
     const bills = await request('GET', `/business/restaurant/bills?branchId=${f.branchId}`, f.token);
     expect(bills.status).toBe(200);
     expect(Array.isArray(bills.body)).toBe(true);

@@ -5,6 +5,7 @@
  */
 import { apiClient } from '@/shared/api/client';
 import { createSecureId } from '@/shared/utils/secureId';
+import { readPropertySeasonalPrices } from '../utils/seasonalPricing';
 
 const pendingOperationKeys = new Map();
 const idempotentPost = async (path, body, key) => {
@@ -61,8 +62,11 @@ export const hotelApi = {
   // ── 1. Properties ──────────────────────────────────────────────────
   getProperties: () => safeApiCall(() => apiClient.get('/business/hotel/properties'), []),
   getProperty: (id) => safeApiCall(() => apiClient.get(`/business/hotel/properties/${id}`), null),
+  getAvailabilityStatus: (id, overview) => apiClient.get(`/business/hotel/properties/${id}/availability-status`, { params: { overview: overview || undefined } }),
+  updateAvailabilityStatus: (id, manualRoomsFull) =>
+    idempotentPatch(`/business/hotel/properties/${id}/availability-status`, { manualRoomsFull }),
   createProperty: (data) => apiClient.post('/business/hotel/properties', data),
-  updateProperty: (id, data) => apiClient.patch(`/business/hotel/properties/${id}`, data),
+  updateProperty: (id, data) => idempotentPatch(`/business/hotel/properties/${id}`, data),
 
   // ── 2. Public / Customer-Facing ────────────────────────────────────
   getPublicProperties: () => safeApiCall(() => apiClient.get('/public/hotels/properties'), []),
@@ -79,6 +83,7 @@ export const hotelApi = {
   extendStay: (id, data) => apiClient.post(`/business/hotel/bookings/${id}/extend`, data),
   createBusinessBooking: (data, key) => apiClient.post('/business/hotel/bookings', data, { headers: { 'Idempotency-Key': key } }),
   updateBookingStatus: (id, payload, key) => idempotentPatch(`/business/hotel/bookings/${id}/status`, payload, key),
+  updateBookingGuest: (id, payload) => idempotentPatch(`/business/hotel/bookings/${id}/guest`, payload),
 
   // ── 4. Room Types & Rooms ──────────────────────────────────────────
   createRoomType: (propertyId, data) => apiClient.post(`/business/hotel/properties/${propertyId}/room-types`, data),
@@ -164,8 +169,7 @@ export const hotelApi = {
     apiClient.post('/business/hotel/promotions/preview-rate', data),
 
   // ── Pricing & Revenue (Section 3) ──────────────────────────────────
-  getSeasonalPricing: (propertyId) =>
-    safeApiCall(() => apiClient.get('/business/hotel/seasonal-pricing', { params: { propertyId } })),
+  getSeasonalPricing: (propertyId) => readPropertySeasonalPrices(apiClient, propertyId),
   createSeasonalPricing: (data, propertyId) =>
     apiClient.post('/business/hotel/seasonal-pricing', data, { params: { propertyId } }),
   deleteSeasonalPricing: (id) =>
@@ -202,6 +206,10 @@ export const hotelApi = {
     safeApiCall(() => apiClient.get('/business/hotel/room-pricing', { params: { propertyId, checkIn, checkOut } }), []),
   updateRoomPricing: (data, propertyId) =>
     apiClient.post('/business/hotel/room-pricing', data, { params: { propertyId } }),
+  updateRoomRates: async (propertyId, items) => {
+    const response = await apiClient.put('/business/hotel/room-pricing/bulk', { items }, { params: { propertyId } });
+    return response?.success === true && 'data' in response ? response.data : response;
+  },
   getRoomTypes: async (propertyId, checkIn, checkOut) => {
     const list = await hotelApi.getRoomPricing(propertyId, checkIn, checkOut);
     if (Array.isArray(list) && list.length > 0) return list;

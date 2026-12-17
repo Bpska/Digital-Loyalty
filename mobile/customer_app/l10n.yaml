@@ -3,3 +3,6 @@ template-arb-file: app_en.arb
 output-localization-file: app_localizations.dart
 output-class: AppLocalizations
 nullable-getter: false
+header: |
+  // SDK localization delegates match the legacy Flutter widget types in use.
+  // ignore_for_file: deprecated_member_use

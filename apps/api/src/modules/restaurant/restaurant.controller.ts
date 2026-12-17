@@ -7,7 +7,7 @@ import type { AuthPrincipal } from '../../common/http/request-context';
 import { CreateRestaurantOrderDto, CreateTableDto, OpenTableDto, ProvisionRestaurantDto, UpdateKitchenStatusDto, UpdateTableDto, UpdateTableStatusDto } from './dto/restaurant.dto';
 import { RestaurantService } from './restaurant.service';
 import { BusinessWeeklyReportService } from '../reports/business-weekly-report.service';
-import { AttachModifierGroupDto, CreateModifierGroupDto, MergeSessionDto, SettleBillDto, TransferTableDto, UpsertRecipeDto } from './dto/restaurant-admin.dto';
+import { AttachModifierGroupDto, CreateModifierGroupDto, MergeSessionDto, PreviewBillDto, SettleBillDto, TransferTableDto, UpsertRecipeDto } from './dto/restaurant-admin.dto';
 import { CreateZReportDto } from './dto/restaurant-erp.dto';
 
 @ApiTags('business-restaurant')
@@ -101,6 +101,11 @@ export class RestaurantController {
   @RequirePermission('orders:update')
   close(@CurrentPrincipal() p: AuthPrincipal, @Param('sessionId', new ParseUUIDPipe()) sessionId: string) {
     return this.service.closeTable(p.businessId!, p.userId, sessionId);
+  }
+
+  @Post('bills/preview')
+  previewBill(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: PreviewBillDto) {
+    return this.service.previewBill(p.businessId!, dto);
   }
 
   @Post('bills/settle')

@@ -13,6 +13,9 @@ import { UpdateBranchDto } from './dto/update-branch.dto';
 class UploadBranchMediaDto {
   @IsString()
   dataUrl!: string;
+  @IsOptional()
+  @IsIn(['cafe-photo'])
+  purpose?: 'cafe-photo';
 }
 
 class UpdateBranchHighlightsDto {
@@ -40,7 +43,7 @@ export class BranchesController {
   @RequirePermission('settings:manage')
   @ApiOperation({ summary: 'Upload an image or video data URL for branch profile/highlights' })
   uploadMedia(@CurrentPrincipal() principal: AuthPrincipal, @Body() dto: UploadBranchMediaDto) {
-    return this.branches.uploadMedia(this.business(principal), dto.dataUrl);
+    return this.branches.uploadMedia(this.business(principal), dto.dataUrl, dto.purpose);
   }
 
   @Get('highlights')

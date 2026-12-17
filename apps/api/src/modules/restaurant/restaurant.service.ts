@@ -12,9 +12,10 @@ import { calculateTax } from '../billing-core/tax-calculator';
 import { aggregateTableOpenOrders, allocatePaymentAcrossDocuments, extractBranchUpiConfig } from './restaurant-billing';
 import type { CreateRestaurantOrderDto, CreateTableDto, OpenTableDto, ProvisionRestaurantDto, UpdateKitchenStatusDto, UpdateTableDto } from './dto/restaurant.dto';
 import { canTransitionKitchenTicket } from './restaurant-rules';
-import type { AttachModifierGroupDto, CreateModifierGroupDto, MergeSessionDto, SettleBillDto, TransferTableDto, UpsertRecipeDto } from './dto/restaurant-admin.dto';
+import type { AttachModifierGroupDto, CreateModifierGroupDto, MergeSessionDto, PreviewBillDto, SettleBillDto, TransferTableDto, UpsertRecipeDto } from './dto/restaurant-admin.dto';
 import type { CreateZReportDto } from './dto/restaurant-erp.dto';
 const zero = () => new Prisma.Decimal(0);
+const tableBillStatuses: SalesDocumentStatus[] = ['OPEN', 'DRAFT', 'PARTIALLY_PAID'];
 
 @Injectable()
 export class RestaurantService {
@@ -103,7 +104,8 @@ export class RestaurantService {
         where: {
           businessId,
           branchId: bId,
-          status: 'OPEN',
+          docType: 'ORDER',
+          status: { in: tableBillStatuses },
           OR: [
             ...(tableIds.length ? [{ diningTableId: { in: tableIds } }] : []),
             ...(sessionIds.length ? [{ tableSessionId: { in: sessionIds } }] : []),
@@ -268,14 +270,212 @@ export class RestaurantService {
     return `INV-${year}-${Date.now().toString(36).toUpperCase()}`;
   }
 
-  async settleBill(businessId: string, actorId: string, dto: any, idempotencyKeyHeader?: string) {
+
+  private billTableId(dto: PreviewBillDto) {
+    const id = dto.tableId?.trim();
+    return id && id !== 'COUNTER' ? id : null;
+  }
+
+  private async resolveBillingBranch(tx: Prisma.TransactionClient, businessId: string, branchId: string | undefined, tableId: string | null) {
+    if (!branchId && tableId) {
+      const table = await tx.diningTable.findFirst({ where: { id: tableId, businessId, isActive: true }, select: { branchId: true } });
+      if (!table) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Table not found', HttpStatus.NOT_FOUND);
+      branchId = table.branchId;
+    }
+    return this.resolveBranchId(tx, businessId, branchId);
+  }
+
+  private assertBillTotal(expectedTotal: number | undefined, currentTotal: Prisma.Decimal) {
+    if (expectedTotal !== undefined && !currentTotal.eq(expectedTotal)) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, 'The bill total changed. Review the updated bill before confirming payment.', HttpStatus.CONFLICT);
+    }
+  }
+
+  private async readTableBill(tx: Prisma.TransactionClient, businessId: string, branchId: string, tableId: string) {
+    const table = await tx.diningTable.findFirst({ where: { id: tableId, businessId, branchId, isActive: true } });
+    if (!table) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Table not found', HttpStatus.NOT_FOUND);
+
+    const openSessions = await tx.tableSession.findMany({
+      where: { businessId, branchId, tableId, status: 'OPEN' },
+      orderBy: { openedAt: 'asc' },
+    });
+    const sessionIds = openSessions.map((s) => s.id);
+
+    const openDocs = await tx.salesDocument.findMany({
+      where: {
+        businessId,
+        branchId,
+        docType: 'ORDER',
+        status: { in: tableBillStatuses },
+        OR: [
+          { diningTableId: tableId },
+          ...(sessionIds.length ? [{ tableSessionId: { in: sessionIds } }] : []),
+        ],
+      },
+      include: { lines: { include: { variant: { include: { item: true } } } } },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    });
+
+    if (openDocs.length === 0) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, 'No active unpaid orders found for this table.', HttpStatus.CONFLICT);
+    }
+
+    return { openDocs, sessionIds };
+  }
+
+  private async priceTakeawayBill(tx: Prisma.TransactionClient, businessId: string, branchId: string, branchState: string | null, dto: PreviewBillDto) {
+    const rawItems = dto.items ?? [];
+    if (!rawItems.length) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Takeaway checkout requires at least one item.', HttpStatus.BAD_REQUEST);
+    }
+
+    const candidateIds = [
+      ...new Set(
+        rawItems
+          .flatMap(it => [it.variantId, it.itemId, it.id])
+          .filter((value): value is string => typeof value === 'string' && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value)),
+      ),
+    ];
+    if (!candidateIds.length) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Valid menu item identifiers are required for takeaway settlement.', HttpStatus.BAD_REQUEST);
+    }
+
+    const [variants, activeTaxProfile] = await Promise.all([
+      tx.itemVariant.findMany({
+        where: { businessId, OR: [{ id: { in: candidateIds } }, { itemId: { in: candidateIds } }] },
+        include: {
+          item: { include: { taxRate: true } },
+          prices: {
+            where: {
+              AND: [
+                { OR: [{ branchId }, { branchId: null }] },
+                { OR: [{ channel: 'TAKEAWAY' }, { channel: null }] },
+                { priceList: { isActive: true } },
+                { validFrom: { lte: new Date() } },
+                { OR: [{ validTo: null }, { validTo: { gte: new Date() } }] },
+              ],
+            },
+            orderBy: [{ branchId: { sort: 'desc', nulls: 'last' } }, { channel: { sort: 'desc', nulls: 'last' } }, { validFrom: 'desc' }, { id: 'asc' }],
+          },
+        },
+      }),
+      tx.businessTaxProfile.findFirst({ where: { businessId, effectiveTo: null }, orderBy: { effectiveFrom: 'desc' } }),
+    ]);
+
+    const byVariantId = new Map(variants.map((v) => [v.id, v]));
+    const byItemId = new Map(variants.map((v) => [v.itemId, v]));
+    const placeOfSupply = activeTaxProfile?.stateCode || branchState?.slice(0, 2) || '21';
+    const intraState = (activeTaxProfile?.stateCode || placeOfSupply) === placeOfSupply;
+    const exempt = activeTaxProfile?.registration === 'COMPOSITION';
+
+    const baseLines = rawItems.map(it => {
+      const variant = byVariantId.get(it.variantId ?? '') || byVariantId.get(it.id ?? '') || byItemId.get(it.itemId ?? '') || byItemId.get(it.id ?? '');
+      if (!variant) {
+        throw new DomainException(ErrorCode.VALIDATION_FAILED, `Menu item not found: ${it.name || it.id || 'unknown'}`, HttpStatus.BAD_REQUEST);
+      }
+      const qty = new Prisma.Decimal(Number(it.qty ?? it.quantity) || 0);
+      if (qty.lte(0) || qty.gt(99)) {
+        throw new DomainException(ErrorCode.VALIDATION_FAILED, `Invalid quantity for ${variant.item.name}`, HttpStatus.BAD_REQUEST);
+      }
+      const menu = ((variant.attributes as Record<string, Prisma.JsonValue>)?.menu ?? {}) as Record<string, Prisma.JsonValue>;
+      const listPrice = variant.prices.find(p => p.unitId === variant.item.baseUnitId)?.price ?? variant.prices[0]?.price;
+      const authoritativePrice = listPrice != null
+        ? new Prisma.Decimal(listPrice)
+        : menu.discountedPrice != null && Number(menu.discountedPrice) >= 0
+          ? new Prisma.Decimal(Number(menu.discountedPrice))
+          : menu.sellingPrice != null && Number(menu.sellingPrice) >= 0
+            ? new Prisma.Decimal(Number(menu.sellingPrice))
+            : variant.item.mrp != null && Number(variant.item.mrp) >= 0
+              ? new Prisma.Decimal(variant.item.mrp)
+              : new Prisma.Decimal(0);
+      if (authoritativePrice.lte(0)) {
+        throw new DomainException(ErrorCode.VALIDATION_FAILED, `No configured price for ${variant.item.name}`, HttpStatus.CONFLICT);
+      }
+      const gross = qty.mul(authoritativePrice).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
+      return { input: it, variant, qty, unitPrice: authoritativePrice, gross };
+    });
+
+    const rawSubtotal = baseLines.reduce((s: Prisma.Decimal, l: { gross: Prisma.Decimal }) => s.plus(l.gross), zero());
+    const requestedDiscount = dto.discountPercent === undefined
+      ? Prisma.Decimal.min(rawSubtotal, dto.discountAmount ?? 0)
+      : rawSubtotal.mul(dto.discountPercent).div(100).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
+    const discountAllocations = allocateCouponDiscount(
+      baseLines.map((l: { gross: Prisma.Decimal }) => l.gross),
+      requestedDiscount,
+    );
+
+    const taxedLines = baseLines.map((entry: (typeof baseLines)[number], idx: number) => ({
+      ...entry,
+      tax: calculateTax({
+        quantity: entry.qty,
+        unitPrice: entry.unitPrice,
+        discount: discountAllocations[idx]!,
+        taxRate: entry.variant.item.taxRate?.rate ?? 0,
+        cessRate: entry.variant.item.taxRate?.cess ?? 0,
+        priceIncludesTax: entry.variant.item.priceIncludesTax,
+        intraState,
+        exempt: exempt || (entry.variant.item.taxRate?.isExempt ?? false),
+      }),
+    }));
+
+    const sumDec = (pick: (l: (typeof taxedLines)[number]) => Prisma.Decimal) =>
+      taxedLines.reduce((acc: Prisma.Decimal, l: (typeof taxedLines)[number]) => acc.plus(pick(l)), zero()).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
+
+    const subtotal = sumDec((l) => l.tax.gross);
+    const discountTotal = sumDec((l) => l.tax.discount);
+    const taxableTotal = sumDec((l) => l.tax.taxableValue);
+    const cgst = sumDec((l) => l.tax.cgst);
+    const sgst = sumDec((l) => l.tax.sgst);
+    const igst = sumDec((l) => l.tax.igst);
+    const cess = sumDec((l) => l.tax.cess);
+    const unrounded = taxableTotal.plus(cgst).plus(sgst).plus(igst).plus(cess);
+    const grandTotal = unrounded.toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
+    const roundOff = grandTotal.minus(unrounded).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
+
+    return { taxedLines, placeOfSupply, subtotal, discountTotal, taxableTotal, cgst, sgst, igst, cess, grandTotal, roundOff };
+  }
+
+  previewBill(businessId: string, dto: PreviewBillDto) {
+    return this.db.forTenant(businessId, async (tx) => {
+      const tableId = this.billTableId(dto);
+      const branchId = await this.resolveBillingBranch(tx, businessId, dto.branchId, tableId);
+      if (tableId) {
+        const { openDocs } = await this.readTableBill(tx, businessId, branchId, tableId);
+        const sum = (pick: (doc: (typeof openDocs)[number]) => Prisma.Decimal) =>
+          Number(openDocs.reduce((value, doc) => value.plus(pick(doc)), zero()));
+        return {
+          subtotal: sum(doc => doc.subtotal), discountAmount: sum(doc => doc.discountTotal),
+          taxableAmount: sum(doc => doc.taxableTotal),
+          cgst: sum(doc => doc.cgst), sgst: sum(doc => doc.sgst), igst: sum(doc => doc.igst), cess: sum(doc => doc.cess),
+          grandTotal: sum(doc => doc.grandTotal.minus(doc.paidTotal)), paidTotal: sum(doc => doc.paidTotal),
+          items: openDocs.flatMap(doc => doc.lines.map(line => ({
+            id: line.id, itemId: line.variant.itemId, variantId: line.variantId, name: line.variant.item.name,
+            qty: Number(line.qty), price: Number(line.unitPrice), lineTotal: Number(line.lineTotal),
+          }))),
+        };
+      }
+      const branch = await tx.branch.findUnique({ where: { id: branchId }, select: { state: true } });
+      const bill = await this.priceTakeawayBill(tx, businessId, branchId, branch?.state ?? null, dto);
+      return {
+        subtotal: Number(bill.subtotal), discountAmount: Number(bill.discountTotal), taxableAmount: Number(bill.taxableTotal),
+        cgst: Number(bill.cgst), sgst: Number(bill.sgst), igst: Number(bill.igst), cess: Number(bill.cess),
+        grandTotal: Number(bill.grandTotal), paidTotal: 0,
+        items: bill.taxedLines.map(line => ({
+          id: line.variant.itemId, itemId: line.variant.itemId, variantId: line.variant.id, name: line.variant.item.name,
+          qty: Number(line.qty), price: Number(line.unitPrice), lineTotal: Number(line.tax.lineTotal),
+        })),
+      };
+    });
+  }
+
+  async settleBill(businessId: string, actorId: string, dto: SettleBillDto, idempotencyKeyHeader?: string) {
     const idemKey = String(idempotencyKeyHeader || dto?.idempotencyKey || dto?.checkoutId || '').trim();
     const storageKey = idemKey ? `restaurant:settle:${idemKey}` : '';
     const requestHash = storageKey ? createHash('sha256').update(JSON.stringify(dto || {})).digest('hex') : '';
     return this.db.forTenant(businessId, async (tx) => {
-      const { tableId: rawTableId, invoiceNo: requestedInvoiceNo, paymentMode, customerPhone, customerName, branchId, paymentReference } = dto || {};
-      const tableId = rawTableId && rawTableId !== 'COUNTER' ? String(rawTableId).trim() : null;
-      const bId = await this.resolveBranchId(tx, businessId, branchId);
+      const { invoiceNo: requestedInvoiceNo, paymentMode, customerPhone, customerName, paymentReference } = dto;
+      const tableId = this.billTableId(dto);
+      const bId = await this.resolveBillingBranch(tx, businessId, dto.branchId, tableId);
       const method = this.normalizePaymentMethod(paymentMode);
 
       if (storageKey) {
@@ -322,6 +522,9 @@ export class RestaurantService {
           if (!cleanPaymentRef) {
             throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Enter the UPI transaction reference / UTR before confirming UPI payment.', HttpStatus.BAD_REQUEST);
           }
+          if (dto.upiConfirmed === false) {
+            throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Verify the UPI payment before issuing the receipt.', HttpStatus.BAD_REQUEST);
+          }
         }
         if (method === PaymentMethod.CASH) {
           if (rawTendered === undefined || rawTendered === null || String(rawTendered).trim() === '') {
@@ -352,37 +555,15 @@ export class RestaurantService {
       let responseDoc: any = null;
 
       if (tableId) {
-        const table = await tx.diningTable.findFirst({ where: { id: tableId, businessId, isActive: true } });
-        if (!table) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Table not found', HttpStatus.NOT_FOUND);
-
-        const openSessions = await tx.tableSession.findMany({
-          where: { businessId, tableId, status: 'OPEN' },
-          orderBy: { openedAt: 'asc' },
-        });
-        const sessionIds = openSessions.map((s) => s.id);
-
-        const openDocs = await tx.salesDocument.findMany({
-          where: {
-            businessId,
-            status: { in: ['OPEN', 'DRAFT'] },
-            OR: [
-              { diningTableId: tableId },
-              ...(sessionIds.length ? [{ tableSessionId: { in: sessionIds } }] : []),
-            ],
-          },
-          include: { lines: { include: { variant: { include: { item: true } } } } },
-          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-        });
-
-        if (openDocs.length === 0) {
-          throw new DomainException(ErrorCode.VALIDATION_FAILED, 'No active unpaid orders found for this table.', HttpStatus.CONFLICT);
-        }
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${tableId}, 0))`;
+        const { openDocs, sessionIds } = await this.readTableBill(tx, businessId, bId, tableId);
 
         const payableDocs = openDocs.map((d) => ({
           ...d,
           balanceDue: new Prisma.Decimal(d.grandTotal).minus(d.paidTotal).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP),
         }));
         totalDue = payableDocs.reduce((s, d) => s.plus(d.balanceDue), zero());
+        this.assertBillTotal(dto.expectedTotal ?? dto.grandTotal, totalDue);
         tenderedAmount = assertValidPayment(totalDue);
 
         let allocationResult;
@@ -415,17 +596,21 @@ export class RestaurantService {
             });
           }
 
-          await tx.salesDocument.update({
-            where: { id: doc.id },
+          const updated = await tx.salesDocument.updateMany({
+            where: { id: doc.id, businessId, status: doc.status, paidTotal: doc.paidTotal, version: doc.version },
             data: {
               status: SalesDocumentStatus.PAID,
               docNo: perDocNo,
               paidTotal: alloc.nextPaid,
               balanceDue: alloc.nextBalance,
               finalizedAt: new Date(),
+              version: { increment: 1 },
               ...(!doc.customerId && customerId ? { customerId } : {}),
             },
           });
+          if (!updated.count) {
+            throw new DomainException(ErrorCode.VALIDATION_FAILED, 'The bill total changed. Review the updated bill before confirming payment.', HttpStatus.CONFLICT);
+          }
           settledDocIds.push(doc.id);
         }
 
@@ -440,114 +625,11 @@ export class RestaurantService {
           data: { status: 'AVAILABLE' },
         });
       } else {
-        const rawItems = Array.isArray(dto?.items) ? dto.items : [];
-        if (!rawItems.length) {
-          throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Takeaway checkout requires at least one item.', HttpStatus.BAD_REQUEST);
-        }
-
-        const candidateIds = [
-          ...new Set(
-            rawItems
-              .flatMap((it: any) => [it.variantId, it.itemId, it.id])
-              .filter((v: unknown) => typeof v === 'string' && /^[0-9a-fA-F-]{36}$/.test(v)),
-          ),
-        ] as string[];
-        if (!candidateIds.length) {
-          throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Valid menu item identifiers are required for takeaway settlement.', HttpStatus.BAD_REQUEST);
-        }
-
-        const [variants, activeTaxProfile] = await Promise.all([
-          tx.itemVariant.findMany({
-            where: { businessId, OR: [{ id: { in: candidateIds } }, { itemId: { in: candidateIds } }] },
-            include: {
-              item: { include: { taxRate: true } },
-              prices: {
-                where: {
-                  AND: [
-                    { OR: [{ branchId: bId }, { branchId: null }] },
-                    { OR: [{ channel: 'TAKEAWAY' }, { channel: null }] },
-                    { priceList: { isActive: true } },
-                    { validFrom: { lte: new Date() } },
-                    { OR: [{ validTo: null }, { validTo: { gte: new Date() } }] },
-                  ],
-                },
-                orderBy: [{ branchId: { sort: 'desc', nulls: 'last' } }, { channel: { sort: 'desc', nulls: 'last' } }, { validFrom: 'desc' }, { id: 'asc' }],
-              },
-            },
-          }),
-          tx.businessTaxProfile.findFirst({ where: { businessId, effectiveTo: null }, orderBy: { effectiveFrom: 'desc' } }),
-        ]);
-
-        const byVariantId = new Map(variants.map((v) => [v.id, v]));
-        const byItemId = new Map(variants.map((v) => [v.itemId, v]));
-        const placeOfSupply = activeTaxProfile?.stateCode || branch.state?.slice(0, 2) || '21';
-        const intraState = (activeTaxProfile?.stateCode || placeOfSupply) === placeOfSupply;
-        const exempt = activeTaxProfile?.registration === 'COMPOSITION';
-
-        const baseLines = rawItems.map((it: any) => {
-          const variant = byVariantId.get(it.variantId) || byVariantId.get(it.id) || byItemId.get(it.itemId) || byItemId.get(it.id);
-          if (!variant) {
-            throw new DomainException(ErrorCode.VALIDATION_FAILED, `Menu item not found: ${it.name || it.id || 'unknown'}`, HttpStatus.BAD_REQUEST);
-          }
-          const qty = new Prisma.Decimal(Number(it.qty ?? it.quantity) || 0);
-          if (qty.lte(0) || qty.gt(99)) {
-            throw new DomainException(ErrorCode.VALIDATION_FAILED, `Invalid quantity for ${variant.item.name}`, HttpStatus.BAD_REQUEST);
-          }
-          const menu = ((variant.attributes as Record<string, Prisma.JsonValue>)?.menu ?? {}) as Record<string, Prisma.JsonValue>;
-          const listPrice = (variant as any).prices?.find((p: any) => p.unitId === variant.item.baseUnitId)?.price
-            ?? (variant as any).prices?.[0]?.price;
-          const authoritativePrice = listPrice != null
-            ? new Prisma.Decimal(listPrice)
-            : menu.discountedPrice != null && Number(menu.discountedPrice) >= 0
-              ? new Prisma.Decimal(Number(menu.discountedPrice))
-              : menu.sellingPrice != null && Number(menu.sellingPrice) >= 0
-                ? new Prisma.Decimal(Number(menu.sellingPrice))
-                : variant.item.mrp != null && Number(variant.item.mrp) >= 0
-                  ? new Prisma.Decimal(variant.item.mrp)
-                  : new Prisma.Decimal(0);
-          if (authoritativePrice.lte(0)) {
-            throw new DomainException(ErrorCode.VALIDATION_FAILED, `No configured price for ${variant.item.name}`, HttpStatus.CONFLICT);
-          }
-          const gross = qty.mul(authoritativePrice).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
-          return { input: it, variant, qty, unitPrice: authoritativePrice, gross };
-        });
-
-        const rawSubtotal = baseLines.reduce((s: Prisma.Decimal, l: { gross: Prisma.Decimal }) => s.plus(l.gross), zero());
-        const requestedDiscount = Math.min(Number(rawSubtotal), Math.max(0, Number(dto?.discountAmount) || 0));
-        const discountAllocations = allocateCouponDiscount(
-          baseLines.map((l: { gross: Prisma.Decimal }) => l.gross),
-          new Prisma.Decimal(requestedDiscount),
-        );
-
-        const taxedLines = baseLines.map((entry: (typeof baseLines)[number], idx: number) => ({
-          ...entry,
-          tax: calculateTax({
-            quantity: entry.qty,
-            unitPrice: entry.unitPrice,
-            discount: discountAllocations[idx]!,
-            taxRate: entry.variant.item.taxRate?.rate ?? 0,
-            cessRate: entry.variant.item.taxRate?.cess ?? 0,
-            priceIncludesTax: entry.variant.item.priceIncludesTax,
-            intraState,
-            exempt: exempt || (entry.variant.item.taxRate?.isExempt ?? false),
-          }),
-        }));
-
-        const sumDec = (pick: (l: (typeof taxedLines)[number]) => Prisma.Decimal) =>
-          taxedLines.reduce((acc: Prisma.Decimal, l: (typeof taxedLines)[number]) => acc.plus(pick(l)), zero()).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
-
-        const subtotal = sumDec((l) => l.tax.gross);
-        const discountTotal = sumDec((l) => l.tax.discount);
-        const taxableTotal = sumDec((l) => l.tax.taxableValue);
-        const cgst = sumDec((l) => l.tax.cgst);
-        const sgst = sumDec((l) => l.tax.sgst);
-        const igst = sumDec((l) => l.tax.igst);
-        const cess = sumDec((l) => l.tax.cess);
-        const unrounded = taxableTotal.plus(cgst).plus(sgst).plus(igst).plus(cess);
-        const grandTotal = unrounded.toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
-        const roundOff = grandTotal.minus(unrounded).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
+        const { taxedLines, placeOfSupply, subtotal, discountTotal, taxableTotal, cgst, sgst, igst, cess, grandTotal, roundOff } =
+          await this.priceTakeawayBill(tx, businessId, bId, branch.state, dto);
 
         totalDue = grandTotal;
+        this.assertBillTotal(dto.expectedTotal ?? dto.grandTotal, totalDue);
         tenderedAmount = assertValidPayment(totalDue);
         if (tenderedAmount.lt(totalDue)) {
           throw new DomainException(ErrorCode.VALIDATION_FAILED, `Insufficient payment: tendered ${tenderedAmount.toFixed(2)} is less than bill total ${totalDue.toFixed(2)}`, HttpStatus.BAD_REQUEST);
@@ -1007,8 +1089,14 @@ export class RestaurantService {
     return this.db.forTenant(businessId, (tx) => this.sendToKitchenWithin(tx, businessId, actorId, documentId));
   }
 
-  async sendToKitchenWithin(tx: Prisma.TransactionClient, businessId: string, actorId: string, documentId: string) {
-    const document = await tx.salesDocument.findFirst({ where: { id: documentId, businessId, docType: 'ORDER', status: 'OPEN' }, include: { lines: { include: { variant: { include: { item: true } } } } } });
+  async sendToKitchenWithin(tx: Prisma.TransactionClient, businessId: string, actorId: string, documentId: string, lineIds?: string[]) {
+    const document = await tx.salesDocument.findFirst({
+      where: { id: documentId, businessId, docType: 'ORDER', status: 'OPEN' },
+      include: { lines: {
+        ...(lineIds ? { where: { id: { in: lineIds } } } : {}),
+        include: { variant: { include: { item: true } } },
+      } },
+    });
     if (!document) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Open restaurant order not found', HttpStatus.NOT_FOUND);
     let defaultStationId: string | null = null;
     const needsFallback = document.lines.some((line) => !line.variant.item.kitchenStationId);
@@ -1028,9 +1116,12 @@ export class RestaurantService {
     }
     const tickets = [];
     for (const [stationId, lines] of groups) {
-      const existingTicket = await tx.kitchenOrderTicket.findFirst({ where: { businessId, documentId, stationId } });
-      if (existingTicket) { tickets.push(existingTicket); continue; }
-      const sequence = 1;
+      const existingTicket = await tx.kitchenOrderTicket.findFirst({
+        where: { businessId, documentId, stationId },
+        orderBy: { sequence: lineIds ? 'desc' : 'asc' },
+      });
+      if (existingTicket && !lineIds) { tickets.push(existingTicket); continue; }
+      const sequence = (existingTicket?.sequence ?? 0) + 1;
       const ticket = await tx.kitchenOrderTicket.create({ data: { id: uuidv7(), businessId, branchId: document.branchId, stationId, documentId, tableSessionId: document.tableSessionId, sequence, createdBy: actorId } });
       await tx.kitchenOrderTicketLine.createMany({ data: lines.map((line) => ({ id: uuidv7(), businessId, ticketId: ticket.id, salesLineId: line.id, itemName: line.variant.item.name, qty: line.qty, modifiers: line.modifiers as Prisma.InputJsonValue, note: line.note })) });
       tickets.push({ ...ticket, lines: await tx.kitchenOrderTicketLine.findMany({ where: { ticketId: ticket.id } }) });

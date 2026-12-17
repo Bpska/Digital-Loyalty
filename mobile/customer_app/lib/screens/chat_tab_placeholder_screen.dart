@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:scanloyal_customer/screens/chat_list_screen.dart';
 
 /// Chat tab wrapper embedding ChatListScreen

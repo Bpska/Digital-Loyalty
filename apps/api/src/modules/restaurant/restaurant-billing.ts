@@ -76,7 +76,7 @@ export function aggregateTableOpenOrders(
     const docTax = doc.cgst.plus(doc.sgst).plus(doc.igst).plus(doc.cess);
     taxTotal = taxTotal.plus(docTax);
     grandTotal = grandTotal.plus(doc.grandTotal);
-    balanceDue = balanceDue.plus(doc.balanceDue);
+    balanceDue = balanceDue.plus(doc.grandTotal.minus(doc.paidTotal));
 
     const qrMeta = qrEventMap.get(doc.id);
     const matchedUser = doc.customerId ? userMap.get(doc.customerId) : null;

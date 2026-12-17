@@ -45,6 +45,7 @@ export class CustomerController {
   @Public()
   @Post('vibe/reviews') submitVibe(@Body() dto: SubmitVibeReviewDto, @OptionalPrincipal() p?: AuthPrincipal) { return this.customer.submitVibeReview(dto, p?.userId); }
   @Post('vibe/my-reviews') submitMyVibe(@Body() dto: SubmitVibeReviewDto, @CurrentPrincipal() p: AuthPrincipal) { return this.customer.submitVibeReview(dto, p.userId); }
+  @Get('vibe/my-reviews') myVibeReviews(@CurrentPrincipal() p: AuthPrincipal) { return this.customer.getMyVibeReviews(p.userId); }
   @Get('circle/following') circleFollowing(@CurrentPrincipal() p: AuthPrincipal) { return this.customer.circleFollowing(p.userId); }
   @Post('circle/following') followCircleUsers(@Body() dto: CircleFollowingDto, @CurrentPrincipal() p: AuthPrincipal) { return this.customer.followCircleUsers(p.userId, dto.userIds); }
   @Post('circle/picks') circlePicks(@Body() dto: CirclePicksDto, @CurrentPrincipal() p: AuthPrincipal) { return this.customer.circlePicks(p.userId, dto.branchIds); }

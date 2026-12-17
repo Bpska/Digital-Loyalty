@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import BranchImage from '@/shared/components/BranchImage';
 import { Camera, ChevronLeft, Heart, Share2, MapPin, Clock, MessageSquare, Navigation, Star, Ticket, Phone, Home, Search, User } from 'lucide-react';
 import { getImageUrl } from '@/core/api/httpClient';
 import { validCoordinates } from './BusinessLocationPicker';
@@ -48,7 +49,7 @@ function StorefrontAppPreview({ data, category, vibeData }) {
     <div className="flex h-8 items-center justify-between bg-[#0B3328] px-5 text-xs font-semibold text-white"><span>{now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span><span>HeyLane</span></div>
     <div className="no-scrollbar relative max-h-[720px] overflow-y-auto">
       <div className="relative h-[420px] bg-[#1B4237]">
-        {photos[index] ? <img src={getImageUrl(photos[index])} alt={`${data.name || 'Business'} photo ${index + 1}`} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-white/50"><Camera className="h-16 w-16" /></div>}
+        {photos[index] ? <BranchImage src={photos[index]} alt={`${data.name || 'Business'} photo ${index + 1}`} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-white/50"><Camera className="h-16 w-16" /></div>}
         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-black/25" />
         <div className="absolute left-4 right-4 top-4 flex items-center justify-between">
           <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur"><ChevronLeft className="h-5 w-5" /></span>

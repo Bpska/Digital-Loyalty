@@ -25,6 +25,10 @@ abstract class NearbyBranch with _$NearbyBranch {
     String? openingHoursTimeFormat,
     bool? isOpen,
     String? category,
+    @Default(false) bool isEstimatedLocation,
+    @Default(0) double vibeScore,
+    @Default(0) int reviewCount,
+    @Default(<String>[]) List<String> vibeTags,
     @Default(<String, String>{}) Map<String, String> icons,
     double? distanceKm,
   }) = _NearbyBranch;

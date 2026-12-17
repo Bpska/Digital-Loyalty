@@ -208,7 +208,6 @@ export default function ItemBillingPage() {
 
   // Cashier clicks "Confirm Bill"
   const handleConfirmBill = () => {
-    if (!businessGst.ready) return;
     if (cartItems.length === 0) {
       alert('Cart is empty. Please select items first.');
       return;
@@ -657,7 +656,7 @@ export default function ItemBillingPage() {
                     <span className="font-mono font-bold text-[#2B1409]">₹{cartTax}</span>
                   </div>
                   <div className="flex justify-between text-lg font-black text-[#2B1409] pt-2 border-t border-[#F2E5D7]">
-                    <span>Total Amount:</span>
+                    <span>Estimated total</span>
                     <span className="font-mono text-[#8B3E12] text-xl font-black">₹{cartGrandTotal}</span>
                   </div>
                 </div>
@@ -665,7 +664,7 @@ export default function ItemBillingPage() {
                 {/* ── CONFIRM BILL BUTTON ── */}
                 <button
                   type="button"
-                  disabled={!businessGst.ready || cartItems.length === 0}
+                  disabled={cartItems.length === 0}
                   onClick={handleConfirmBill}
                   className="w-full py-3.5 bg-gradient-to-r from-[#8B3E12] to-[#6E2E0B] hover:from-[#7A350E] hover:to-[#592306] active:scale-[0.99] text-white font-black text-sm rounded-2xl shadow-md flex items-center justify-center gap-2 transition-all tracking-wide uppercase cursor-pointer"
                 >

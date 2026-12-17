@@ -8,6 +8,23 @@ describe('RestaurantService HL-16 running-order table aggregation', () => {
   const branchId = 'branch-1';
   const tableId = 'table-run01';
 
+  it('rejects a stale settlement amount before updating the order', async () => {
+    const tx = {
+      $executeRaw: jest.fn(), branch: { findFirst: jest.fn(async () => ({ id: branchId })) },
+      user: { findUnique: jest.fn().mockResolvedValue(null) },
+      diningTable: { findFirst: jest.fn().mockResolvedValue({ id: tableId }) },
+      tableSession: { findMany: jest.fn().mockResolvedValue([]) },
+      salesDocument: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        findMany: jest.fn(async () => [{ id: 'order', customerId: null, grandTotal: new Prisma.Decimal(300), paidTotal: new Prisma.Decimal(0) }]),
+        updateMany: jest.fn(),
+      },
+    };
+    const service = new RestaurantService({ forTenant: async (_id: string, work: (db: typeof tx) => unknown) => work(tx) } as never);
+    await expect(service.settleBill(businessId, 'actor', { tableId, branchId, expectedTotal: 100, paymentMode: 'CASH', invoiceNo: 'DUMMY' })).rejects.toThrow('The bill total changed');
+    expect(tx.salesDocument.updateMany).not.toHaveBeenCalled();
+  });
+
   it('aggregates all OPEN orders for a table in chronological order', async () => {
     const firstOrder = {
       id: 'ord-1',
@@ -17,6 +34,8 @@ describe('RestaurantService HL-16 running-order table aggregation', () => {
       customerId: null,
       createdAt: new Date('2026-12-09T04:30:00Z'),
       subtotal: new Prisma.Decimal(179),
+      taxableTotal: new Prisma.Decimal(179),
+      paidTotal: new Prisma.Decimal(0),
       cgst: new Prisma.Decimal(0),
       sgst: new Prisma.Decimal(0),
       igst: new Prisma.Decimal(0),
@@ -42,6 +61,8 @@ describe('RestaurantService HL-16 running-order table aggregation', () => {
       customerId: null,
       createdAt: new Date('2026-12-09T04:35:00Z'),
       subtotal: new Prisma.Decimal(119),
+      taxableTotal: new Prisma.Decimal(119),
+      paidTotal: new Prisma.Decimal(0),
       cgst: new Prisma.Decimal(0),
       sgst: new Prisma.Decimal(0),
       igst: new Prisma.Decimal(0),
@@ -104,18 +125,24 @@ describe('RestaurantService HL-16 running-order table aggregation', () => {
   it('marks all OPEN orders for the table as PAID during settleBill', async () => {
     const updateCalls: Array<{ id: string; data: Record<string, unknown> }> = [];
     const tx = {
+      $executeRaw: jest.fn().mockResolvedValue(1),
       branch: { findFirst: jest.fn().mockResolvedValue({ id: branchId }) },
+      user: { findUnique: jest.fn().mockResolvedValue(null) },
+      tableSession: { findMany: jest.fn().mockResolvedValue([]) },
+      billingPayment: { create: jest.fn() },
+      outboxEvent: { create: jest.fn() },
       salesDocument: {
+        findFirst: jest.fn().mockResolvedValue(null),
         findMany: jest.fn().mockResolvedValue([
-          { id: 'ord-2', docNo: '#ORD-C998', customerId: null, grandTotal: new Prisma.Decimal(119) },
-          { id: 'ord-1', docNo: '#ORD-BDE6', customerId: null, grandTotal: new Prisma.Decimal(179) },
+          { id: 'ord-2', docNo: '#ORD-C998', customerId: null, grandTotal: new Prisma.Decimal(119), paidTotal: new Prisma.Decimal(0) },
+          { id: 'ord-1', docNo: '#ORD-BDE6', customerId: null, grandTotal: new Prisma.Decimal(179), paidTotal: new Prisma.Decimal(0) },
         ]),
-        update: jest.fn(async (args: { where: { id: string }; data: Record<string, unknown> }) => {
+        updateMany: jest.fn(async (args: { where: { id: string }; data: Record<string, unknown> }) => {
           updateCalls.push({ id: args.where.id, data: args.data });
-          return {};
+          return { count: 1 };
         }),
       },
-      diningTable: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      diningTable: { findFirst: jest.fn().mockResolvedValue({ id: tableId }), updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
     };
 
     const db = {
@@ -128,6 +155,7 @@ describe('RestaurantService HL-16 running-order table aggregation', () => {
       invoiceNo: 'INV-1001',
       grandTotal: 298,
       paymentMode: 'CASH',
+      cashTendered: 298,
       branchId,
     });
 

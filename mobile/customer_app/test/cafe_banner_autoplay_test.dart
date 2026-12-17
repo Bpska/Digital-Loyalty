@@ -1,11 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scanloyal_customer/core/location/user_location_provider.dart';
 import 'package:scanloyal_customer/features/nearby/domain/nearby_models.dart';
 import 'package:scanloyal_customer/features/nearby/presentation/nearby_controller.dart';
 import 'package:scanloyal_customer/screens/category/cafe_directory_screen.dart';
-import 'package:scanloyal_customer/screens/category/forward_banner_slide.dart';
+import 'package:scanloyal_customer/screens/category/category_directory_header.dart';
+import 'package:scanloyal_customer/widgets/heylane_image.dart';
 
 class _Nearby extends NearbyController {
   @override
@@ -20,13 +21,22 @@ class _Location extends UserLocationController {
 
 void main() {
   testWidgets(
-    'autoplay advances every two seconds even with animations disabled',
+    'cached category banners advance every three seconds with animations disabled',
     (tester) async {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             nearbyControllerProvider.overrideWith(_Nearby.new),
             userLocationProvider.overrideWith(_Location.new),
+            categoryBannersProvider('cafe').overrideWith(
+              (ref) async => [
+                for (var index = 1; index <= 4; index++)
+                  CategoryBannerImage(
+                    'https://images.example/banner-$index.png',
+                    'Banner $index',
+                  ),
+              ],
+            ),
           ],
           child: MaterialApp(
             builder: (context, child) => MediaQuery(
@@ -38,28 +48,28 @@ void main() {
         ),
       );
       await tester.pump();
-      Image activeBanner() {
-        final slide = tester.widget<ForwardBannerSlide>(
-          find.byType(ForwardBannerSlide),
+      await tester.pump();
+      HeyLaneNetworkImage activeBanner() {
+        final pager = tester.widget<PageView>(find.byType(PageView));
+        final index = pager.controller!.page!.round() % 4 + 1;
+        return tester.widget<HeyLaneNetworkImage>(
+          find.byWidgetPredicate(
+            (widget) =>
+                widget is HeyLaneNetworkImage &&
+                widget.url == 'https://images.example/banner-$index.png',
+          ),
         );
-        return (slide.child as SizedBox).child! as Image;
       }
 
-      expect(
-        (activeBanner().image as AssetImage).assetName,
-        'assets/cafe/banner-1.png',
-      );
-      await tester.pump(const Duration(milliseconds: 1999));
-      expect(
-        (activeBanner().image as AssetImage).assetName,
-        'assets/cafe/banner-1.png',
-      );
+      expect(activeBanner().url, 'https://images.example/banner-1.png');
+      await tester.pump(const Duration(milliseconds: 2999));
+      expect(activeBanner().url, 'https://images.example/banner-1.png');
       for (var tick = 1; tick <= 5; tick++) {
-        await tester.pump(Duration(milliseconds: tick == 1 ? 1 : 2000));
+        await tester.pump(Duration(milliseconds: tick == 1 ? 1 : 3000));
         await tester.pump();
         expect(
-          (activeBanner().image as AssetImage).assetName,
-          'assets/cafe/banner-${tick % 4 + 1}.png',
+          activeBanner().url,
+          'https://images.example/banner-${tick % 4 + 1}.png',
         );
       }
       await tester.pumpWidget(const SizedBox());

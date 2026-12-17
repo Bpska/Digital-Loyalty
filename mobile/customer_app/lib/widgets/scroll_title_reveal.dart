@@ -1,5 +1,5 @@
 import 'dart:ui' as ui;
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:flutter/rendering.dart';
 
 /// Shared geometry for the white hero title and the cutout in the moving sheet.

@@ -1,3 +1,4 @@
+import HotelBookingActions from '../components/HotelBookingActions';
 import { countSuffix } from '@/shared/utils/countDisplay';
 import CountBadge from '@/shared/components/ui/CountBadge';
 import RoomAllocationBoard from '../components/RoomAllocationBoard';
@@ -2023,23 +2024,10 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
     }
   };
 
-  // Action: Cancel Booking
-  const handleCancelBooking = async (booking) => {
-    if (!window.confirm(`Are you sure you want to cancel Reservation #${booking.bookingNumber || booking.id}?`)) {
-      return;
-    }
-    try {
-      await hotelApi.updateBookingStatus(booking.id, {
-        status: 'CANCELLED',
-        reason: 'Cancelled at front desk by reception staff'
-      });
-      showNotice(`Booking #${booking.bookingNumber} cancelled.`);
-      await loadFrontDeskData(selectedPropertyId);
-    } catch (err) {
-      showNotice(safeErrorMessage(err, 'Failed to cancel booking'), 'error');
-    }
+  const onBookingActionSaved = (message) => {
+    showNotice(message);
+    loadFrontDeskData(selectedPropertyId, true);
   };
-
 
   // ═════════════════════════════════════════════════════════════════════
   // ── FILTERING & SEARCH STATES ───────────────────────────────────────
@@ -2055,6 +2043,9 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
   const [policeSearch, setPoliceSearch] = useState('');
   const [calendarFloorFilter, setCalendarFloorFilter] = useState('ALL');
   const [calendarDaysOffset, setCalendarDaysOffset] = useState(0);
+  const [calendarViewMode, setCalendarViewMode] = useState('month'); // 'month' | '14days' | 'year'
+  const [calendarYear, setCalendarYear] = useState(() => new Date().getFullYear());
+  const [calendarMonth, setCalendarMonth] = useState(() => new Date().getMonth());
 
   // Channel Counts for 3.2
   const bookingChannelCounts = useMemo(() => {
@@ -2196,21 +2187,46 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
     });
   }, [bookings, policeSearch]);
 
-  // Calendar dates (14 days window)
+  // Calendar dates (full month or 14 days window)
   const calendarDates = useMemo(() => {
+    const toLocalIso = (d) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const list = [];
-    const base = new Date();
-    base.setDate(base.getDate() + calendarDaysOffset);
-    for (let i = 0; i < 14; i++) {
-      const d = new Date(base);
-      d.setDate(base.getDate() + i);
-      const iso = d.toISOString().slice(0, 10);
+    if (calendarViewMode === '14days') {
+      const base = new Date();
+      base.setDate(base.getDate() + calendarDaysOffset);
+      for (let i = 0; i < 14; i++) {
+        const d = new Date(base);
+        d.setDate(base.getDate() + i);
+        const iso = toLocalIso(d);
+        const dayName = d.toLocaleDateString('en-US', { weekday: 'short' });
+        const dayNum = d.getDate();
+        list.push({ date: iso, dayName, dayNum, isToday: iso === todayStr });
+      }
+      return list;
+    }
+    const daysInMonth = new Date(calendarYear, calendarMonth + 1, 0).getDate();
+    for (let day = 1; day <= daysInMonth; day++) {
+      const d = new Date(calendarYear, calendarMonth, day);
+      const iso = toLocalIso(d);
       const dayName = d.toLocaleDateString('en-US', { weekday: 'short' });
-      const dayNum = d.getDate();
-      list.push({ date: iso, dayName, dayNum, isToday: iso === todayStr });
+      list.push({ date: iso, dayName, dayNum: day, isToday: iso === todayStr });
     }
     return list;
-  }, [calendarDaysOffset, todayStr]);
+  }, [calendarViewMode, calendarDaysOffset, calendarYear, calendarMonth, todayStr]);
+
+  const calendarYearMonths = useMemo(() => {
+    const pad = (n) => String(n).padStart(2, '0');
+    return Array.from({ length: 12 }, (_, monthIndex) => {
+      const start = `${calendarYear}-${pad(monthIndex + 1)}-01`;
+      const lastDay = new Date(calendarYear, monthIndex + 1, 0).getDate();
+      const end = `${calendarYear}-${pad(monthIndex + 1)}-${pad(lastDay)}`;
+      const label = new Date(calendarYear, monthIndex, 1).toLocaleDateString('en-US', { month: 'short' });
+      const now = new Date();
+      const isCurrent = now.getFullYear() === calendarYear && now.getMonth() === monthIndex;
+      return { monthIndex, label, start, end, isCurrent };
+    });
+  }, [calendarYear]);
 
   return (
     <div className={`w-full ${activeTab === 'dashboard' ? 'space-y-4 pb-10' : 'space-y-6 pb-20'} text-[#2B1409]`}>
@@ -2259,6 +2275,8 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
       {/* Section heading and property actions (shown on sub-tabs; Front Desk Dashboard uses the unified Greeting + Utility Header) */}
       {activeTab !== 'dashboard' && (
         <HotelNavHeader
+          availabilityPropertyId={selectedPropertyId}
+          availabilityRevision={bookings}
           title={({ "dashboard": "Front Desk Dashboard", "bookings": "Bookings & Guests", "check-in": "Guest Check-in", "check-out": "Guest Check-out", "allocation": "Room Allocation", "calendar": "Booking Calendar", "guests": "Guest Directory", "police-register": "Police Register", "revenue-dashboard": "Revenue Dashboard", "revenue-reports": "Revenue Reports" })[activeTab] || 'Front Desk'}
           subtitle={activeTab === 'revenue-dashboard' ? 'View Today, This Week or custom dates within the latest seven days.' : 'Manage reservations, guest stays, and daily reception operations.'}
           actionSlot={activeTab === 'bookings' ? null : <>
@@ -3484,6 +3502,18 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
       {activeTab === 'bookings' && (
         <div id="hotel-reservations" className="hotel-bookings space-y-4 max-w-full overflow-x-hidden">
           <h2 className="text-base font-bold">Reservations</h2>
+          <dl className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            {[
+              ['Total Bookings', bookings.length],
+              ['Confirmed', bookings.filter(booking => booking.status === 'CONFIRMED').length],
+              ['Pending', bookings.filter(booking => booking.status === 'PENDING_PAYMENT').length],
+            ].map(([label, count]) => (
+              <div key={label} className="rounded-xl border border-[#3D1C00] bg-[#1A1A1A] p-3">
+                <dt className="text-xs font-semibold text-slate-200">{label}</dt>
+                <dd className="mt-1 text-xl font-bold text-[#F59820]">{count}</dd>
+              </div>
+            ))}
+          </dl>
           {/* Controls Bar */}
           <div className="booking-toolbar flex flex-wrap items-center gap-3">
             <div className="booking-search-controls flex flex-wrap items-center gap-3 flex-1 min-w-0 w-full">
@@ -3796,16 +3826,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                                 </button>
                               )}
 
-                              {b.status === 'CONFIRMED' && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleCancelBooking(b)}
-                                  title="Cancel Booking"
-                                  className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 transition-colors"
-                                >
-                                  <X className="w-4 h-4" />
-                                </button>
-                              )}
+                              <HotelBookingActions booking={b} onSaved={onBookingActionSaved} />
                             </div>
                           </td>
                         </tr>
@@ -3835,6 +3856,8 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                         <h3 className="font-bold text-slate-900 truncate">{booking.guestName}</h3>
                         <p className="mt-0.5 text-[11px] text-slate-500 font-mono">#{booking.bookingNumber || booking.id.slice(0, 8)}</p>
                         <p className="mt-0.5 text-[11px] text-slate-600">{booking.guestPhone || 'Phone not provided'}</p>
+                        {booking.guestEmail && <p className="break-all text-[11px] text-slate-600">{booking.guestEmail}</p>}
+                        {booking.createdAt && <p className="text-[11px] text-slate-500">Booked {new Date(booking.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</p>}
                       </div>
                       <span className={`shrink-0 px-2 py-1 rounded-full text-[10px] font-bold ${booking.status === 'CONFIRMED' ? 'bg-blue-100 text-blue-800' : booking.status === 'CHECKED_IN' ? 'bg-emerald-100 text-emerald-800' : booking.status === 'CHECKED_OUT' ? 'bg-slate-200 text-slate-700' : 'bg-rose-100 text-rose-800'}`}>{booking.status}</span>
                     </div>
@@ -3851,7 +3874,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                       {!roomNumber && booking.status === 'CONFIRMED' && <button type="button" onClick={() => { setAllocationTargetBookingId(booking.id); setAllocationBookingFilterType('UNALLOCATED'); setActiveTab('allocation'); }} className="px-3 py-2 rounded-lg bg-purple-50 border border-purple-200 text-xs font-bold text-purple-800">Assign room</button>}
                       {['CONFIRMED', 'CHECKED_IN'].includes(booking.status) && <button type="button" onClick={() => setExtensionBooking(booking)} className="px-3 py-2 rounded-lg border border-slate-200 text-xs font-bold">Extend stay</button>}
                       {booking.status === 'CHECKED_IN' && <button type="button" onClick={() => openCheckOutModal(booking)} className="px-3 py-2 rounded-lg bg-amber-600 text-white text-xs font-bold">Folio / Out</button>}
-                      {booking.status === 'CONFIRMED' && <button type="button" onClick={() => handleCancelBooking(booking)} className="px-3 py-2 rounded-lg border border-rose-200 text-rose-700 text-xs font-bold">Cancel</button>}
+                      <HotelBookingActions booking={booking} onSaved={onBookingActionSaved} />
                     </div>
                   </article>
                 );
@@ -4632,37 +4655,121 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
       {/* ═══════════════════════════════════════════════════════════════ */}
       {activeTab === 'calendar' && (
         <div className="space-y-6">
-          <div className="p-4 rounded-3xl bg-white border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="p-4 rounded-3xl bg-white border border-slate-200 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
               <h2 className="text-sm font-black text-slate-900 flex items-center gap-2">
                 <CalendarDays className="w-4 h-4 text-emerald-600" />
-                <span>14-Day Room Reservation Timeline</span>
+                <span>
+                  {calendarViewMode === 'year'
+                    ? `${calendarYear} Yearly Room Reservation Calendar`
+                    : calendarViewMode === 'month'
+                      ? `${new Date(calendarYear, calendarMonth, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })} Reservation Calendar`
+                      : '14-Day Room Reservation Timeline'}
+                </span>
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">Visual occupancy schedule across hotel inventory.</p>
+              <p className="text-xs text-slate-500 mt-0.5">Visual monthly, yearly, and daily occupancy schedule across hotel inventory.</p>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex rounded-xl bg-slate-100 p-1">
+                {[
+                  ['month', 'Month'],
+                  ['year', 'Year'],
+                  ['14days', '14 Days'],
+                ].map(([mode, label]) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => setCalendarViewMode(mode)}
+                    className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+                      calendarViewMode === mode
+                        ? 'bg-white text-slate-900 shadow-2xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              {calendarViewMode === 'month' && (
+                <select
+                  aria-label="Select month"
+                  value={calendarMonth}
+                  onChange={(e) => setCalendarMonth(Number(e.target.value))}
+                  className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold"
+                >
+                  {Array.from({ length: 12 }, (_, idx) => (
+                    <option key={idx} value={idx}>
+                      {new Date(2026, idx, 1).toLocaleDateString('en-US', { month: 'long' })}
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              {calendarViewMode !== '14days' && (
+                <select
+                  aria-label="Select year"
+                  value={calendarYear}
+                  onChange={(e) => setCalendarYear(Number(e.target.value))}
+                  className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold"
+                >
+                  {Array.from({ length: 5 }, (_, idx) => new Date().getFullYear() - 1 + idx).map((yr) => (
+                    <option key={yr} value={yr}>
+                      {yr}
+                    </option>
+                  ))}
+                </select>
+              )}
+
               <button
                 type="button"
-                onClick={() => setCalendarDaysOffset((prev) => prev - 7)}
+                onClick={() => {
+                  if (calendarViewMode === '14days') {
+                    setCalendarDaysOffset((prev) => prev - 7);
+                  } else if (calendarViewMode === 'year') {
+                    setCalendarYear((prev) => prev - 1);
+                  } else if (calendarMonth === 0) {
+                    setCalendarMonth(11);
+                    setCalendarYear((prev) => prev - 1);
+                  } else {
+                    setCalendarMonth((prev) => prev - 1);
+                  }
+                }}
                 className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
-                <span>Prev Week</span>
+                <span>{calendarViewMode === '14days' ? 'Prev Week' : calendarViewMode === 'year' ? 'Prev Year' : 'Prev Month'}</span>
               </button>
               <button
                 type="button"
-                onClick={() => setCalendarDaysOffset(0)}
+                onClick={() => {
+                  const now = new Date();
+                  setCalendarDaysOffset(0);
+                  setCalendarYear(now.getFullYear());
+                  setCalendarMonth(now.getMonth());
+                }}
                 className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold"
               >
                 Today
               </button>
               <button
                 type="button"
-                onClick={() => setCalendarDaysOffset((prev) => prev + 7)}
+                onClick={() => {
+                  if (calendarViewMode === '14days') {
+                    setCalendarDaysOffset((prev) => prev + 7);
+                  } else if (calendarViewMode === 'year') {
+                    setCalendarYear((prev) => prev + 1);
+                  } else if (calendarMonth === 11) {
+                    setCalendarMonth(0);
+                    setCalendarYear((prev) => prev + 1);
+                  } else {
+                    setCalendarMonth((prev) => prev + 1);
+                  }
+                }}
                 className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1"
               >
-                <span>Next Week</span>
+                <span>{calendarViewMode === '14days' ? 'Next Week' : calendarViewMode === 'year' ? 'Next Year' : 'Next Month'}</span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -4716,22 +4823,39 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                     <th className="p-3 w-44 min-w-[176px] font-bold uppercase text-[10px] tracking-wider border-r border-slate-200 sticky left-0 bg-slate-50 z-10">
                       Room / Type
                     </th>
-                    {calendarDates.map((cd) => (
-                      <th
-                        key={cd.date}
-                        className={`p-2.5 text-center min-w-[85px] border-r border-slate-200 last:border-r-0 ${cd.isToday ? 'bg-emerald-100/70 text-emerald-950 font-black' : 'font-semibold text-slate-600'
-                          }`}
-                      >
-                        <span className="text-[10px] uppercase block">{cd.dayName}</span>
-                        <span className="text-xs font-bold">{cd.dayNum}</span>
-                      </th>
-                    ))}
+                    {calendarViewMode === 'year'
+                      ? calendarYearMonths.map((ym) => (
+                          <th
+                            key={ym.monthIndex}
+                            onClick={() => {
+                              setCalendarMonth(ym.monthIndex);
+                              setCalendarViewMode('month');
+                            }}
+                            title={`Open ${ym.label} ${calendarYear}`}
+                            className={`p-2.5 text-center min-w-[92px] border-r border-slate-200 last:border-r-0 cursor-pointer hover:bg-slate-100 ${
+                              ym.isCurrent ? 'bg-emerald-100/70 text-emerald-950 font-black' : 'font-semibold text-slate-600'
+                            }`}
+                          >
+                            <span className="text-[10px] uppercase block">{calendarYear}</span>
+                            <span className="text-xs font-bold">{ym.label}</span>
+                          </th>
+                        ))
+                      : calendarDates.map((cd) => (
+                          <th
+                            key={cd.date}
+                            className={`p-2.5 text-center min-w-[85px] border-r border-slate-200 last:border-r-0 ${cd.isToday ? 'bg-emerald-100/70 text-emerald-950 font-black' : 'font-semibold text-slate-600'
+                              }`}
+                          >
+                            <span className="text-[10px] uppercase block">{cd.dayName}</span>
+                            <span className="text-xs font-bold">{cd.dayNum}</span>
+                          </th>
+                        ))}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-mono">
                   {rooms.length === 0 ? (
                     <tr>
-                      <td colSpan={15} className="p-8 text-center text-slate-400">
+                      <td colSpan={(calendarViewMode === 'year' ? 12 : calendarDates.length) + 1} className="p-8 text-center text-slate-400">
                         No rooms configured to display in calendar timeline.
                       </td>
                     </tr>
@@ -4746,7 +4870,49 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                             </span>
                           </td>
 
-                          {calendarDates.map((cd) => {
+                          {calendarViewMode === 'year'
+                            ? calendarYearMonths.map((ym) => {
+                                const monthBookings = bookings.filter((b) => {
+                                  if (b.status === 'CANCELLED') return false;
+                                  const hasRoom = b.rooms?.some((br) => br.assignment?.roomId === room.id);
+                                  if (!hasRoom) return false;
+                                  const cIn = b.checkIn ? String(b.checkIn).slice(0, 10) : '';
+                                  const cOut = b.checkOut ? String(b.checkOut).slice(0, 10) : '';
+                                  return cIn <= ym.end && cOut > ym.start;
+                                });
+                                return (
+                                  <td
+                                    key={ym.monthIndex}
+                                    className={`p-1 text-center border-r border-slate-100 last:border-r-0 h-14 ${
+                                      ym.isCurrent ? 'bg-emerald-50/20' : ''
+                                    }`}
+                                  >
+                                    {monthBookings.length > 0 ? (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setCalendarMonth(ym.monthIndex);
+                                          setCalendarViewMode('month');
+                                        }}
+                                        title={`${monthBookings.length} booking(s) in ${ym.label} ${calendarYear}`}
+                                        className="w-full h-11 rounded-lg px-1.5 py-1 text-[10px] font-sans font-bold flex flex-col justify-center items-center leading-tight bg-emerald-700 text-white shadow-2xs hover:opacity-90 active:scale-95 transition-all"
+                                      >
+                                        <span>{monthBookings.length} Booking{monthBookings.length > 1 ? 's' : ''}</span>
+                                        <span className="text-[9px] opacity-80 truncate max-w-full">
+                                          {monthBookings[0].guestName}
+                                        </span>
+                                      </button>
+                                    ) : room.status === 'OUT_OF_ORDER' ? (
+                                      <div className="w-full h-11 rounded-lg bg-rose-100/60 text-rose-700 text-[10px] font-sans font-bold flex items-center justify-center">
+                                        OOO
+                                      </div>
+                                    ) : (
+                                      <div className="w-full h-full" />
+                                    )}
+                                  </td>
+                                );
+                              })
+                            : calendarDates.map((cd) => {
                             // Find if any booking assignment overlaps this date
                             const matchedBooking = bookings.find((b) => {
                               const hasRoom = b.rooms?.some((br) => br.assignment?.roomId === room.id);

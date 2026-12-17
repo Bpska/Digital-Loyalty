@@ -1,0 +1,897 @@
+import { createHotContext as __vite__createHotContext } from "/@vite/client";import.meta.hot = __vite__createHotContext("/src/modules/hotel/components/RoomSetupDialog.jsx");import __vite__cjsImport0_react_jsxDevRuntime from "/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=b20fbc2b"; const jsxDEV = __vite__cjsImport0_react_jsxDevRuntime["jsxDEV"];
+import * as RefreshRuntime from "/@react-refresh";
+const inWebWorker = typeof WorkerGlobalScope !== "undefined" && self instanceof WorkerGlobalScope;
+let prevRefreshReg;
+let prevRefreshSig;
+if (import.meta.hot && !inWebWorker) {
+  if (!window.$RefreshReg$) {
+    throw new Error(
+      "@vitejs/plugin-react can't detect preamble. Something is wrong."
+    );
+  }
+  prevRefreshReg = window.$RefreshReg$;
+  prevRefreshSig = window.$RefreshSig$;
+  window.$RefreshReg$ = RefreshRuntime.getRefreshReg("E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx");
+  window.$RefreshSig$ = RefreshRuntime.createSignatureFunctionForTransform;
+}
+var _s = $RefreshSig$();
+import __vite__cjsImport3_react from "/node_modules/.vite/deps/react.js?v=b20fbc2b"; const useEffect = __vite__cjsImport3_react["useEffect"]; const useRef = __vite__cjsImport3_react["useRef"]; const useState = __vite__cjsImport3_react["useState"];
+import { Bath, BedDouble, Camera, Check, CheckCircle2, ChevronDown, ImagePlus, Info, LoaderCircle, Search, ShieldCheck, Sparkles, Video, X } from "/node_modules/.vite/deps/lucide-react.js?v=b20fbc2b";
+import { hotelApi } from "/src/modules/hotel/api/hotelApi.js";
+import { getImageUrl } from "/src/shared/api/client.js";
+import { safeErrorMessage } from "/src/core/api/apiError.js";
+import { useRightSlideExit } from "/src/shared/hooks/useRightSlideExit.js";
+import { parseRoomNumbers, selectedAmenityCodes } from "/src/modules/hotel/utils/roomSetup.js";
+import CategoryDetailsFields, { categoryDetailsDefaults, categoryDetailsPayload } from "/src/modules/hotel/components/CategoryDetailsFields.jsx";
+import CountBadge from "/src/shared/components/ui/CountBadge.jsx";
+import { extractPhotoUrls, updateBranchHighlightPhotos } from "/src/shared/utils/highlightsHelper.js";
+import "/src/modules/settings/components/staffPanelDialog.css";
+import "/src/modules/hotel/components/roomSetupDialog.css";
+const uid = () => crypto.randomUUID();
+const preview = (item) => item.previewUrl || getImageUrl(item.url);
+const readData = (file) => new Promise((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(reader.result);
+  reader.onerror = () => reject(new Error(`Could not read ${file.name}.`));
+  reader.readAsDataURL(file);
+});
+export default function RoomSetupDialog({ propertyId, roomTypes, existingRooms, initialRoomTypeId, editing = false, mediaRoom = null, editRoom = null, categoryEditor = false, onClose, onSaved, onAddCategory }) {
+  _s();
+  const [typeId, setTypeId] = useState(initialRoomTypeId || (!categoryEditor ? roomTypes[0]?.id : "") || "");
+  const [categoryDetails, setCategoryDetails] = useState(() => {
+    const type2 = roomTypes.find((item) => item.id === initialRoomTypeId);
+    return type2 && categoryEditor && editing ? Object.fromEntries(Object.keys(categoryDetailsDefaults).map((key) => [key, type2[key] ?? categoryDetailsDefaults[key]])) : { ...categoryDetailsDefaults };
+  });
+  const [numbersText, setNumbersText] = useState(editRoom?.number || "");
+  const [floor, setFloor] = useState(editRoom?.floor || "1");
+  const [options, setOptions] = useState(null);
+  const [codes, setCodes] = useState([]);
+  const [media, setMedia] = useState([]);
+  const [removed, setRemoved] = useState([]);
+  const [amenitySearch, setAmenitySearch] = useState("");
+  const [expandedAmenityGroups, setExpandedAmenityGroups] = useState({});
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [addToHighlights, setAddToHighlights] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState("");
+  const blobs = useRef(/* @__PURE__ */ new Set());
+  const uploaded = useRef(/* @__PURE__ */ new Map());
+  const request = useRef({});
+  const saved = useRef(null);
+  const loadedEditRoom = useRef(null);
+  const { panelRef, close } = useRightSlideExit(() => {
+    onClose(saved.current);
+    if (saved.current) onSaved(saved.current);
+  });
+  const type = roomTypes.find((type2) => type2.id === typeId);
+  const creatingRooms = !categoryEditor && !editing && !mediaRoom && !editRoom;
+  useEffect(() => {
+    if (!categoryEditor && !typeId && roomTypes.length) setTypeId(initialRoomTypeId || roomTypes[0].id);
+  }, [typeId, initialRoomTypeId, roomTypes]);
+  useEffect(() => {
+    const dialog = panelRef.current;
+    const trigger = document.activeElement;
+    dialog?.showModal();
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+      for (const url of blobs.current) URL.revokeObjectURL(url);
+      trigger?.focus?.();
+    };
+  }, [panelRef]);
+  useEffect(() => {
+    let alive = true;
+    hotelApi.getRoomSetupOptions().then((result) => {
+      if (!result?.photoCategories || !result?.amenities) throw new Error("Could not load room options. Close and try again.");
+      if (alive) setOptions(result);
+    }).catch((err) => {
+      if (alive) setError(safeErrorMessage(err, "Could not load room options. Close and try again."));
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (categoryEditor && !editing) return;
+    if (editRoom && loadedEditRoom.current === editRoom.id) return;
+    if (editRoom) loadedEditRoom.current = editRoom.id;
+    if (!categoryEditor) setCodes(Array.isArray(editRoom?.amenityCodes) ? editRoom.amenityCodes : selectedAmenityCodes(type));
+    const assets = editRoom?.usesOwnMedia ? editRoom.mediaAssets || [] : mediaRoom ? mediaRoom.mediaAssets || [] : type?.mediaAssets || [];
+    if (!creatingRooms) setMedia(assets.map((item) => ({ ...item, clientId: item.id })));
+    setRemoved([]);
+    setError("");
+  }, [typeId, type?.id, mediaRoom?.id, editRoom?.id]);
+  const remove = (item) => {
+    setMedia((previous) => previous.filter((value) => value.clientId !== item.clientId));
+    if (item.id) setRemoved((previous) => [...previous, item.id]);
+    if (item.previewUrl) {
+      URL.revokeObjectURL(item.previewUrl);
+      blobs.current.delete(item.previewUrl);
+    }
+  };
+  const addFiles = (event, tag) => {
+    const files = [...event.currentTarget.files || []];
+    event.currentTarget.value = "";
+    setError("");
+    const isVideo = tag === "VIDEO";
+    if (media.length + files.length > 50) {
+      setError("Keep up to 50 photos and videos in a room category.");
+      return;
+    }
+    const invalid = files.find((file) => !(isVideo ? ["video/mp4", "video/webm", "video/quicktime"] : ["image/jpeg", "image/png", "image/webp", "image/avif", "image/gif"]).includes(file.type) || file.size > (isVideo ? 30 : 8) * 1024 * 1024);
+    if (invalid) {
+      setError(isVideo ? "Choose an MP4, WebM or MOV video up to 30 MB." : "Choose JPG, PNG, WebP, AVIF or GIF photos up to 8 MB each.");
+      return;
+    }
+    const hasCover = media.some((item) => item.tag !== "VIDEO" && item.isCover);
+    const added = files.map((file, index) => {
+      const previewUrl = URL.createObjectURL(file);
+      blobs.current.add(previewUrl);
+      return { clientId: uid(), file, previewUrl, tag, caption: "", name: file.name, isCover: !isVideo && !hasCover && index === 0 };
+    });
+    setMedia((previous) => [...previous, ...added]);
+  };
+  const submit = async (event) => {
+    event.preventDefault();
+    if (saving) return;
+    setError("");
+    try {
+      if (!categoryEditor && !typeId || !propertyId) throw new Error("Choose a hotel property and room category first.");
+      const numbers = categoryEditor ? [] : editRoom ? [numbersText.trim()] : editing ? [] : parseRoomNumbers(numbersText);
+      if (!categoryEditor && (!editing || editRoom) && (!numbers.length || !numbers[0])) throw new Error("Enter at least one room number.");
+      const duplicates = numbers.filter((number) => existingRooms.some((room) => room.id !== editRoom?.id && String(room.number).trim() === number));
+      if (duplicates.length) throw new Error(`These room numbers already exist: ${duplicates.join(", ")}.`);
+      if (!categoryEditor && !floor.trim()) throw new Error("Enter the floor level.");
+      const details = categoryEditor ? categoryDetailsPayload(categoryDetails) : null;
+      setSaving(true);
+      const photos = media.filter((item) => item.tag !== "VIDEO");
+      const coverId = photos.find((item) => item.isCover)?.clientId || photos[0]?.clientId;
+      const files = [];
+      for (const [index, item] of media.entries()) {
+        let url = item.url || uploaded.current.get(item.clientId);
+        if (!url) {
+          setUploadProgress(`Uploading ${index + 1} of ${media.length}…`);
+          const result2 = await hotelApi.uploadMediaFile(await readData(item.file), item.file.name);
+          url = result2?.url || result2?.data?.url;
+          if (!url) throw new Error(`Upload failed for ${item.file.name}.`);
+          uploaded.current.set(item.clientId, url);
+        }
+        const { id, caption } = item;
+        const tag = item.tag === "VIDEO" || options.photoCategories.some((category) => category.tag === item.tag) ? item.tag : "Room Photo";
+        files.push({ ...id ? { id } : {}, url, tag, caption, isCover: item.clientId === coverId });
+      }
+      const payload = categoryEditor ? { ...editing ? { roomTypeId: typeId } : {}, details, media: files, removeMediaIds: removed } : { mode: editRoom ? "EDIT_ROOM" : mediaRoom ? "ROOM_MEDIA" : editing ? "CATEGORY_DETAILS" : "CREATE_ROOMS", ...editRoom || mediaRoom ? { roomId: (editRoom || mediaRoom).id } : {}, numbers, floor: floor.trim(), roomTypeId: typeId, amenityCodes: codes, media: files, removeMediaIds: removed };
+      const hash = JSON.stringify(payload);
+      if (request.current.hash !== hash) request.current = { hash, key: uid() };
+      setUploadProgress("Saving room details…");
+      const result = await (categoryEditor ? hotelApi.saveCategorySetup(propertyId, payload, request.current.key) : hotelApi.saveRoomSetup(propertyId, payload, request.current.key));
+      const roomPhotoUrls = extractPhotoUrls(files);
+      if (addToHighlights && roomPhotoUrls.length > 0) {
+        await updateBranchHighlightPhotos({ urls: roomPhotoUrls, action: "add" }).catch(() => {
+        });
+      }
+      saved.current = result?.data || result;
+      close();
+    } catch (err) {
+      setError(safeErrorMessage(err, err.message || "Could not save this room. Please try again."));
+    } finally {
+      setSaving(false);
+      setUploadProgress("");
+    }
+  };
+  const groups = [...new Set((options?.amenities || []).map((item) => item.category))];
+  return /* @__PURE__ */ jsxDEV("dialog", { ref: panelRef, className: `staff-panel-dialog hotel-room-setup ${categoryEditor ? "hotel-category-setup" : ""}`, "aria-labelledby": "room-setup-title", onCancel: (event) => {
+    if (event.target !== event.currentTarget) return;
+    event.preventDefault();
+    if (!saving) close();
+  }, children: /* @__PURE__ */ jsxDEV("form", { className: "staff-panel-form", onSubmit: submit, children: [
+    /* @__PURE__ */ jsxDEV("header", { className: "staff-panel-header", children: [
+      /* @__PURE__ */ jsxDEV("div", { className: "room-setup-heading", children: [
+        /* @__PURE__ */ jsxDEV("span", { className: "staff-panel-heading-icon", children: /* @__PURE__ */ jsxDEV(BedDouble, { size: 21 }, void 0, false, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+          lineNumber: 131,
+          columnNumber: 125
+        }, this) }, void 0, false, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+          lineNumber: 131,
+          columnNumber: 82
+        }, this),
+        /* @__PURE__ */ jsxDEV("div", { children: [
+          /* @__PURE__ */ jsxDEV("h2", { id: "room-setup-title", children: categoryEditor ? editing ? "Edit room category" : "Add room category" : editRoom ? `Edit room #${editRoom.number}` : mediaRoom ? `Photos & video for room #${mediaRoom.number}` : editing ? "Edit room photos & amenities" : "Add hotel rooms & media" }, void 0, false, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+            lineNumber: 131,
+            columnNumber: 160
+          }, this),
+          /* @__PURE__ */ jsxDEV("p", { children: categoryEditor ? "Category details, photos by area and videos." : "Room details, photos, videos and amenities." }, void 0, false, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+            lineNumber: 131,
+            columnNumber: 439
+          }, this)
+        ] }, void 0, true, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+          lineNumber: 131,
+          columnNumber: 155
+        }, this)
+      ] }, void 0, true, {
+        fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+        lineNumber: 131,
+        columnNumber: 46
+      }, this),
+      /* @__PURE__ */ jsxDEV("button", { className: "staff-panel-close", type: "button", disabled: saving, "aria-label": "Close room setup", onClick: close, children: /* @__PURE__ */ jsxDEV(X, { size: 20 }, void 0, false, {
+        fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+        lineNumber: 131,
+        columnNumber: 687
+      }, this) }, void 0, false, {
+        fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+        lineNumber: 131,
+        columnNumber: 571
+      }, this)
+    ] }, void 0, true, {
+      fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+      lineNumber: 131,
+      columnNumber: 7
+    }, this),
+    /* @__PURE__ */ jsxDEV("div", { className: "room-setup-steps", children: [
+      /* @__PURE__ */ jsxDEV("span", { children: [
+        /* @__PURE__ */ jsxDEV(BedDouble, { size: 14 }, void 0, false, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+          lineNumber: 132,
+          columnNumber: 47
+        }, this),
+        categoryEditor ? "1. Category details" : "1. Room details"
+      ] }, void 0, true, {
+        fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+        lineNumber: 132,
+        columnNumber: 41
+      }, this),
+      /* @__PURE__ */ jsxDEV("span", { children: [
+        /* @__PURE__ */ jsxDEV(Camera, { size: 14 }, void 0, false, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+          lineNumber: 132,
+          columnNumber: 143
+        }, this),
+        "2. Photos & video"
+      ] }, void 0, true, {
+        fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+        lineNumber: 132,
+        columnNumber: 137
+      }, this),
+      !mediaRoom && !categoryEditor && /* @__PURE__ */ jsxDEV("span", { children: [
+        /* @__PURE__ */ jsxDEV(ShieldCheck, { size: 14 }, void 0, false, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+          lineNumber: 132,
+          columnNumber: 227
+        }, this),
+        "3. Amenities"
+      ] }, void 0, true, {
+        fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+        lineNumber: 132,
+        columnNumber: 221
+      }, this)
+    ] }, void 0, true, {
+      fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+      lineNumber: 132,
+      columnNumber: 7
+    }, this),
+    /* @__PURE__ */ jsxDEV("div", { className: "staff-panel-body room-setup-body", children: /* @__PURE__ */ jsxDEV("fieldset", { disabled: saving, className: `room-setup-layout ${mediaRoom || categoryEditor ? "room-setup-media-only" : ""}`, children: [
+      /* @__PURE__ */ jsxDEV("div", { className: "room-setup-main", children: [
+        categoryEditor ? /* @__PURE__ */ jsxDEV(CategoryDetailsFields, { value: categoryDetails, onChange: setCategoryDetails }, void 0, false, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+          lineNumber: 135,
+          columnNumber: 29
+        }, this) : /* @__PURE__ */ jsxDEV("section", { className: "room-setup-section", children: [
+          /* @__PURE__ */ jsxDEV("h3", { children: [
+            /* @__PURE__ */ jsxDEV(BedDouble, { size: 16 }, void 0, false, {
+              fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+              lineNumber: 135,
+              columnNumber: 155
+            }, this),
+            "Room details"
+          ] }, void 0, true, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+            lineNumber: 135,
+            columnNumber: 151
+          }, this),
+          /* @__PURE__ */ jsxDEV("div", { className: "room-setup-fields", children: [
+            (!editing || editRoom) && /* @__PURE__ */ jsxDEV("label", { children: [
+              editRoom ? "Room number" : "Room number(s)",
+              /* @__PURE__ */ jsxDEV("input", { "aria-label": "Room numbers", required: true, maxLength: editRoom ? 40 : void 0, placeholder: editRoom ? "e.g. 101" : "101, 102 or 101-105", value: numbersText, onChange: (event) => setNumbersText(event.target.value) }, void 0, false, {
+                fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+                lineNumber: 136,
+                columnNumber: 92
+              }, this),
+              /* @__PURE__ */ jsxDEV("small", { children: editRoom ? "Use a unique room number." : "Add one room, a comma-separated list or a range (up to 50)." }, void 0, false, {
+                fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+                lineNumber: 136,
+                columnNumber: 311
+              }, this)
+            ] }, void 0, true, {
+              fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+              lineNumber: 136,
+              columnNumber: 40
+            }, this),
+            (!editing || editRoom) && /* @__PURE__ */ jsxDEV("label", { children: [
+              "Floor level",
+              /* @__PURE__ */ jsxDEV("input", { "aria-label": "Floor level", required: true, maxLength: 40, placeholder: "e.g. 1 or Ground floor", value: floor, onChange: (event) => setFloor(event.target.value) }, void 0, false, {
+                fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+                lineNumber: 137,
+                columnNumber: 58
+              }, this)
+            ] }, void 0, true, {
+              fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+              lineNumber: 137,
+              columnNumber: 40
+            }, this),
+            /* @__PURE__ */ jsxDEV("label", { className: "room-setup-category", children: [
+              /* @__PURE__ */ jsxDEV("span", { children: [
+                "Room category ",
+                !editing && /* @__PURE__ */ jsxDEV("button", { type: "button", onClick: () => close(onAddCategory), children: "+ Add category" }, void 0, false, {
+                  fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+                  lineNumber: 138,
+                  columnNumber: 85
+                }, this)
+              ] }, void 0, true, {
+                fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+                lineNumber: 138,
+                columnNumber: 52
+              }, this),
+              /* @__PURE__ */ jsxDEV("select", { "aria-label": "Room category", required: true, value: typeId, onChange: (event) => setTypeId(event.target.value), disabled: editing && !editRoom, children: [
+                /* @__PURE__ */ jsxDEV("option", { value: "", children: "Choose a category" }, void 0, false, {
+                  fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+                  lineNumber: 138,
+                  columnNumber: 318
+                }, this),
+                roomTypes.map((item) => /* @__PURE__ */ jsxDEV("option", { value: item.id, children: [
+                  item.name,
+                  " · ",
+                  item.bedType
+                ] }, item.id, true, {
+                  fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+                  lineNumber: 138,
+                  columnNumber: 386
+                }, this))
+              ] }, void 0, true, {
+                fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+                lineNumber: 138,
+                columnNumber: 175
+              }, this),
+              type && /* @__PURE__ */ jsxDEV("small", { children: [
+                type.maxAdults,
+                " adults · ",
+                type.maxChildren || 0,
+                " children · up to ",
+                type.maxOccupancy,
+                " guests"
+              ] }, void 0, true, {
+                fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+                lineNumber: 138,
+                columnNumber: 481
+              }, this)
+            ] }, void 0, true, {
+              fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+              lineNumber: 138,
+              columnNumber: 13
+            }, this)
+          ] }, void 0, true, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+            lineNumber: 135,
+            columnNumber: 195
+          }, this),
+          /* @__PURE__ */ jsxDEV("p", { className: "room-setup-info", children: [
+            /* @__PURE__ */ jsxDEV(Info, { size: 15 }, void 0, false, {
+              fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+              lineNumber: 139,
+              columnNumber: 48
+            }, this),
+            creatingRooms ? "Start with empty uploads for every new room. Photos and videos added here are saved only to the new room(s) in this batch. You can edit each room separately later." : editRoom ? "Photos and amenities are saved for this room only. Category settings such as bedding and capacity follow the selected category." : mediaRoom ? "These photos and videos belong only to this room. Other rooms keep their own media." : "Category photos and amenities are shared only by rooms using category defaults."
+          ] }, void 0, true, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+            lineNumber: 139,
+            columnNumber: 17
+          }, this)
+        ] }, void 0, true, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+          lineNumber: 135,
+          columnNumber: 111
+        }, this),
+        /* @__PURE__ */ jsxDEV("section", { className: "room-setup-section", children: [
+          /* @__PURE__ */ jsxDEV("div", { className: "room-setup-section-top", children: [
+            /* @__PURE__ */ jsxDEV("div", { children: [
+              /* @__PURE__ */ jsxDEV("h3", { children: [
+                /* @__PURE__ */ jsxDEV(Camera, { size: 16 }, void 0, false, {
+                  fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+                  lineNumber: 140,
+                  columnNumber: 100
+                }, this),
+                "Photos by area"
+              ] }, void 0, true, {
+                fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+                lineNumber: 140,
+                columnNumber: 96
+              }, this),
+              /* @__PURE__ */ jsxDEV("p", { children: "Add only the areas available in this category. Choose one cover photo." }, void 0, false, {
+                fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+                lineNumber: 140,
+                columnNumber: 139
+              }, this)
+            ] }, void 0, true, {
+              fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+              lineNumber: 140,
+              columnNumber: 91
+            }, this),
+            /* @__PURE__ */ jsxDEV(CountBadge, { count: media.filter((item) => item.tag !== "VIDEO").length, className: "room-setup-count" }, void 0, false, {
+              fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+              lineNumber: 140,
+              columnNumber: 222
+            }, this)
+          ] }, void 0, true, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+            lineNumber: 140,
+            columnNumber: 51
+          }, this),
+          !options ? /* @__PURE__ */ jsxDEV("p", { className: "room-setup-loading", children: [
+            /* @__PURE__ */ jsxDEV(LoaderCircle, { size: 16, className: "animate-spin" }, void 0, false, {
+              fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+              lineNumber: 141,
+              columnNumber: 59
+            }, this),
+            "Loading photo categories…"
+          ] }, void 0, true, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+            lineNumber: 141,
+            columnNumber: 25
+          }, this) : /* @__PURE__ */ jsxDEV("div", { className: "room-photo-categories", children: options.photoCategories.map((category) => /* @__PURE__ */ jsxDEV("div", { className: "room-photo-category", children: [
+            /* @__PURE__ */ jsxDEV("div", { children: [
+              /* @__PURE__ */ jsxDEV("h4", { children: [
+                category.tag === "Bathroom" ? /* @__PURE__ */ jsxDEV(Bath, { size: 15 }, void 0, false, {
+                  fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+                  lineNumber: 141,
+                  columnNumber: 320
+                }, this) : category.tag === "Bed" ? /* @__PURE__ */ jsxDEV(BedDouble, { size: 15 }, void 0, false, {
+                  fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+                  lineNumber: 141,
+                  columnNumber: 366
+                }, this) : /* @__PURE__ */ jsxDEV(Camera, { size: 15 }, void 0, false, {
+                  fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+                  lineNumber: 141,
+                  columnNumber: 392
+                }, this),
+                category.label
+              ] }, void 0, true, {
+                fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+                lineNumber: 141,
+                columnNumber: 285
+              }, this),
+              /* @__PURE__ */ jsxDEV("p", { children: category.hint }, void 0, false, {
+                fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+                lineNumber: 141,
+                columnNumber: 434
+              }, this)
+            ] }, void 0, true, {
+              fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+              lineNumber: 141,
+              columnNumber: 280
+            }, this),
+            /* @__PURE__ */ jsxDEV("div", { className: "room-photo-previews", children: media.filter((item) => item.tag === category.tag || category.tag === "Room Photo" && item.tag !== "VIDEO" && !options.photoCategories.some((option) => option.tag === item.tag)).map((item) => /* @__PURE__ */ jsxDEV("figure", { children: [
+              /* @__PURE__ */ jsxDEV("div", { children: [
+                /* @__PURE__ */ jsxDEV("img", { src: preview(item), alt: item.caption || category.label }, void 0, false, {
+                  fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+                  lineNumber: 142,
+                  columnNumber: 277
+                }, this),
+                /* @__PURE__ */ jsxDEV("button", { type: "button", className: "room-photo-remove", "aria-label": `Remove ${item.name || item.caption || category.label}`, onClick: () => remove(item), children: /* @__PURE__ */ jsxDEV(X, { size: 13 }, void 0, false, {
+                  fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+                  lineNumber: 142,
+                  columnNumber: 491
+                }, this) }, void 0, false, {
+                  fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+                  lineNumber: 142,
+                  columnNumber: 341
+                }, this),
+                /* @__PURE__ */ jsxDEV("button", { type: "button", className: "room-photo-cover", "aria-pressed": item.isCover, onClick: () => setMedia((previous) => previous.map((value) => ({ ...value, isCover: value.clientId === item.clientId }))), children: [
+                  item.isCover ? /* @__PURE__ */ jsxDEV(Check, { size: 12 }, void 0, false, {
+                    fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+                    lineNumber: 142,
+                    columnNumber: 733
+                  }, this) : null,
+                  item.isCover ? "Cover" : "Set cover"
+                ] }, void 0, true, {
+                  fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+                  lineNumber: 142,
+                  columnNumber: 515
+                }, this)
+              ] }, void 0, true, {
+                fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+                lineNumber: 142,
+                columnNumber: 272
+              }, this),
+              /* @__PURE__ */ jsxDEV("input", { "aria-label": `Caption for ${item.name || category.label}`, placeholder: "Photo caption (optional)", maxLength: 240, value: item.caption || "", onChange: (event) => setMedia((previous) => previous.map((value) => value.clientId === item.clientId ? { ...value, caption: event.target.value } : value)) }, void 0, false, {
+                fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+                lineNumber: 142,
+                columnNumber: 813
+              }, this)
+            ] }, item.clientId, true, {
+              fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+              lineNumber: 142,
+              columnNumber: 244
+            }, this)) }, void 0, false, {
+              fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+              lineNumber: 142,
+              columnNumber: 15
+            }, this),
+            /* @__PURE__ */ jsxDEV("label", { className: "room-photo-upload", children: [
+              /* @__PURE__ */ jsxDEV(ImagePlus, { size: 17 }, void 0, false, {
+                fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+                lineNumber: 143,
+                columnNumber: 52
+              }, this),
+              /* @__PURE__ */ jsxDEV("span", { children: [
+                "Add ",
+                category.label.toLowerCase(),
+                " photos"
+              ] }, void 0, true, {
+                fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+                lineNumber: 143,
+                columnNumber: 75
+              }, this),
+              /* @__PURE__ */ jsxDEV("input", { type: "file", "aria-label": `Upload ${category.label.toLowerCase()} photos`, accept: "image/jpeg,image/png,image/webp,image/avif,image/gif", multiple: true, onChange: (event) => addFiles(event, category.tag) }, void 0, false, {
+                fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+                lineNumber: 143,
+                columnNumber: 129
+              }, this)
+            ] }, void 0, true, {
+              fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+              lineNumber: 143,
+              columnNumber: 15
+            }, this)
+          ] }, category.tag, true, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+            lineNumber: 141,
+            columnNumber: 224
+          }, this)) }, void 0, false, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+            lineNumber: 141,
+            columnNumber: 142
+          }, this),
+          /* @__PURE__ */ jsxDEV("p", { className: "room-setup-file-hint", children: "JPG, PNG, WebP, AVIF or GIF · up to 8 MB per photo." }, void 0, false, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+            lineNumber: 144,
+            columnNumber: 28
+          }, this),
+          media.some((item) => item.tag !== "VIDEO") && /* @__PURE__ */ jsxDEV("label", { className: "mt-3 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/70 p-3 cursor-pointer", children: [
+            /* @__PURE__ */ jsxDEV(
+              "input",
+              {
+                type: "checkbox",
+                checked: addToHighlights,
+                onChange: (event) => setAddToHighlights(event.target.checked),
+                className: "mt-0.5 h-4 w-4 rounded border-amber-400 accent-amber-600"
+              },
+              void 0,
+              false,
+              {
+                fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+                lineNumber: 147,
+                columnNumber: 17
+              },
+              this
+            ),
+            /* @__PURE__ */ jsxDEV("span", { className: "text-xs font-semibold text-slate-800 flex items-center gap-1.5", children: [
+              /* @__PURE__ */ jsxDEV(Sparkles, { size: 14, className: "text-amber-600 shrink-0" }, void 0, false, {
+                fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+                lineNumber: 154,
+                columnNumber: 19
+              }, this),
+              /* @__PURE__ */ jsxDEV("span", { children: "Add uploaded photo(s) to Profile Highlights" }, void 0, false, {
+                fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+                lineNumber: 155,
+                columnNumber: 19
+              }, this)
+            ] }, void 0, true, {
+              fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+              lineNumber: 153,
+              columnNumber: 17
+            }, this)
+          ] }, void 0, true, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+            lineNumber: 146,
+            columnNumber: 15
+          }, this)
+        ] }, void 0, true, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+          lineNumber: 140,
+          columnNumber: 11
+        }, this),
+        /* @__PURE__ */ jsxDEV("section", { className: "room-setup-section", children: [
+          /* @__PURE__ */ jsxDEV("h3", { children: [
+            /* @__PURE__ */ jsxDEV(Video, { size: 16 }, void 0, false, {
+              fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+              lineNumber: 160,
+              columnNumber: 55
+            }, this),
+            "Room walkthrough video ",
+            /* @__PURE__ */ jsxDEV("span", { children: "Optional" }, void 0, false, {
+              fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+              lineNumber: 160,
+              columnNumber: 97
+            }, this)
+          ] }, void 0, true, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+            lineNumber: 160,
+            columnNumber: 51
+          }, this),
+          /* @__PURE__ */ jsxDEV("p", { children: "Help guests understand the room layout before booking." }, void 0, false, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+            lineNumber: 160,
+            columnNumber: 123
+          }, this),
+          /* @__PURE__ */ jsxDEV("div", { className: "room-setup-video-list", children: media.filter((item) => item.tag === "VIDEO").map((item) => /* @__PURE__ */ jsxDEV("div", { children: [
+            /* @__PURE__ */ jsxDEV("video", { src: preview(item), controls: true, preload: "metadata" }, void 0, false, {
+              fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+              lineNumber: 160,
+              columnNumber: 308
+            }, this),
+            /* @__PURE__ */ jsxDEV("button", { type: "button", "aria-label": "Remove room video", onClick: () => remove(item), children: [
+              /* @__PURE__ */ jsxDEV(X, { size: 15 }, void 0, false, {
+                fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+                lineNumber: 160,
+                columnNumber: 447
+              }, this),
+              "Remove video"
+            ] }, void 0, true, {
+              fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+              lineNumber: 160,
+              columnNumber: 365
+            }, this)
+          ] }, item.clientId, true, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+            lineNumber: 160,
+            columnNumber: 283
+          }, this)) }, void 0, false, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+            lineNumber: 160,
+            columnNumber: 184
+          }, this),
+          /* @__PURE__ */ jsxDEV("label", { className: "room-video-upload", children: [
+            /* @__PURE__ */ jsxDEV(Video, { size: 17 }, void 0, false, {
+              fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+              lineNumber: 160,
+              columnNumber: 534
+            }, this),
+            "Upload room video",
+            /* @__PURE__ */ jsxDEV("input", { type: "file", "aria-label": "Upload room video", accept: "video/mp4,video/webm,video/quicktime", onChange: (event) => addFiles(event, "VIDEO") }, void 0, false, {
+              fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+              lineNumber: 160,
+              columnNumber: 570
+            }, this)
+          ] }, void 0, true, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+            lineNumber: 160,
+            columnNumber: 497
+          }, this),
+          /* @__PURE__ */ jsxDEV("p", { className: "room-setup-file-hint", children: "MP4, WebM or MOV · up to 30 MB per video." }, void 0, false, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+            lineNumber: 160,
+            columnNumber: 723
+          }, this)
+        ] }, void 0, true, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+          lineNumber: 160,
+          columnNumber: 11
+        }, this)
+      ] }, void 0, true, {
+        fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+        lineNumber: 134,
+        columnNumber: 9
+      }, this),
+      !mediaRoom && !categoryEditor && /* @__PURE__ */ jsxDEV("section", { className: "room-setup-section room-setup-amenities", children: [
+        /* @__PURE__ */ jsxDEV("div", { className: "room-setup-section-top", children: [
+          /* @__PURE__ */ jsxDEV("div", { children: [
+            /* @__PURE__ */ jsxDEV("h3", { children: [
+              /* @__PURE__ */ jsxDEV(ShieldCheck, { size: 16 }, void 0, false, {
+                fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+                lineNumber: 162,
+                columnNumber: 153
+              }, this),
+              categoryEditor ? "Category amenities" : "Room amenities"
+            ] }, void 0, true, {
+              fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+              lineNumber: 162,
+              columnNumber: 149
+            }, this),
+            /* @__PURE__ */ jsxDEV("p", { children: "Open a category to select the facilities included." }, void 0, false, {
+              fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+              lineNumber: 162,
+              columnNumber: 241
+            }, this)
+          ] }, void 0, true, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+            lineNumber: 162,
+            columnNumber: 144
+          }, this),
+          /* @__PURE__ */ jsxDEV(CountBadge, { count: codes.length, className: "room-setup-count" }, void 0, false, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+            lineNumber: 162,
+            columnNumber: 304
+          }, this)
+        ] }, void 0, true, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+          lineNumber: 162,
+          columnNumber: 104
+        }, this),
+        /* @__PURE__ */ jsxDEV("label", { className: "room-amenity-search", children: [
+          /* @__PURE__ */ jsxDEV(Search, { size: 15 }, void 0, false, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+            lineNumber: 162,
+            columnNumber: 413
+          }, this),
+          /* @__PURE__ */ jsxDEV("input", { "aria-label": "Search room amenities", placeholder: "Search Wi-Fi, AC, bathtub, balcony…", value: amenitySearch, onChange: (event) => {
+            setAmenitySearch(event.target.value);
+            setExpandedAmenityGroups({});
+          } }, void 0, false, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+            lineNumber: 162,
+            columnNumber: 433
+          }, this)
+        ] }, void 0, true, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+          lineNumber: 162,
+          columnNumber: 374
+        }, this),
+        !options ? /* @__PURE__ */ jsxDEV("p", { className: "room-setup-loading", children: "Loading amenities..." }, void 0, false, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+          lineNumber: 163,
+          columnNumber: 23
+        }, this) : groups.map((group, index) => {
+          const items = options.amenities.filter((item) => item.category === group && item.name.toLowerCase().includes(amenitySearch.trim().toLowerCase()));
+          const expanded = expandedAmenityGroups[group] ?? Boolean(amenitySearch.trim());
+          const selected = options.amenities.filter((item) => item.category === group && codes.includes(item.code)).length;
+          return items.length ? /* @__PURE__ */ jsxDEV("div", { className: "room-amenity-group", children: [
+            /* @__PURE__ */ jsxDEV("h4", { children: /* @__PURE__ */ jsxDEV("button", { type: "button", className: "room-amenity-toggle", "aria-expanded": expanded, "aria-controls": `room-amenities-${index}`, onClick: () => setExpandedAmenityGroups((previous) => ({ ...previous, [group]: !expanded })), children: [
+              /* @__PURE__ */ jsxDEV("span", { children: group }, void 0, false, {
+                fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+                lineNumber: 169,
+                columnNumber: 17
+              }, this),
+              /* @__PURE__ */ jsxDEV(CountBadge, { count: selected, className: "room-setup-count" }, void 0, false, {
+                fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+                lineNumber: 169,
+                columnNumber: 37
+              }, this),
+              /* @__PURE__ */ jsxDEV(ChevronDown, { size: 16, className: expanded ? "is-expanded" : "" }, void 0, false, {
+                fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+                lineNumber: 169,
+                columnNumber: 97
+              }, this)
+            ] }, void 0, true, {
+              fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+              lineNumber: 168,
+              columnNumber: 19
+            }, this) }, void 0, false, {
+              fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+              lineNumber: 168,
+              columnNumber: 15
+            }, this),
+            /* @__PURE__ */ jsxDEV("div", { id: `room-amenities-${index}`, className: "room-amenity-options", hidden: !expanded, children: items.map((item) => /* @__PURE__ */ jsxDEV("label", { "data-selected": codes.includes(item.code), children: [
+              /* @__PURE__ */ jsxDEV("input", { type: "checkbox", checked: codes.includes(item.code), onChange: () => setCodes((previous) => previous.includes(item.code) ? previous.filter((code) => code !== item.code) : [...previous, item.code]) }, void 0, false, {
+                fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+                lineNumber: 171,
+                columnNumber: 189
+              }, this),
+              /* @__PURE__ */ jsxDEV("span", { children: item.name }, void 0, false, {
+                fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+                lineNumber: 171,
+                columnNumber: 395
+              }, this),
+              codes.includes(item.code) && /* @__PURE__ */ jsxDEV(CheckCircle2, { size: 13 }, void 0, false, {
+                fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+                lineNumber: 171,
+                columnNumber: 449
+              }, this)
+            ] }, item.code, true, {
+              fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+              lineNumber: 171,
+              columnNumber: 124
+            }, this)) }, void 0, false, {
+              fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+              lineNumber: 171,
+              columnNumber: 15
+            }, this)
+          ] }, group, true, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+            lineNumber: 167,
+            columnNumber: 37
+          }, this) : null;
+        }),
+        options && !options.amenities.some((item) => item.name.toLowerCase().includes(amenitySearch.trim().toLowerCase())) && /* @__PURE__ */ jsxDEV("p", { className: "room-setup-loading", children: "No matching amenities. Try another search." }, void 0, false, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+          lineNumber: 174,
+          columnNumber: 130
+        }, this)
+      ] }, void 0, true, {
+        fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+        lineNumber: 162,
+        columnNumber: 43
+      }, this)
+    ] }, void 0, true, {
+      fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+      lineNumber: 133,
+      columnNumber: 57
+    }, this) }, void 0, false, {
+      fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+      lineNumber: 133,
+      columnNumber: 7
+    }, this),
+    /* @__PURE__ */ jsxDEV("footer", { className: "staff-panel-actions room-setup-footer", children: [
+      /* @__PURE__ */ jsxDEV("div", { children: error ? /* @__PURE__ */ jsxDEV("p", { role: "alert", className: "staff-panel-error", children: error }, void 0, false, {
+        fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+        lineNumber: 177,
+        columnNumber: 79
+      }, this) : /* @__PURE__ */ jsxDEV("p", { children: saving ? uploadProgress : categoryEditor ? "Category details, photos and videos are saved together." : editRoom ? `Changes update room #${editRoom.number}.` : mediaRoom ? `Changes update media for room #${mediaRoom.number}.` : editing ? "Changes update this room category." : "Room inventory, photos and amenities are saved together." }, void 0, false, {
+        fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+        lineNumber: 177,
+        columnNumber: 139
+      }, this) }, void 0, false, {
+        fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+        lineNumber: 177,
+        columnNumber: 65
+      }, this),
+      /* @__PURE__ */ jsxDEV("button", { type: "button", disabled: saving, onClick: close, children: "Cancel" }, void 0, false, {
+        fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+        lineNumber: 177,
+        columnNumber: 489
+      }, this),
+      /* @__PURE__ */ jsxDEV("button", { type: "submit", className: "staff-panel-submit", disabled: saving || !options || !categoryEditor && !typeId, children: [
+        saving ? /* @__PURE__ */ jsxDEV(LoaderCircle, { size: 16, className: "animate-spin" }, void 0, false, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+          lineNumber: 177,
+          columnNumber: 683
+        }, this) : /* @__PURE__ */ jsxDEV(Check, { size: 16 }, void 0, false, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+          lineNumber: 177,
+          columnNumber: 737
+        }, this),
+        saving ? "Saving…" : editing ? "Save changes" : categoryEditor ? "Create category" : "Create rooms & save details"
+      ] }, void 0, true, {
+        fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+        lineNumber: 177,
+        columnNumber: 560
+      }, this)
+    ] }, void 0, true, {
+      fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+      lineNumber: 177,
+      columnNumber: 7
+    }, this)
+  ] }, void 0, true, {
+    fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+    lineNumber: 130,
+    columnNumber: 5
+  }, this) }, void 0, false, {
+    fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx",
+    lineNumber: 124,
+    columnNumber: 10
+  }, this);
+}
+_s(RoomSetupDialog, "FRPLynsNAXPl8n1gzTlXIjK5odQ=", false, function() {
+  return [useRightSlideExit];
+});
+_c = RoomSetupDialog;
+var _c;
+$RefreshReg$(_c, "RoomSetupDialog");
+if (import.meta.hot && !inWebWorker) {
+  window.$RefreshReg$ = prevRefreshReg;
+  window.$RefreshSig$ = prevRefreshSig;
+}
+if (import.meta.hot && !inWebWorker) {
+  RefreshRuntime.__hmr_import(import.meta.url).then((currentExports) => {
+    RefreshRuntime.registerExportsForReactRefresh("E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx", currentExports);
+    import.meta.hot.accept((nextExports) => {
+      if (!nextExports) return;
+      const invalidateMessage = RefreshRuntime.validateRefreshBoundaryAndEnqueueUpdate("E:/HeyLane_System/frontend/src/modules/hotel/components/RoomSetupDialog.jsx", currentExports, nextExports);
+      if (invalidateMessage) import.meta.hot.invalidate(invalidateMessage);
+    });
+  });
+}
+
+//# sourceMappingURL=data:application/json;base64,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Z0RBLEtBdERLO0FBQUE7QUFBQTtBQUFBO0FBQUEsU0F1RFA7QUFDRjtBQUFDSSxHQS9JdUJaLGlCQUFlO0FBQUEsVUFrQlQ3QixpQkFBaUI7QUFBQTtBQUFBLEtBbEJ2QjZCO0FBQWUsSUFBQStKO0FBQUEsYUFBQUEsSUFBQSIsIm5hbWVzIjpbInVzZUVmZmVjdCIsInVzZVJlZiIsInVzZVN0YXRlIiwiQmF0aCIsIkJlZERvdWJsZSIsIkNhbWVyYSIsIkNoZWNrIiwiQ2hlY2tDaXJjbGUyIiwiQ2hldnJvbkRvd24iLCJJbWFnZVBsdXMiLCJJbmZvIiwiTG9hZGVyQ2lyY2xlIiwiU2VhcmNoIiwiU2hpZWxkQ2hlY2siLCJTcGFya2xlcyIsIlZpZGVvIiwiWCIsImhvdGVsQXBpIiwiZ2V0SW1hZ2VVcmwiLCJzYWZlRXJyb3JNZXNzYWdlIiwidXNlUmlnaHRTbGlkZUV4aXQiLCJwYXJzZVJvb21OdW1iZXJzIiwic2VsZWN0ZWRBbWVuaXR5Q29kZXMiLCJDYXRlZ29yeURldGFpbHNGaWVsZHMiLCJjYXRlZ29yeURldGFpbHNEZWZhdWx0cyIsImNhdGVnb3J5RGV0YWlsc1BheWxvYWQiLCJDb3VudEJhZGdlIiwiZXh0cmFjdFBob3RvVXJscyIsInVwZGF0ZUJyYW5jaEhpZ2hsaWdodFBob3RvcyIsInVpZCIsImNyeXB0byIsInJhbmRvbVVVSUQiLCJwcmV2aWV3IiwiaXRlbSIsInByZXZpZXdVcmwiLCJ1cmwiLCJyZWFkRGF0YSIsImZpbGUiLCJQcm9taXNlIiwicmVzb2x2ZSIsInJlamVjdCIsInJlYWRlciIsIkZpbGVSZWFkZXIiLCJvbmxvYWQiLCJyZXN1bHQiLCJvbmVycm9yIiwiRXJyb3IiLCJuYW1lIiwicmVhZEFzRGF0YVVSTCIsIlJvb21TZXR1cERpYWxvZyIsInByb3BlcnR5SWQiLCJyb29tVHlwZXMiLCJleGlzdGluZ1Jvb21zIiwiaW5pdGlhbFJvb21UeXBlSWQiLCJlZGl0aW5nIiwibWVkaWFSb29tIiwiZWRpdFJvb20iLCJjYXRlZ29yeUVkaXRvciIsIm9uQ2xvc2UiLCJvblNhdmVkIiwib25BZGRDYXRlZ29yeSIsIl9zIiwidHlwZUlkIiwic2V0VHlwZUlkIiwiaWQiLCJjYXRlZ29yeURldGFpbHMiLCJzZXRDYXRlZ29yeURldGFpbHMiLCJ0eXBlIiwiZmluZCIsIk9iamVjdCIsImZyb21FbnRyaWVzIiwia2V5cyIsIm1hcCIsImtleSIsIm51bWJlcnNUZXh0Iiwic2V0TnVtYmVyc1RleHQiLCJudW1iZXIiLCJmbG9vciIsInNldEZsb29yIiwib3B0aW9ucyIsInNldE9wdGlvbnMiLCJjb2RlcyIsInNldENvZGVzIiwibWVkaWEiLCJzZXRNZWRpYSIsInJlbW92ZWQiLCJzZXRSZW1vdmVkIiwiYW1lbml0eVNlYXJjaCIsInNldEFtZW5pdHlTZWFyY2giLCJleHBhbmRlZEFtZW5pdHlHcm91cHMiLCJzZXRFeHBhbmRlZEFtZW5pdHlHcm91cHMiLCJlcnJvciIsInNldEVycm9yIiwic2F2aW5nIiwic2V0U2F2aW5nIiwiYWRkVG9IaWdobGlnaHRzIiwic2V0QWRkVG9IaWdobGlnaHRzIiwidXBsb2FkUHJvZ3Jlc3MiLCJzZXRVcGxvYWRQcm9ncmVzcyIsImJsb2JzIiwiU2V0IiwidXBsb2FkZWQiLCJNYXAiLCJyZXF1ZXN0Iiwic2F2ZWQiLCJsb2FkZWRFZGl0Um9vbSIsInBhbmVsUmVmIiwiY2xvc2UiLCJjdXJyZW50IiwiY3JlYXRpbmdSb29tcyIsImxlbmd0aCIsImRpYWxvZyIsInRyaWdnZXIiLCJkb2N1bWVudCIsImFjdGl2ZUVsZW1lbnQiLCJzaG93TW9kYWwiLCJwcmV2aW91cyIsImJvZHkiLCJzdHlsZSIsIm92ZXJmbG93IiwiVVJMIiwicmV2b2tlT2JqZWN0VVJMIiwiZm9jdXMiLCJhbGl2ZSIsImdldFJvb21TZXR1cE9wdGlvbnMiLCJ0aGVuIiwicGhvdG9DYXRlZ29yaWVzIiwiYW1lbml0aWVzIiwiY2F0Y2giLCJlcnIiLCJBcnJheSIsImlzQXJyYXkiLCJhbWVuaXR5Q29kZXMiLCJhc3NldHMiLCJ1c2VzT3duTWVkaWEiLCJtZWRpYUFzc2V0cyIsImNsaWVudElkIiwicmVtb3ZlIiwiZmlsdGVyIiwidmFsdWUiLCJkZWxldGUiLCJhZGRGaWxlcyIsImV2ZW50IiwidGFnIiwiZmlsZXMiLCJjdXJyZW50VGFyZ2V0IiwiaXNWaWRlbyIsImludmFsaWQiLCJpbmNsdWRlcyIsInNpemUiLCJoYXNDb3ZlciIsInNvbWUiLCJpc0NvdmVyIiwiYWRkZWQiLCJpbmRleCIsImNyZWF0ZU9iamVjdFVSTCIsImFkZCIsImNhcHRpb24iLCJzdWJtaXQiLCJwcmV2ZW50RGVmYXVsdCIsIm51bWJlcnMiLCJ0cmltIiwiZHVwbGljYXRlcyIsInJvb20iLCJTdHJpbmciLCJqb2luIiwiZGV0YWlscyIsInBob3RvcyIsImNvdmVySWQiLCJlbnRyaWVzIiwiZ2V0IiwidXBsb2FkTWVkaWFGaWxlIiwiZGF0YSIsInNldCIsImNhdGVnb3J5IiwicHVzaCIsInBheWxvYWQiLCJyb29tVHlwZUlkIiwicmVtb3ZlTWVkaWFJZHMiLCJtb2RlIiwicm9vbUlkIiwiaGFzaCIsIkpTT04iLCJzdHJpbmdpZnkiLCJzYXZlQ2F0ZWdvcnlTZXR1cCIsInNhdmVSb29tU2V0dXAiLCJyb29tUGhvdG9VcmxzIiwidXJscyIsImFjdGlvbiIsIm1lc3NhZ2UiLCJncm91cHMiLCJ0YXJnZXQiLCJ1bmRlZmluZWQiLCJiZWRUeXBlIiwibWF4QWR1bHRzIiwibWF4Q2hpbGRyZW4iLCJtYXhPY2N1cGFuY3kiLCJsYWJlbCIsImhpbnQiLCJvcHRpb24iLCJ0b0xvd2VyQ2FzZSIsImNoZWNrZWQiLCJncm91cCIsIml0ZW1zIiwiZXhwYW5kZWQiLCJCb29sZWFuIiwic2VsZWN0ZWQiLCJjb2RlIiwiX2MiXSwiaWdub3JlTGlzdCI6W10sInNvdXJjZXMiOlsiUm9vbVNldHVwRGlhbG9nLmpzeCJdLCJzb3VyY2VzQ29udGVudCI6WyJpbXBvcnQgeyB1c2VFZmZlY3QsIHVzZVJlZiwgdXNlU3RhdGUgfSBmcm9tICdyZWFjdCc7XHJcbmltcG9ydCB7IEJhdGgsIEJlZERvdWJsZSwgQ2FtZXJhLCBDaGVjaywgQ2hlY2tDaXJjbGUyLCBDaGV2cm9uRG93biwgSW1hZ2VQbHVzLCBJbmZvLCBMb2FkZXJDaXJjbGUsIFNlYXJjaCwgU2hpZWxkQ2hlY2ssIFNwYXJrbGVzLCBWaWRlbywgWCB9IGZyb20gJ2x1Y2lkZS1yZWFjdCc7XHJcbmltcG9ydCB7IGhvdGVsQXBpIH0gZnJvbSAnLi4vYXBpL2hvdGVsQXBpJztcclxuaW1wb3J0IHsgZ2V0SW1hZ2VVcmwgfSBmcm9tICdAL3NoYXJlZC9hcGkvY2xpZW50JztcclxuaW1wb3J0IHsgc2FmZUVycm9yTWVzc2FnZSB9IGZyb20gJ0AvY29yZS9hcGkvYXBpRXJyb3InO1xyXG5pbXBvcnQgeyB1c2VSaWdodFNsaWRlRXhpdCB9IGZyb20gJ0Avc2hhcmVkL2hvb2tzL3VzZVJpZ2h0U2xpZGVFeGl0JztcclxuaW1wb3J0IHsgcGFyc2VSb29tTnVtYmVycywgc2VsZWN0ZWRBbWVuaXR5Q29kZXMgfSBmcm9tICcuLi91dGlscy9yb29tU2V0dXAnO1xyXG5pbXBvcnQgQ2F0ZWdvcnlEZXRhaWxzRmllbGRzLCB7IGNhdGVnb3J5RGV0YWlsc0RlZmF1bHRzLCBjYXRlZ29yeURldGFpbHNQYXlsb2FkIH0gZnJvbSAnLi9DYXRlZ29yeURldGFpbHNGaWVsZHMnO1xyXG5pbXBvcnQgQ291bnRCYWRnZSBmcm9tICdAL3NoYXJlZC9jb21wb25lbnRzL3VpL0NvdW50QmFkZ2UnO1xyXG5pbXBvcnQgeyBleHRyYWN0UGhvdG9VcmxzLCB1cGRhdGVCcmFuY2hIaWdobGlnaHRQaG90b3MgfSBmcm9tICdAL3NoYXJlZC91dGlscy9oaWdobGlnaHRzSGVscGVyJztcclxuaW1wb3J0ICcuLi8uLi9zZXR0aW5ncy9jb21wb25lbnRzL3N0YWZmUGFuZWxEaWFsb2cuY3NzJztcclxuaW1wb3J0ICcuL3Jvb21TZXR1cERpYWxvZy5jc3MnO1xyXG5cclxuY29uc3QgdWlkID0gKCkgPT4gY3J5cHRvLnJhbmRvbVVVSUQoKTtcclxuY29uc3QgcHJldmlldyA9IGl0ZW0gPT4gaXRlbS5wcmV2aWV3VXJsIHx8IGdldEltYWdlVXJsKGl0ZW0udXJsKTtcclxuY29uc3QgcmVhZERhdGEgPSBmaWxlID0+IG5ldyBQcm9taXNlKChyZXNvbHZlLCByZWplY3QpID0+IHsgY29uc3QgcmVhZGVyID0gbmV3IEZpbGVSZWFkZXIoKTsgcmVhZGVyLm9ubG9hZCA9ICgpID0+IHJlc29sdmUocmVhZGVyLnJlc3VsdCk7IHJlYWRlci5vbmVycm9yID0gKCkgPT4gcmVqZWN0KG5ldyBFcnJvcihgQ291bGQgbm90IHJlYWQgJHtmaWxlLm5hbWV9LmApKTsgcmVhZGVyLnJlYWRBc0RhdGFVUkwoZmlsZSk7IH0pO1xyXG5cclxuZXhwb3J0IGRlZmF1bHQgZnVuY3Rpb24gUm9vbVNldHVwRGlhbG9nKHsgcHJvcGVydHlJZCwgcm9vbVR5cGVzLCBleGlzdGluZ1Jvb21zLCBpbml0aWFsUm9vbVR5cGVJZCwgZWRpdGluZyA9IGZhbHNlLCBtZWRpYVJvb20gPSBudWxsLCBlZGl0Um9vbSA9IG51bGwsIGNhdGVnb3J5RWRpdG9yID0gZmFsc2UsIG9uQ2xvc2UsIG9uU2F2ZWQsIG9uQWRkQ2F0ZWdvcnkgfSkge1xyXG4gIGNvbnN0IFt0eXBlSWQsIHNldFR5cGVJZF0gPSB1c2VTdGF0ZShpbml0aWFsUm9vbVR5cGVJZCB8fCAoIWNhdGVnb3J5RWRpdG9yID8gcm9vbVR5cGVzWzBdPy5pZCA6ICcnKSB8fCAnJyk7XHJcbiAgY29uc3QgW2NhdGVnb3J5RGV0YWlscywgc2V0Q2F0ZWdvcnlEZXRhaWxzXSA9IHVzZVN0YXRlKCgpID0+IHsgY29uc3QgdHlwZSA9IHJvb21UeXBlcy5maW5kKGl0ZW0gPT4gaXRlbS5pZCA9PT0gaW5pdGlhbFJvb21UeXBlSWQpOyByZXR1cm4gdHlwZSAmJiBjYXRlZ29yeUVkaXRvciAmJiBlZGl0aW5nID8gT2JqZWN0LmZyb21FbnRyaWVzKE9iamVjdC5rZXlzKGNhdGVnb3J5RGV0YWlsc0RlZmF1bHRzKS5tYXAoa2V5ID0+IFtrZXksIHR5cGVba2V5XSA/PyBjYXRlZ29yeURldGFpbHNEZWZhdWx0c1trZXldXSkpIDogeyAuLi5jYXRlZ29yeURldGFpbHNEZWZhdWx0cyB9OyB9KTtcclxuICBjb25zdCBbbnVtYmVyc1RleHQsIHNldE51bWJlcnNUZXh0XSA9IHVzZVN0YXRlKGVkaXRSb29tPy5udW1iZXIgfHwgJycpO1xyXG4gIGNvbnN0IFtmbG9vciwgc2V0Rmxvb3JdID0gdXNlU3RhdGUoZWRpdFJvb20/LmZsb29yIHx8ICcxJyk7XHJcbiAgY29uc3QgW29wdGlvbnMsIHNldE9wdGlvbnNdID0gdXNlU3RhdGUobnVsbCk7XHJcbiAgY29uc3QgW2NvZGVzLCBzZXRDb2Rlc10gPSB1c2VTdGF0ZShbXSk7XHJcbiAgY29uc3QgW21lZGlhLCBzZXRNZWRpYV0gPSB1c2VTdGF0ZShbXSk7XHJcbiAgY29uc3QgW3JlbW92ZWQsIHNldFJlbW92ZWRdID0gdXNlU3RhdGUoW10pO1xyXG4gIGNvbnN0IFthbWVuaXR5U2VhcmNoLCBzZXRBbWVuaXR5U2VhcmNoXSA9IHVzZVN0YXRlKCcnKTtcclxuICBjb25zdCBbZXhwYW5kZWRBbWVuaXR5R3JvdXBzLCBzZXRFeHBhbmRlZEFtZW5pdHlHcm91cHNdID0gdXNlU3RhdGUoe30pO1xyXG4gIGNvbnN0IFtlcnJvciwgc2V0RXJyb3JdID0gdXNlU3RhdGUoJycpO1xyXG4gIGNvbnN0IFtzYXZpbmcsIHNldFNhdmluZ10gPSB1c2VTdGF0ZShmYWxzZSk7XHJcbiAgY29uc3QgW2FkZFRvSGlnaGxpZ2h0cywgc2V0QWRkVG9IaWdobGlnaHRzXSA9IHVzZVN0YXRlKGZhbHNlKTtcclxuICBjb25zdCBbdXBsb2FkUHJvZ3Jlc3MsIHNldFVwbG9hZFByb2dyZXNzXSA9IHVzZVN0YXRlKCcnKTtcclxuICBjb25zdCBibG9icyA9IHVzZVJlZihuZXcgU2V0KCkpOyBjb25zdCB1cGxvYWRlZCA9IHVzZVJlZihuZXcgTWFwKCkpOyBjb25zdCByZXF1ZXN0ID0gdXNlUmVmKHt9KTtcclxuICBjb25zdCBzYXZlZCA9IHVzZVJlZihudWxsKTtcclxuICBjb25zdCBsb2FkZWRFZGl0Um9vbSA9IHVzZVJlZihudWxsKTtcclxuICBjb25zdCB7IHBhbmVsUmVmLCBjbG9zZSB9ID0gdXNlUmlnaHRTbGlkZUV4aXQoKCkgPT4geyBvbkNsb3NlKHNhdmVkLmN1cnJlbnQpOyBpZiAoc2F2ZWQuY3VycmVudCkgb25TYXZlZChzYXZlZC5jdXJyZW50KTsgfSk7XHJcbiAgY29uc3QgdHlwZSA9IHJvb21UeXBlcy5maW5kKHR5cGUgPT4gdHlwZS5pZCA9PT0gdHlwZUlkKTtcclxuICBjb25zdCBjcmVhdGluZ1Jvb21zID0gIWNhdGVnb3J5RWRpdG9yICYmICFlZGl0aW5nICYmICFtZWRpYVJvb20gJiYgIWVkaXRSb29tO1xyXG4gIHVzZUVmZmVjdCgoKSA9PiB7IGlmICghY2F0ZWdvcnlFZGl0b3IgJiYgIXR5cGVJZCAmJiByb29tVHlwZXMubGVuZ3RoKSBzZXRUeXBlSWQoaW5pdGlhbFJvb21UeXBlSWQgfHwgcm9vbVR5cGVzWzBdLmlkKTsgfSwgW3R5cGVJZCwgaW5pdGlhbFJvb21UeXBlSWQsIHJvb21UeXBlc10pO1xyXG4gIHVzZUVmZmVjdCgoKSA9PiB7XHJcbiAgICBjb25zdCBkaWFsb2cgPSBwYW5lbFJlZi5jdXJyZW50OyBjb25zdCB0cmlnZ2VyID0gZG9jdW1lbnQuYWN0aXZlRWxlbWVudDtcclxuICAgIGRpYWxvZz8uc2hvd01vZGFsKCk7IGNvbnN0IHByZXZpb3VzID0gZG9jdW1lbnQuYm9keS5zdHlsZS5vdmVyZmxvdzsgZG9jdW1lbnQuYm9keS5zdHlsZS5vdmVyZmxvdyA9ICdoaWRkZW4nO1xyXG4gICAgcmV0dXJuICgpID0+IHsgZG9jdW1lbnQuYm9keS5zdHlsZS5vdmVyZmxvdyA9IHByZXZpb3VzOyBmb3IgKGNvbnN0IHVybCBvZiBibG9icy5jdXJyZW50KSBVUkwucmV2b2tlT2JqZWN0VVJMKHVybCk7IHRyaWdnZXI/LmZvY3VzPy4oKTsgfTtcclxuICB9LCBbcGFuZWxSZWZdKTtcclxuICB1c2VFZmZlY3QoKCkgPT4geyBsZXQgYWxpdmUgPSB0cnVlOyBob3RlbEFwaS5nZXRSb29tU2V0dXBPcHRpb25zKCkudGhlbihyZXN1bHQgPT4geyBpZiAoIXJlc3VsdD8ucGhvdG9DYXRlZ29yaWVzIHx8ICFyZXN1bHQ/LmFtZW5pdGllcykgdGhyb3cgbmV3IEVycm9yKCdDb3VsZCBub3QgbG9hZCByb29tIG9wdGlvbnMuIENsb3NlIGFuZCB0cnkgYWdhaW4uJyk7IGlmIChhbGl2ZSkgc2V0T3B0aW9ucyhyZXN1bHQpOyB9KS5jYXRjaChlcnIgPT4geyBpZiAoYWxpdmUpIHNldEVycm9yKHNhZmVFcnJvck1lc3NhZ2UoZXJyLCAnQ291bGQgbm90IGxvYWQgcm9vbSBvcHRpb25zLiBDbG9zZSBhbmQgdHJ5IGFnYWluLicpKTsgfSk7IHJldHVybiAoKSA9PiB7IGFsaXZlID0gZmFsc2U7IH07IH0sIFtdKTtcclxuICB1c2VFZmZlY3QoKCkgPT4ge1xyXG4gICAgaWYgKGNhdGVnb3J5RWRpdG9yICYmICFlZGl0aW5nKSByZXR1cm47XHJcbiAgICBpZiAoZWRpdFJvb20gJiYgbG9hZGVkRWRpdFJvb20uY3VycmVudCA9PT0gZWRpdFJvb20uaWQpIHJldHVybjtcclxuICAgIGlmIChlZGl0Um9vbSkgbG9hZGVkRWRpdFJvb20uY3VycmVudCA9IGVkaXRSb29tLmlkO1xyXG4gICAgaWYgKCFjYXRlZ29yeUVkaXRvcikgc2V0Q29kZXMoQXJyYXkuaXNBcnJheShlZGl0Um9vbT8uYW1lbml0eUNvZGVzKSA/IGVkaXRSb29tLmFtZW5pdHlDb2RlcyA6IHNlbGVjdGVkQW1lbml0eUNvZGVzKHR5cGUpKTtcclxuICAgIGNvbnN0IGFzc2V0cyA9IGVkaXRSb29tPy51c2VzT3duTWVkaWEgPyBlZGl0Um9vbS5tZWRpYUFzc2V0cyB8fCBbXSA6IG1lZGlhUm9vbSA/IG1lZGlhUm9vbS5tZWRpYUFzc2V0cyB8fCBbXSA6IHR5cGU/Lm1lZGlhQXNzZXRzIHx8IFtdO1xyXG4gICAgaWYgKCFjcmVhdGluZ1Jvb21zKSBzZXRNZWRpYShhc3NldHMubWFwKGl0ZW0gPT4gKHsgLi4uaXRlbSwgY2xpZW50SWQ6IGl0ZW0uaWQgfSkpKTtcclxuICAgIHNldFJlbW92ZWQoW10pOyBzZXRFcnJvcignJyk7XHJcbiAgfSwgW3R5cGVJZCwgdHlwZT8uaWQsIG1lZGlhUm9vbT8uaWQsIGVkaXRSb29tPy5pZF0pO1xyXG4gIGNvbnN0IHJlbW92ZSA9IGl0ZW0gPT4ge1xyXG4gICAgc2V0TWVkaWEocHJldmlvdXMgPT4gcHJldmlvdXMuZmlsdGVyKHZhbHVlID0+IHZhbHVlLmNsaWVudElkICE9PSBpdGVtLmNsaWVudElkKSk7XHJcbiAgICBpZiAoaXRlbS5pZCkgc2V0UmVtb3ZlZChwcmV2aW91cyA9PiBbLi4ucHJldmlvdXMsIGl0ZW0uaWRdKTtcclxuICAgIGlmIChpdGVtLnByZXZpZXdVcmwpIHsgVVJMLnJldm9rZU9iamVjdFVSTChpdGVtLnByZXZpZXdVcmwpOyBibG9icy5jdXJyZW50LmRlbGV0ZShpdGVtLnByZXZpZXdVcmwpOyB9XHJcbiAgfTtcclxuICBjb25zdCBhZGRGaWxlcyA9IChldmVudCwgdGFnKSA9PiB7XHJcbiAgICBjb25zdCBmaWxlcyA9IFsuLi4oZXZlbnQuY3VycmVudFRhcmdldC5maWxlcyB8fCBbXSldOyBldmVudC5jdXJyZW50VGFyZ2V0LnZhbHVlID0gJyc7IHNldEVycm9yKCcnKTtcclxuICAgIGNvbnN0IGlzVmlkZW8gPSB0YWcgPT09ICdWSURFTyc7XHJcbiAgICBpZiAobWVkaWEubGVuZ3RoICsgZmlsZXMubGVuZ3RoID4gNTApIHsgc2V0RXJyb3IoJ0tlZXAgdXAgdG8gNTAgcGhvdG9zIGFuZCB2aWRlb3MgaW4gYSByb29tIGNhdGVnb3J5LicpOyByZXR1cm47IH1cclxuICAgIGNvbnN0IGludmFsaWQgPSBmaWxlcy5maW5kKGZpbGUgPT4gIShpc1ZpZGVvID8gWyd2aWRlby9tcDQnLCAndmlkZW8vd2VibScsICd2aWRlby9xdWlja3RpbWUnXSA6IFsnaW1hZ2UvanBlZycsICdpbWFnZS9wbmcnLCAnaW1hZ2Uvd2VicCcsICdpbWFnZS9hdmlmJywgJ2ltYWdlL2dpZiddKS5pbmNsdWRlcyhmaWxlLnR5cGUpIHx8IGZpbGUuc2l6ZSA+IChpc1ZpZGVvID8gMzAgOiA4KSAqIDEwMjQgKiAxMDI0KTtcclxuICAgIGlmIChpbnZhbGlkKSB7IHNldEVycm9yKGlzVmlkZW8gPyAnQ2hvb3NlIGFuIE1QNCwgV2ViTSBvciBNT1YgdmlkZW8gdXAgdG8gMzAgTUIuJyA6ICdDaG9vc2UgSlBHLCBQTkcsIFdlYlAsIEFWSUYgb3IgR0lGIHBob3RvcyB1cCB0byA4IE1CIGVhY2guJyk7IHJldHVybjsgfVxyXG4gICAgY29uc3QgaGFzQ292ZXIgPSBtZWRpYS5zb21lKGl0ZW0gPT4gaXRlbS50YWcgIT09ICdWSURFTycgJiYgaXRlbS5pc0NvdmVyKTtcclxuICAgIGNvbnN0IGFkZGVkID0gZmlsZXMubWFwKChmaWxlLCBpbmRleCkgPT4geyBjb25zdCBwcmV2aWV3VXJsID0gVVJMLmNyZWF0ZU9iamVjdFVSTChmaWxlKTsgYmxvYnMuY3VycmVudC5hZGQocHJldmlld1VybCk7IHJldHVybiB7IGNsaWVudElkOiB1aWQoKSwgZmlsZSwgcHJldmlld1VybCwgdGFnLCBjYXB0aW9uOiAnJywgbmFtZTogZmlsZS5uYW1lLCBpc0NvdmVyOiAhaXNWaWRlbyAmJiAhaGFzQ292ZXIgJiYgaW5kZXggPT09IDAgfTsgfSk7XHJcbiAgICBzZXRNZWRpYShwcmV2aW91cyA9PiBbLi4ucHJldmlvdXMsIC4uLmFkZGVkXSk7XHJcbiAgfTtcclxuICBjb25zdCBzdWJtaXQgPSBhc3luYyBldmVudCA9PiB7XHJcbiAgICBldmVudC5wcmV2ZW50RGVmYXVsdCgpOyBpZiAoc2F2aW5nKSByZXR1cm47IHNldEVycm9yKCcnKTtcclxuICAgIHRyeSB7XHJcbiAgICAgIGlmICgoIWNhdGVnb3J5RWRpdG9yICYmICF0eXBlSWQpIHx8ICFwcm9wZXJ0eUlkKSB0aHJvdyBuZXcgRXJyb3IoJ0Nob29zZSBhIGhvdGVsIHByb3BlcnR5IGFuZCByb29tIGNhdGVnb3J5IGZpcnN0LicpO1xyXG4gICAgICBjb25zdCBudW1iZXJzID0gY2F0ZWdvcnlFZGl0b3IgPyBbXSA6IGVkaXRSb29tID8gW251bWJlcnNUZXh0LnRyaW0oKV0gOiBlZGl0aW5nID8gW10gOiBwYXJzZVJvb21OdW1iZXJzKG51bWJlcnNUZXh0KTtcclxuICAgICAgaWYgKCFjYXRlZ29yeUVkaXRvciAmJiAoIWVkaXRpbmcgfHwgZWRpdFJvb20pICYmICghbnVtYmVycy5sZW5ndGggfHwgIW51bWJlcnNbMF0pKSB0aHJvdyBuZXcgRXJyb3IoJ0VudGVyIGF0IGxlYXN0IG9uZSByb29tIG51bWJlci4nKTtcclxuICAgICAgY29uc3QgZHVwbGljYXRlcyA9IG51bWJlcnMuZmlsdGVyKG51bWJlciA9PiBleGlzdGluZ1Jvb21zLnNvbWUocm9vbSA9PiByb29tLmlkICE9PSBlZGl0Um9vbT8uaWQgJiYgU3RyaW5nKHJvb20ubnVtYmVyKS50cmltKCkgPT09IG51bWJlcikpO1xyXG4gICAgICBpZiAoZHVwbGljYXRlcy5sZW5ndGgpIHRocm93IG5ldyBFcnJvcihgVGhlc2Ugcm9vbSBudW1iZXJzIGFscmVhZHkgZXhpc3Q6ICR7ZHVwbGljYXRlcy5qb2luKCcsICcpfS5gKTtcclxuICAgICAgaWYgKCFjYXRlZ29yeUVkaXRvciAmJiAhZmxvb3IudHJpbSgpKSB0aHJvdyBuZXcgRXJyb3IoJ0VudGVyIHRoZSBmbG9vciBsZXZlbC4nKTtcclxuICAgICAgY29uc3QgZGV0YWlscyA9IGNhdGVnb3J5RWRpdG9yID8gY2F0ZWdvcnlEZXRhaWxzUGF5bG9hZChjYXRlZ29yeURldGFpbHMpIDogbnVsbDtcclxuICAgICAgc2V0U2F2aW5nKHRydWUpO1xyXG4gICAgICBjb25zdCBwaG90b3MgPSBtZWRpYS5maWx0ZXIoaXRlbSA9PiBpdGVtLnRhZyAhPT0gJ1ZJREVPJyk7XHJcbiAgICAgIGNvbnN0IGNvdmVySWQgPSBwaG90b3MuZmluZChpdGVtID0+IGl0ZW0uaXNDb3Zlcik/LmNsaWVudElkIHx8IHBob3Rvc1swXT8uY2xpZW50SWQ7XHJcbiAgICAgIGNvbnN0IGZpbGVzID0gW107XHJcbiAgICAgIGZvciAoY29uc3QgW2luZGV4LCBpdGVtXSBvZiBtZWRpYS5lbnRyaWVzKCkpIHtcclxuICAgICAgICBsZXQgdXJsID0gaXRlbS51cmwgfHwgdXBsb2FkZWQuY3VycmVudC5nZXQoaXRlbS5jbGllbnRJZCk7XHJcbiAgICAgICAgaWYgKCF1cmwpIHsgc2V0VXBsb2FkUHJvZ3Jlc3MoYFVwbG9hZGluZyAke2luZGV4ICsgMX0gb2YgJHttZWRpYS5sZW5ndGh94oCmYCk7IGNvbnN0IHJlc3VsdCA9IGF3YWl0IGhvdGVsQXBpLnVwbG9hZE1lZGlhRmlsZShhd2FpdCByZWFkRGF0YShpdGVtLmZpbGUpLCBpdGVtLmZpbGUubmFtZSk7IHVybCA9IHJlc3VsdD8udXJsIHx8IHJlc3VsdD8uZGF0YT8udXJsOyBpZiAoIXVybCkgdGhyb3cgbmV3IEVycm9yKGBVcGxvYWQgZmFpbGVkIGZvciAke2l0ZW0uZmlsZS5uYW1lfS5gKTsgdXBsb2FkZWQuY3VycmVudC5zZXQoaXRlbS5jbGllbnRJZCwgdXJsKTsgfVxyXG4gICAgICAgIGNvbnN0IHsgaWQsIGNhcHRpb24gfSA9IGl0ZW07XHJcbiAgICAgICAgY29uc3QgdGFnID0gaXRlbS50YWcgPT09ICdWSURFTycgfHwgb3B0aW9ucy5waG90b0NhdGVnb3JpZXMuc29tZShjYXRlZ29yeSA9PiBjYXRlZ29yeS50YWcgPT09IGl0ZW0udGFnKSA/IGl0ZW0udGFnIDogJ1Jvb20gUGhvdG8nO1xyXG4gICAgICAgIGZpbGVzLnB1c2goeyAuLi4oaWQgPyB7IGlkIH0gOiB7fSksIHVybCwgdGFnLCBjYXB0aW9uLCBpc0NvdmVyOiBpdGVtLmNsaWVudElkID09PSBjb3ZlcklkIH0pO1xyXG4gICAgICB9XHJcbiAgICAgIGNvbnN0IHBheWxvYWQgPSBjYXRlZ29yeUVkaXRvciA/IHsgLi4uKGVkaXRpbmcgPyB7IHJvb21UeXBlSWQ6IHR5cGVJZCB9IDoge30pLCBkZXRhaWxzLCBtZWRpYTogZmlsZXMsIHJlbW92ZU1lZGlhSWRzOiByZW1vdmVkIH0gOiB7IG1vZGU6IGVkaXRSb29tID8gJ0VESVRfUk9PTScgOiBtZWRpYVJvb20gPyAnUk9PTV9NRURJQScgOiBlZGl0aW5nID8gJ0NBVEVHT1JZX0RFVEFJTFMnIDogJ0NSRUFURV9ST09NUycsIC4uLihlZGl0Um9vbSB8fCBtZWRpYVJvb20gPyB7IHJvb21JZDogKGVkaXRSb29tIHx8IG1lZGlhUm9vbSkuaWQgfSA6IHt9KSwgbnVtYmVycywgZmxvb3I6IGZsb29yLnRyaW0oKSwgcm9vbVR5cGVJZDogdHlwZUlkLCBhbWVuaXR5Q29kZXM6IGNvZGVzLCBtZWRpYTogZmlsZXMsIHJlbW92ZU1lZGlhSWRzOiByZW1vdmVkIH07XHJcbiAgICAgIGNvbnN0IGhhc2ggPSBKU09OLnN0cmluZ2lmeShwYXlsb2FkKTsgaWYgKHJlcXVlc3QuY3VycmVudC5oYXNoICE9PSBoYXNoKSByZXF1ZXN0LmN1cnJlbnQgPSB7IGhhc2gsIGtleTogdWlkKCkgfTtcclxuICAgICAgc2V0VXBsb2FkUHJvZ3Jlc3MoJ1NhdmluZyByb29tIGRldGFpbHPigKYnKTtcclxuICAgICAgY29uc3QgcmVzdWx0ID0gYXdhaXQgKGNhdGVnb3J5RWRpdG9yID8gaG90ZWxBcGkuc2F2ZUNhdGVnb3J5U2V0dXAocHJvcGVydHlJZCwgcGF5bG9hZCwgcmVxdWVzdC5jdXJyZW50LmtleSkgOiBob3RlbEFwaS5zYXZlUm9vbVNldHVwKHByb3BlcnR5SWQsIHBheWxvYWQsIHJlcXVlc3QuY3VycmVudC5rZXkpKTtcclxuICAgICAgY29uc3Qgcm9vbVBob3RvVXJscyA9IGV4dHJhY3RQaG90b1VybHMoZmlsZXMpO1xyXG4gICAgICBpZiAoYWRkVG9IaWdobGlnaHRzICYmIHJvb21QaG90b1VybHMubGVuZ3RoID4gMCkge1xyXG4gICAgICAgIGF3YWl0IHVwZGF0ZUJyYW5jaEhpZ2hsaWdodFBob3Rvcyh7IHVybHM6IHJvb21QaG90b1VybHMsIGFjdGlvbjogJ2FkZCcgfSkuY2F0Y2goKCkgPT4ge30pO1xyXG4gICAgICB9XHJcbiAgICAgIHNhdmVkLmN1cnJlbnQgPSByZXN1bHQ/LmRhdGEgfHwgcmVzdWx0OyBjbG9zZSgpO1xyXG4gICAgfSBjYXRjaCAoZXJyKSB7IHNldEVycm9yKHNhZmVFcnJvck1lc3NhZ2UoZXJyLCBlcnIubWVzc2FnZSB8fCAnQ291bGQgbm90IHNhdmUgdGhpcyByb29tLiBQbGVhc2UgdHJ5IGFnYWluLicpKTsgfVxyXG4gICAgZmluYWxseSB7IHNldFNhdmluZyhmYWxzZSk7IHNldFVwbG9hZFByb2dyZXNzKCcnKTsgfVxyXG4gIH07XHJcbiAgY29uc3QgZ3JvdXBzID0gWy4uLm5ldyBTZXQoKG9wdGlvbnM/LmFtZW5pdGllcyB8fCBbXSkubWFwKGl0ZW0gPT4gaXRlbS5jYXRlZ29yeSkpXTtcclxuXHJcbiAgcmV0dXJuIDxkaWFsb2cgcmVmPXtwYW5lbFJlZn0gY2xhc3NOYW1lPXtgc3RhZmYtcGFuZWwtZGlhbG9nIGhvdGVsLXJvb20tc2V0dXAgJHtjYXRlZ29yeUVkaXRvciA/ICdob3RlbC1jYXRlZ29yeS1zZXR1cCcgOiAnJ31gfSBhcmlhLWxhYmVsbGVkYnk9XCJyb29tLXNldHVwLXRpdGxlXCIgb25DYW5jZWw9e2V2ZW50ID0+IHtcclxuICAgIC8vIEZpbGUgcGlja2VycyBhbHNvIGVtaXQgY2FuY2VsOyBvbmx5IGEgY2FuY2VsbGF0aW9uIG9mIHRoaXMgZGlhbG9nIHNob3VsZCBjbG9zZSBpdC5cclxuICAgIGlmIChldmVudC50YXJnZXQgIT09IGV2ZW50LmN1cnJlbnRUYXJnZXQpIHJldHVybjtcclxuICAgIGV2ZW50LnByZXZlbnREZWZhdWx0KCk7XHJcbiAgICBpZiAoIXNhdmluZykgY2xvc2UoKTtcclxuICB9fT5cclxuICAgIDxmb3JtIGNsYXNzTmFtZT1cInN0YWZmLXBhbmVsLWZvcm1cIiBvblN1Ym1pdD17c3VibWl0fT5cclxuICAgICAgPGhlYWRlciBjbGFzc05hbWU9XCJzdGFmZi1wYW5lbC1oZWFkZXJcIj48ZGl2IGNsYXNzTmFtZT1cInJvb20tc2V0dXAtaGVhZGluZ1wiPjxzcGFuIGNsYXNzTmFtZT1cInN0YWZmLXBhbmVsLWhlYWRpbmctaWNvblwiPjxCZWREb3VibGUgc2l6ZT17MjF9IC8+PC9zcGFuPjxkaXY+PGgyIGlkPVwicm9vbS1zZXR1cC10aXRsZVwiPntjYXRlZ29yeUVkaXRvciA/IChlZGl0aW5nID8gJ0VkaXQgcm9vbSBjYXRlZ29yeScgOiAnQWRkIHJvb20gY2F0ZWdvcnknKSA6IGVkaXRSb29tID8gYEVkaXQgcm9vbSAjJHtlZGl0Um9vbS5udW1iZXJ9YCA6IG1lZGlhUm9vbSA/IGBQaG90b3MgJiB2aWRlbyBmb3Igcm9vbSAjJHttZWRpYVJvb20ubnVtYmVyfWAgOiBlZGl0aW5nID8gJ0VkaXQgcm9vbSBwaG90b3MgJiBhbWVuaXRpZXMnIDogJ0FkZCBob3RlbCByb29tcyAmIG1lZGlhJ308L2gyPjxwPntjYXRlZ29yeUVkaXRvciA/ICdDYXRlZ29yeSBkZXRhaWxzLCBwaG90b3MgYnkgYXJlYSBhbmQgdmlkZW9zLicgOiAnUm9vbSBkZXRhaWxzLCBwaG90b3MsIHZpZGVvcyBhbmQgYW1lbml0aWVzLid9PC9wPjwvZGl2PjwvZGl2PjxidXR0b24gY2xhc3NOYW1lPVwic3RhZmYtcGFuZWwtY2xvc2VcIiB0eXBlPVwiYnV0dG9uXCIgZGlzYWJsZWQ9e3NhdmluZ30gYXJpYS1sYWJlbD1cIkNsb3NlIHJvb20gc2V0dXBcIiBvbkNsaWNrPXtjbG9zZX0+PFggc2l6ZT17MjB9IC8+PC9idXR0b24+PC9oZWFkZXI+XHJcbiAgICAgIDxkaXYgY2xhc3NOYW1lPVwicm9vbS1zZXR1cC1zdGVwc1wiPjxzcGFuPjxCZWREb3VibGUgc2l6ZT17MTR9IC8+e2NhdGVnb3J5RWRpdG9yID8gJzEuIENhdGVnb3J5IGRldGFpbHMnIDogJzEuIFJvb20gZGV0YWlscyd9PC9zcGFuPjxzcGFuPjxDYW1lcmEgc2l6ZT17MTR9IC8+Mi4gUGhvdG9zICYgdmlkZW88L3NwYW4+eyFtZWRpYVJvb20gJiYgIWNhdGVnb3J5RWRpdG9yICYmIDxzcGFuPjxTaGllbGRDaGVjayBzaXplPXsxNH0gLz4zLiBBbWVuaXRpZXM8L3NwYW4+fTwvZGl2PlxyXG4gICAgICA8ZGl2IGNsYXNzTmFtZT1cInN0YWZmLXBhbmVsLWJvZHkgcm9vbS1zZXR1cC1ib2R5XCI+PGZpZWxkc2V0IGRpc2FibGVkPXtzYXZpbmd9IGNsYXNzTmFtZT17YHJvb20tc2V0dXAtbGF5b3V0ICR7bWVkaWFSb29tIHx8IGNhdGVnb3J5RWRpdG9yID8gJ3Jvb20tc2V0dXAtbWVkaWEtb25seScgOiAnJ31gfT5cclxuICAgICAgICA8ZGl2IGNsYXNzTmFtZT1cInJvb20tc2V0dXAtbWFpblwiPlxyXG4gICAgICAgICAge2NhdGVnb3J5RWRpdG9yID8gPENhdGVnb3J5RGV0YWlsc0ZpZWxkcyB2YWx1ZT17Y2F0ZWdvcnlEZXRhaWxzfSBvbkNoYW5nZT17c2V0Q2F0ZWdvcnlEZXRhaWxzfSAvPiA6IDxzZWN0aW9uIGNsYXNzTmFtZT1cInJvb20tc2V0dXAtc2VjdGlvblwiPjxoMz48QmVkRG91YmxlIHNpemU9ezE2fSAvPlJvb20gZGV0YWlsczwvaDM+PGRpdiBjbGFzc05hbWU9XCJyb29tLXNldHVwLWZpZWxkc1wiPlxyXG4gICAgICAgICAgICB7KCFlZGl0aW5nIHx8IGVkaXRSb29tKSAmJiA8bGFiZWw+e2VkaXRSb29tID8gJ1Jvb20gbnVtYmVyJyA6ICdSb29tIG51bWJlcihzKSd9PGlucHV0IGFyaWEtbGFiZWw9XCJSb29tIG51bWJlcnNcIiByZXF1aXJlZCBtYXhMZW5ndGg9e2VkaXRSb29tID8gNDAgOiB1bmRlZmluZWR9IHBsYWNlaG9sZGVyPXtlZGl0Um9vbSA/IFwiZS5nLiAxMDFcIiA6IFwiMTAxLCAxMDIgb3IgMTAxLTEwNVwifSB2YWx1ZT17bnVtYmVyc1RleHR9IG9uQ2hhbmdlPXtldmVudCA9PiBzZXROdW1iZXJzVGV4dChldmVudC50YXJnZXQudmFsdWUpfSAvPjxzbWFsbD57ZWRpdFJvb20gPyAnVXNlIGEgdW5pcXVlIHJvb20gbnVtYmVyLicgOiAnQWRkIG9uZSByb29tLCBhIGNvbW1hLXNlcGFyYXRlZCBsaXN0IG9yIGEgcmFuZ2UgKHVwIHRvIDUwKS4nfTwvc21hbGw+PC9sYWJlbD59XHJcbiAgICAgICAgICAgIHsoIWVkaXRpbmcgfHwgZWRpdFJvb20pICYmIDxsYWJlbD5GbG9vciBsZXZlbDxpbnB1dCBhcmlhLWxhYmVsPVwiRmxvb3IgbGV2ZWxcIiByZXF1aXJlZCBtYXhMZW5ndGg9ezQwfSBwbGFjZWhvbGRlcj1cImUuZy4gMSBvciBHcm91bmQgZmxvb3JcIiB2YWx1ZT17Zmxvb3J9IG9uQ2hhbmdlPXtldmVudCA9PiBzZXRGbG9vcihldmVudC50YXJnZXQudmFsdWUpfSAvPjwvbGFiZWw+fVxyXG4gICAgICAgICAgICA8bGFiZWwgY2xhc3NOYW1lPVwicm9vbS1zZXR1cC1jYXRlZ29yeVwiPjxzcGFuPlJvb20gY2F0ZWdvcnkgeyFlZGl0aW5nICYmIDxidXR0b24gdHlwZT1cImJ1dHRvblwiIG9uQ2xpY2s9eygpID0+IGNsb3NlKG9uQWRkQ2F0ZWdvcnkpfT4rIEFkZCBjYXRlZ29yeTwvYnV0dG9uPn08L3NwYW4+PHNlbGVjdCBhcmlhLWxhYmVsPVwiUm9vbSBjYXRlZ29yeVwiIHJlcXVpcmVkIHZhbHVlPXt0eXBlSWR9IG9uQ2hhbmdlPXtldmVudCA9PiBzZXRUeXBlSWQoZXZlbnQudGFyZ2V0LnZhbHVlKX0gZGlzYWJsZWQ9e2VkaXRpbmcgJiYgIWVkaXRSb29tfT48b3B0aW9uIHZhbHVlPVwiXCI+Q2hvb3NlIGEgY2F0ZWdvcnk8L29wdGlvbj57cm9vbVR5cGVzLm1hcChpdGVtID0+IDxvcHRpb24gdmFsdWU9e2l0ZW0uaWR9IGtleT17aXRlbS5pZH0+e2l0ZW0ubmFtZX0gwrcge2l0ZW0uYmVkVHlwZX08L29wdGlvbj4pfTwvc2VsZWN0Pnt0eXBlICYmIDxzbWFsbD57dHlwZS5tYXhBZHVsdHN9IGFkdWx0cyDCtyB7dHlwZS5tYXhDaGlsZHJlbiB8fCAwfSBjaGlsZHJlbiDCtyB1cCB0byB7dHlwZS5tYXhPY2N1cGFuY3l9IGd1ZXN0czwvc21hbGw+fTwvbGFiZWw+XHJcbiAgICAgICAgICA8L2Rpdj48cCBjbGFzc05hbWU9XCJyb29tLXNldHVwLWluZm9cIj48SW5mbyBzaXplPXsxNX0gLz57Y3JlYXRpbmdSb29tcyA/ICdTdGFydCB3aXRoIGVtcHR5IHVwbG9hZHMgZm9yIGV2ZXJ5IG5ldyByb29tLiBQaG90b3MgYW5kIHZpZGVvcyBhZGRlZCBoZXJlIGFyZSBzYXZlZCBvbmx5IHRvIHRoZSBuZXcgcm9vbShzKSBpbiB0aGlzIGJhdGNoLiBZb3UgY2FuIGVkaXQgZWFjaCByb29tIHNlcGFyYXRlbHkgbGF0ZXIuJyA6IGVkaXRSb29tID8gJ1Bob3RvcyBhbmQgYW1lbml0aWVzIGFyZSBzYXZlZCBmb3IgdGhpcyByb29tIG9ubHkuIENhdGVnb3J5IHNldHRpbmdzIHN1Y2ggYXMgYmVkZGluZyBhbmQgY2FwYWNpdHkgZm9sbG93IHRoZSBzZWxlY3RlZCBjYXRlZ29yeS4nIDogbWVkaWFSb29tID8gJ1RoZXNlIHBob3RvcyBhbmQgdmlkZW9zIGJlbG9uZyBvbmx5IHRvIHRoaXMgcm9vbS4gT3RoZXIgcm9vbXMga2VlcCB0aGVpciBvd24gbWVkaWEuJyA6ICdDYXRlZ29yeSBwaG90b3MgYW5kIGFtZW5pdGllcyBhcmUgc2hhcmVkIG9ubHkgYnkgcm9vbXMgdXNpbmcgY2F0ZWdvcnkgZGVmYXVsdHMuJ308L3A+PC9zZWN0aW9uPn1cclxuICAgICAgICAgIDxzZWN0aW9uIGNsYXNzTmFtZT1cInJvb20tc2V0dXAtc2VjdGlvblwiPjxkaXYgY2xhc3NOYW1lPVwicm9vbS1zZXR1cC1zZWN0aW9uLXRvcFwiPjxkaXY+PGgzPjxDYW1lcmEgc2l6ZT17MTZ9IC8+UGhvdG9zIGJ5IGFyZWE8L2gzPjxwPkFkZCBvbmx5IHRoZSBhcmVhcyBhdmFpbGFibGUgaW4gdGhpcyBjYXRlZ29yeS4gQ2hvb3NlIG9uZSBjb3ZlciBwaG90by48L3A+PC9kaXY+PENvdW50QmFkZ2UgY291bnQ9e21lZGlhLmZpbHRlcihpdGVtID0+IGl0ZW0udGFnICE9PSAnVklERU8nKS5sZW5ndGh9IGNsYXNzTmFtZT1cInJvb20tc2V0dXAtY291bnRcIiAvPjwvZGl2PlxyXG4gICAgICAgICAgICB7IW9wdGlvbnMgPyA8cCBjbGFzc05hbWU9XCJyb29tLXNldHVwLWxvYWRpbmdcIj48TG9hZGVyQ2lyY2xlIHNpemU9ezE2fSBjbGFzc05hbWU9XCJhbmltYXRlLXNwaW5cIiAvPkxvYWRpbmcgcGhvdG8gY2F0ZWdvcmllc+KApjwvcD4gOiA8ZGl2IGNsYXNzTmFtZT1cInJvb20tcGhvdG8tY2F0ZWdvcmllc1wiPntvcHRpb25zLnBob3RvQ2F0ZWdvcmllcy5tYXAoY2F0ZWdvcnkgPT4gPGRpdiBjbGFzc05hbWU9XCJyb29tLXBob3RvLWNhdGVnb3J5XCIga2V5PXtjYXRlZ29yeS50YWd9PjxkaXY+PGg0PntjYXRlZ29yeS50YWcgPT09ICdCYXRocm9vbScgPyA8QmF0aCBzaXplPXsxNX0gLz4gOiBjYXRlZ29yeS50YWcgPT09ICdCZWQnID8gPEJlZERvdWJsZSBzaXplPXsxNX0gLz4gOiA8Q2FtZXJhIHNpemU9ezE1fSAvPn17Y2F0ZWdvcnkubGFiZWx9PC9oND48cD57Y2F0ZWdvcnkuaGludH08L3A+PC9kaXY+XHJcbiAgICAgICAgICAgICAgPGRpdiBjbGFzc05hbWU9XCJyb29tLXBob3RvLXByZXZpZXdzXCI+e21lZGlhLmZpbHRlcihpdGVtID0+IGl0ZW0udGFnID09PSBjYXRlZ29yeS50YWcgfHwgKGNhdGVnb3J5LnRhZyA9PT0gJ1Jvb20gUGhvdG8nICYmIGl0ZW0udGFnICE9PSAnVklERU8nICYmICFvcHRpb25zLnBob3RvQ2F0ZWdvcmllcy5zb21lKG9wdGlvbiA9PiBvcHRpb24udGFnID09PSBpdGVtLnRhZykpKS5tYXAoaXRlbSA9PiA8ZmlndXJlIGtleT17aXRlbS5jbGllbnRJZH0+PGRpdj48aW1nIHNyYz17cHJldmlldyhpdGVtKX0gYWx0PXtpdGVtLmNhcHRpb24gfHwgY2F0ZWdvcnkubGFiZWx9IC8+PGJ1dHRvbiB0eXBlPVwiYnV0dG9uXCIgY2xhc3NOYW1lPVwicm9vbS1waG90by1yZW1vdmVcIiBhcmlhLWxhYmVsPXtgUmVtb3ZlICR7aXRlbS5uYW1lIHx8IGl0ZW0uY2FwdGlvbiB8fCBjYXRlZ29yeS5sYWJlbH1gfSBvbkNsaWNrPXsoKSA9PiByZW1vdmUoaXRlbSl9PjxYIHNpemU9ezEzfSAvPjwvYnV0dG9uPjxidXR0b24gdHlwZT1cImJ1dHRvblwiIGNsYXNzTmFtZT1cInJvb20tcGhvdG8tY292ZXJcIiBhcmlhLXByZXNzZWQ9e2l0ZW0uaXNDb3Zlcn0gb25DbGljaz17KCkgPT4gc2V0TWVkaWEocHJldmlvdXMgPT4gcHJldmlvdXMubWFwKHZhbHVlID0+ICh7IC4uLnZhbHVlLCBpc0NvdmVyOiB2YWx1ZS5jbGllbnRJZCA9PT0gaXRlbS5jbGllbnRJZCB9KSkpfT57aXRlbS5pc0NvdmVyID8gPENoZWNrIHNpemU9ezEyfSAvPiA6IG51bGx9e2l0ZW0uaXNDb3ZlciA/ICdDb3ZlcicgOiAnU2V0IGNvdmVyJ308L2J1dHRvbj48L2Rpdj48aW5wdXQgYXJpYS1sYWJlbD17YENhcHRpb24gZm9yICR7aXRlbS5uYW1lIHx8IGNhdGVnb3J5LmxhYmVsfWB9IHBsYWNlaG9sZGVyPVwiUGhvdG8gY2FwdGlvbiAob3B0aW9uYWwpXCIgbWF4TGVuZ3RoPXsyNDB9IHZhbHVlPXtpdGVtLmNhcHRpb24gfHwgJyd9IG9uQ2hhbmdlPXtldmVudCA9PiBzZXRNZWRpYShwcmV2aW91cyA9PiBwcmV2aW91cy5tYXAodmFsdWUgPT4gdmFsdWUuY2xpZW50SWQgPT09IGl0ZW0uY2xpZW50SWQgPyB7IC4uLnZhbHVlLCBjYXB0aW9uOiBldmVudC50YXJnZXQudmFsdWUgfSA6IHZhbHVlKSl9IC8+PC9maWd1cmU+KX08L2Rpdj5cclxuICAgICAgICAgICAgICA8bGFiZWwgY2xhc3NOYW1lPVwicm9vbS1waG90by11cGxvYWRcIj48SW1hZ2VQbHVzIHNpemU9ezE3fSAvPjxzcGFuPkFkZCB7Y2F0ZWdvcnkubGFiZWwudG9Mb3dlckNhc2UoKX0gcGhvdG9zPC9zcGFuPjxpbnB1dCB0eXBlPVwiZmlsZVwiIGFyaWEtbGFiZWw9e2BVcGxvYWQgJHtjYXRlZ29yeS5sYWJlbC50b0xvd2VyQ2FzZSgpfSBwaG90b3NgfSBhY2NlcHQ9XCJpbWFnZS9qcGVnLGltYWdlL3BuZyxpbWFnZS93ZWJwLGltYWdlL2F2aWYsaW1hZ2UvZ2lmXCIgbXVsdGlwbGUgb25DaGFuZ2U9e2V2ZW50ID0+IGFkZEZpbGVzKGV2ZW50LCBjYXRlZ29yeS50YWcpfSAvPjwvbGFiZWw+XHJcbiAgICAgICAgICAgIDwvZGl2Pil9PC9kaXY+fTxwIGNsYXNzTmFtZT1cInJvb20tc2V0dXAtZmlsZS1oaW50XCI+SlBHLCBQTkcsIFdlYlAsIEFWSUYgb3IgR0lGIMK3IHVwIHRvIDggTUIgcGVyIHBob3RvLjwvcD5cclxuICAgICAgICAgICAge21lZGlhLnNvbWUoaXRlbSA9PiBpdGVtLnRhZyAhPT0gJ1ZJREVPJykgJiYgKFxyXG4gICAgICAgICAgICAgIDxsYWJlbCBjbGFzc05hbWU9XCJtdC0zIGZsZXggaXRlbXMtc3RhcnQgZ2FwLTIuNSByb3VuZGVkLXhsIGJvcmRlciBib3JkZXItYW1iZXItMjAwIGJnLWFtYmVyLTUwLzcwIHAtMyBjdXJzb3ItcG9pbnRlclwiPlxyXG4gICAgICAgICAgICAgICAgPGlucHV0XHJcbiAgICAgICAgICAgICAgICAgIHR5cGU9XCJjaGVja2JveFwiXHJcbiAgICAgICAgICAgICAgICAgIGNoZWNrZWQ9e2FkZFRvSGlnaGxpZ2h0c31cclxuICAgICAgICAgICAgICAgICAgb25DaGFuZ2U9eyhldmVudCkgPT4gc2V0QWRkVG9IaWdobGlnaHRzKGV2ZW50LnRhcmdldC5jaGVja2VkKX1cclxuICAgICAgICAgICAgICAgICAgY2xhc3NOYW1lPVwibXQtMC41IGgtNCB3LTQgcm91bmRlZCBib3JkZXItYW1iZXItNDAwIGFjY2VudC1hbWJlci02MDBcIlxyXG4gICAgICAgICAgICAgICAgLz5cclxuICAgICAgICAgICAgICAgIDxzcGFuIGNsYXNzTmFtZT1cInRleHQteHMgZm9udC1zZW1pYm9sZCB0ZXh0LXNsYXRlLTgwMCBmbGV4IGl0ZW1zLWNlbnRlciBnYXAtMS41XCI+XHJcbiAgICAgICAgICAgICAgICAgIDxTcGFya2xlcyBzaXplPXsxNH0gY2xhc3NOYW1lPVwidGV4dC1hbWJlci02MDAgc2hyaW5rLTBcIiAvPlxyXG4gICAgICAgICAgICAgICAgICA8c3Bhbj5BZGQgdXBsb2FkZWQgcGhvdG8ocykgdG8gUHJvZmlsZSBIaWdobGlnaHRzPC9zcGFuPlxyXG4gICAgICAgICAgICAgICAgPC9zcGFuPlxyXG4gICAgICAgICAgICAgIDwvbGFiZWw+XHJcbiAgICAgICAgICAgICl9XHJcbiAgICAgICAgICA8L3NlY3Rpb24+XHJcbiAgICAgICAgICA8c2VjdGlvbiBjbGFzc05hbWU9XCJyb29tLXNldHVwLXNlY3Rpb25cIj48aDM+PFZpZGVvIHNpemU9ezE2fSAvPlJvb20gd2Fsa3Rocm91Z2ggdmlkZW8gPHNwYW4+T3B0aW9uYWw8L3NwYW4+PC9oMz48cD5IZWxwIGd1ZXN0cyB1bmRlcnN0YW5kIHRoZSByb29tIGxheW91dCBiZWZvcmUgYm9va2luZy48L3A+PGRpdiBjbGFzc05hbWU9XCJyb29tLXNldHVwLXZpZGVvLWxpc3RcIj57bWVkaWEuZmlsdGVyKGl0ZW0gPT4gaXRlbS50YWcgPT09ICdWSURFTycpLm1hcChpdGVtID0+IDxkaXYga2V5PXtpdGVtLmNsaWVudElkfT48dmlkZW8gc3JjPXtwcmV2aWV3KGl0ZW0pfSBjb250cm9scyBwcmVsb2FkPVwibWV0YWRhdGFcIiAvPjxidXR0b24gdHlwZT1cImJ1dHRvblwiIGFyaWEtbGFiZWw9XCJSZW1vdmUgcm9vbSB2aWRlb1wiIG9uQ2xpY2s9eygpID0+IHJlbW92ZShpdGVtKX0+PFggc2l6ZT17MTV9IC8+UmVtb3ZlIHZpZGVvPC9idXR0b24+PC9kaXY+KX08L2Rpdj48bGFiZWwgY2xhc3NOYW1lPVwicm9vbS12aWRlby11cGxvYWRcIj48VmlkZW8gc2l6ZT17MTd9IC8+VXBsb2FkIHJvb20gdmlkZW88aW5wdXQgdHlwZT1cImZpbGVcIiBhcmlhLWxhYmVsPVwiVXBsb2FkIHJvb20gdmlkZW9cIiBhY2NlcHQ9XCJ2aWRlby9tcDQsdmlkZW8vd2VibSx2aWRlby9xdWlja3RpbWVcIiBvbkNoYW5nZT17ZXZlbnQgPT4gYWRkRmlsZXMoZXZlbnQsICdWSURFTycpfSAvPjwvbGFiZWw+PHAgY2xhc3NOYW1lPVwicm9vbS1zZXR1cC1maWxlLWhpbnRcIj5NUDQsIFdlYk0gb3IgTU9WIMK3IHVwIHRvIDMwIE1CIHBlciB2aWRlby48L3A+PC9zZWN0aW9uPlxyXG4gICAgICAgIDwvZGl2PlxyXG4gICAgICAgIHshbWVkaWFSb29tICYmICFjYXRlZ29yeUVkaXRvciAmJiA8c2VjdGlvbiBjbGFzc05hbWU9XCJyb29tLXNldHVwLXNlY3Rpb24gcm9vbS1zZXR1cC1hbWVuaXRpZXNcIj48ZGl2IGNsYXNzTmFtZT1cInJvb20tc2V0dXAtc2VjdGlvbi10b3BcIj48ZGl2PjxoMz48U2hpZWxkQ2hlY2sgc2l6ZT17MTZ9IC8+e2NhdGVnb3J5RWRpdG9yID8gJ0NhdGVnb3J5IGFtZW5pdGllcycgOiAnUm9vbSBhbWVuaXRpZXMnfTwvaDM+PHA+T3BlbiBhIGNhdGVnb3J5IHRvIHNlbGVjdCB0aGUgZmFjaWxpdGllcyBpbmNsdWRlZC48L3A+PC9kaXY+PENvdW50QmFkZ2UgY291bnQ9e2NvZGVzLmxlbmd0aH0gY2xhc3NOYW1lPVwicm9vbS1zZXR1cC1jb3VudFwiIC8+PC9kaXY+PGxhYmVsIGNsYXNzTmFtZT1cInJvb20tYW1lbml0eS1zZWFyY2hcIj48U2VhcmNoIHNpemU9ezE1fSAvPjxpbnB1dCBhcmlhLWxhYmVsPVwiU2VhcmNoIHJvb20gYW1lbml0aWVzXCIgcGxhY2Vob2xkZXI9XCJTZWFyY2ggV2ktRmksIEFDLCBiYXRodHViLCBiYWxjb2554oCmXCIgdmFsdWU9e2FtZW5pdHlTZWFyY2h9IG9uQ2hhbmdlPXtldmVudCA9PiB7IHNldEFtZW5pdHlTZWFyY2goZXZlbnQudGFyZ2V0LnZhbHVlKTsgc2V0RXhwYW5kZWRBbWVuaXR5R3JvdXBzKHt9KTsgfX0gLz48L2xhYmVsPlxyXG4gICAgICAgICAgeyFvcHRpb25zID8gPHAgY2xhc3NOYW1lPVwicm9vbS1zZXR1cC1sb2FkaW5nXCI+TG9hZGluZyBhbWVuaXRpZXMuLi48L3A+IDogZ3JvdXBzLm1hcCgoZ3JvdXAsIGluZGV4KSA9PiB7XHJcbiAgICAgICAgICAgIGNvbnN0IGl0ZW1zID0gb3B0aW9ucy5hbWVuaXRpZXMuZmlsdGVyKGl0ZW0gPT4gaXRlbS5jYXRlZ29yeSA9PT0gZ3JvdXAgJiYgaXRlbS5uYW1lLnRvTG93ZXJDYXNlKCkuaW5jbHVkZXMoYW1lbml0eVNlYXJjaC50cmltKCkudG9Mb3dlckNhc2UoKSkpO1xyXG4gICAgICAgICAgICBjb25zdCBleHBhbmRlZCA9IGV4cGFuZGVkQW1lbml0eUdyb3Vwc1tncm91cF0gPz8gQm9vbGVhbihhbWVuaXR5U2VhcmNoLnRyaW0oKSk7XHJcbiAgICAgICAgICAgIGNvbnN0IHNlbGVjdGVkID0gb3B0aW9ucy5hbWVuaXRpZXMuZmlsdGVyKGl0ZW0gPT4gaXRlbS5jYXRlZ29yeSA9PT0gZ3JvdXAgJiYgY29kZXMuaW5jbHVkZXMoaXRlbS5jb2RlKSkubGVuZ3RoO1xyXG4gICAgICAgICAgICByZXR1cm4gaXRlbXMubGVuZ3RoID8gPGRpdiBjbGFzc05hbWU9XCJyb29tLWFtZW5pdHktZ3JvdXBcIiBrZXk9e2dyb3VwfT5cclxuICAgICAgICAgICAgICA8aDQ+PGJ1dHRvbiB0eXBlPVwiYnV0dG9uXCIgY2xhc3NOYW1lPVwicm9vbS1hbWVuaXR5LXRvZ2dsZVwiIGFyaWEtZXhwYW5kZWQ9e2V4cGFuZGVkfSBhcmlhLWNvbnRyb2xzPXtgcm9vbS1hbWVuaXRpZXMtJHtpbmRleH1gfSBvbkNsaWNrPXsoKSA9PiBzZXRFeHBhbmRlZEFtZW5pdHlHcm91cHMocHJldmlvdXMgPT4gKHsgLi4ucHJldmlvdXMsIFtncm91cF06ICFleHBhbmRlZCB9KSl9PlxyXG4gICAgICAgICAgICAgICAgPHNwYW4+e2dyb3VwfTwvc3Bhbj48Q291bnRCYWRnZSBjb3VudD17c2VsZWN0ZWR9IGNsYXNzTmFtZT1cInJvb20tc2V0dXAtY291bnRcIiAvPjxDaGV2cm9uRG93biBzaXplPXsxNn0gY2xhc3NOYW1lPXtleHBhbmRlZCA/ICdpcy1leHBhbmRlZCcgOiAnJ30gLz5cclxuICAgICAgICAgICAgICA8L2J1dHRvbj48L2g0PlxyXG4gICAgICAgICAgICAgIDxkaXYgaWQ9e2Byb29tLWFtZW5pdGllcy0ke2luZGV4fWB9IGNsYXNzTmFtZT1cInJvb20tYW1lbml0eS1vcHRpb25zXCIgaGlkZGVuPXshZXhwYW5kZWR9PntpdGVtcy5tYXAoaXRlbSA9PiA8bGFiZWwga2V5PXtpdGVtLmNvZGV9IGRhdGEtc2VsZWN0ZWQ9e2NvZGVzLmluY2x1ZGVzKGl0ZW0uY29kZSl9PjxpbnB1dCB0eXBlPVwiY2hlY2tib3hcIiBjaGVja2VkPXtjb2Rlcy5pbmNsdWRlcyhpdGVtLmNvZGUpfSBvbkNoYW5nZT17KCkgPT4gc2V0Q29kZXMocHJldmlvdXMgPT4gcHJldmlvdXMuaW5jbHVkZXMoaXRlbS5jb2RlKSA/IHByZXZpb3VzLmZpbHRlcihjb2RlID0+IGNvZGUgIT09IGl0ZW0uY29kZSkgOiBbLi4ucHJldmlvdXMsIGl0ZW0uY29kZV0pfSAvPjxzcGFuPntpdGVtLm5hbWV9PC9zcGFuPntjb2Rlcy5pbmNsdWRlcyhpdGVtLmNvZGUpICYmIDxDaGVja0NpcmNsZTIgc2l6ZT17MTN9IC8+fTwvbGFiZWw+KX08L2Rpdj5cclxuICAgICAgICAgICAgPC9kaXY+IDogbnVsbDtcclxuICAgICAgICAgIH0pfVxyXG4gICAgICAgICAge29wdGlvbnMgJiYgIW9wdGlvbnMuYW1lbml0aWVzLnNvbWUoaXRlbSA9PiBpdGVtLm5hbWUudG9Mb3dlckNhc2UoKS5pbmNsdWRlcyhhbWVuaXR5U2VhcmNoLnRyaW0oKS50b0xvd2VyQ2FzZSgpKSkgJiYgPHAgY2xhc3NOYW1lPVwicm9vbS1zZXR1cC1sb2FkaW5nXCI+Tm8gbWF0Y2hpbmcgYW1lbml0aWVzLiBUcnkgYW5vdGhlciBzZWFyY2guPC9wPn1cclxuICAgICAgICA8L3NlY3Rpb24+fVxyXG4gICAgICA8L2ZpZWxkc2V0PjwvZGl2PlxyXG4gICAgICA8Zm9vdGVyIGNsYXNzTmFtZT1cInN0YWZmLXBhbmVsLWFjdGlvbnMgcm9vbS1zZXR1cC1mb290ZXJcIj48ZGl2PntlcnJvciA/IDxwIHJvbGU9XCJhbGVydFwiIGNsYXNzTmFtZT1cInN0YWZmLXBhbmVsLWVycm9yXCI+e2Vycm9yfTwvcD4gOiA8cD57c2F2aW5nID8gdXBsb2FkUHJvZ3Jlc3MgOiBjYXRlZ29yeUVkaXRvciA/ICdDYXRlZ29yeSBkZXRhaWxzLCBwaG90b3MgYW5kIHZpZGVvcyBhcmUgc2F2ZWQgdG9nZXRoZXIuJyA6IGVkaXRSb29tID8gYENoYW5nZXMgdXBkYXRlIHJvb20gIyR7ZWRpdFJvb20ubnVtYmVyfS5gIDogbWVkaWFSb29tID8gYENoYW5nZXMgdXBkYXRlIG1lZGlhIGZvciByb29tICMke21lZGlhUm9vbS5udW1iZXJ9LmAgOiBlZGl0aW5nID8gJ0NoYW5nZXMgdXBkYXRlIHRoaXMgcm9vbSBjYXRlZ29yeS4nIDogJ1Jvb20gaW52ZW50b3J5LCBwaG90b3MgYW5kIGFtZW5pdGllcyBhcmUgc2F2ZWQgdG9nZXRoZXIuJ308L3A+fTwvZGl2PjxidXR0b24gdHlwZT1cImJ1dHRvblwiIGRpc2FibGVkPXtzYXZpbmd9IG9uQ2xpY2s9e2Nsb3NlfT5DYW5jZWw8L2J1dHRvbj48YnV0dG9uIHR5cGU9XCJzdWJtaXRcIiBjbGFzc05hbWU9XCJzdGFmZi1wYW5lbC1zdWJtaXRcIiBkaXNhYmxlZD17c2F2aW5nIHx8ICFvcHRpb25zIHx8ICghY2F0ZWdvcnlFZGl0b3IgJiYgIXR5cGVJZCl9PntzYXZpbmcgPyA8TG9hZGVyQ2lyY2xlIHNpemU9ezE2fSBjbGFzc05hbWU9XCJhbmltYXRlLXNwaW5cIiAvPiA6IDxDaGVjayBzaXplPXsxNn0gLz59e3NhdmluZyA/ICdTYXZpbmfigKYnIDogZWRpdGluZyA/ICdTYXZlIGNoYW5nZXMnIDogY2F0ZWdvcnlFZGl0b3IgPyAnQ3JlYXRlIGNhdGVnb3J5JyA6ICdDcmVhdGUgcm9vbXMgJiBzYXZlIGRldGFpbHMnfTwvYnV0dG9uPjwvZm9vdGVyPlxyXG4gICAgPC9mb3JtPlxyXG4gIDwvZGlhbG9nPjtcclxufVxyXG4iXSwiZmlsZSI6IkU6L0hleUxhbmVfU3lzdGVtL2Zyb250ZW5kL3NyYy9tb2R1bGVzL2hvdGVsL2NvbXBvbmVudHMvUm9vbVNldHVwRGlhbG9nLmpzeCJ9

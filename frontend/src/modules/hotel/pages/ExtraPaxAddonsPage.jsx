@@ -15,10 +15,11 @@ import {
 import { hotelApi } from '../api/hotelApi';
 import { hotelRealtimeBus, HOTEL_EVENTS } from '../hooks/useHotelRealtime';
 
-export default function ExtraPaxAddonsPage() {
+export default function ExtraPaxAddonsPage({ initialTab = 'extra-pax' }) {
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState('');
-  const [activeTab, setActiveTab] = useState('extra-pax'); // extra-pax, hourly
+  const [activeTab, setActiveTab] = useState(() => (initialTab === 'hourly' ? 'hourly' : 'extra-pax')); // extra-pax, hourly
   const [configs, setConfigs] = useState([]);
   const [hourlyConfig, setHourlyConfig] = useState({
     enabled: false,
@@ -59,15 +60,57 @@ export default function ExtraPaxAddonsPage() {
   };
 
   const handleSaveAll = async () => {
-    showToast('Extra pax tariffs and early check-in fees updated and synced with User App!');
-    hotelRealtimeBus.emit(HOTEL_EVENTS.RESTRICTION_CHANGED, { action: 'EXTRA_PAX_SAVED' });
+    setSaving(true);
+    try {
+      await Promise.all([
+        hotelApi.updateHourlyStays({
+          enabled: Boolean(hourlyConfig.enabled),
+          packHours: Number(hourlyConfig.packHours || 3),
+          checkInWindowStart: hourlyConfig.checkInWindowStart || '08:00',
+          checkInWindowEnd: hourlyConfig.checkInWindowEnd || '20:00',
+          turnaroundBufferMin: Number(hourlyConfig.turnaroundBufferMin ?? 30),
+          tariffRate: Number(hourlyConfig.tariffRate ?? 999),
+        }),
+        ...configs.map((cfg) =>
+          hotelApi.updateExtraPax({
+            roomTypeId: cfg.roomTypeId,
+            baseOccupancy: Number(cfg.baseOccupancy ?? 2),
+            maxOccupancy: Number(cfg.maxOccupancy ?? 3),
+            extraAdultCharge: Number(cfg.extraAdultCharge ?? 500),
+            extraMattressCharge: Number(cfg.extraMattressCharge ?? 300),
+            earlyCheckInFee: Number(cfg.earlyCheckInFee ?? 400),
+            lateCheckOutFee: Number(cfg.lateCheckOutFee ?? 400),
+            feeType: cfg.feeType || 'FLAT',
+          }),
+        ),
+      ]);
+      showToast('Extra pax & hourly stay settings saved and synced with User App!');
+      hotelRealtimeBus.emit(HOTEL_EVENTS.RESTRICTION_CHANGED, { action: 'EXTRA_PAX_SAVED' });
+    } catch (err) {
+      showToast(err?.response?.data?.message || err?.message || 'Failed to save settings.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleToggleHourly = async () => {
     const nextState = !hourlyConfig.enabled;
     setHourlyConfig(prev => ({ ...prev, enabled: nextState }));
-    showToast(`Hourly stays pack is now ${nextState ? 'ENABLED' : 'DISABLED'} on User App.`);
-    hotelRealtimeBus.emit(HOTEL_EVENTS.RESTRICTION_CHANGED, { action: 'HOURLY_STAYS_TOGGLED', enabled: nextState });
+    try {
+      await hotelApi.updateHourlyStays({
+        enabled: nextState,
+        packHours: Number(hourlyConfig.packHours || 3),
+        checkInWindowStart: hourlyConfig.checkInWindowStart || '08:00',
+        checkInWindowEnd: hourlyConfig.checkInWindowEnd || '20:00',
+        turnaroundBufferMin: Number(hourlyConfig.turnaroundBufferMin ?? 30),
+        tariffRate: Number(hourlyConfig.tariffRate ?? 999),
+      });
+      showToast(`Hourly stays pack is now ${nextState ? 'ENABLED' : 'DISABLED'} on User App.`);
+      hotelRealtimeBus.emit(HOTEL_EVENTS.RESTRICTION_CHANGED, { action: 'HOURLY_STAYS_TOGGLED', enabled: nextState });
+    } catch (err) {
+      setHourlyConfig(prev => ({ ...prev, enabled: !nextState }));
+      showToast(err?.response?.data?.message || 'Failed to update hourly stay toggle.');
+    }
   };
 
   return (
@@ -92,10 +135,11 @@ export default function ExtraPaxAddonsPage() {
 
           <button
             onClick={handleSaveAll}
-            className="px-5 py-2.5 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-bold shadow flex items-center gap-1.5 transition-colors self-start md:self-auto"
+            disabled={saving}
+            className="px-5 py-2.5 bg-teal-700 hover:bg-teal-800 disabled:opacity-60 text-white rounded-xl text-xs font-bold shadow flex items-center gap-1.5 transition-colors self-start md:self-auto"
           >
             <Save className="w-3.5 h-3.5" />
-            <span>Save All Configurations</span>
+            <span>{saving ? 'Saving...' : 'Save All Configurations'}</span>
           </button>
         </div>
 

@@ -63,8 +63,9 @@ int customerUnreadCount(Map<String, dynamic> thread) {
 }
 
 bool isBookingThread(Map<String, dynamic> thread) {
-  if (['booking', 'table', 'stay', 'appointment'].contains(thread['type']))
+  if (['booking', 'table', 'stay', 'appointment'].contains(thread['type'])) {
     return true;
+  }
   final messages = thread['messages'];
   return messages is List &&
       messages.whereType<Map>().any((m) => m['type'] == 'booking_card');
@@ -225,8 +226,9 @@ class ChatService {
     String type = 'text',
     Map<String, dynamic>? metadata,
   }) async {
-    if (text.trim().isEmpty && type == 'text')
+    if (text.trim().isEmpty && type == 'text') {
       throw ArgumentError('Message is empty');
+    }
     final response = await LaneChatApiClient.request(
       'POST',
       '/customer/chat/threads/$chatId/messages',

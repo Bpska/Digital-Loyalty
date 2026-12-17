@@ -1,6 +1,6 @@
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';

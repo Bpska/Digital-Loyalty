@@ -1,14 +1,10 @@
 import React from 'react';
 import { ArrowRight, Sparkles } from 'lucide-react';
+import { getImageUrl } from '@/shared/api/client';
 
 export const resolveSwitchImg = (url) => {
   if (!url || typeof url !== 'string') return '';
-  if (url.startsWith('/uploads/')) {
-    const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:4001/api/v1';
-    const origin = apiBase.replace(/\/api\/v1\/?$/, '');
-    return `${origin}${url}`;
-  }
-  return url;
+  return getImageUrl(url);
 };
 
 /**

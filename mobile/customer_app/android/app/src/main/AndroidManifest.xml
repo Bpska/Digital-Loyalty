@@ -56,7 +56,7 @@
         <receiver
             android:name=".HeyLaneWidgetProvider"
             android:exported="true"
-            android:label="HeyLane Points">
+            android:label="HeyLane Search &amp; Scan">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

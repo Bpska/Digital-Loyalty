@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:scanloyal_customer/features/ordering/domain/menu_nutrition.dart';
 
 class MenuNutritionSection extends StatelessWidget {

@@ -1,7 +1,7 @@
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/core/location/user_location_provider.dart';
 

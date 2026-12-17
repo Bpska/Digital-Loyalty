@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:scanloyal_customer/core/analytics/customer_activity_tracker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:scanloyal_customer/core/api/api_client.dart';
@@ -9,7 +10,7 @@ import 'package:scanloyal_customer/features/auth/presentation/session_controller
 import 'package:scanloyal_customer/features/ordering/presentation/menu_motion_browser.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/ordering_providers.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/table_menu_ordering_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:mobile_scanner/src/mobile_scanner_view_attributes.dart';
@@ -54,6 +55,10 @@ class _Camera extends MobileScannerPlatform {
 class _SignedOut extends SessionController {
   @override
   AuthSession? build() => null;
+}
+class _Tracker implements CustomerActivityTracker {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => Future<void>.value();
 }
 
 void main() {
@@ -204,6 +209,7 @@ void main() {
       ProviderScope(
         overrides: [
           diningApiProvider.overrideWithValue(api),
+          customerActivityTrackerProvider.overrideWithValue(_Tracker()),
           sessionControllerProvider.overrideWith(_SignedOut.new),
         ],
         child: const MaterialApp(

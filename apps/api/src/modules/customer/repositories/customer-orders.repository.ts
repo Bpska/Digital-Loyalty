@@ -15,6 +15,8 @@ export class CustomerOrdersRepository {
       take: limit,
       select: {
         id: true,
+        docType: true,
+        channel: true,
         businessId: true,
         docNo: true,
         status: true,

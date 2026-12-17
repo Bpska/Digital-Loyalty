@@ -24,6 +24,7 @@ export function mobilePreviewPayload({ data, businessId, branchId, vibeData, cat
     eyebrow: [type, data.city?.toUpperCase()].filter(Boolean).join(' · '),
     profile: {
       businessId: businessId || '', branchId: branchId || '', category: type, address, about: data.description || '', tagline: data.tagline || '',
+      logoUrl: data.logoUrl ? imageUrl(data.logoUrl) : null,
       latitude: data.latitude === '' || data.latitude == null ? null : Number(data.latitude), longitude: data.longitude === '' || data.longitude == null ? null : Number(data.longitude),
       heroMedia: (data.coverPhotos || []).filter(Boolean).map(url => ({ url: imageUrl(url), type: 'IMAGE' })),
       highlightImages: (data.highlightPhotos || []).filter(Boolean).map(imageUrl),
@@ -47,23 +48,24 @@ export function createBusinessPreviewBridge({ getContext, request, imageUrl = va
     if (reviews.length) { payload.profile.vibe.reviews = [...reviews, ...payload.profile.vibe.reviews]; payload.profile.vibe.totalReviews = Number(payload.profile.vibe.totalReviews || 0) + reviews.length; }
     return payload.profile;
   };
-  async function property() {
+  async function property(query = {}) {
     const ctx = getContext();
     if (!ctx.businessId) return { id: 'preview-hotel', roomTypes: [] };
-    const owner = `${ctx.businessId}:${ctx.branchId || ''}`;
+    const owner = `${ctx.businessId}:${ctx.branchId || ''}:${JSON.stringify(query)}`;
     if (propertyOwner !== owner) { propertyPromise = null; propertyOwner = owner; }
     if (!propertyPromise) propertyPromise = (async () => {
       const list = unwrap(await request('/business/hotel/properties'));
       if (!Array.isArray(list)) throw new Error('Unable to load this hotel’s rooms.');
-      const selected = list.find(row => row.branchId === ctx.branchId) || list[0];
-      if (!selected) return { id: 'preview-hotel', roomTypes: [] };
+      const selected = ctx.branchId ? list.find(row => row.branchId === ctx.branchId) : list[0];
+      if (!selected) return { id: 'preview-hotel', businessId: ctx.businessId, roomTypes: [] };
       let detail;
-      try { detail = unwrap(await request(`/public/hotels/properties/${selected.id}/rooms`)); }
+      try { detail = unwrap(await request(`/public/hotels/properties/${selected.id}/rooms`, { params: query })); }
       catch { detail = unwrap(await request(`/business/hotel/properties/${selected.id}`)); }
       const resolveMedia = rows => (rows || []).filter(row => row.url).map(row => ({ ...row, url: imageUrl(row.url) }));
-      return { ...detail, id: selected.id, roomTypes: (detail?.roomTypes || []).map(type => ({
+      return { ...detail, id: selected.id, businessId: ctx.businessId, roomTypes: (detail?.roomTypes || []).map(type => ({
         ...type, basePrice: type.basePrice ?? type.baseRate ?? 0,
         mediaAssets: resolveMedia(type.mediaAssets || type.media || type.rooms?.flatMap(room => room.mediaAssets || []) || []),
+        rooms: (type.rooms || []).map(room => ({ ...room, mediaAssets: resolveMedia(room.mediaAssets) })),
       })) };
     })().catch(error => { propertyPromise = null; throw error; });
     return propertyPromise;
@@ -128,7 +130,7 @@ export function createBusinessPreviewBridge({ getContext, request, imageUrl = va
     }
     if (category !== 'HOTEL' && path.startsWith('/public/hotels')) throw new Error('Hotel actions are outside this business preview.');
     if (method === 'GET' && /^\/public\/hotels\/properties\/[^/]+\/rooms$/.test(path)) {
-      const requested = path.split('/')[4]; const owned = await property();
+      const requested = path.split('/')[4]; const owned = await property(message.query || {});
       if (![ctx.businessId, owned.id, 'preview-hotel'].includes(requested)) throw new Error('This room request is outside the current business.');
       return clone(owned);
     }

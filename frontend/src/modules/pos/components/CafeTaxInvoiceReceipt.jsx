@@ -71,6 +71,13 @@ export default function CafeTaxInvoiceReceipt({
   }, [receipt?.invoiceNo, receipt?.grandTotal, receipt?.date]);
 
   if (!receipt) return null;
+  const taxRows = [
+    ['CGST', receipt.cgstAmount],
+    ['SGST', receipt.sgstAmount],
+    ['IGST', receipt.igstAmount],
+    ['Cess', receipt.cessAmount],
+  ].filter(([, amount]) => Number(amount) > 0);
+  const totalRows = receipt.paidTotal > 0 ? [...taxRows, ['Already paid', receipt.paidTotal]] : taxRows;
 
   // Print Bill handler
   const handlePrint = () => {
@@ -230,25 +237,17 @@ export default function CafeTaxInvoiceReceipt({
       doc.text('Taxable Value', 6, y);
       doc.setFont('helvetica', 'bold');
       doc.setTextColor(43, 20, 9);
-      doc.text(`Rs. ${Number(receipt.taxableAmount || receipt.subtotal || 0).toFixed(2)}`, pageWidth - 6, y, { align: 'right' });
+      doc.text(`Rs. ${Number(receipt.taxableAmount ?? receipt.subtotal ?? 0).toFixed(2)}`, pageWidth - 6, y, { align: 'right' });
       y += 3.5;
 
-      if (receipt.cgstAmount !== undefined) {
+      for (const [label, amount] of totalRows) {
         doc.setFont('helvetica', 'normal');
         doc.setTextColor(125, 98, 82);
-        doc.text(`CGST (${Number(((receipt.gstRate ?? 0) / 2).toFixed(3))}%)`, 6, y);
+        doc.text(label, 6, y);
         doc.setFont('helvetica', 'bold');
         doc.setTextColor(43, 20, 9);
-        doc.text(`Rs. ${Number(receipt.cgstAmount || 0).toFixed(2)}`, pageWidth - 6, y, { align: 'right' });
+        doc.text(`Rs. ${Number(amount).toFixed(2)}`, pageWidth - 6, y, { align: 'right' });
         y += 3.5;
-
-        doc.setFont('helvetica', 'normal');
-        doc.setTextColor(125, 98, 82);
-        doc.text(`SGST (${Number(((receipt.gstRate ?? 0) / 2).toFixed(3))}%)`, 6, y);
-        doc.setFont('helvetica', 'bold');
-        doc.setTextColor(43, 20, 9);
-        doc.text(`Rs. ${Number(receipt.sgstAmount || 0).toFixed(2)}`, pageWidth - 6, y, { align: 'right' });
-        y += 4;
       }
 
       // Grand Total Ribbon
@@ -480,20 +479,14 @@ export default function CafeTaxInvoiceReceipt({
             )}
             <div className="flex justify-between">
               <span className="text-[#7D6252] font-medium">Taxable Value</span>
-              <span className="font-bold text-[#2B1409]">₹{Number(receipt.taxableAmount || receipt.subtotal || 0).toFixed(2)}</span>
+              <span className="font-bold text-[#2B1409]">₹{Number(receipt.taxableAmount ?? receipt.subtotal ?? 0).toFixed(2)}</span>
             </div>
-            {receipt.cgstAmount !== undefined && (
-              <>
-                <div className="flex justify-between text-[#7D6252]">
-                  <span>CGST ({Number(((receipt.gstRate ?? 0) / 2).toFixed(3))}%)</span>
-                  <span className="font-semibold text-[#2B1409]">₹{Number(receipt.cgstAmount || 0).toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between text-[#7D6252]">
-                  <span>SGST ({Number(((receipt.gstRate ?? 0) / 2).toFixed(3))}%)</span>
-                  <span className="font-semibold text-[#2B1409]">₹{Number(receipt.sgstAmount || 0).toFixed(2)}</span>
-                </div>
-              </>
-            )}
+            {totalRows.map(([label, amount]) => (
+              <div key={label} className="flex justify-between text-[#7D6252]">
+                <span>{label}</span>
+                <span className="font-semibold text-[#2B1409]">₹{Number(amount).toFixed(2)}</span>
+              </div>
+            ))}
           </div>
 
           {/* 7. GRAND TOTAL Banner (Warm Peach Banner + Dark Espresso Curved Badge) */}

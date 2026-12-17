@@ -1,0 +1,78 @@
+import { createServer } from '../../node_modules/vite/dist/node/index.js';
+import { mkdir, writeFile, readFile } from 'node:fs/promises';
+import { spawn } from 'node:child_process';
+import path from 'node:path';
+const root = path.resolve('frontend');
+process.chdir(root);
+await mkdir(path.join(root, '.local'), { recursive: true });
+await writeFile(path.join(root, '.local/custom-bed-qa.html'), '<html><head><meta name="viewport" content="width=device-width, initial-scale=1.0"></head><body><div id="root"></div><script type="module" src="/./.local/custom-bed-qa.jsx"></script></body></html>');
+await writeFile(path.join(root, '.local/custom-bed-qa.jsx'), await readFile('scripts/qa/custom-bed-type-fixture.jsx','utf8'));
+const server = await createServer({ root, server: { port: 5189, host: '127.0.0.1', strictPort: true }, logLevel: 'error' });
+await server.listen();
+const chrome = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', '--disable-gpu','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows', '--no-first-run', '--remote-debugging-port=9239', `--user-data-dir=${path.resolve('../tmp/custom-bed-chrome-qa')}`, 'about:blank'], {windowsHide:true,stdio:'ignore'});
+const delay = ms => new Promise(resolve=>setTimeout(resolve,ms));
+let ws;
+try {
+ let tabs;
+ for(let i=0;i<40;i++){try{tabs=await (await fetch('http://127.0.0.1:9239/json')).json();break;}catch{await delay(250);}}
+ if(!tabs) throw Error('Browser did not start');
+ ws = new WebSocket(tabs.find(tab=>tab.type==='page').webSocketDebuggerUrl);
+ await new Promise(resolve=>ws.addEventListener('open',resolve,{once:true}));
+ let seq=0; const pending=new Map();const errors=[];
+ ws.addEventListener('message',event=>{const msg=JSON.parse(event.data); if(msg.id){const item=pending.get(msg.id);pending.delete(msg.id);msg.error?item.reject(Error(JSON.stringify(msg.error))):item.resolve(msg.result);}if(msg.method==='Runtime.exceptionThrown')errors.push(msg.params.exceptionDetails.text);});
+ const send=(method,params={})=>new Promise((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});
+ const evaluate=async(expression)=>{const result=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(result.exceptionDetails)throw Error(result.exceptionDetails.exception?.description||result.exceptionDetails.text);return result.result.value;};
+ const assert=(condition,message)=>{if(!condition)throw Error(message);console.log('PASS '+message);};
+ const click=async(text)=>evaluate(`(()=>{const button=[...document.querySelectorAll('button')].find(el=>el.textContent.trim()===${JSON.stringify(text)});if(!button)throw Error('Missing button: '+${JSON.stringify(text)});button.click();})()`);
+ await send('Runtime.enable');await send('Page.enable');
+ await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1100,deviceScaleFactor:1,mobile:false});
+ const waitFor=async(expression,label)=>{for(let i=0;i<160;i++){if(await evaluate(expression))return;await delay(100);}throw Error('Timed out: '+label);};
+ const fill=async(selector,valueExpression)=>evaluate(`(()=>{const el=document.querySelector(${JSON.stringify(selector)});if(!el)throw Error('Missing field');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,${valueExpression});el.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+ const fillLabel=async(label,valueExpression)=>evaluate(`(()=>{const el=[...document.querySelectorAll('dialog label')].find(el=>el.textContent.startsWith(${JSON.stringify(label)}))?.querySelector('input');if(!el)throw Error('Missing label');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,${valueExpression});el.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+
+
+ const navigate = async () => {
+  await send('Page.navigate',{url:'http://127.0.0.1:5189/.local/custom-bed-qa.html'});
+  await waitFor(`!!document.querySelector('button')`, 'fixture ready');
+ };
+ const choose = async value => evaluate(`(() => { const el = document.querySelector('[aria-label="Bed type"]'); el.value = ${JSON.stringify(value)}; el.dispatchEvent(new Event('change', {bubbles:true})); })()`);
+ const customValue = async () => evaluate(`document.querySelector('[aria-label="Custom bed type"]')?.value`);
+ const openEdit = async () => { await click('Edit category'); await waitFor(`!!document.querySelector('dialog[open]')`, 'editor opened'); };
+ const save = async label => { await click(label); await waitFor(`!document.querySelector('dialog')`, 'save completed'); };
+ await navigate();
+ await evaluate(`localStorage.removeItem('custom-bed-qa-category')`);
+ await navigate();
+ await click('Add category');
+ await waitFor(`!!document.querySelector('[aria-label="Category name"]')`, 'new category');
+ assert(await evaluate(`['KING','QUEEN','TWIN','SINGLE','DOUBLE','__custom__'].every(v => [...document.querySelector('[aria-label="Bed type"]').options].some(o => o.value === v))`), 'All presets and Add custom bed type are selectable');
+ await fill('[aria-label="Category name"]', JSON.stringify('Dummy bunk category'));
+ await choose('__custom__');
+ await waitFor(`!!document.querySelector('[aria-label="Custom bed type"]')`, 'custom field shown');
+ await fill('[aria-label="Custom bed type"]', JSON.stringify('   '));
+ await click('Create category');
+ await waitFor(`!!document.querySelector('[role="alert"]')`, 'validation error');
+ assert(await evaluate(`window.calls.length===0 && !!document.querySelector('dialog[open]') && document.querySelector('[role="alert"]').textContent.includes('bed type')`), 'Whitespace-only custom value rejected before save with clear message');
+ await fill('[aria-label="Custom bed type"]', JSON.stringify('  Bunk Bed  '));
+ await evaluate(`window.failSave=true`);
+ await click('Create category');
+ await waitFor(`window.calls.length===1 && !!document.querySelector('[role="alert"]')`, 'failed save');
+ assert(await customValue() === '  Bunk Bed  ', 'Failed save retains entered custom value');
+ assert(await evaluate(`document.querySelector('[role="alert"]').textContent.includes('try again')`), 'Save failure has clear retry message');
+ await evaluate(`window.failSave=false`);
+ await save('Create category');
+ assert(await evaluate(`window.calls.at(-1).details.bedType === 'Bunk Bed' && document.querySelector('#saved-bed').textContent === 'Bunk Bed'`), 'Custom bed type is trimmed in save payload');
+ await navigate();
+ await openEdit();
+ assert(await customValue() === 'Bunk Bed', 'Reload and reopen restores saved custom value in editable field');
+ await fill('[aria-label="Custom bed type"]', JSON.stringify('Triple Bunk Bed'));
+ await save('Save changes');
+ await navigate(); await openEdit();
+ assert(await customValue() === 'Triple Bunk Bed', 'Edited custom bed type survives reload');
+ await choose('QUEEN');
+ assert(await evaluate(`!document.querySelector('[aria-label="Custom bed type"]')`), 'Switching to preset hides custom field');
+ await save('Save changes');
+ await navigate(); await openEdit();
+ assert(await evaluate(`document.querySelector('[aria-label="Bed type"]').value === 'QUEEN' && !document.querySelector('[aria-label="Custom bed type"]')`), 'Preset is saved and restored after reload');
+ assert(errors.length===0, 'No browser runtime errors');
+ await send('Browser.close');
+} finally { ws?.close(); chrome.kill(); await server.close(); }

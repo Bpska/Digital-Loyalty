@@ -1,4 +1,5 @@
 import { filterStaffMenus } from '@/shared/auth/staffAccess';
+import BranchImage from '@/shared/components/BranchImage';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/store/authStore';
@@ -949,14 +950,6 @@ export const HOTEL_NAV_MENUS = [
         icon: DoorOpen,
       },
       {
-        id: 'hotel-frontdesk-calendar',
-        label: 'Booking Calendar',
-        description: 'Interactive date-wise reservation & stay calendar',
-        path: '/hotel/front-desk/calendar',
-        icon: CalendarDays,
-      },
-
-      {
         id: 'hotel-housekeeping',
         label: 'Housekeeping & Cleaning',
         description: 'Clean/dirty status board & attendant room tasks',
@@ -969,13 +962,6 @@ export const HOTEL_NAV_MENUS = [
         description: 'Out-of-order rooms, AC/plumbing tickets & repairs',
         path: '/hotel/room-maintenance',
         icon: Wrench,
-      },
-      {
-        id: 'hotel-frontdesk-police',
-        label: 'Police Register & e-KYC',
-        description: 'Digital GRC, ID verification & statutory Form-C log',
-        path: '/hotel/front-desk/police-register',
-        icon: ShieldCheck,
       },
       {
         id: 'hotel-frontdesk-revenue-dash',
@@ -1017,10 +1003,10 @@ export const HOTEL_NAV_MENUS = [
       },
       {
         id: 'hotel-tape-chart',
-        label: '14-Day Room Tape Chart',
-        description: 'Visual Gantt timeline across rooms & dates',
+        label: 'Full Booking Calendar',
+        description: 'Monthly, yearly & future room bookings across all dates',
         path: '/hotel/tape-chart',
-        icon: Sliders,
+        icon: CalendarDays,
       },
       {
         id: 'hotel-inspection',
@@ -1031,24 +1017,10 @@ export const HOTEL_NAV_MENUS = [
       },
       {
         id: 'hotel-room-pricing',
-        label: 'Room Pricing & Add-ons',
-        description: 'Base tariffs, extra bed charges & hourly stay rates',
+        label: 'Room & Seasonal Pricing',
+        description: 'Base tariffs, seasonal rules, hourly stays & extra bed charges',
         path: '/hotel/room-pricing',
         icon: IndianRupee,
-      },
-      {
-        id: 'hotel-seasonal-pricing',
-        label: 'Seasonal & Dynamic Pricing',
-        description: 'Peak-season multipliers, weekend & festival tariffs',
-        path: '/hotel/seasonal-pricing',
-        icon: CalendarDays,
-      },
-      {
-        id: 'hotel-discounts-packages',
-        label: 'Discounts & Stay Packages',
-        description: 'Breakfast-inclusive plans, honeymoon & corporate deals',
-        path: '/hotel/discounts-packages',
-        icon: Tag,
       },
     ],
   },
@@ -1465,15 +1437,12 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
           className="flex items-center gap-2.5 cursor-pointer shrink-0 group pr-1"
         >
           <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center shadow-inner overflow-hidden group-hover:scale-105 transition-transform shrink-0">
-            {cafeLogoUrl ? (
-              <img
+              <BranchImage
                 src={cafeLogoUrl}
                 alt={businessName}
                 className="w-full h-full object-cover"
+                fallback={<BrandLogoIcon className="w-5 h-5" style={{ color: cafeTheme?.navText || '#FFFFFF' }} strokeWidth={2.1} />}
               />
-            ) : (
-              <BrandLogoIcon className="w-5 h-5" style={{ color: cafeTheme?.navText || '#FFFFFF' }} strokeWidth={2.1} />
-            )}
           </div>
           <div className="min-w-0 max-w-[180px] 2xl:max-w-[260px] leading-tight">
             <div

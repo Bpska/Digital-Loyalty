@@ -19,7 +19,18 @@ export function applyHotelSeasonalRate(
   rules: HotelSeasonalRuleInput[],
 ) {
   const applicable = rules.filter(rule => (!rule.roomTypeId || rule.roomTypeId === roomTypeId) && rule.startDate <= date && rule.endDate >= date);
-  if (applicable.length > 1) throw new Error(`Multiple seasonal pricing rules overlap for this room category on ${date}. Resolve the overlapping rules first.`);
+  if (applicable.length > 1 && applicable.some(rule => rule.adjustmentType !== 'MULTIPLIER')) {
+    throw new Error(`Multiple seasonal pricing rules overlap for this room category on ${date}. Resolve the overlapping rules first.`);
+  }
+  if (applicable[0]?.adjustmentType === 'MULTIPLIER') {
+    const eligible = applicable.filter(rule => stayNights >= rule.minStayDays);
+    if (!eligible.length) throw new Error(`This seasonal rate requires at least ${Math.min(...applicable.map(rule => rule.minStayDays))} nights.`);
+    const strongest = eligible.reduce((best, rule) => {
+      const comparison = new Prisma.Decimal(rule.adjustmentValue).cmp(best.adjustmentValue);
+      return comparison > 0 || (comparison === 0 && rule.id < best.id) ? rule : best;
+    });
+    return { basePrice: basePrice.mul(strongest.adjustmentValue).toDecimalPlaces(2), ruleId: strongest.id };
+  }
   const rule = applicable[0];
   if (!rule) return { basePrice, ruleId: undefined as string | undefined };
   if (stayNights < rule.minStayDays) throw new Error(`This seasonal rate requires at least ${rule.minStayDays} nights.`);

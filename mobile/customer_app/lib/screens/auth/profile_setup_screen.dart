@@ -1,8 +1,9 @@
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
+import 'package:scanloyal_customer/features/auth/domain/auth_validators.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
 import 'package:scanloyal_customer/theme/heylane_spacing.dart';
@@ -34,6 +35,8 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   final String _selectedArea = 'Patia, Bhubaneswar';
   bool _findFriends = true;
   bool _isLoading = false;
+  bool _validatePassword = false;
+  bool _hidePassword = true;
 
   @override
   void dispose() {
@@ -43,6 +46,9 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   }
 
   Future<void> _onComplete() async {
+    if (_isLoading) return;
+    setState(() => _validatePassword = true);
+    if (AuthValidators.password(_passwordController.text) != null) return;
     final name = _nameController.text.trim();
     if (name.isEmpty) return;
 
@@ -55,9 +61,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
         : '${DateTime.now().millisecondsSinceEpoch % 1000000}';
     final email =
         '${name.toLowerCase().replaceAll(' ', '_')}_$uniqueSuffix@heylane.customer.local';
-    final password = _passwordController.text.trim().isNotEmpty
-        ? _passwordController.text.trim()
-        : 'Password123!';
+    final password = _passwordController.text;
     final fullPhone =
         '+91$uniqueSuffix${DateTime.now().millisecondsSinceEpoch % 10000}'
             .padRight(13, '0')
@@ -178,10 +182,27 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
             const SizedBox(height: 16),
 
             HeyLaneTextInput(
+              key: const ValueKey('profile-setup-password'),
               label: context.tr('Account Password'),
               hint: context.tr('Choose a password'),
               controller: _passwordController,
-              obscureText: true,
+              obscureText: _hidePassword,
+              keyboardType: TextInputType.visiblePassword,
+              isPassword: true,
+              onChanged: (_) => setState(() {}),
+              errorText: _validatePassword
+                  ? AuthValidators.passwordMessage(_passwordController.text)
+                  : null,
+              suffix: IconButton(
+                tooltip: context.tr(_hidePassword ? 'Show password' : 'Hide password'),
+                icon: Icon(_hidePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+                onPressed: () => setState(() => _hidePassword = !_hidePassword),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              context.tr(AuthValidators.passwordRequirements),
+              style: HeyLaneType.caption(color: context.heyLane.secondaryText),
             ),
 
             const SizedBox(height: 20),

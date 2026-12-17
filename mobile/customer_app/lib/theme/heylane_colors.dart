@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 
 /// HeyLane color tokens (single source of truth: tokens.json).
 /// Never hardcode colors outside this class.

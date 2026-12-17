@@ -1,7 +1,7 @@
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:scanloyal_customer/features/chat/chat_providers.dart';
@@ -135,12 +135,27 @@ class _FindFriendsScreenState extends ConsumerState<FindFriendsScreen> {
         title: Text(context.tr('Find Friends'), style: HeyLaneType.title2(color: context.heyLane.text)),
         actions: [
           if (!widget.showBackButton)
-            TextButton(
-              onPressed: () => Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute(builder: (_) => const HeyLaneAppShell()),
-                (route) => false,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: HeyLaneColors.emerald,
+                  foregroundColor: HeyLaneColors.white,
+                  minimumSize: const Size(96, 48),
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  visualDensity: VisualDensity.standard,
+                  tapTargetSize: MaterialTapTargetSize.padded,
+                ),
+                onPressed: () => Navigator.of(context).pushAndRemoveUntil(
+                  MaterialPageRoute(builder: (_) => const HeyLaneAppShell()),
+                  (route) => false,
+                ),
+                child: Text(
+                  context.tr('Done'),
+                  style: HeyLaneType.label(color: HeyLaneColors.white)
+                      .copyWith(fontSize: 16),
+                ),
               ),
-              child: Text(context.tr('Done'), style: HeyLaneType.label(color: context.heyLane.accent)),
             ),
         ],
       ),

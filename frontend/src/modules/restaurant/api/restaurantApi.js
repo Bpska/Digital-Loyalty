@@ -41,6 +41,7 @@ export const restaurantApi = {
 
   // ── Orders & Billing ─────────────────────────────────────────────
   createTableOrder: (order) => apiClient.post('/business/restaurant/orders', order),
+  previewBill: (data, signal) => apiClient.post('/business/restaurant/bills/preview', data, { signal }),
   settleBill: (data, idempotencyKey) =>
     apiClient.post(
       '/business/restaurant/bills/settle',

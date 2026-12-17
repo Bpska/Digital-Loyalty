@@ -13,6 +13,14 @@ function session() {
   } });
   return { bridge, calls, notifications, setContext: value => { context = value; } };
 }
+test('preview maps the logo separately from the cafe listing photo', () => {
+  const input = draft(); input.category = 'CAFE';
+  input.data.logoUrl = '/uploads/branches/logo.png';
+  input.data.cafePhotoUrl = '/uploads/branches/cafe-photo.jpg';
+  const result = mobilePreviewPayload(input, url => 'https://assets.example' + url);
+  assert.equal(result.profile.logoUrl, 'https://assets.example/uploads/branches/logo.png');
+});
+
 test('uses unsaved photos, highlights, details, policies and facilities in the actual app profile shape', () => {
   const result = hotelPreviewPayload(draft(), url => 'https://assets.example' + url);
   assert.equal(result.profile.about, 'Unsaved description');
@@ -28,6 +36,23 @@ test('removing draft photos never falls back to saved or demo photos', () => {
   const result = hotelPreviewPayload(context);
   assert.deepEqual(result.profile.heroMedia, []); assert.deepEqual(result.profile.highlightImages, []);
 });
+test('hotel preview does not substitute another branch and forwards the selected stay', async () => {
+  let context = draft(); const calls = [];
+  const bridge = createBusinessPreviewBridge({ getContext: () => context,
+    request: async (path, options) => {
+      calls.push({ path, options });
+      if (path === '/business/hotel/properties') return [{ id: 'owned-property', branchId: 'owned-branch' }];
+      return { id: 'owned-property', roomTypes: [] };
+    } });
+  const query = { checkIn: '2030-01-01', checkOut: '2030-01-03', adults: 3, roomsCount: 2 };
+  await bridge({ method: 'GET', path: '/public/hotels/properties/owned-business/rooms', query });
+  assert.deepEqual(calls.find(c => c.path.endsWith('/rooms')).options.params, query);
+  context = { ...context, branchId: 'missing-branch' }; calls.length = 0;
+  const missing = await bridge({ method: 'GET', path: '/public/hotels/properties/owned-business/rooms', query });
+  assert.deepEqual(missing.roomTypes, []);
+  assert.equal(calls.some(c => c.path.endsWith('/rooms')), false);
+});
+
 test('reads real room data only for the current owned hotel', async () => {
   const { bridge, calls } = session();
   const property = await bridge({ method: 'GET', path: '/public/hotels/properties/owned-business/rooms' });

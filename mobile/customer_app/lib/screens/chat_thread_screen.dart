@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui' show ImageFilter;
 import 'package:flutter/foundation.dart' show compute;
+// ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart' show CupertinoPageRoute;
 import 'package:image_picker/image_picker.dart';
 import 'package:scanloyal_customer/screens/place_page_screen.dart';
@@ -11,7 +12,7 @@ import 'package:scanloyal_customer/features/notifications/presentation/notificat
 import 'package:scanloyal_customer/widgets/chat_glass.dart';
 import 'package:scanloyal_customer/widgets/heylane_image.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/features/chat/campaign_message_card.dart';
 import 'package:scanloyal_customer/features/chat/chat_providers.dart';
@@ -54,8 +55,9 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
 
   @override
   void dispose() {
-    if (PushNotificationService.activeChatId == widget.chatId)
+    if (PushNotificationService.activeChatId == widget.chatId) {
       PushNotificationService.activeChatId = null;
+    }
     _textController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -79,11 +81,12 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
       );
       if (image == null) return;
       final bytes = await image.readAsBytes();
-      if (bytes.length > 5 * 1024 * 1024)
+      if (bytes.length > 5 * 1024 * 1024) {
         throw StateError('Choose an image under 5 MB');
+      }
       if (mounted) setState(() => _attachment = bytes);
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
@@ -91,6 +94,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
             ),
           ),
         );
+      }
     } finally {
       if (mounted) setState(() => _picking = false);
     }
@@ -188,18 +192,20 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
         final index = _pendingMessages.indexWhere((p) => p['id'] == tempId);
         if (index >= 0) _pendingMessages[index] = sent;
       });
-      if (_scrollController.hasClients)
+      if (_scrollController.hasClients) {
         _scrollController.animateTo(
           0,
           duration: const Duration(milliseconds: 250),
           curve: Curves.easeOut,
         );
+      }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           optimistic['pending'] = false;
           optimistic['failed'] = true;
         });
+      }
     } finally {
       if (mounted) setState(() => _sendingPhoto = false);
     }
@@ -241,12 +247,13 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
         ),
       );
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Could not load this place. Please try again.'),
           ),
         );
+      }
     }
   }
 
@@ -478,10 +485,12 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
         ? data['metadata'] as Map<String, dynamic>
         : <String, dynamic>{};
 
-    if (type == 'image')
+    if (type == 'image') {
       return _buildImageMessage(data, metadata, isMe, timeLabel);
-    if (type == 'booking_card')
+    }
+    if (type == 'booking_card') {
       return BookingMessageCard(data: metadata, isMe: isMe);
+    }
     if (type == 'campaign_card') {
       return Padding(
         padding: const EdgeInsets.only(bottom: 6),
@@ -540,8 +549,9 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                       _pendingMessages.removeWhere(
                         (p) => p['id'] == data['id'],
                       );
-                      if (data['localImage'] is Uint8List)
+                      if (data['localImage'] is Uint8List) {
                         _attachment = data['localImage'] as Uint8List;
+                      }
                     });
                     _sendMessage(text);
                   },

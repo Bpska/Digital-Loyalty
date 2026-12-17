@@ -1,7 +1,15 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { HotelPromotionStatus, HotelPromotionType } from '@prisma/client';
 import { Type } from 'class-transformer';
-import { ArrayMinSize, IsArray, IsBoolean, IsDateString, IsEnum, IsInt, IsNumber, IsOptional, IsString, IsUUID, Length, Max, Min, ValidateNested } from 'class-validator';
+import { ArrayMinSize, IsArray, IsBoolean, IsDateString, IsEnum, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Length, Matches, Max, Min, ValidateNested } from 'class-validator';
+
+export class PublicHotelRoomsQueryDto {
+  @IsOptional() @IsUUID() branchId?: string;
+  @IsOptional() @IsDateString({ strict: true }) checkIn?: string;
+  @IsOptional() @IsDateString({ strict: true }) checkOut?: string;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(50) adults?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(20) roomsCount?: number;
+}
 
 export class QuoteRoomDto {
   @ApiProperty() @IsUUID() roomTypeId!: string;
@@ -15,6 +23,9 @@ export class CreateHotelQuoteDto {
   @ApiProperty() @IsDateString() checkOut!: string;
   @ApiProperty({ type: [QuoteRoomDto] }) @IsArray() @ArrayMinSize(1) @ValidateNested({ each: true }) @Type(() => QuoteRoomDto) rooms!: QuoteRoomDto[];
   @ApiPropertyOptional() @IsOptional() @IsString() couponCode?: string;
+  @ApiPropertyOptional({ enum: ['NIGHTLY', 'HOURLY'] }) @IsOptional() @IsIn(['NIGHTLY', 'HOURLY']) stayMode?: 'NIGHTLY' | 'HOURLY';
+  @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(24) packHours?: number;
+  @ApiPropertyOptional() @IsOptional() @IsString() @Matches(/^([01]\d|2[0-3]):[0-5]\d$/) checkInTime?: string;
 }
 export class VerifyHotelQuoteDto { @ApiProperty() @IsString() @Length(64,64) signature!: string; }
 export class CreatePromotionDto {
@@ -55,6 +66,7 @@ export class PublicBookHotelDto {
   @ApiPropertyOptional() @IsOptional() @IsString() roomTypeId?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() ratePlanId?: string;
   @ApiPropertyOptional() @IsOptional() @IsInt() @Min(1) adults?: number;
+    @ApiPropertyOptional() @IsOptional() @IsInt() @Min(1) @Max(20) roomsCount?: number;
   @ApiPropertyOptional() @IsOptional() @IsNumber() tariff?: number;
   @ApiPropertyOptional() @IsOptional() @IsString() specialRequests?: string;
 }

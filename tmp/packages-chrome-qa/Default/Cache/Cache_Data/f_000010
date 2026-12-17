@@ -1,0 +1,193 @@
+import { createHotContext as __vite__createHotContext } from "/@vite/client";import.meta.hot = __vite__createHotContext("/src/modules/hotel/components/HotelNavHeader.jsx");import __vite__cjsImport0_react_jsxDevRuntime from "/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=b20fbc2b"; const jsxDEV = __vite__cjsImport0_react_jsxDevRuntime["jsxDEV"];
+import * as RefreshRuntime from "/@react-refresh";
+const inWebWorker = typeof WorkerGlobalScope !== "undefined" && self instanceof WorkerGlobalScope;
+let prevRefreshReg;
+let prevRefreshSig;
+if (import.meta.hot && !inWebWorker) {
+  if (!window.$RefreshReg$) {
+    throw new Error(
+      "@vitejs/plugin-react can't detect preamble. Something is wrong."
+    );
+  }
+  prevRefreshReg = window.$RefreshReg$;
+  prevRefreshSig = window.$RefreshSig$;
+  window.$RefreshReg$ = RefreshRuntime.getRefreshReg("E:/HeyLane_System/frontend/src/modules/hotel/components/HotelNavHeader.jsx");
+  window.$RefreshSig$ = RefreshRuntime.createSignatureFunctionForTransform;
+}
+import PageBreadcrumbTrail from "/src/shared/components/layout/PageBreadcrumbTrail.jsx";
+import __vite__cjsImport4_react from "/node_modules/.vite/deps/react.js?v=b20fbc2b"; const React = __vite__cjsImport4_react.__esModule ? __vite__cjsImport4_react.default : __vite__cjsImport4_react;
+import { Link } from "/node_modules/.vite/deps/react-router-dom.js?v=b20fbc2b";
+import {
+  Building2,
+  CalendarDays,
+  ClipboardCheck,
+  BedDouble,
+  ReceiptIndianRupee,
+  CreditCard,
+  Sparkles,
+  Layers,
+  TrendingUp,
+  Sliders,
+  Hotel
+} from "/node_modules/.vite/deps/lucide-react.js?v=b20fbc2b";
+export const HOTEL_TABS = [
+  {
+    id: "front-desk",
+    label: "Front Desk & Rooms",
+    href: "/hotel/front-desk",
+    altHref: "/dashboard/business/hotel",
+    icon: Hotel,
+    description: "Multi-floor room grid matrix, live occupancy, and desk operations"
+  },
+  {
+    id: "today",
+    label: "Front Desk Today",
+    href: "/hotel/front-desk/today",
+    altHref: "/dashboard/business/hotel/operations",
+    icon: ClipboardCheck,
+    description: "Arrival queues, departures inspection, fast check-in & shift collections"
+  },
+  {
+    id: "rooms-types",
+    label: "Rooms & Types",
+    href: "/hotel/rooms-types",
+    icon: Layers,
+    description: "Room categories, photo strips, capacity, and unit manifest"
+  },
+  {
+    id: "rates",
+    label: "Rates & Availability",
+    href: "/hotel/rates-availability",
+    altHref: "/dashboard/business/hotel/calendar",
+    icon: CalendarDays,
+    description: "ARI calendar grid, in-cell rate editor, and bulk update rules"
+  },
+  {
+    id: "bookings",
+    label: "Bookings List",
+    href: "/hotel/bookings",
+    altHref: "/dashboard/business/hotel/bookings",
+    icon: BedDouble,
+    description: "Master reservation records, OTA channels, balance due & KYC dossiers"
+  },
+  {
+    id: "housekeeping",
+    label: "Housekeeping Board",
+    href: "/hotel/housekeeping",
+    icon: Sparkles,
+    description: "Room turn-down board, clean/dirty toggles, and attendant assignments"
+  },
+  {
+    id: "tape-chart",
+    label: "Room Tape Chart",
+    href: "/hotel/tape-chart",
+    icon: Sliders,
+    description: "Gantt-style 14-day timeline reservation tape chart"
+  },
+  {
+    id: "payments",
+    label: "Payments & Settlement",
+    href: "/hotel/payments",
+    icon: CreditCard,
+    description: "Advance collections, gateway transactions, and processed refunds"
+  },
+  {
+    id: "settings",
+    label: "Property Settings",
+    href: "/hotel/settings",
+    altHref: "/dashboard/business/hotel/pricing",
+    icon: Building2,
+    description: "Property policies, check-in schedules, GSTIN, and keycard credentials"
+  },
+  {
+    id: "profile",
+    label: "Hotel & Admin Profile",
+    href: "/hotel/profile",
+    altHref: "/account/profile",
+    icon: Building2,
+    description: "Property credentials, contact details, GSTIN, and admin security"
+  },
+  {
+    id: "reports",
+    label: "Hotel Performance",
+    href: "/reports/hotel",
+    icon: TrendingUp,
+    description: "RevPAR, ADR, occupancy trend charts, and channel mix analytics"
+  }
+];
+export default function HotelNavHeader({ title, subtitle, children, actionSlot }) {
+  return /* @__PURE__ */ jsxDEV("div", { className: "space-y-4", children: [
+    /* @__PURE__ */ jsxDEV("div", { className: "sticky top-[var(--owner-sticky-top,0px)] z-20 -mx-1 px-1 pt-2 pb-3.5 bg-[var(--cafe-page-bg,#F6F7F8)]/95 backdrop-blur-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#EFE2D3] print:hidden", children: [
+      /* @__PURE__ */ jsxDEV("div", { className: "min-w-0", children: [
+        /* @__PURE__ */ jsxDEV(PageBreadcrumbTrail, { "aria-label": "Breadcrumb", className: "flex flex-wrap items-center gap-1.5 text-xs text-[#6F5444] font-semibold mb-1 leading-none", children: [
+          /* @__PURE__ */ jsxDEV(Link, { to: "/hotel/dashboard", className: "inline-flex items-center hover:text-[#C25216] transition-colors", children: "Hotel Business Panel" }, void 0, false, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/HotelNavHeader.jsx",
+            lineNumber: 130,
+            columnNumber: 13
+          }, this),
+          /* @__PURE__ */ jsxDEV("span", { "aria-hidden": "true", className: "inline-flex items-center opacity-60", children: "/" }, void 0, false, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/HotelNavHeader.jsx",
+            lineNumber: 131,
+            columnNumber: 13
+          }, this),
+          /* @__PURE__ */ jsxDEV("span", { "aria-current": "page", className: "inline-flex items-center text-[#3B1A0B] font-bold", children: title || "Hotel Management" }, void 0, false, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/HotelNavHeader.jsx",
+            lineNumber: 132,
+            columnNumber: 13
+          }, this)
+        ] }, void 0, true, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/HotelNavHeader.jsx",
+          lineNumber: 129,
+          columnNumber: 11
+        }, this),
+        /* @__PURE__ */ jsxDEV("h1", { className: "text-2xl sm:text-[26px] font-extrabold tracking-tight text-[#331507]", children: title || "Hotel Management" }, void 0, false, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/HotelNavHeader.jsx",
+          lineNumber: 134,
+          columnNumber: 11
+        }, this),
+        subtitle && /* @__PURE__ */ jsxDEV("p", { className: "text-[13px] text-[#6F5444] font-medium mt-0.5 max-w-2xl", children: subtitle }, void 0, false, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/HotelNavHeader.jsx",
+          lineNumber: 135,
+          columnNumber: 24
+        }, this)
+      ] }, void 0, true, {
+        fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/HotelNavHeader.jsx",
+        lineNumber: 128,
+        columnNumber: 9
+      }, this),
+      actionSlot && /* @__PURE__ */ jsxDEV("div", { className: "flex flex-wrap items-center gap-2.5 max-w-full [&>div]:flex-wrap [&_select]:max-w-full", children: actionSlot }, void 0, false, {
+        fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/HotelNavHeader.jsx",
+        lineNumber: 137,
+        columnNumber: 24
+      }, this)
+    ] }, void 0, true, {
+      fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/HotelNavHeader.jsx",
+      lineNumber: 127,
+      columnNumber: 7
+    }, this),
+    children
+  ] }, void 0, true, {
+    fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/HotelNavHeader.jsx",
+    lineNumber: 126,
+    columnNumber: 5
+  }, this);
+}
+_c = HotelNavHeader;
+var _c;
+$RefreshReg$(_c, "HotelNavHeader");
+if (import.meta.hot && !inWebWorker) {
+  window.$RefreshReg$ = prevRefreshReg;
+  window.$RefreshSig$ = prevRefreshSig;
+}
+if (import.meta.hot && !inWebWorker) {
+  RefreshRuntime.__hmr_import(import.meta.url).then((currentExports) => {
+    RefreshRuntime.registerExportsForReactRefresh("E:/HeyLane_System/frontend/src/modules/hotel/components/HotelNavHeader.jsx", currentExports);
+    import.meta.hot.accept((nextExports) => {
+      if (!nextExports) return;
+      const invalidateMessage = RefreshRuntime.validateRefreshBoundaryAndEnqueueUpdate("E:/HeyLane_System/frontend/src/modules/hotel/components/HotelNavHeader.jsx", currentExports, nextExports);
+      if (invalidateMessage) import.meta.hot.invalidate(invalidateMessage);
+    });
+  });
+}
+
+//# sourceMappingURL=data:application/json;base64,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QUFBO0FBQUE7QUFBQSxpQkFBMEU7QUFBQSxVQUMxRSx1QkFBQyxVQUFLLGdCQUFhLFFBQU8sV0FBVSxxREFBcURILG1CQUFTLHNCQUFsRztBQUFBO0FBQUE7QUFBQTtBQUFBLGlCQUFxSDtBQUFBLGFBSHZIO0FBQUE7QUFBQTtBQUFBO0FBQUEsZUFJQTtBQUFBLFFBQ0EsdUJBQUMsUUFBRyxXQUFVLHdFQUF3RUEsbUJBQVMsc0JBQS9GO0FBQUE7QUFBQTtBQUFBO0FBQUEsZUFBa0g7QUFBQSxRQUNqSEMsWUFBWSx1QkFBQyxPQUFFLFdBQVUsMkRBQTJEQSxzQkFBeEU7QUFBQTtBQUFBO0FBQUE7QUFBQSxlQUFpRjtBQUFBLFdBUGhHO0FBQUE7QUFBQTtBQUFBO0FBQUEsYUFRQTtBQUFBLE1BQ0NFLGNBQWMsdUJBQUMsU0FBSSxXQUFVLDBGQUEwRkEsd0JBQXpHO0FBQUE7QUFBQTtBQUFBO0FBQUEsYUFBb0g7QUFBQSxTQVZySTtBQUFBO0FBQUE7QUFBQTtBQUFBLFdBV0E7QUFBQSxJQUNDRDtBQUFBQSxPQWJIO0FBQUE7QUFBQTtBQUFBO0FBQUEsU0FjQTtBQUVKO0FBQUNFLEtBbEJ1Qkw7QUFBYyxJQUFBSztBQUFBLGFBQUFBLElBQUEiLCJuYW1lcyI6WyJQYWdlQnJlYWRjcnVtYlRyYWlsIiwiUmVhY3QiLCJMaW5rIiwiQnVpbGRpbmcyIiwiQ2FsZW5kYXJEYXlzIiwiQ2xpcGJvYXJkQ2hlY2siLCJCZWREb3VibGUiLCJSZWNlaXB0SW5kaWFuUnVwZWUiLCJDcmVkaXRDYXJkIiwiU3BhcmtsZXMiLCJMYXllcnMiLCJUcmVuZGluZ1VwIiwiU2xpZGVycyIsIkhvdGVsIiwiSE9URUxfVEFCUyIsImlkIiwibGFiZWwiLCJocmVmIiwiYWx0SHJlZiIsImljb24iLCJkZXNjcmlwdGlvbiIsIkhvdGVsTmF2SGVhZGVyIiwidGl0bGUiLCJzdWJ0aXRsZSIsImNoaWxkcmVuIiwiYWN0aW9uU2xvdCIsIl9jIl0sImlnbm9yZUxpc3QiOltdLCJzb3VyY2VzIjpbIkhvdGVsTmF2SGVhZGVyLmpzeCJdLCJzb3VyY2VzQ29udGVudCI6WyJpbXBvcnQgUGFnZUJyZWFkY3J1bWJUcmFpbCBmcm9tICdAL3NoYXJlZC9jb21wb25lbnRzL2xheW91dC9QYWdlQnJlYWRjcnVtYlRyYWlsJztcclxuaW1wb3J0IFJlYWN0IGZyb20gJ3JlYWN0JztcclxuaW1wb3J0IHsgTGluayB9IGZyb20gJ3JlYWN0LXJvdXRlci1kb20nO1xyXG5pbXBvcnQgeyBcclxuICBCdWlsZGluZzIsIFxyXG4gIENhbGVuZGFyRGF5cywgXHJcbiAgQ2xpcGJvYXJkQ2hlY2ssIFxyXG4gIEJlZERvdWJsZSwgXHJcbiAgUmVjZWlwdEluZGlhblJ1cGVlLCBcclxuICBDcmVkaXRDYXJkLFxyXG4gIFNwYXJrbGVzLFxyXG4gIExheWVycyxcclxuICBUcmVuZGluZ1VwLFxyXG4gIFNsaWRlcnMsXHJcbiAgSG90ZWxcclxufSBmcm9tICdsdWNpZGUtcmVhY3QnO1xyXG5cclxuXHJcbmV4cG9ydCBjb25zdCBIT1RFTF9UQUJTID0gW1xyXG4gIHtcclxuICAgIGlkOiAnZnJvbnQtZGVzaycsXHJcbiAgICBsYWJlbDogJ0Zyb250IERlc2sgJiBSb29tcycsXHJcbiAgICBocmVmOiAnL2hvdGVsL2Zyb250LWRlc2snLFxyXG4gICAgYWx0SHJlZjogJy9kYXNoYm9hcmQvYnVzaW5lc3MvaG90ZWwnLFxyXG4gICAgaWNvbjogSG90ZWwsXHJcbiAgICBkZXNjcmlwdGlvbjogJ011bHRpLWZsb29yIHJvb20gZ3JpZCBtYXRyaXgsIGxpdmUgb2NjdXBhbmN5LCBhbmQgZGVzayBvcGVyYXRpb25zJ1xyXG4gIH0sXHJcbiAge1xyXG4gICAgaWQ6ICd0b2RheScsXHJcbiAgICBsYWJlbDogJ0Zyb250IERlc2sgVG9kYXknLFxyXG4gICAgaHJlZjogJy9ob3RlbC9mcm9udC1kZXNrL3RvZGF5JyxcclxuICAgIGFsdEhyZWY6ICcvZGFzaGJvYXJkL2J1c2luZXNzL2hvdGVsL29wZXJhdGlvbnMnLFxyXG4gICAgaWNvbjogQ2xpcGJvYXJkQ2hlY2ssXHJcbiAgICBkZXNjcmlwdGlvbjogJ0Fycml2YWwgcXVldWVzLCBkZXBhcnR1cmVzIGluc3BlY3Rpb24sIGZhc3QgY2hlY2staW4gJiBzaGlmdCBjb2xsZWN0aW9ucydcclxuICB9LFxyXG4gIHtcclxuICAgIGlkOiAncm9vbXMtdHlwZXMnLFxyXG4gICAgbGFiZWw6ICdSb29tcyAmIFR5cGVzJyxcclxuICAgIGhyZWY6ICcvaG90ZWwvcm9vbXMtdHlwZXMnLFxyXG4gICAgaWNvbjogTGF5ZXJzLFxyXG4gICAgZGVzY3JpcHRpb246ICdSb29tIGNhdGVnb3JpZXMsIHBob3RvIHN0cmlwcywgY2FwYWNpdHksIGFuZCB1bml0IG1hbmlmZXN0J1xyXG4gIH0sXHJcbiAge1xyXG4gICAgaWQ6ICdyYXRlcycsXHJcbiAgICBsYWJlbDogJ1JhdGVzICYgQXZhaWxhYmlsaXR5JyxcclxuICAgIGhyZWY6ICcvaG90ZWwvcmF0ZXMtYXZhaWxhYmlsaXR5JyxcclxuICAgIGFsdEhyZWY6ICcvZGFzaGJvYXJkL2J1c2luZXNzL2hvdGVsL2NhbGVuZGFyJyxcclxuICAgIGljb246IENhbGVuZGFyRGF5cyxcclxuICAgIGRlc2NyaXB0aW9uOiAnQVJJIGNhbGVuZGFyIGdyaWQsIGluLWNlbGwgcmF0ZSBlZGl0b3IsIGFuZCBidWxrIHVwZGF0ZSBydWxlcydcclxuICB9LFxyXG4gIHtcclxuICAgIGlkOiAnYm9va2luZ3MnLFxyXG4gICAgbGFiZWw6ICdCb29raW5ncyBMaXN0JyxcclxuICAgIGhyZWY6ICcvaG90ZWwvYm9va2luZ3MnLFxyXG4gICAgYWx0SHJlZjogJy9kYXNoYm9hcmQvYnVzaW5lc3MvaG90ZWwvYm9va2luZ3MnLFxyXG4gICAgaWNvbjogQmVkRG91YmxlLFxyXG4gICAgZGVzY3JpcHRpb246ICdNYXN0ZXIgcmVzZXJ2YXRpb24gcmVjb3JkcywgT1RBIGNoYW5uZWxzLCBiYWxhbmNlIGR1ZSAmIEtZQyBkb3NzaWVycydcclxuICB9LFxyXG4gIHtcclxuICAgIGlkOiAnaG91c2VrZWVwaW5nJyxcclxuICAgIGxhYmVsOiAnSG91c2VrZWVwaW5nIEJvYXJkJyxcclxuICAgIGhyZWY6ICcvaG90ZWwvaG91c2VrZWVwaW5nJyxcclxuICAgIGljb246IFNwYXJrbGVzLFxyXG4gICAgZGVzY3JpcHRpb246ICdSb29tIHR1cm4tZG93biBib2FyZCwgY2xlYW4vZGlydHkgdG9nZ2xlcywgYW5kIGF0dGVuZGFudCBhc3NpZ25tZW50cydcclxuICB9LFxyXG4gIHtcclxuICAgIGlkOiAndGFwZS1jaGFydCcsXHJcbiAgICBsYWJlbDogJ1Jvb20gVGFwZSBDaGFydCcsXHJcbiAgICBocmVmOiAnL2hvdGVsL3RhcGUtY2hhcnQnLFxyXG4gICAgaWNvbjogU2xpZGVycyxcclxuICAgIGRlc2NyaXB0aW9uOiAnR2FudHQtc3R5bGUgMTQtZGF5IHRpbWVsaW5lIHJlc2VydmF0aW9uIHRhcGUgY2hhcnQnXHJcbiAgfSxcclxuICB7XHJcbiAgICBpZDogJ3BheW1lbnRzJyxcclxuICAgIGxhYmVsOiAnUGF5bWVudHMgJiBTZXR0bGVtZW50JyxcclxuICAgIGhyZWY6ICcvaG90ZWwvcGF5bWVudHMnLFxyXG4gICAgaWNvbjogQ3JlZGl0Q2FyZCxcclxuICAgIGRlc2NyaXB0aW9uOiAnQWR2YW5jZSBjb2xsZWN0aW9ucywgZ2F0ZXdheSB0cmFuc2FjdGlvbnMsIGFuZCBwcm9jZXNzZWQgcmVmdW5kcydcclxuICB9LFxyXG4gIHtcclxuICAgIGlkOiAnc2V0dGluZ3MnLFxyXG4gICAgbGFiZWw6ICdQcm9wZXJ0eSBTZXR0aW5ncycsXHJcbiAgICBocmVmOiAnL2hvdGVsL3NldHRpbmdzJyxcclxuICAgIGFsdEhyZWY6ICcvZGFzaGJvYXJkL2J1c2luZXNzL2hvdGVsL3ByaWNpbmcnLFxyXG4gICAgaWNvbjogQnVpbGRpbmcyLFxyXG4gICAgZGVzY3JpcHRpb246ICdQcm9wZXJ0eSBwb2xpY2llcywgY2hlY2staW4gc2NoZWR1bGVzLCBHU1RJTiwgYW5kIGtleWNhcmQgY3JlZGVudGlhbHMnXHJcbiAgfSxcclxuICB7XHJcbiAgICBpZDogJ3Byb2ZpbGUnLFxyXG4gICAgbGFiZWw6ICdIb3RlbCAmIEFkbWluIFByb2ZpbGUnLFxyXG4gICAgaHJlZjogJy9ob3RlbC9wcm9maWxlJyxcclxuICAgIGFsdEhyZWY6ICcvYWNjb3VudC9wcm9maWxlJyxcclxuICAgIGljb246IEJ1aWxkaW5nMixcclxuICAgIGRlc2NyaXB0aW9uOiAnUHJvcGVydHkgY3JlZGVudGlhbHMsIGNvbnRhY3QgZGV0YWlscywgR1NUSU4sIGFuZCBhZG1pbiBzZWN1cml0eSdcclxuICB9LFxyXG4gIHtcclxuICAgIGlkOiAncmVwb3J0cycsXHJcbiAgICBsYWJlbDogJ0hvdGVsIFBlcmZvcm1hbmNlJyxcclxuICAgIGhyZWY6ICcvcmVwb3J0cy9ob3RlbCcsXHJcbiAgICBpY29uOiBUcmVuZGluZ1VwLFxyXG4gICAgZGVzY3JpcHRpb246ICdSZXZQQVIsIEFEUiwgb2NjdXBhbmN5IHRyZW5kIGNoYXJ0cywgYW5kIGNoYW5uZWwgbWl4IGFuYWx5dGljcydcclxuICB9XHJcbl07XHJcblxyXG5leHBvcnQgZGVmYXVsdCBmdW5jdGlvbiBIb3RlbE5hdkhlYWRlcih7IHRpdGxlLCBzdWJ0aXRsZSwgY2hpbGRyZW4sIGFjdGlvblNsb3QgfSkge1xyXG4gIHJldHVybiAoXHJcbiAgICA8ZGl2IGNsYXNzTmFtZT1cInNwYWNlLXktNFwiPlxyXG4gICAgICA8ZGl2IGNsYXNzTmFtZT1cInN0aWNreSB0b3AtW3ZhcigtLW93bmVyLXN0aWNreS10b3AsMHB4KV0gei0yMCAtbXgtMSBweC0xIHB0LTIgcGItMy41IGJnLVt2YXIoLS1jYWZlLXBhZ2UtYmcsI0Y2RjdGOCldLzk1IGJhY2tkcm9wLWJsdXItc20gZmxleCBmbGV4LWNvbCBsZzpmbGV4LXJvdyBsZzppdGVtcy1jZW50ZXIganVzdGlmeS1iZXR3ZWVuIGdhcC00IGJvcmRlci1iIGJvcmRlci1bI0VGRTJEM10gcHJpbnQ6aGlkZGVuXCI+XHJcbiAgICAgICAgPGRpdiBjbGFzc05hbWU9XCJtaW4tdy0wXCI+XHJcbiAgICAgICAgICA8UGFnZUJyZWFkY3J1bWJUcmFpbCBhcmlhLWxhYmVsPVwiQnJlYWRjcnVtYlwiIGNsYXNzTmFtZT1cImZsZXggZmxleC13cmFwIGl0ZW1zLWNlbnRlciBnYXAtMS41IHRleHQteHMgdGV4dC1bIzZGNTQ0NF0gZm9udC1zZW1pYm9sZCBtYi0xIGxlYWRpbmctbm9uZVwiPlxyXG4gICAgICAgICAgICA8TGluayB0bz1cIi9ob3RlbC9kYXNoYm9hcmRcIiBjbGFzc05hbWU9XCJpbmxpbmUtZmxleCBpdGVtcy1jZW50ZXIgaG92ZXI6dGV4dC1bI0MyNTIxNl0gdHJhbnNpdGlvbi1jb2xvcnNcIj5Ib3RlbCBCdXNpbmVzcyBQYW5lbDwvTGluaz5cclxuICAgICAgICAgICAgPHNwYW4gYXJpYS1oaWRkZW49XCJ0cnVlXCIgY2xhc3NOYW1lPVwiaW5saW5lLWZsZXggaXRlbXMtY2VudGVyIG9wYWNpdHktNjBcIj4vPC9zcGFuPlxyXG4gICAgICAgICAgICA8c3BhbiBhcmlhLWN1cnJlbnQ9XCJwYWdlXCIgY2xhc3NOYW1lPVwiaW5saW5lLWZsZXggaXRlbXMtY2VudGVyIHRleHQtWyMzQjFBMEJdIGZvbnQtYm9sZFwiPnt0aXRsZSB8fCAnSG90ZWwgTWFuYWdlbWVudCd9PC9zcGFuPlxyXG4gICAgICAgICAgPC9QYWdlQnJlYWRjcnVtYlRyYWlsPlxyXG4gICAgICAgICAgPGgxIGNsYXNzTmFtZT1cInRleHQtMnhsIHNtOnRleHQtWzI2cHhdIGZvbnQtZXh0cmFib2xkIHRyYWNraW5nLXRpZ2h0IHRleHQtWyMzMzE1MDddXCI+e3RpdGxlIHx8ICdIb3RlbCBNYW5hZ2VtZW50J308L2gxPlxyXG4gICAgICAgICAge3N1YnRpdGxlICYmIDxwIGNsYXNzTmFtZT1cInRleHQtWzEzcHhdIHRleHQtWyM2RjU0NDRdIGZvbnQtbWVkaXVtIG10LTAuNSBtYXgtdy0yeGxcIj57c3VidGl0bGV9PC9wPn1cclxuICAgICAgICA8L2Rpdj5cclxuICAgICAgICB7YWN0aW9uU2xvdCAmJiA8ZGl2IGNsYXNzTmFtZT1cImZsZXggZmxleC13cmFwIGl0ZW1zLWNlbnRlciBnYXAtMi41IG1heC13LWZ1bGwgWyY+ZGl2XTpmbGV4LXdyYXAgWyZfc2VsZWN0XTptYXgtdy1mdWxsXCI+e2FjdGlvblNsb3R9PC9kaXY+fVxyXG4gICAgICA8L2Rpdj5cclxuICAgICAge2NoaWxkcmVufVxyXG4gICAgPC9kaXY+XHJcbiAgKTtcclxufVxyXG4iXSwiZmlsZSI6IkU6L0hleUxhbmVfU3lzdGVtL2Zyb250ZW5kL3NyYy9tb2R1bGVzL2hvdGVsL2NvbXBvbmVudHMvSG90ZWxOYXZIZWFkZXIuanN4In0=

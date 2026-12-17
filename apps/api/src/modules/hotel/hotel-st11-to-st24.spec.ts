@@ -412,7 +412,7 @@ describe('ST-11 to ST-24 Regression Suite', () => {
     expect(checkInTx.hotelFolio.create).not.toHaveBeenCalled();
   });
 
-  it('ST-01 & ST-09: Instant Walk-In with zero advance creates no fake payment and explicit future room selection allows currently DIRTY active rooms while rejecting autoCheckIn on DIRTY rooms', async () => {
+  it.each([['PHONE', 'PHONE'], [undefined, 'WALK_IN']] as const)('ST-01 & ST-09: desk bookings with channel %s use %s, require a ready room for instant check-in, and allow zero advance', async (channel, expectedChannel) => {
     const createTx: any = {
       idempotencyKey: {
         findUnique: jest.fn().mockResolvedValue(null),
@@ -522,7 +522,7 @@ describe('ST-11 to ST-24 Regression Suite', () => {
       totalAmount: 2400,
       advanceAmount: 0,
       autoCheckIn: false,
-      channel: 'PHONE',
+      channel,
     } as any);
 
     expect(createTx.hotelBooking.create).toHaveBeenCalledWith(
@@ -531,6 +531,7 @@ describe('ST-11 to ST-24 Regression Suite', () => {
           paidAmount: new Prisma.Decimal(0),
           balanceAmount: new Prisma.Decimal(2400),
           paymentMode: 'PAY_AT_HOTEL',
+          channel: expectedChannel,
         }),
       }),
     );

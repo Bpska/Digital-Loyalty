@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import { HotelChannelVisibility, HotelRoomStatus, HousekeepingStatus, MealPlanCode, PropertyStatus } from '@prisma/client';
 import { IsArray, IsBoolean, IsEmail, IsEnum, IsInt, IsNumber, IsObject, IsOptional, IsString, IsUUID, Length, Max, Min } from 'class-validator';
 
@@ -51,7 +52,9 @@ export class CreateRoomTypeDto {
   @ApiPropertyOptional() @IsOptional() @IsInt() @Min(0) maxChildren?: number;
   @ApiProperty() @IsInt() @Min(1) maxOccupancy!: number;
   @ApiPropertyOptional() @IsOptional() @IsInt() @Min(1) baseOccupancy?: number;
-  @ApiProperty() @IsString() bedType!: string;
+  @ApiProperty({ maxLength: 80, description: 'Preset or custom bed type' })
+  @Transform(({ value }) => typeof value === 'string' ? value.trim() : value)
+  @IsString() @Length(1, 80, { message: 'Bed type must contain 1 to 80 characters.' }) bedType!: string;
   @ApiPropertyOptional() @IsOptional() @IsInt() @Min(1) sizeSqft?: number;
   @ApiPropertyOptional() @IsOptional() @IsString() view?: string;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() smoking?: boolean;

@@ -71,6 +71,17 @@ export class HotelService {
     }
   }
 
+  listRatePlans(businessId: string, propertyId: string) {
+    return this.db.forTenant(businessId, async tx => {
+      await this.property(tx, businessId, propertyId);
+      return tx.hotelRatePlan.findMany({
+        where: { propertyId },
+        include: { roomTypes: true },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      });
+    });
+  }
+
   async get(businessId: string, id: string) {
     const value = await this.db.forTenant(businessId, (tx) =>
       tx.hotelProperty.findFirst({ where: { id, businessId }, include: includeProperty }));

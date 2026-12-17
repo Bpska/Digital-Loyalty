@@ -1,0 +1,53 @@
+# Host Nginx site. Render with deploy/render-beta-nginx.mjs after certificate issuance.
+server {
+    listen 80;
+    listen [::]:80;
+    server_name __BETA_HOST__;
+
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+        default_type text/plain;
+        try_files $uri =404;
+    }
+
+    location / {
+        # Never forward credentials posted to an insecure URL.
+        if ($request_method !~ ^(GET|HEAD)$) { return 426; }
+        return 308 https://__BETA_HOST__$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name __BETA_HOST__;
+    ssl_certificate /etc/letsencrypt/live/__BETA_HOST__/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/__BETA_HOST__/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_session_cache shared:HeyLaneBetaTLS:10m;
+    ssl_session_timeout 1d;
+    server_tokens off;
+    client_max_body_size 52m;
+    add_header Strict-Transport-Security "max-age=86400" always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+    # Upgrade legacy asset markup too. HTTP-only external assets fail closed.
+    add_header Content-Security-Policy "upgrade-insecure-requests; block-all-mixed-content" always;
+
+    # All browser traffic, including /api and /uploads, stays on this origin.
+    # The panel container forwards API requests to the internal API container.
+    location / {
+        proxy_pass http://127.0.0.1:__PANEL_PORT__;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_read_timeout 120s;
+        # Defensive: current owner auth sets no cookies. Covers future auth cookies
+        # and any legacy upstream session cookie without changing its Path/Domain.
+        proxy_cookie_flags ~ secure;
+    }
+}

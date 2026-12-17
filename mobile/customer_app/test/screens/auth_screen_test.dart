@@ -1,10 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scanloyal_customer/features/auth/domain/auth_models.dart';
 import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
 import 'package:scanloyal_customer/screens/auth/auth_screen.dart';
+import 'package:scanloyal_customer/screens/auth/profile_setup_screen.dart';
+import 'package:scanloyal_customer/features/auth/domain/auth_validators.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -145,6 +147,157 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  for (final sample in [
+    (label: 'required', value: '', message: 'Enter a password.'),
+    (
+      label: 'minimum length',
+      value: 'abcdefg',
+      message: 'Use at least 8 characters.',
+    ),
+    (
+      label: 'maximum length',
+      value: List.filled(129, 'a').join(),
+      message: 'Use no more than 128 characters.',
+    ),
+    (
+      label: 'Unicode minimum length',
+      value: List.filled(7, '😀').join(),
+      message: 'Use at least 8 characters.',
+    ),
+  ]) {
+    testWidgets(
+      'Sign Up explains ${sample.label} and clears the error after correction',
+      (tester) async {
+        final session = await show(tester, register: true);
+        expect(find.text(AuthValidators.passwordRequirements), findsOneWidget);
+        for (final field in {
+          'auth-name': 'Dummy Customer',
+          'auth-email': 'dummy@example.test',
+          'auth-phone': '9876543210',
+          'auth-password': sample.value,
+          'auth-confirm-password': sample.value,
+        }.entries) {
+          final input = find.byKey(ValueKey(field.key));
+          await tester.ensureVisible(input);
+          await tester.enterText(input, field.value);
+        }
+        await submit(tester);
+        expect(find.text(sample.message), findsOneWidget);
+        expect(session.calls, 0);
+        for (final key in ['auth-password', 'auth-confirm-password']) {
+          final input = find.byKey(ValueKey(key));
+          await tester.ensureVisible(input);
+          await tester.enterText(input, 'demopass');
+        }
+        await tester.pumpAndSettle();
+        expect(find.text(sample.message), findsNothing);
+        await submit(tester);
+        expect(session.calls, 1);
+        expect(session.password == 'demopass', isTrue);
+      },
+    );
+  }
+
+  testWidgets('Sign Up accepts Unicode within backend limits', (tester) async {
+    final session = await show(tester, register: true);
+    final dummy = List.filled(65, '😀').join();
+    for (final field in {
+      'auth-name': 'Dummy Customer',
+      'auth-email': 'dummy@example.test',
+      'auth-phone': '9876543210',
+      'auth-password': dummy,
+      'auth-confirm-password': dummy,
+    }.entries) {
+      final input = find.byKey(ValueKey(field.key));
+      await tester.ensureVisible(input);
+      await tester.enterText(input, field.value);
+    }
+    await submit(tester);
+    expect(session.calls, 1);
+    expect(session.password == dummy, isTrue);
+  });
+
+  testWidgets(
+    'Login permits a legacy credential and clears stale server errors on edit',
+    (tester) async {
+      final session = await show(tester);
+      await tester.enterText(
+        find.byKey(const ValueKey('auth-email')),
+        'dummy@example.test',
+      );
+      final input = find.byKey(const ValueKey('auth-password'));
+      await tester.enterText(input, 'old123');
+      await submit(tester);
+      expect(session.calls, 1);
+      expect(session.password == 'old123', isTrue);
+      expect(find.text('Invalid email or password.'), findsOneWidget);
+      await tester.ensureVisible(input);
+      await tester.enterText(input, '  old123  ');
+      await tester.pumpAndSettle();
+      expect(find.text('Invalid email or password.'), findsNothing);
+      await submit(tester);
+      expect(session.password == '  old123  ', isTrue);
+    },
+  );
+
+  testWidgets(
+    'legacy Profile Setup requires a password and preserves typed spaces',
+    (tester) async {
+      final container = ProviderContainer(
+        overrides: [sessionControllerProvider.overrideWith(_Session.new)],
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: ProfileSetupScreen(phoneNumber: '9876543210'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final session =
+          container.read(sessionControllerProvider.notifier) as _Session;
+      final passwordField = find.descendant(
+        of: find.byKey(const ValueKey('profile-setup-password')),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(find.byType(TextField).first, 'Dummy Customer');
+      final button = find.text('Start exploring');
+      final scrollable = find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(button, 200, scrollable: scrollable);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(session.calls, 0);
+      await tester.scrollUntilVisible(
+        passwordField,
+        -200,
+        scrollable: scrollable,
+      );
+      expect(find.text('Enter a password.'), findsOneWidget);
+      await tester.ensureVisible(passwordField);
+      await tester.enterText(passwordField, '  demo  ');
+      await tester.pumpAndSettle();
+      expect(find.text('Enter a password.'), findsNothing);
+      final field = tester.widget<TextField>(passwordField);
+      expect(field.autocorrect, isFalse);
+      expect(field.enableSuggestions, isFalse);
+      await tester.tap(find.byTooltip('Show password'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(passwordField).obscureText, isFalse);
+      await tester.scrollUntilVisible(button, 200, scrollable: scrollable);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(session.calls, 1);
+      expect(session.password == '  demo  ', isTrue);
+    },
+  );
 }
 
 class _Session extends SessionController {
@@ -170,6 +323,7 @@ class _Session extends SessionController {
     required String password,
   }) async {
     calls++;
+    this.password = password;
     return false;
   }
 }

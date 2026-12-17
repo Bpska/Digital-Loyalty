@@ -1,6 +1,7 @@
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
+import 'package:scanloyal_customer/screens/vibes_screen.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -44,6 +45,12 @@ class ProfileScreen extends ConsumerStatefulWidget {
 }
 
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
+  Future<void> _openMyReviews() async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => const VibesScreen(myReviewsOnly: true),
+    ));
+    if (mounted) await ref.read(profileControllerProvider.notifier).refresh();
+  }
   bool _contactsOn = true;
   bool _uploadingAvatar = false;
   final ImagePicker _picker = ImagePicker();
@@ -454,7 +461,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           try {
                             await ref.read(profileRepositoryProvider).sendSupport(msgCtrl.text.trim());
                             if (ctx.mounted) Navigator.pop(ctx);
-                            if (mounted) {
+                            if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                  SnackBar(
                                   backgroundColor: HeyLaneColors.emerald,
@@ -463,7 +470,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               );
                             }
                           } catch (_) {
-                            setModalState(() => sending = false);
+                            if (modalCtx.mounted) setModalState(() => sending = false);
                           }
                         },
                   child: Text(sending ? context.tr('Sending...') : context.tr('Send Message')),
@@ -940,7 +947,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             cardColor: cardColor,
             borderColor: borderColor,
             mutedColor: mutedColor,
-            onTap: () => AppShellController.pushNamed(context, '/vibes'),
+            onTap: _openMyReviews,
           ),
         ),
       ],
@@ -974,7 +981,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: borderColor),
           ),
-          child: Column(children: children),
+          child: Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(20),
+            clipBehavior: Clip.antiAlias,
+            child: Column(children: children),
+          ),
         ),
       ],
     );
@@ -1029,12 +1041,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           icon: HeyLaneIconName.uiCircle,
           iconColor: HeyLaneColors.emerald,
           title: _tr('your_vibes', lang),
-          value: '',
+          value: context.tr('My Reviews'),
           textColor: textColor,
           mutedColor: mutedColor,
           dividerColor: borderColor,
           iconBg: context.heyLane.background,
-          onTap: () => AppShellController.pushNamed(context, '/vibes'),
+          onTap: _openMyReviews,
         ),
         _ProfileRow(
           icon: HeyLaneIconName.uiDocument,

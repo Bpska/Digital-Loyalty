@@ -1,0 +1,379 @@
+import { createHotContext as __vite__createHotContext } from "/@vite/client";import.meta.hot = __vite__createHotContext("/src/modules/settings/components/BusinessTaxSettings.jsx");import __vite__cjsImport0_react_jsxDevRuntime from "/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=76163f94"; const jsxDEV = __vite__cjsImport0_react_jsxDevRuntime["jsxDEV"];
+import * as RefreshRuntime from "/@react-refresh";
+const inWebWorker = typeof WorkerGlobalScope !== "undefined" && self instanceof WorkerGlobalScope;
+let prevRefreshReg;
+let prevRefreshSig;
+if (import.meta.hot && !inWebWorker) {
+  if (!window.$RefreshReg$) {
+    throw new Error(
+      "@vitejs/plugin-react can't detect preamble. Something is wrong."
+    );
+  }
+  prevRefreshReg = window.$RefreshReg$;
+  prevRefreshSig = window.$RefreshSig$;
+  window.$RefreshReg$ = RefreshRuntime.getRefreshReg("E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx");
+  window.$RefreshSig$ = RefreshRuntime.createSignatureFunctionForTransform;
+}
+var _s = $RefreshSig$();
+import __vite__cjsImport3_react from "/node_modules/.vite/deps/react.js?v=76163f94"; const React = __vite__cjsImport3_react.__esModule ? __vite__cjsImport3_react.default : __vite__cjsImport3_react; const forwardRef = __vite__cjsImport3_react["forwardRef"]; const useEffect = __vite__cjsImport3_react["useEffect"]; const useImperativeHandle = __vite__cjsImport3_react["useImperativeHandle"]; const useState = __vite__cjsImport3_react["useState"];
+import { CheckCircle2, Percent, Receipt, Loader2 } from "/node_modules/.vite/deps/lucide-react.js?v=76163f94";
+import { httpClient, safeErrorMessage } from "/src/core/api/httpClient.js";
+import { GST_STATES } from "/src/modules/settings/utils/gstStates.js";
+const fieldClass = "mt-1.5 h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100";
+const initial = { registration: "UNREGISTERED", gstin: "", stateCode: "", defaultGstRate: 0, priceIncludesTax: false };
+const BusinessTaxSettings = _s(forwardRef(_c = _s(function BusinessTaxSettings2({ category = "", onSavingChange, onMessage }, ref) {
+  _s();
+  const isHotel = /HOTEL|STAY|RESORT|LODGE|HOSTEL/i.test(category);
+  const isCafe = /CAFE|CAFÉ|COFFEE|RESTAURANT|DINING|BAKERY/i.test(category);
+  const priceLabel = isHotel ? "room or service" : isCafe ? "menu item" : "service";
+  const [form, setForm] = useState(initial);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [configured, setConfigured] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const set = (key, value) => setForm((current) => ({ ...current, [key]: value }));
+  const load = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await httpClient.get("/business/setup/tax");
+      const data = res?.data ?? res;
+      setForm({ ...initial, ...data });
+      setConfigured(data.configured);
+      setLoaded(true);
+    } catch (err) {
+      setError(safeErrorMessage(err, "Could not load tax settings."));
+    } finally {
+      setLoading(false);
+    }
+  };
+  useEffect(() => {
+    load();
+  }, []);
+  const save = async () => {
+    if (loading || saving || !loaded) return;
+    if (!form.stateCode) {
+      setError("Choose your state of registration.");
+      return;
+    }
+    const gstin = form.gstin.trim().toUpperCase();
+    if (form.registration !== "UNREGISTERED" && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gstin)) {
+      setError("Enter a valid 15-character GSTIN.");
+      return;
+    }
+    if (form.registration !== "UNREGISTERED" && gstin.slice(0, 2) !== form.stateCode) {
+      setError("GSTIN must start with your selected state code.");
+      return;
+    }
+    const rate = Number(form.defaultGstRate);
+    if (form.registration === "REGULAR" && (!/^\d+(\.\d{1,2})?$/.test(String(form.defaultGstRate)) || !Number.isFinite(rate) || rate < 0 || rate > 100)) {
+      setError("Enter a GST rate between 0 and 100 with up to two decimal places.");
+      return;
+    }
+    setSaving(true);
+    onSavingChange?.(true);
+    setError("");
+    try {
+      const res = await httpClient.patch("/business/setup/tax", { registration: form.registration, stateCode: form.stateCode, ...form.registration === "UNREGISTERED" ? {} : { gstin }, defaultGstRate: form.registration === "REGULAR" ? rate : 0, priceIncludesTax: form.priceIncludesTax });
+      const data = res?.data ?? res;
+      setForm({ ...initial, ...data });
+      setConfigured(true);
+      window.dispatchEvent(new Event("business_tax_updated"));
+      onMessage?.("success", isHotel ? "Tax & GST saved. New hotel quotes and service bills now use these defaults." : isCafe ? "Tax & GST saved. Your menu and new bills now use these settings." : "Tax & GST saved. Your service prices and new bookings now use these settings.");
+    } catch (err) {
+      setError(safeErrorMessage(err, "Could not save tax settings."));
+    } finally {
+      setSaving(false);
+      onSavingChange?.(false);
+    }
+  };
+  useImperativeHandle(ref, () => ({ save }));
+  const activeRate = form.registration === "REGULAR" ? Number(form.defaultGstRate) || 0 : 0;
+  const base = form.priceIncludesTax ? 1e3 / (1 + activeRate / 100) : 1e3;
+  const tax = form.priceIncludesTax ? 1e3 - base : base * activeRate / 100;
+  const total = form.priceIncludesTax ? 1e3 : base + tax;
+  if (loading) return /* @__PURE__ */ jsxDEV("div", { className: "flex items-center gap-2 rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500", children: [
+    /* @__PURE__ */ jsxDEV(Loader2, { className: "h-5 w-5 animate-spin" }, void 0, false, {
+      fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+      lineNumber: 68,
+      columnNumber: 136
+    }, this),
+    " Loading Tax & GST…"
+  ] }, void 0, true, {
+    fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+    lineNumber: 68,
+    columnNumber: 23
+  }, this);
+  return /* @__PURE__ */ jsxDEV("section", { className: "overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm", children: [
+    /* @__PURE__ */ jsxDEV("div", { className: "flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-5 sm:p-6", children: [
+      /* @__PURE__ */ jsxDEV("div", { className: "flex items-center gap-3", children: [
+        /* @__PURE__ */ jsxDEV("span", { className: "rounded-xl bg-emerald-50 p-3 text-emerald-700", children: /* @__PURE__ */ jsxDEV(Receipt, { className: "h-5 w-5" }, void 0, false, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+          lineNumber: 70,
+          columnNumber: 214
+        }, this) }, void 0, false, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+          lineNumber: 70,
+          columnNumber: 150
+        }, this),
+        /* @__PURE__ */ jsxDEV("div", { children: [
+          /* @__PURE__ */ jsxDEV("h2", { className: "text-base font-bold text-slate-900", children: "Tax & GST" }, void 0, false, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+            lineNumber: 70,
+            columnNumber: 257
+          }, this),
+          /* @__PURE__ */ jsxDEV("p", { className: "mt-1 text-sm text-slate-500", children: "Set up your business tax details in one place." }, void 0, false, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+            lineNumber: 70,
+            columnNumber: 322
+          }, this)
+        ] }, void 0, true, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+          lineNumber: 70,
+          columnNumber: 252
+        }, this)
+      ] }, void 0, true, {
+        fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+        lineNumber: 70,
+        columnNumber: 109
+      }, this),
+      configured && /* @__PURE__ */ jsxDEV("span", { className: "inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-sm font-semibold text-emerald-700", children: [
+        /* @__PURE__ */ jsxDEV(CheckCircle2, { className: "h-4 w-4" }, void 0, false, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+          lineNumber: 70,
+          columnNumber: 571
+        }, this),
+        " Configured"
+      ] }, void 0, true, {
+        fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+        lineNumber: 70,
+        columnNumber: 442
+      }, this)
+    ] }, void 0, true, {
+      fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+      lineNumber: 70,
+      columnNumber: 5
+    }, this),
+    /* @__PURE__ */ jsxDEV("div", { className: "space-y-6 p-5 sm:p-6", children: [
+      error && /* @__PURE__ */ jsxDEV("div", { role: "alert", className: "rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700", children: [
+        error,
+        /* @__PURE__ */ jsxDEV("button", { type: "button", onClick: load, className: "ml-3 font-semibold underline", children: "Reload settings" }, void 0, false, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+          lineNumber: 72,
+          columnNumber: 125
+        }, this)
+      ] }, void 0, true, {
+        fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+        lineNumber: 72,
+        columnNumber: 17
+      }, this),
+      /* @__PURE__ */ jsxDEV("fieldset", { disabled: saving || !loaded, className: "grid gap-5 sm:grid-cols-2 disabled:opacity-70", children: [
+        /* @__PURE__ */ jsxDEV("label", { className: "text-sm font-semibold text-slate-700", children: [
+          "GST registration",
+          /* @__PURE__ */ jsxDEV("select", { "aria-label": "GST registration", className: fieldClass, value: form.registration, onChange: (event) => set("registration", event.target.value), children: [
+            /* @__PURE__ */ jsxDEV("option", { value: "UNREGISTERED", children: "Not registered for GST" }, void 0, false, {
+              fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+              lineNumber: 74,
+              columnNumber: 230
+            }, this),
+            /* @__PURE__ */ jsxDEV("option", { value: "REGULAR", children: "Regular GST" }, void 0, false, {
+              fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+              lineNumber: 74,
+              columnNumber: 290
+            }, this),
+            /* @__PURE__ */ jsxDEV("option", { value: "COMPOSITION", children: "Composition scheme" }, void 0, false, {
+              fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+              lineNumber: 74,
+              columnNumber: 334
+            }, this)
+          ] }, void 0, true, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+            lineNumber: 74,
+            columnNumber: 81
+          }, this)
+        ] }, void 0, true, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+          lineNumber: 74,
+          columnNumber: 9
+        }, this),
+        /* @__PURE__ */ jsxDEV("label", { className: "text-sm font-semibold text-slate-700", children: [
+          "State of registration",
+          /* @__PURE__ */ jsxDEV("select", { "aria-label": "State of registration", className: fieldClass, value: form.stateCode, onChange: (event) => set("stateCode", event.target.value), children: [
+            /* @__PURE__ */ jsxDEV("option", { value: "", children: "Select state" }, void 0, false, {
+              fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+              lineNumber: 75,
+              columnNumber: 234
+            }, this),
+            GST_STATES.map(([code, name]) => /* @__PURE__ */ jsxDEV("option", { value: code, children: [
+              code,
+              " · ",
+              name
+            ] }, code, true, {
+              fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+              lineNumber: 75,
+              columnNumber: 306
+            }, this))
+          ] }, void 0, true, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+            lineNumber: 75,
+            columnNumber: 86
+          }, this)
+        ] }, void 0, true, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+          lineNumber: 75,
+          columnNumber: 9
+        }, this),
+        form.registration !== "UNREGISTERED" && /* @__PURE__ */ jsxDEV("label", { className: "text-sm font-semibold text-slate-700", children: [
+          "GSTIN",
+          /* @__PURE__ */ jsxDEV("input", { "aria-label": "GSTIN", className: `${fieldClass} font-mono uppercase`, maxLength: 15, value: form.gstin, onChange: (event) => set("gstin", event.target.value.toUpperCase().replace(/\s/g, "")), placeholder: "Enter your 15-character GSTIN" }, void 0, false, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+            lineNumber: 76,
+            columnNumber: 111
+          }, this)
+        ] }, void 0, true, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+          lineNumber: 76,
+          columnNumber: 50
+        }, this),
+        form.registration === "REGULAR" && /* @__PURE__ */ jsxDEV("label", { className: "text-sm font-semibold text-slate-700", children: [
+          "Default GST rate (%)",
+          /* @__PURE__ */ jsxDEV("div", { className: "relative", children: [
+            /* @__PURE__ */ jsxDEV("input", { "aria-label": "Default service GST percentage", type: "number", min: "0", max: "100", step: "0.01", className: `${fieldClass} pr-10`, value: form.defaultGstRate, onChange: (event) => set("defaultGstRate", event.target.value) }, void 0, false, {
+              fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+              lineNumber: 77,
+              columnNumber: 147
+            }, this),
+            /* @__PURE__ */ jsxDEV(Percent, { className: "absolute right-3 top-5 h-4 w-4 text-slate-400" }, void 0, false, {
+              fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+              lineNumber: 77,
+              columnNumber: 370
+            }, this)
+          ] }, void 0, true, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+            lineNumber: 77,
+            columnNumber: 121
+          }, this)
+        ] }, void 0, true, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+          lineNumber: 77,
+          columnNumber: 45
+        }, this),
+        form.registration === "REGULAR" && /* @__PURE__ */ jsxDEV("label", { className: "text-sm font-semibold text-slate-700 sm:col-span-2", children: [
+          "Price treatment",
+          /* @__PURE__ */ jsxDEV("select", { "aria-label": "Service pricing", className: fieldClass, value: form.priceIncludesTax ? "INCLUSIVE" : "EXCLUSIVE", onChange: (event) => set("priceIncludesTax", event.target.value === "INCLUSIVE"), children: [
+            /* @__PURE__ */ jsxDEV("option", { value: "EXCLUSIVE", children: "Add GST to the entered price" }, void 0, false, {
+              fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+              lineNumber: 78,
+              columnNumber: 330
+            }, this),
+            /* @__PURE__ */ jsxDEV("option", { value: "INCLUSIVE", children: "Entered prices already include GST" }, void 0, false, {
+              fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+              lineNumber: 78,
+              columnNumber: 393
+            }, this)
+          ] }, void 0, true, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+            lineNumber: 78,
+            columnNumber: 130
+          }, this)
+        ] }, void 0, true, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+          lineNumber: 78,
+          columnNumber: 45
+        }, this)
+      ] }, void 0, true, {
+        fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+        lineNumber: 73,
+        columnNumber: 7
+      }, this),
+      /* @__PURE__ */ jsxDEV("div", { className: "rounded-xl border border-emerald-100 bg-emerald-50 p-4 text-sm leading-relaxed text-emerald-900", children: [
+        form.registration === "REGULAR" ? isHotel ? "The business GST rate is the default for new room quotes and service bills. Specific accommodation tax slabs take priority where configured." : isCafe ? "Your saved GST rate applies automatically to your menu and new bills, including items added later. Discounts use the same GST settings." : "Your saved GST rate applies automatically to all services, including existing services and services added later. Offer prices use the same GST settings." : "GST will not be added to customer bills with this registration setting.",
+        " Existing bookings and completed payments keep their recorded amounts."
+      ] }, void 0, true, {
+        fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+        lineNumber: 80,
+        columnNumber: 7
+      }, this),
+      /* @__PURE__ */ jsxDEV("div", { className: "rounded-xl border border-slate-200 bg-slate-50 p-4", children: [
+        /* @__PURE__ */ jsxDEV("h3", { className: "text-sm font-semibold text-slate-800", children: [
+          "Example · ₹1,000 entered ",
+          priceLabel,
+          " price"
+        ] }, void 0, true, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+          lineNumber: 81,
+          columnNumber: 75
+        }, this),
+        /* @__PURE__ */ jsxDEV("div", { className: "mt-3 grid grid-cols-3 gap-3 text-sm", children: [["Service value", base], [`GST (${activeRate}%)`, tax], ["Customer pays", total]].map(([label, value]) => /* @__PURE__ */ jsxDEV("div", { children: [
+          /* @__PURE__ */ jsxDEV("p", { className: "text-slate-500", children: label }, void 0, false, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+            lineNumber: 81,
+            columnNumber: 354
+          }, this),
+          /* @__PURE__ */ jsxDEV("p", { className: "mt-1 font-bold text-slate-900", children: [
+            "₹",
+            value.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+          ] }, void 0, true, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+            lineNumber: 81,
+            columnNumber: 395
+          }, this)
+        ] }, label, true, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+          lineNumber: 81,
+          columnNumber: 337
+        }, this)) }, void 0, false, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+          lineNumber: 81,
+          columnNumber: 176
+        }, this)
+      ] }, void 0, true, {
+        fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+        lineNumber: 81,
+        columnNumber: 7
+      }, this),
+      /* @__PURE__ */ jsxDEV("button", { type: "button", onClick: save, disabled: saving || !loaded, className: "inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50", children: [
+        saving && /* @__PURE__ */ jsxDEV(Loader2, { className: "h-4 w-4 animate-spin" }, void 0, false, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+          lineNumber: 82,
+          columnNumber: 237
+        }, this),
+        saving ? "Saving…" : "Save Tax & GST"
+      ] }, void 0, true, {
+        fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+        lineNumber: 82,
+        columnNumber: 7
+      }, this)
+    ] }, void 0, true, {
+      fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+      lineNumber: 71,
+      columnNumber: 5
+    }, this)
+  ] }, void 0, true, {
+    fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx",
+    lineNumber: 69,
+    columnNumber: 10
+  }, this);
+}, "tZzgWmLwpVYNAHE7EV611XCY0Qk=")), "tZzgWmLwpVYNAHE7EV611XCY0Qk=");
+_c2 = BusinessTaxSettings;
+export default BusinessTaxSettings;
+var _c, _c2;
+$RefreshReg$(_c, "BusinessTaxSettings$forwardRef");
+$RefreshReg$(_c2, "BusinessTaxSettings");
+if (import.meta.hot && !inWebWorker) {
+  window.$RefreshReg$ = prevRefreshReg;
+  window.$RefreshSig$ = prevRefreshSig;
+}
+if (import.meta.hot && !inWebWorker) {
+  RefreshRuntime.__hmr_import(import.meta.url).then((currentExports) => {
+    RefreshRuntime.registerExportsForReactRefresh("E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx", currentExports);
+    import.meta.hot.accept((nextExports) => {
+      if (!nextExports) return;
+      const invalidateMessage = RefreshRuntime.validateRefreshBoundaryAndEnqueueUpdate("E:/HeyLane_System/frontend/src/modules/settings/components/BusinessTaxSettings.jsx", currentExports, nextExports);
+      if (invalidateMessage) import.meta.hot.invalidate(invalidateMessage);
+    });
+  });
+}
+
+//# sourceMappingURL=data:application/json;base64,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Qyx1QkFBdUIsR0FBR0MsdUJBQXVCLEVBQUUsQ0FBQztBQUFBLGVBQW5JO0FBQUE7QUFBQTtBQUFBO0FBQUEsaUJBQXFJO0FBQUEsYUFBckxILE9BQVY7QUFBQTtBQUFBO0FBQUE7QUFBQSxlQUFtTSxDQUFNLEtBQTFXO0FBQUE7QUFBQTtBQUFBO0FBQUEsZUFBNFc7QUFBQSxXQUFyaEI7QUFBQTtBQUFBO0FBQUE7QUFBQSxhQUEyaEI7QUFBQSxNQUMzaEIsdUJBQUMsWUFBTyxNQUFLLFVBQVMsU0FBU3RCLE1BQU0sVUFBVWpCLFVBQVUsQ0FBQ00sUUFBUSxXQUFVLGdKQUFnSk47QUFBQUEsa0JBQVUsdUJBQUMsV0FBUSxXQUFVLDBCQUFuQjtBQUFBO0FBQUE7QUFBQTtBQUFBLGVBQXlDO0FBQUEsUUFBS0EsU0FBUyxZQUFZO0FBQUEsV0FBelM7QUFBQTtBQUFBO0FBQUE7QUFBQSxhQUEwVDtBQUFBLFNBWDVUO0FBQUE7QUFBQTtBQUFBO0FBQUEsV0FZQTtBQUFBLE9BZEs7QUFBQTtBQUFBO0FBQUE7QUFBQSxTQWVQO0FBQ0YsR0FBQyxrQ0FBQztBQUFDMkMsTUExREcxRDtBQTJETixlQUFlQTtBQUFvQixJQUFBRSxJQUFBd0Q7QUFBQSxhQUFBeEQsSUFBQTtBQUFBLGFBQUF3RCxLQUFBIiwibmFtZXMiOlsiUmVhY3QiLCJmb3J3YXJkUmVmIiwidXNlRWZmZWN0IiwidXNlSW1wZXJhdGl2ZUhhbmRsZSIsInVzZVN0YXRlIiwiQ2hlY2tDaXJjbGUyIiwiUGVyY2VudCIsIlJlY2VpcHQiLCJMb2FkZXIyIiwiaHR0cENsaWVudCIsInNhZmVFcnJvck1lc3NhZ2UiLCJHU1RfU1RBVEVTIiwiZmllbGRDbGFzcyIsImluaXRpYWwiLCJyZWdpc3RyYXRpb24iLCJnc3RpbiIsInN0YXRlQ29kZSIsImRlZmF1bHRHc3RSYXRlIiwicHJpY2VJbmNsdWRlc1RheCIsIkJ1c2luZXNzVGF4U2V0dGluZ3MiLCJfcyIsIl9jIiwiY2F0ZWdvcnkiLCJvblNhdmluZ0NoYW5nZSIsIm9uTWVzc2FnZSIsInJlZiIsImlzSG90ZWwiLCJ0ZXN0IiwiaXNDYWZlIiwicHJpY2VMYWJlbCIsImZvcm0iLCJzZXRGb3JtIiwibG9hZGluZyIsInNldExvYWRpbmciLCJzYXZpbmciLCJzZXRTYXZpbmciLCJlcnJvciIsInNldEVycm9yIiwiY29uZmlndXJlZCIsInNldENvbmZpZ3VyZWQiLCJsb2FkZWQiLCJzZXRMb2FkZWQiLCJzZXQiLCJrZXkiLCJ2YWx1ZSIsImN1cnJlbnQiLCJsb2FkIiwicmVzIiwiZ2V0IiwiZGF0YSIsImVyciIsInNhdmUiLCJ0cmltIiwidG9VcHBlckNhc2UiLCJzbGljZSIsInJhdGUiLCJOdW1iZXIiLCJTdHJpbmciLCJpc0Zpbml0ZSIsInBhdGNoIiwid2luZG93IiwiZGlzcGF0Y2hFdmVudCIsIkV2ZW50IiwiYWN0aXZlUmF0ZSIsImJhc2UiLCJ0YXgiLCJ0b3RhbCIsImV2ZW50IiwidGFyZ2V0IiwibWFwIiwiY29kZSIsIm5hbWUiLCJyZXBsYWNlIiwibGFiZWwiLCJ0b0xvY2FsZVN0cmluZyIsIm1pbmltdW1GcmFjdGlvbkRpZ2l0cyIsIm1heGltdW1GcmFjdGlvbkRpZ2l0cyIsIl9jMiJdLCJpZ25vcmVMaXN0IjpbXSwic291cmNlcyI6WyJCdXNpbmVzc1RheFNldHRpbmdzLmpzeCJdLCJzb3VyY2VzQ29udGVudCI6WyJpbXBvcnQgUmVhY3QsIHsgZm9yd2FyZFJlZiwgdXNlRWZmZWN0LCB1c2VJbXBlcmF0aXZlSGFuZGxlLCB1c2VTdGF0ZSB9IGZyb20gJ3JlYWN0JztcclxuaW1wb3J0IHsgQ2hlY2tDaXJjbGUyLCBQZXJjZW50LCBSZWNlaXB0LCBMb2FkZXIyIH0gZnJvbSAnbHVjaWRlLXJlYWN0JztcclxuaW1wb3J0IHsgaHR0cENsaWVudCwgc2FmZUVycm9yTWVzc2FnZSB9IGZyb20gJ0AvY29yZS9hcGkvaHR0cENsaWVudCc7XHJcbmltcG9ydCB7IEdTVF9TVEFURVMgfSBmcm9tICcuLi91dGlscy9nc3RTdGF0ZXMnO1xyXG5cclxuY29uc3QgZmllbGRDbGFzcyA9ICdtdC0xLjUgaC0xMSB3LWZ1bGwgcm91bmRlZC14bCBib3JkZXIgYm9yZGVyLXNsYXRlLTIwMCBiZy13aGl0ZSBweC0zIHRleHQtc20gdGV4dC1zbGF0ZS04MDAgb3V0bGluZS1ub25lIGZvY3VzOmJvcmRlci1lbWVyYWxkLTYwMCBmb2N1czpyaW5nLTIgZm9jdXM6cmluZy1lbWVyYWxkLTEwMCc7XHJcbmNvbnN0IGluaXRpYWwgPSB7IHJlZ2lzdHJhdGlvbjogJ1VOUkVHSVNURVJFRCcsIGdzdGluOiAnJywgc3RhdGVDb2RlOiAnJywgZGVmYXVsdEdzdFJhdGU6IDAsIHByaWNlSW5jbHVkZXNUYXg6IGZhbHNlIH07XHJcbmNvbnN0IEJ1c2luZXNzVGF4U2V0dGluZ3MgPSBmb3J3YXJkUmVmKGZ1bmN0aW9uIEJ1c2luZXNzVGF4U2V0dGluZ3MoeyBjYXRlZ29yeSA9ICcnLCBvblNhdmluZ0NoYW5nZSwgb25NZXNzYWdlIH0sIHJlZikge1xyXG4gIGNvbnN0IGlzSG90ZWwgPSAvSE9URUx8U1RBWXxSRVNPUlR8TE9ER0V8SE9TVEVML2kudGVzdChjYXRlZ29yeSk7XHJcbiAgY29uc3QgaXNDYWZlID0gL0NBRkV8Q0FGw4l8Q09GRkVFfFJFU1RBVVJBTlR8RElOSU5HfEJBS0VSWS9pLnRlc3QoY2F0ZWdvcnkpO1xyXG4gIGNvbnN0IHByaWNlTGFiZWwgPSBpc0hvdGVsID8gJ3Jvb20gb3Igc2VydmljZScgOiBpc0NhZmUgPyAnbWVudSBpdGVtJyA6ICdzZXJ2aWNlJztcclxuICBjb25zdCBbZm9ybSwgc2V0Rm9ybV0gPSB1c2VTdGF0ZShpbml0aWFsKTtcclxuICBjb25zdCBbbG9hZGluZywgc2V0TG9hZGluZ10gPSB1c2VTdGF0ZSh0cnVlKTtcclxuICBjb25zdCBbc2F2aW5nLCBzZXRTYXZpbmddID0gdXNlU3RhdGUoZmFsc2UpO1xyXG4gIGNvbnN0IFtlcnJvciwgc2V0RXJyb3JdID0gdXNlU3RhdGUoJycpO1xyXG4gIGNvbnN0IFtjb25maWd1cmVkLCBzZXRDb25maWd1cmVkXSA9IHVzZVN0YXRlKGZhbHNlKTtcclxuICBjb25zdCBbbG9hZGVkLCBzZXRMb2FkZWRdID0gdXNlU3RhdGUoZmFsc2UpO1xyXG4gIGNvbnN0IHNldCA9IChrZXksIHZhbHVlKSA9PiBzZXRGb3JtKChjdXJyZW50KSA9PiAoeyAuLi5jdXJyZW50LCBba2V5XTogdmFsdWUgfSkpO1xyXG4gIGNvbnN0IGxvYWQgPSBhc3luYyAoKSA9PiB7XHJcbiAgICBzZXRMb2FkaW5nKHRydWUpOyBzZXRFcnJvcignJyk7XHJcbiAgICB0cnkgeyBjb25zdCByZXMgPSBhd2FpdCBodHRwQ2xpZW50LmdldCgnL2J1c2luZXNzL3NldHVwL3RheCcpOyBjb25zdCBkYXRhID0gcmVzPy5kYXRhID8/IHJlczsgc2V0Rm9ybSh7IC4uLmluaXRpYWwsIC4uLmRhdGEgfSk7IHNldENvbmZpZ3VyZWQoZGF0YS5jb25maWd1cmVkKTsgc2V0TG9hZGVkKHRydWUpOyB9XHJcbiAgICBjYXRjaCAoZXJyKSB7IHNldEVycm9yKHNhZmVFcnJvck1lc3NhZ2UoZXJyLCAnQ291bGQgbm90IGxvYWQgdGF4IHNldHRpbmdzLicpKTsgfVxyXG4gICAgZmluYWxseSB7IHNldExvYWRpbmcoZmFsc2UpOyB9XHJcbiAgfTtcclxuICB1c2VFZmZlY3QoKCkgPT4geyBsb2FkKCk7IH0sIFtdKTtcclxuICBjb25zdCBzYXZlID0gYXN5bmMgKCkgPT4ge1xyXG4gICAgaWYgKGxvYWRpbmcgfHwgc2F2aW5nIHx8ICFsb2FkZWQpIHJldHVybjtcclxuICAgIGlmICghZm9ybS5zdGF0ZUNvZGUpIHsgc2V0RXJyb3IoJ0Nob29zZSB5b3VyIHN0YXRlIG9mIHJlZ2lzdHJhdGlvbi4nKTsgcmV0dXJuOyB9XHJcbiAgICBjb25zdCBnc3RpbiA9IGZvcm0uZ3N0aW4udHJpbSgpLnRvVXBwZXJDYXNlKCk7XHJcbiAgICBpZiAoZm9ybS5yZWdpc3RyYXRpb24gIT09ICdVTlJFR0lTVEVSRUQnICYmICEvXlswLTldezJ9W0EtWl17NX1bMC05XXs0fVtBLVpdWzEtOUEtWl1aWzAtOUEtWl0kLy50ZXN0KGdzdGluKSkgeyBzZXRFcnJvcignRW50ZXIgYSB2YWxpZCAxNS1jaGFyYWN0ZXIgR1NUSU4uJyk7IHJldHVybjsgfVxyXG4gICAgaWYgKGZvcm0ucmVnaXN0cmF0aW9uICE9PSAnVU5SRUdJU1RFUkVEJyAmJiBnc3Rpbi5zbGljZSgwLCAyKSAhPT0gZm9ybS5zdGF0ZUNvZGUpIHsgc2V0RXJyb3IoJ0dTVElOIG11c3Qgc3RhcnQgd2l0aCB5b3VyIHNlbGVjdGVkIHN0YXRlIGNvZGUuJyk7IHJldHVybjsgfVxyXG4gICAgY29uc3QgcmF0ZSA9IE51bWJlcihmb3JtLmRlZmF1bHRHc3RSYXRlKTtcclxuICAgIGlmIChmb3JtLnJlZ2lzdHJhdGlvbiA9PT0gJ1JFR1VMQVInICYmICghL15cXGQrKFxcLlxcZHsxLDJ9KT8kLy50ZXN0KFN0cmluZyhmb3JtLmRlZmF1bHRHc3RSYXRlKSkgfHwgIU51bWJlci5pc0Zpbml0ZShyYXRlKSB8fCByYXRlIDwgMCB8fCByYXRlID4gMTAwKSkgeyBzZXRFcnJvcignRW50ZXIgYSBHU1QgcmF0ZSBiZXR3ZWVuIDAgYW5kIDEwMCB3aXRoIHVwIHRvIHR3byBkZWNpbWFsIHBsYWNlcy4nKTsgcmV0dXJuOyB9XHJcbiAgICBzZXRTYXZpbmcodHJ1ZSk7IG9uU2F2aW5nQ2hhbmdlPy4odHJ1ZSk7IHNldEVycm9yKCcnKTtcclxuICAgIHRyeSB7XHJcbiAgICAgIGNvbnN0IHJlcyA9IGF3YWl0IGh0dHBDbGllbnQucGF0Y2goJy9idXNpbmVzcy9zZXR1cC90YXgnLCB7IHJlZ2lzdHJhdGlvbjogZm9ybS5yZWdpc3RyYXRpb24sIHN0YXRlQ29kZTogZm9ybS5zdGF0ZUNvZGUsIC4uLihmb3JtLnJlZ2lzdHJhdGlvbiA9PT0gJ1VOUkVHSVNURVJFRCcgPyB7fSA6IHsgZ3N0aW4gfSksIGRlZmF1bHRHc3RSYXRlOiBmb3JtLnJlZ2lzdHJhdGlvbiA9PT0gJ1JFR1VMQVInID8gcmF0ZSA6IDAsIHByaWNlSW5jbHVkZXNUYXg6IGZvcm0ucHJpY2VJbmNsdWRlc1RheCB9KTtcclxuICAgICAgY29uc3QgZGF0YSA9IHJlcz8uZGF0YSA/PyByZXM7XHJcbiAgICAgIHNldEZvcm0oeyAuLi5pbml0aWFsLCAuLi5kYXRhIH0pOyBzZXRDb25maWd1cmVkKHRydWUpO1xyXG4gICAgICB3aW5kb3cuZGlzcGF0Y2hFdmVudChuZXcgRXZlbnQoJ2J1c2luZXNzX3RheF91cGRhdGVkJykpO1xyXG4gICAgICBvbk1lc3NhZ2U/Lignc3VjY2VzcycsIGlzSG90ZWwgPyAnVGF4ICYgR1NUIHNhdmVkLiBOZXcgaG90ZWwgcXVvdGVzIGFuZCBzZXJ2aWNlIGJpbGxzIG5vdyB1c2UgdGhlc2UgZGVmYXVsdHMuJyA6IGlzQ2FmZSA/ICdUYXggJiBHU1Qgc2F2ZWQuIFlvdXIgbWVudSBhbmQgbmV3IGJpbGxzIG5vdyB1c2UgdGhlc2Ugc2V0dGluZ3MuJyA6ICdUYXggJiBHU1Qgc2F2ZWQuIFlvdXIgc2VydmljZSBwcmljZXMgYW5kIG5ldyBib29raW5ncyBub3cgdXNlIHRoZXNlIHNldHRpbmdzLicpO1xyXG4gICAgfSBjYXRjaCAoZXJyKSB7IHNldEVycm9yKHNhZmVFcnJvck1lc3NhZ2UoZXJyLCAnQ291bGQgbm90IHNhdmUgdGF4IHNldHRpbmdzLicpKTsgfVxyXG4gICAgZmluYWxseSB7IHNldFNhdmluZyhmYWxzZSk7IG9uU2F2aW5nQ2hhbmdlPy4oZmFsc2UpOyB9XHJcbiAgfTtcclxuICB1c2VJbXBlcmF0aXZlSGFuZGxlKHJlZiwgKCkgPT4gKHsgc2F2ZSB9KSk7XHJcbiAgY29uc3QgYWN0aXZlUmF0ZSA9IGZvcm0ucmVnaXN0cmF0aW9uID09PSAnUkVHVUxBUicgPyBOdW1iZXIoZm9ybS5kZWZhdWx0R3N0UmF0ZSkgfHwgMCA6IDA7XHJcbiAgY29uc3QgYmFzZSA9IGZvcm0ucHJpY2VJbmNsdWRlc1RheCA/IDEwMDAgLyAoMSArIGFjdGl2ZVJhdGUgLyAxMDApIDogMTAwMDtcclxuICBjb25zdCB0YXggPSBmb3JtLnByaWNlSW5jbHVkZXNUYXggPyAxMDAwIC0gYmFzZSA6IGJhc2UgKiBhY3RpdmVSYXRlIC8gMTAwO1xyXG4gIGNvbnN0IHRvdGFsID0gZm9ybS5wcmljZUluY2x1ZGVzVGF4ID8gMTAwMCA6IGJhc2UgKyB0YXg7XHJcbiAgaWYgKGxvYWRpbmcpIHJldHVybiA8ZGl2IGNsYXNzTmFtZT1cImZsZXggaXRlbXMtY2VudGVyIGdhcC0yIHJvdW5kZWQtMnhsIGJvcmRlciBib3JkZXItc2xhdGUtMjAwIGJnLXdoaXRlIHAtNiB0ZXh0LXNtIHRleHQtc2xhdGUtNTAwXCI+PExvYWRlcjIgY2xhc3NOYW1lPVwiaC01IHctNSBhbmltYXRlLXNwaW5cIiAvPiBMb2FkaW5nIFRheCAmIEdTVOKApjwvZGl2PjtcclxuICByZXR1cm4gPHNlY3Rpb24gY2xhc3NOYW1lPVwib3ZlcmZsb3ctaGlkZGVuIHJvdW5kZWQtMnhsIGJvcmRlciBib3JkZXItc2xhdGUtMjAwIGJnLXdoaXRlIHNoYWRvdy1zbVwiPlxyXG4gICAgPGRpdiBjbGFzc05hbWU9XCJmbGV4IGZsZXgtd3JhcCBpdGVtcy1jZW50ZXIganVzdGlmeS1iZXR3ZWVuIGdhcC0zIGJvcmRlci1iIGJvcmRlci1zbGF0ZS0xMDAgcC01IHNtOnAtNlwiPjxkaXYgY2xhc3NOYW1lPVwiZmxleCBpdGVtcy1jZW50ZXIgZ2FwLTNcIj48c3BhbiBjbGFzc05hbWU9XCJyb3VuZGVkLXhsIGJnLWVtZXJhbGQtNTAgcC0zIHRleHQtZW1lcmFsZC03MDBcIj48UmVjZWlwdCBjbGFzc05hbWU9XCJoLTUgdy01XCIgLz48L3NwYW4+PGRpdj48aDIgY2xhc3NOYW1lPVwidGV4dC1iYXNlIGZvbnQtYm9sZCB0ZXh0LXNsYXRlLTkwMFwiPlRheCAmIEdTVDwvaDI+PHAgY2xhc3NOYW1lPVwibXQtMSB0ZXh0LXNtIHRleHQtc2xhdGUtNTAwXCI+U2V0IHVwIHlvdXIgYnVzaW5lc3MgdGF4IGRldGFpbHMgaW4gb25lIHBsYWNlLjwvcD48L2Rpdj48L2Rpdj57Y29uZmlndXJlZCAmJiA8c3BhbiBjbGFzc05hbWU9XCJpbmxpbmUtZmxleCBpdGVtcy1jZW50ZXIgZ2FwLTEuNSByb3VuZGVkLWZ1bGwgYmctZW1lcmFsZC01MCBweC0zIHB5LTEuNSB0ZXh0LXNtIGZvbnQtc2VtaWJvbGQgdGV4dC1lbWVyYWxkLTcwMFwiPjxDaGVja0NpcmNsZTIgY2xhc3NOYW1lPVwiaC00IHctNFwiIC8+IENvbmZpZ3VyZWQ8L3NwYW4+fTwvZGl2PlxyXG4gICAgPGRpdiBjbGFzc05hbWU9XCJzcGFjZS15LTYgcC01IHNtOnAtNlwiPlxyXG4gICAgICB7ZXJyb3IgJiYgPGRpdiByb2xlPVwiYWxlcnRcIiBjbGFzc05hbWU9XCJyb3VuZGVkLXhsIGJvcmRlciBib3JkZXItcm9zZS0yMDAgYmctcm9zZS01MCBwLTMgdGV4dC1zbSB0ZXh0LXJvc2UtNzAwXCI+e2Vycm9yfTxidXR0b24gdHlwZT1cImJ1dHRvblwiIG9uQ2xpY2s9e2xvYWR9IGNsYXNzTmFtZT1cIm1sLTMgZm9udC1zZW1pYm9sZCB1bmRlcmxpbmVcIj5SZWxvYWQgc2V0dGluZ3M8L2J1dHRvbj48L2Rpdj59XHJcbiAgICAgIDxmaWVsZHNldCBkaXNhYmxlZD17c2F2aW5nIHx8ICFsb2FkZWR9IGNsYXNzTmFtZT1cImdyaWQgZ2FwLTUgc206Z3JpZC1jb2xzLTIgZGlzYWJsZWQ6b3BhY2l0eS03MFwiPlxyXG4gICAgICAgIDxsYWJlbCBjbGFzc05hbWU9XCJ0ZXh0LXNtIGZvbnQtc2VtaWJvbGQgdGV4dC1zbGF0ZS03MDBcIj5HU1QgcmVnaXN0cmF0aW9uPHNlbGVjdCBhcmlhLWxhYmVsPVwiR1NUIHJlZ2lzdHJhdGlvblwiIGNsYXNzTmFtZT17ZmllbGRDbGFzc30gdmFsdWU9e2Zvcm0ucmVnaXN0cmF0aW9ufSBvbkNoYW5nZT17KGV2ZW50KSA9PiBzZXQoJ3JlZ2lzdHJhdGlvbicsIGV2ZW50LnRhcmdldC52YWx1ZSl9PjxvcHRpb24gdmFsdWU9XCJVTlJFR0lTVEVSRURcIj5Ob3QgcmVnaXN0ZXJlZCBmb3IgR1NUPC9vcHRpb24+PG9wdGlvbiB2YWx1ZT1cIlJFR1VMQVJcIj5SZWd1bGFyIEdTVDwvb3B0aW9uPjxvcHRpb24gdmFsdWU9XCJDT01QT1NJVElPTlwiPkNvbXBvc2l0aW9uIHNjaGVtZTwvb3B0aW9uPjwvc2VsZWN0PjwvbGFiZWw+XHJcbiAgICAgICAgPGxhYmVsIGNsYXNzTmFtZT1cInRleHQtc20gZm9udC1zZW1pYm9sZCB0ZXh0LXNsYXRlLTcwMFwiPlN0YXRlIG9mIHJlZ2lzdHJhdGlvbjxzZWxlY3QgYXJpYS1sYWJlbD1cIlN0YXRlIG9mIHJlZ2lzdHJhdGlvblwiIGNsYXNzTmFtZT17ZmllbGRDbGFzc30gdmFsdWU9e2Zvcm0uc3RhdGVDb2RlfSBvbkNoYW5nZT17KGV2ZW50KSA9PiBzZXQoJ3N0YXRlQ29kZScsIGV2ZW50LnRhcmdldC52YWx1ZSl9PjxvcHRpb24gdmFsdWU9XCJcIj5TZWxlY3Qgc3RhdGU8L29wdGlvbj57R1NUX1NUQVRFUy5tYXAoKFtjb2RlLCBuYW1lXSkgPT4gPG9wdGlvbiBrZXk9e2NvZGV9IHZhbHVlPXtjb2RlfT57Y29kZX0gwrcge25hbWV9PC9vcHRpb24+KX08L3NlbGVjdD48L2xhYmVsPlxyXG4gICAgICAgIHtmb3JtLnJlZ2lzdHJhdGlvbiAhPT0gJ1VOUkVHSVNURVJFRCcgJiYgPGxhYmVsIGNsYXNzTmFtZT1cInRleHQtc20gZm9udC1zZW1pYm9sZCB0ZXh0LXNsYXRlLTcwMFwiPkdTVElOPGlucHV0IGFyaWEtbGFiZWw9XCJHU1RJTlwiIGNsYXNzTmFtZT17YCR7ZmllbGRDbGFzc30gZm9udC1tb25vIHVwcGVyY2FzZWB9IG1heExlbmd0aD17MTV9IHZhbHVlPXtmb3JtLmdzdGlufSBvbkNoYW5nZT17KGV2ZW50KSA9PiBzZXQoJ2dzdGluJywgZXZlbnQudGFyZ2V0LnZhbHVlLnRvVXBwZXJDYXNlKCkucmVwbGFjZSgvXFxzL2csICcnKSl9IHBsYWNlaG9sZGVyPVwiRW50ZXIgeW91ciAxNS1jaGFyYWN0ZXIgR1NUSU5cIiAvPjwvbGFiZWw+fVxyXG4gICAgICAgIHtmb3JtLnJlZ2lzdHJhdGlvbiA9PT0gJ1JFR1VMQVInICYmIDxsYWJlbCBjbGFzc05hbWU9XCJ0ZXh0LXNtIGZvbnQtc2VtaWJvbGQgdGV4dC1zbGF0ZS03MDBcIj5EZWZhdWx0IEdTVCByYXRlICglKTxkaXYgY2xhc3NOYW1lPVwicmVsYXRpdmVcIj48aW5wdXQgYXJpYS1sYWJlbD1cIkRlZmF1bHQgc2VydmljZSBHU1QgcGVyY2VudGFnZVwiIHR5cGU9XCJudW1iZXJcIiBtaW49XCIwXCIgbWF4PVwiMTAwXCIgc3RlcD1cIjAuMDFcIiBjbGFzc05hbWU9e2Ake2ZpZWxkQ2xhc3N9IHByLTEwYH0gdmFsdWU9e2Zvcm0uZGVmYXVsdEdzdFJhdGV9IG9uQ2hhbmdlPXsoZXZlbnQpID0+IHNldCgnZGVmYXVsdEdzdFJhdGUnLCBldmVudC50YXJnZXQudmFsdWUpfSAvPjxQZXJjZW50IGNsYXNzTmFtZT1cImFic29sdXRlIHJpZ2h0LTMgdG9wLTUgaC00IHctNCB0ZXh0LXNsYXRlLTQwMFwiIC8+PC9kaXY+PC9sYWJlbD59XHJcbiAgICAgICAge2Zvcm0ucmVnaXN0cmF0aW9uID09PSAnUkVHVUxBUicgJiYgPGxhYmVsIGNsYXNzTmFtZT1cInRleHQtc20gZm9udC1zZW1pYm9sZCB0ZXh0LXNsYXRlLTcwMCBzbTpjb2wtc3Bhbi0yXCI+UHJpY2UgdHJlYXRtZW50PHNlbGVjdCBhcmlhLWxhYmVsPVwiU2VydmljZSBwcmljaW5nXCIgY2xhc3NOYW1lPXtmaWVsZENsYXNzfSB2YWx1ZT17Zm9ybS5wcmljZUluY2x1ZGVzVGF4ID8gJ0lOQ0xVU0lWRScgOiAnRVhDTFVTSVZFJ30gb25DaGFuZ2U9eyhldmVudCkgPT4gc2V0KCdwcmljZUluY2x1ZGVzVGF4JywgZXZlbnQudGFyZ2V0LnZhbHVlID09PSAnSU5DTFVTSVZFJyl9PjxvcHRpb24gdmFsdWU9XCJFWENMVVNJVkVcIj5BZGQgR1NUIHRvIHRoZSBlbnRlcmVkIHByaWNlPC9vcHRpb24+PG9wdGlvbiB2YWx1ZT1cIklOQ0xVU0lWRVwiPkVudGVyZWQgcHJpY2VzIGFscmVhZHkgaW5jbHVkZSBHU1Q8L29wdGlvbj48L3NlbGVjdD48L2xhYmVsPn1cclxuICAgICAgPC9maWVsZHNldD5cclxuICAgICAgPGRpdiBjbGFzc05hbWU9XCJyb3VuZGVkLXhsIGJvcmRlciBib3JkZXItZW1lcmFsZC0xMDAgYmctZW1lcmFsZC01MCBwLTQgdGV4dC1zbSBsZWFkaW5nLXJlbGF4ZWQgdGV4dC1lbWVyYWxkLTkwMFwiPntmb3JtLnJlZ2lzdHJhdGlvbiA9PT0gJ1JFR1VMQVInID8gaXNIb3RlbCA/ICdUaGUgYnVzaW5lc3MgR1NUIHJhdGUgaXMgdGhlIGRlZmF1bHQgZm9yIG5ldyByb29tIHF1b3RlcyBhbmQgc2VydmljZSBiaWxscy4gU3BlY2lmaWMgYWNjb21tb2RhdGlvbiB0YXggc2xhYnMgdGFrZSBwcmlvcml0eSB3aGVyZSBjb25maWd1cmVkLicgOiBpc0NhZmUgPyAnWW91ciBzYXZlZCBHU1QgcmF0ZSBhcHBsaWVzIGF1dG9tYXRpY2FsbHkgdG8geW91ciBtZW51IGFuZCBuZXcgYmlsbHMsIGluY2x1ZGluZyBpdGVtcyBhZGRlZCBsYXRlci4gRGlzY291bnRzIHVzZSB0aGUgc2FtZSBHU1Qgc2V0dGluZ3MuJyA6ICdZb3VyIHNhdmVkIEdTVCByYXRlIGFwcGxpZXMgYXV0b21hdGljYWxseSB0byBhbGwgc2VydmljZXMsIGluY2x1ZGluZyBleGlzdGluZyBzZXJ2aWNlcyBhbmQgc2VydmljZXMgYWRkZWQgbGF0ZXIuIE9mZmVyIHByaWNlcyB1c2UgdGhlIHNhbWUgR1NUIHNldHRpbmdzLicgOiAnR1NUIHdpbGwgbm90IGJlIGFkZGVkIHRvIGN1c3RvbWVyIGJpbGxzIHdpdGggdGhpcyByZWdpc3RyYXRpb24gc2V0dGluZy4nfSBFeGlzdGluZyBib29raW5ncyBhbmQgY29tcGxldGVkIHBheW1lbnRzIGtlZXAgdGhlaXIgcmVjb3JkZWQgYW1vdW50cy48L2Rpdj5cclxuICAgICAgPGRpdiBjbGFzc05hbWU9XCJyb3VuZGVkLXhsIGJvcmRlciBib3JkZXItc2xhdGUtMjAwIGJnLXNsYXRlLTUwIHAtNFwiPjxoMyBjbGFzc05hbWU9XCJ0ZXh0LXNtIGZvbnQtc2VtaWJvbGQgdGV4dC1zbGF0ZS04MDBcIj5FeGFtcGxlIMK3IOKCuTEsMDAwIGVudGVyZWQge3ByaWNlTGFiZWx9IHByaWNlPC9oMz48ZGl2IGNsYXNzTmFtZT1cIm10LTMgZ3JpZCBncmlkLWNvbHMtMyBnYXAtMyB0ZXh0LXNtXCI+e1tbJ1NlcnZpY2UgdmFsdWUnLCBiYXNlXSwgW2BHU1QgKCR7YWN0aXZlUmF0ZX0lKWAsIHRheF0sIFsnQ3VzdG9tZXIgcGF5cycsIHRvdGFsXV0ubWFwKChbbGFiZWwsIHZhbHVlXSkgPT4gPGRpdiBrZXk9e2xhYmVsfT48cCBjbGFzc05hbWU9XCJ0ZXh0LXNsYXRlLTUwMFwiPntsYWJlbH08L3A+PHAgY2xhc3NOYW1lPVwibXQtMSBmb250LWJvbGQgdGV4dC1zbGF0ZS05MDBcIj7igrl7dmFsdWUudG9Mb2NhbGVTdHJpbmcoJ2VuLUlOJywgeyBtaW5pbXVtRnJhY3Rpb25EaWdpdHM6IDIsIG1heGltdW1GcmFjdGlvbkRpZ2l0czogMiB9KX08L3A+PC9kaXY+KX08L2Rpdj48L2Rpdj5cclxuICAgICAgPGJ1dHRvbiB0eXBlPVwiYnV0dG9uXCIgb25DbGljaz17c2F2ZX0gZGlzYWJsZWQ9e3NhdmluZyB8fCAhbG9hZGVkfSBjbGFzc05hbWU9XCJpbmxpbmUtZmxleCBpdGVtcy1jZW50ZXIgZ2FwLTIgcm91bmRlZC14bCBiZy1lbWVyYWxkLTcwMCBweC01IHB5LTMgdGV4dC1zbSBmb250LXNlbWlib2xkIHRleHQtd2hpdGUgaG92ZXI6YmctZW1lcmFsZC04MDAgZGlzYWJsZWQ6b3BhY2l0eS01MFwiPntzYXZpbmcgJiYgPExvYWRlcjIgY2xhc3NOYW1lPVwiaC00IHctNCBhbmltYXRlLXNwaW5cIiAvPn17c2F2aW5nID8gJ1NhdmluZ+KApicgOiAnU2F2ZSBUYXggJiBHU1QnfTwvYnV0dG9uPlxyXG4gICAgPC9kaXY+XHJcbiAgPC9zZWN0aW9uPjtcclxufSk7XHJcbmV4cG9ydCBkZWZhdWx0IEJ1c2luZXNzVGF4U2V0dGluZ3M7XHJcbiJdLCJmaWxlIjoiRTovSGV5TGFuZV9TeXN0ZW0vZnJvbnRlbmQvc3JjL21vZHVsZXMvc2V0dGluZ3MvY29tcG9uZW50cy9CdXNpbmVzc1RheFNldHRpbmdzLmpzeCJ9

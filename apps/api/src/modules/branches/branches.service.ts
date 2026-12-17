@@ -3,11 +3,13 @@
 import { HttpStatus, Injectable, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { stat } from 'node:fs/promises';
+import { basename, join } from 'node:path';
 import { v7 as uuidv7 } from 'uuid';
 import { AuditService } from '../../common/audit/audit.service';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
+import { saveMediaImage } from '../../common/media-image';
 import { TenantPrismaService } from '../../database/tenant-prisma.service';
 import type { CreateBranchDto } from './dto/create-branch.dto';
 import type { UpdateBranchDto } from './dto/update-branch.dto';
@@ -49,7 +51,23 @@ export class BranchesService {
     @Optional() private readonly audit?: AuditService,
   ) { }
 
-  async uploadMedia(businessId: string, dataUrl: string) {
+  async uploadMedia(businessId: string, dataUrl: string, purpose?: 'cafe-photo') {
+    if (purpose === 'cafe-photo') {
+      const url = await saveMediaImage(dataUrl, 'branches');
+      const fileName = basename(url);
+      if (this.audit) {
+        const { size } = await stat(join(process.cwd(), 'uploads', 'branches', fileName));
+        await this.audit.record({
+          businessId,
+          action: 'BRANCH_MEDIA_UPLOADED',
+          entityType: 'BranchMedia',
+          recordId: fileName,
+          after: { url, kind: 'IMAGE', sizeBytes: size },
+        });
+      }
+      return { url, kind: 'IMAGE' };
+    }
+
     const match = /^data:(image|video)\/([a-zA-Z0-9.+-]+);base64,(.+)$/.exec(dataUrl || '');
     if (!match) {
       throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Invalid image or video data URL', HttpStatus.BAD_REQUEST);

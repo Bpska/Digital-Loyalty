@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:scanloyal_customer/core/theme/app_theme.dart' as core_theme;
 
 abstract final class AppTheme {

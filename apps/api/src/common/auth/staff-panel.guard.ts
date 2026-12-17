@@ -63,8 +63,10 @@ export function staffCanCall(items: string[], method: string, url: string, body?
   }
   if (path.startsWith('/business/hotel')) {
     const resource = path.slice('/business/hotel'.length);
+    if (/^\/private-media\/[^/]+$/.test(resource)) return read && has('hotel-rooms', 'hotel-types', 'hotel-dashboard', 'hotel-frontdesk-bookings', 'hotel-room-pricing');
     if (/^\/weekly-report(?:\/|$)/.test(resource)) return false;
     if (resource === '/room-setup/options') return read && has('hotel-rooms', 'hotel-types');
+    if (/^\/properties\/[^/]+\/availability-status$/.test(resource)) return read && has('hotel-dashboard', 'hotel-availability', 'hotel-rooms', 'hotel-types', 'hotel-frontdesk-bookings', 'hotel-room-pricing');
     if (/^\/properties\/[^/]+\/category-setup$/.test(resource)) return method === 'POST' && has('hotel-types');
     if (/^\/properties\/[^/]+\/copy-room$/.test(resource)) return method === 'POST' && has('hotel-rooms');
     if (resource === '/storefront/upload') return method === 'POST' && has('hotel-rooms', 'hotel-types');
@@ -93,6 +95,7 @@ export function staffCanCall(items: string[], method: string, url: string, body?
     if (/\/(police-register|kyc|grc)(?:\/|$)/.test(resource)) return has('hotel-frontdesk-police') || (read && has('hotel-frontdesk-checkin', 'hotel-frontdesk-bookings'));
     if (/\/(room-pricing|dynamic-pricing)(?:\/|$)/.test(resource)) return has('hotel-room-pricing') || (read && has('hotel-rooms', 'hotel-types', 'hotel-frontdesk-bookings', 'hotel-frontdesk-checkin'));
     if (/\/packages(?:\/|$)/.test(resource)) return read ? has('hotel-discounts-packages', 'hotel-frontdesk-bookings', 'hotel-frontdesk-checkin', 'hotel-frontdesk-dashboard') : has('hotel-discounts-packages');
+    if (/\/(hourly-stays|extra-pax)(?:\/|$)/.test(resource)) return has('hotel-extra-pax', 'hotel-room-pricing');
     if (resource === '/front-desk/revenue-analytics') return read && has('hotel-frontdesk-revenue-dash', 'hotel-frontdesk-revenue-reports', 'hotel-revenue-dashboard');
     if (/\/revenue-analytics(?:\/|$)/.test(resource)) return read && has('hotel-revenue-dashboard');
     if (read && has('hotel-dashboard')) return true;

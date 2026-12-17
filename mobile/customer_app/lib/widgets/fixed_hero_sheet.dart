@@ -1,5 +1,5 @@
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:scanloyal_customer/widgets/scroll_title_reveal.dart';
 
 /// The hero frame stays in place while a rounded content sheet scrolls over it.

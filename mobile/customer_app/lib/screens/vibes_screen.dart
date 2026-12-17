@@ -2,7 +2,7 @@ import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/features/vibes/vibe_photo.dart';
 import 'package:scanloyal_customer/features/nearby/presentation/circle_picks_provider.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
 import 'package:scanloyal_customer/features/chat/chat_providers.dart';
@@ -15,8 +15,9 @@ import 'package:scanloyal_customer/widgets/heylane_icon.dart';
 /// VibesScreen: "Lane Vibes" connected live to /customer/vibe & Business Admin LaneVibePage.
 class VibesScreen extends ConsumerStatefulWidget {
   final ScrollController? scrollController;
+  final bool myReviewsOnly;
 
-  const VibesScreen({super.key, this.scrollController});
+  const VibesScreen({super.key, this.scrollController, this.myReviewsOnly = false});
 
   @override
   ConsumerState<VibesScreen> createState() => _VibesScreenState();
@@ -33,6 +34,8 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
   ];
 
   bool _loading = true;
+  bool _loadError = false;
+  int _loadRevision = 0;
   String _searchQuery = '';
   List<Map<String, dynamic>> _reviews = [];
   List<Map<String, dynamic>> _places = [];
@@ -45,21 +48,29 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
   }
 
   Future<void> _loadVibesAndPlaces() async {
-    if (mounted) setState(() => _loading = true);
+    final revision = ++_loadRevision;
+    final userId = ref.read(sessionControllerProvider).value?.user.id;
+    if (widget.myReviewsOnly && userId == null) {
+      if (mounted) setState(() { _reviews = []; _places = []; _loading = false; _loadError = false; });
+      return;
+    }
+    if (mounted) setState(() { _loading = true; _loadError = false; if (widget.myReviewsOnly) _reviews = []; });
     try {
-      final results = await Future.wait([
-        LaneChatApiClient.request('GET', '/customer/vibe'),
-        LaneChatApiClient.request('GET', '/customer/nearby-branches'),
+      final results = await Future.wait<dynamic>([
+        LaneChatApiClient.request('GET', widget.myReviewsOnly ? '/customer/vibe/my-reviews' : '/customer/vibe').then((response) => response.data),
+        LaneChatApiClient.request('GET', '/customer/nearby-branches').then((response) => response.data)
+            .catchError((Object _) => <String, dynamic>{'items': []}),
       ]);
 
-      final vibeData = results[0].data is Map ? Map<String, dynamic>.from(results[0].data as Map) : <String, dynamic>{};
+      if (results[0] is! Map || (results[0] as Map)['reviews'] is! List) throw const FormatException();
+      final vibeData = Map<String, dynamic>.from(results[0] as Map);
       final rawReviews = (vibeData['reviews'] as List?)
               ?.whereType<Map>()
               .map((e) => Map<String, dynamic>.from(e))
               .toList() ??
           [];
 
-      final nearbyData = results[1].data is Map ? Map<String, dynamic>.from(results[1].data as Map) : <String, dynamic>{};
+      final nearbyData = results[1] is Map ? Map<String, dynamic>.from(results[1] as Map) : <String, dynamic>{};
       final rawPlaces = (nearbyData['items'] as List?)
               ?.whereType<Map>()
               .map((e) => Map<String, dynamic>.from(e))
@@ -75,7 +86,10 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
         }
       }
 
-      if (!mounted) return;
+      if (!mounted || revision != _loadRevision ||
+          (widget.myReviewsOnly && ref.read(sessionControllerProvider).value?.user.id != userId)) {
+        return;
+      }
       setState(() {
         _reviews = rawReviews;
         _places = rawPlaces;
@@ -83,7 +97,7 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
         _loading = false;
       });
     } catch (_) {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && revision == _loadRevision) setState(() { _loading = false; _loadError = true; });
     }
   }
 
@@ -392,6 +406,11 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final userId = ref.watch(sessionControllerProvider.select((state) => state.value?.user.id));
+    ref.listen(sessionControllerProvider.select((state) => state.value?.user.id), (previous, next) {
+      if (widget.myReviewsOnly && previous != next) _loadVibesAndPlaces();
+    });
+    final signedOut = widget.myReviewsOnly && userId == null;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = context.heyLane.background;
     final cardColor = context.heyLane.surface;
@@ -420,17 +439,20 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Column(
+                  if (widget.myReviewsOnly)
+                    IconButton(tooltip: context.tr('Back'), onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back)),
+                  Expanded(child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(context.tr('Lane Vibes'), style: HeyLaneType.title1(color: textColor)),
+                      Text(context.tr(widget.myReviewsOnly ? 'My Reviews' : 'Lane Vibes'), style: HeyLaneType.title1(color: textColor)),
                       const SizedBox(height: 2),
                       Text(
-                        context.tr('Live community vibes synced with local businesses'),
+                        context.tr(widget.myReviewsOnly ? 'Your submitted Lane Vibes' : 'Live community vibes synced with local businesses'),
                         style: HeyLaneType.caption(color: mutedColor),
                       ),
                     ],
-                  ),
+                  )),
+                  if (!signedOut)
                   GestureDetector(
                     onTap: () => _openShareVibeSheet(context, isDark),
                     child: Container(
@@ -482,6 +504,14 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
                   padding: EdgeInsets.symmetric(vertical: 64),
                   child: Center(child: CircularProgressIndicator(color: HeyLaneColors.emerald)),
                 )
+              else if (_loadError)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 48),
+                  child: Column(children: [
+                    Text(context.tr('Could not load reviews. Please try again.')),
+                    TextButton(onPressed: _loadVibesAndPlaces, child: Text(context.tr('Retry'))),
+                  ]),
+                )
               else if (_reviews.isEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 48),
@@ -500,15 +530,15 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
                         ),
                       ),
                       const SizedBox(height: 16),
-                      Text(context.tr('No vibes yet'), style: HeyLaneType.title3(color: textColor)),
+                      Text(context.tr(signedOut ? 'Sign in to see your reviews.' : widget.myReviewsOnly ? 'No reviews yet' : 'No vibes yet'), style: HeyLaneType.title3(color: textColor)),
                       const SizedBox(height: 8),
                       Text(
-                        context.tr('Be the first to share an ambience note or rating about a place.'),
+                        context.tr(widget.myReviewsOnly ? 'Your submitted reviews will appear here.' : 'Be the first to share an ambience note or rating about a place.'),
                         style: HeyLaneType.body(color: mutedColor),
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 20),
-                      HeyLaneButton.primary(
+                      if (!signedOut) HeyLaneButton.primary(
                         label: context.tr('Share a vibe'),
                         onPressed: () => _openShareVibeSheet(context, isDark),
                       ),
@@ -520,7 +550,7 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
                     ? _reviews
                     : _reviews.where((rev) {
                         final bizId = rev['businessId']?.toString() ?? '';
-                        final bizName = (_businessNameMap[bizId] ?? '').toLowerCase();
+                        final bizName = (rev['businessName']?.toString() ?? _businessNameMap[bizId] ?? '').toLowerCase();
                         final comment = (rev['comment'] ?? '').toString().toLowerCase();
                         final guest = (rev['guestName'] ?? '').toString().toLowerCase();
                         return bizName.contains(_searchQuery) ||
@@ -543,10 +573,12 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
                 return filteredReviews.map((rev) {
                   final guestName = rev['guestName']?.toString() ?? context.tr('Verified Guest');
                   final rating = (rev['rating'] as num?)?.toInt() ?? 5;
-                  final date = rev['date']?.toString() ?? context.tr('Recently');
+                  final createdAt = DateTime.tryParse(rev['createdAt']?.toString() ?? '');
+                  final date = createdAt == null ? rev['date']?.toString() ?? context.tr('Recently')
+                      : MaterialLocalizations.of(context).formatMediumDate(createdAt.toLocal());
                   final comment = rev['comment']?.toString() ?? '';
                   final bizId = rev['businessId']?.toString() ?? '';
-                  final bizName = _businessNameMap[bizId] ?? '';
+                  final bizName = rev['businessName']?.toString() ?? _businessNameMap[bizId] ?? '';
                   final tags = (rev['vibeTags'] as List?)?.map((e) => e.toString()).where((s) => s.isNotEmpty).toList() ?? [];
                   final reply = rev['reply']?.toString();
                   final repliedBy = rev['repliedBy']?.toString() ?? context.tr('Business Owner');

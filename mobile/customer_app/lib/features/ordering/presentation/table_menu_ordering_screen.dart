@@ -5,12 +5,14 @@ import 'dart:ui' show ImageFilter;
 import 'package:scanloyal_customer/core/analytics/customer_activity_tracker.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/menu_motion_browser.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/ordering_providers.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/coupon_code_field.dart';
+import 'package:scanloyal_customer/features/ordering/presentation/dining_addition_checkout.dart';
+import 'package:scanloyal_customer/features/ordering/presentation/dining_order_details_screen.dart';
 import 'package:scanloyal_customer/features/dashboard/presentation/dashboard_controller.dart';
 import 'package:scanloyal_customer/features/coupons/presentation/coupons_controller.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/table_qr_scanner_dialog.dart';
@@ -27,6 +29,7 @@ class TableMenuOrderingScreen extends ConsumerStatefulWidget {
   final String businessName;
   final String tableCode;
   final String? tableId;
+  final String? additionOrderId;
 
   const TableMenuOrderingScreen({
     super.key,
@@ -35,6 +38,7 @@ class TableMenuOrderingScreen extends ConsumerStatefulWidget {
     required this.businessName,
     this.tableCode = '',
     this.tableId,
+    this.additionOrderId,
   });
 
   static Future<void> open(
@@ -88,6 +92,7 @@ class _TableMenuOrderingScreenState
 
   // variantId / item id -> qty
   final Map<String, int> _cart = {};
+  final _additionAttempt = DiningAdditionAttempt();
   Map<String, dynamic>? _lastPlacedOrder;
 
   @override
@@ -256,6 +261,18 @@ class _TableMenuOrderingScreenState
   }
 
   Future<void> _openCartSheet() async {
+    if (widget.additionOrderId != null) {
+      final selected = <Map<String, dynamic>>[
+        for (final item in _items)
+          if ((_cart[item['id']?.toString()] ?? 0) > 0)
+            {'variantId': item['variantId'] ?? item['id'], 'quantity': _cart[item['id']?.toString()]},
+      ];
+      if (selected.isEmpty) return;
+      final updated = await showDiningAdditionCheckout(context,
+        ref.read(diningApiProvider).dio, widget.additionOrderId!, selected, attempt: _additionAttempt);
+      if (mounted && updated != null) Navigator.of(context).pop(updated);
+      return;
+    }
     if (_activeTableId == null && !await _rescanTable()) return;
     if (!mounted) return;
     final selectedItems = <Map<String, dynamic>>[];
@@ -973,9 +990,16 @@ class _TableMenuOrderingScreenState
                     ),
                     elevation: 0,
                   ),
-                  onPressed: () => Navigator.of(ctx).pop(),
+                  onPressed: () {
+                    Navigator.of(ctx).pop();
+                    final id = order['id']?.toString();
+                    if (id != null && mounted) {
+                      Navigator.of(context, rootNavigator: true).push(
+                        MaterialPageRoute(builder: (_) => DiningOrderDetailsScreen(orderId: id, businessName: widget.businessName)));
+                    }
+                  },
                   child: const Text(
-                    'Order More Items',
+                    'View order',
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -1097,7 +1121,7 @@ class _TableMenuOrderingScreenState
                                     ],
                                   ),
                                 ),
-                                if (_activeTableId != null)
+                                if (_activeTableId != null && widget.additionOrderId == null)
                                   ClipRRect(
                                     borderRadius: BorderRadius.circular(999),
                                     child: BackdropFilter(
@@ -1212,7 +1236,7 @@ class _TableMenuOrderingScreenState
                     ),
                     child: Row(
                       children: [
-                        Container(
+                        Flexible(child: Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 10,
                             vertical: 5,
@@ -1229,7 +1253,7 @@ class _TableMenuOrderingScreenState
                               fontWeight: FontWeight.w800,
                             ),
                           ),
-                        ),
+                        )),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
@@ -1241,12 +1265,15 @@ class _TableMenuOrderingScreenState
                             ),
                           ),
                         ),
-                        const Text(
-                          'View Cart & Order',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w800,
+                        const Flexible(
+                          flex: 2,
+                          child: Text(
+                            'View Cart & Order',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 6),

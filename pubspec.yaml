@@ -1,1 +1,5 @@
-﻿
+name: heylane_system
+publish_to: none
+
+environment:
+  sdk: ">=3.10.0 <4.0.0"

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/core/analytics/customer_activity_tracker.dart';
+import 'package:scanloyal_customer/features/bookings/bookings_providers.dart';
 import 'package:scanloyal_customer/features/hotel/domain/hotel_models.dart';
 import 'package:scanloyal_customer/features/hotel/domain/hotel_repository.dart';
 
@@ -90,6 +91,9 @@ final class HotelBookingController extends Notifier<HotelBookingState> {
     required String checkOut,
     required List<QuoteRoomItem> rooms,
     String? couponCode,
+    String? stayMode,
+    int? packHours,
+    String? checkInTime,
   }) async {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
@@ -99,6 +103,9 @@ final class HotelBookingController extends Notifier<HotelBookingState> {
         checkOut: checkOut,
         rooms: rooms,
         couponCode: couponCode,
+        stayMode: stayMode,
+        packHours: packHours,
+        checkInTime: checkInTime,
       );
       state = state.copyWith(isLoading: false, quote: quote);
       unawaited(ref.read(customerActivityTrackerProvider).trackCartAdd(
@@ -175,6 +182,7 @@ final class HotelBookingController extends Notifier<HotelBookingState> {
       );
       state = state.copyWith(isLoading: false, activeBooking: booking);
       ref.invalidate(customerBookingsProvider);
+      ref.invalidate(hotelBookingsProvider);
       return booking;
     } catch (e) {
       state = state.copyWith(isLoading: false, errorMessage: e.toString());
@@ -193,6 +201,8 @@ final class HotelBookingController extends Notifier<HotelBookingState> {
         reason: reason,
       );
       state = state.copyWith(isLoading: false, cancelResult: result);
+      ref.invalidate(customerBookingsProvider);
+      ref.invalidate(hotelBookingsProvider);
       return result;
     } catch (e) {
       state = state.copyWith(isLoading: false, errorMessage: e.toString());

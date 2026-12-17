@@ -49,6 +49,25 @@ class NearbyController extends _$NearbyController {
     }
   }
 
+  /// Refresh published listing data without prompting for location permission.
+  /// Keep the current cards visible if the background refresh fails.
+  Future<void> refreshFromSavedLocation() async {
+    final location = ref.read(userLocationProvider).location;
+    final revision = ++_requestRevision;
+    final next = await AsyncValue.guard(
+      () => ref.read(nearbyRepositoryProvider).load(
+        latitude: location?.latitude,
+        longitude: location?.longitude,
+        forceRefresh: true,
+      ),
+    );
+    if (!_disposed &&
+        revision == _requestRevision &&
+        (next.hasValue || !state.hasValue)) {
+      state = next;
+    }
+  }
+
   Future<LocationCoordinates?> _location() async {
     try {
       if (ref.read(userLocationProvider).location?.isManual != true) {

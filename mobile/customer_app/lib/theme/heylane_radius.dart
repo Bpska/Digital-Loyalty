@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 
 /// HeyLane corner radius tokens (single source of truth: tokens.json).
 abstract class HeyLaneRadius {

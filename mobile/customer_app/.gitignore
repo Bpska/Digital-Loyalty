@@ -12,3 +12,5 @@ android/key.properties
 **/*.freezed.dart
 lib/core/l10n/app_localizations*.dart
 run_dev.bat
+# Widget Preview related
+.widget_preview/

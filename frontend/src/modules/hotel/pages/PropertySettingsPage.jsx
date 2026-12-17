@@ -13,7 +13,10 @@ import {
   Star
 } from 'lucide-react';
 import HotelNavHeader from '@/modules/hotel/components/HotelNavHeader';
+import HotelAvailabilityStatus from '@/modules/hotel/components/HotelAvailabilityStatus';
 import { hotelApi } from '@/modules/hotel/api/hotelApi';
+import { safeErrorMessage } from '@/core/api/apiError';
+import { useAuthStore } from '@/shared/store/authStore';
 
 const EMPTY_HOTEL_PROPERTY = {
   id: '',
@@ -46,46 +49,68 @@ const EMPTY_HOTEL_PROPERTY = {
 export default function PropertySettingsPage() {
   const [form, setForm] = useState(EMPTY_HOTEL_PROPERTY);
   const [toastMessage, setToastMessage] = useState(null);
+  const [properties, setProperties] = useState([]);
   const [propertyId, setPropertyId] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [saveError, setSaveError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const staffPanel = useAuthStore(state => state.user?.staffPanel);
 
   useEffect(() => {
+    let active = true;
+    hotelApi.getProperties().then(result => {
+      if (!active) return;
+      const list = Array.isArray(result) ? result : result?.data ?? [];
+      const stored = localStorage.getItem('klyro_selected_hotel_property_id');
+      setProperties(list);
+      setPropertyId(list.find(property => property.id === stored)?.id ?? list[0]?.id ?? null);
+      if (!list.length) setLoading(false);
+    }).catch(error => {
+      if (!active) return;
+      setLoadError(safeErrorMessage(error, 'Could not load hotel properties.'));
+      setLoading(false);
+    });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!propertyId) return;
+    let active = true;
+    setLoading(true);
+    setLoadError('');
     async function fetchProperty() {
       try {
-        const res = await hotelApi.getProperties();
-        const list = Array.isArray(res) ? res : (res?.data || []);
-        if (list && list.length > 0) {
-          setPropertyId(list[0].id);
-          const full = await hotelApi.getProperty(list[0].id);
-          if (full) {
-            setForm((prev) => ({
-              ...prev,
-              name: full.name || prev.name,
-              address: full.address || prev.address,
-              gstin: full.gstin || prev.gstin,
-              phone: full.phone || prev.phone,
-              email: full.email || prev.email,
-              checkInTime: full.checkInTime || prev.checkInTime,
-              checkOutTime: full.checkOutTime || prev.checkOutTime,
-              group: full.group || prev.group || '',
-              starRating: full.starRating || prev.starRating || 4,
-              frontDeskPhone: full.frontDeskPhone || full.phone || prev.frontDeskPhone || '',
-              earlyCheckInFee: full.earlyCheckInFee || prev.earlyCheckInFee || '',
-              lateCheckOutGraceMinutes: full.lateCheckOutGraceMinutes || prev.lateCheckOutGraceMinutes || 60,
-              wifiSsid: full.wifiSsid || prev.wifiSsid || '',
-              wifiPassword: full.wifiPassword || prev.wifiPassword || '',
-              taxSlabs: full.taxSlabs || prev.taxSlabs || EMPTY_HOTEL_PROPERTY.taxSlabs
-            }));
-          }
-        }
+        const full = await hotelApi.getProperty(propertyId);
+        if (!active) return;
+        if (!full) throw new Error('Hotel property could not be found.');
+        const prev = EMPTY_HOTEL_PROPERTY;
+        setForm({
+          ...prev,
+          name: full.name || prev.name,
+          address: full.addressLine1 || prev.address,
+          gstin: full.gstin || prev.gstin,
+          email: full.contactEmail || prev.email,
+          checkInTime: full.checkInTime || prev.checkInTime,
+          checkOutTime: full.checkOutTime || prev.checkOutTime,
+          group: full.group || prev.group,
+          starRating: full.starRating ?? '',
+          frontDeskPhone: full.contactPhone || prev.frontDeskPhone,
+          earlyCheckInFee: full.earlyCheckInFee || prev.earlyCheckInFee,
+          lateCheckOutGraceMinutes: full.lateCheckOutGraceMinutes || prev.lateCheckOutGraceMinutes,
+          wifiSsid: full.wifiSsid || prev.wifiSsid,
+          wifiPassword: full.wifiPassword || prev.wifiPassword,
+          taxSlabs: full.taxSlabs || prev.taxSlabs,
+        });
       } catch (err) {
-        console.warn('Failed to load property:', err);
+        if (active) setLoadError(safeErrorMessage(err, 'Could not load property settings.'));
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     }
     fetchProperty();
-  }, []);
+    return () => { active = false; };
+  }, [propertyId]);
 
   const showToast = (msg) => {
     setToastMessage(msg);
@@ -94,7 +119,26 @@ export default function PropertySettingsPage() {
 
   const handleSave = async (e) => {
     e.preventDefault();
-    showToast('Hotel property policies and GST settings saved successfully to database!');
+    if (loading || saving || loadError || !propertyId) return;
+    setSaveError('');
+    setSaving(true);
+    try {
+      await hotelApi.updateProperty(propertyId, {
+        name: form.name.trim(),
+        addressLine1: form.address.trim(),
+        contactPhone: form.frontDeskPhone.trim() || null,
+        contactEmail: form.email.trim() || null,
+        gstin: form.gstin.trim() || null,
+        starRating: form.starRating === '' ? null : form.starRating,
+        checkInTime: form.checkInTime,
+        checkOutTime: form.checkOutTime,
+      });
+      showToast('Property settings saved.');
+    } catch (error) {
+      setSaveError(safeErrorMessage(error, 'Could not save property settings.'));
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -112,17 +156,36 @@ export default function PropertySettingsPage() {
         title="Property Policies & Hotel Settings"
         subtitle="Manage statutory GSTIN configuration, check-in/out operating schedules, accommodation tax slabs, and keycard credentials."
         actionSlot={
+          <div className="flex items-center gap-2">
+            {properties.length > 1 && (
+              <select aria-label="Hotel property" value={propertyId ?? ''} disabled={saving} onChange={event => {
+                setForm(EMPTY_HOTEL_PROPERTY);
+                setSaveError('');
+                setPropertyId(event.target.value);
+                localStorage.setItem('klyro_selected_hotel_property_id', event.target.value);
+              }} className="rounded-xl border border-[#3D1C00] bg-[#1A1A1A] px-3 py-2 text-sm text-white">
+                {properties.map(property => <option key={property.id} value={property.id}>{property.name}</option>)}
+              </select>
+            )}
           <button
-            onClick={handleSave}
+            type="submit"
+            form="hotel-property-settings"
+            disabled={loading || saving || Boolean(loadError) || !propertyId}
             className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-5 py-2 text-xs font-black text-white shadow-lg shadow-teal-600/20 hover:bg-teal-500 transition-all"
           >
             <Save className="h-4 w-4" />
-            <span>Save Settings</span>
+            <span>{saving ? 'Saving…' : 'Save Settings'}</span>
           </button>
+          </div>
         }
       />
 
-      <form onSubmit={handleSave} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      {loadError && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-rose-800">{loadError}</p>}
+      {saveError && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-rose-800">{saveError}</p>}
+      {!loading && !loadError && !propertyId && <p role="status">No hotel property is available.</p>}
+      {propertyId && <HotelAvailabilityStatus key={propertyId} propertyId={propertyId} canManage={!staffPanel} detailed />}
+
+      <form id="hotel-property-settings" onSubmit={handleSave} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Property Identity & Timings */}
         <div className="lg:col-span-7 space-y-6">
           {/* Identity Card */}
@@ -150,7 +213,7 @@ export default function PropertySettingsPage() {
                   <input
                     type="text"
                     value={form.group}
-                    onChange={(e) => setForm({ ...form, group: e.target.value })}
+                    readOnly
                     className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-semibold text-slate-900 focus:border-teal-600 focus:outline-none"
                   />
                 </div>
@@ -158,9 +221,12 @@ export default function PropertySettingsPage() {
                   <label className="text-xs font-bold text-slate-700">Star Rating</label>
                   <select
                     value={form.starRating}
-                    onChange={(e) => setForm({ ...form, starRating: Number(e.target.value) })}
+                    onChange={(e) => setForm({ ...form, starRating: e.target.value === '' ? '' : Number(e.target.value) })}
                     className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-900 focus:border-teal-600 focus:outline-none"
                   >
+                    <option value="">Unrated</option>
+                    <option value={1}>1 Star</option>
+                    <option value={2}>2 Stars</option>
                     <option value={3}>3 Star Boutique</option>
                     <option value={4}>4 Star Luxury Heritage</option>
                     <option value={5}>5 Star Deluxe Resort</option>
@@ -235,7 +301,7 @@ export default function PropertySettingsPage() {
                 <label className="text-xs font-bold text-slate-700">Late Check-out Grace Window</label>
                 <select
                   value={form.lateCheckOutGraceMinutes}
-                  onChange={(e) => setForm({ ...form, lateCheckOutGraceMinutes: Number(e.target.value) })}
+                  disabled
                   className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-900 focus:border-teal-600 focus:outline-none"
                 >
                   <option value={30}>30 Minutes</option>
@@ -248,7 +314,7 @@ export default function PropertySettingsPage() {
                 <input
                   type="text"
                   value={form.earlyCheckInFee}
-                  onChange={(e) => setForm({ ...form, earlyCheckInFee: e.target.value })}
+                  readOnly
                   className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-semibold text-slate-900 focus:border-teal-600 focus:outline-none"
                 />
               </div>
@@ -267,10 +333,9 @@ export default function PropertySettingsPage() {
 
             <div className="space-y-3">
               <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-700">Hotel GSTIN (Odisha State 21) *</label>
+                <label className="text-xs font-bold text-slate-700">Hotel GSTIN</label>
                 <input
                   type="text"
-                  required
                   value={form.gstin}
                   onChange={(e) => setForm({ ...form, gstin: e.target.value })}
                   className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-mono font-bold text-slate-900 focus:border-teal-600 focus:outline-none uppercase"
@@ -315,7 +380,7 @@ export default function PropertySettingsPage() {
                 <input
                   type="text"
                   value={form.wifiSsid}
-                  onChange={(e) => setForm({ ...form, wifiSsid: e.target.value })}
+                  readOnly
                   className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-semibold text-slate-900 focus:border-teal-600 focus:outline-none"
                 />
               </div>
@@ -325,7 +390,7 @@ export default function PropertySettingsPage() {
                 <input
                   type="text"
                   value={form.wifiPassword}
-                  onChange={(e) => setForm({ ...form, wifiPassword: e.target.value })}
+                  readOnly
                   className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-mono font-bold text-slate-900 focus:border-teal-600 focus:outline-none"
                 />
               </div>

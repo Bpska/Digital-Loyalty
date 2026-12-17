@@ -70,8 +70,11 @@ describe('PublicDirectoryService', () => {
     const service = new PublicDirectoryService(prisma as never, cache as never);
 
     const profile = await service.getPlaceBySlug('filter-coffee-lab', 'https://heylane.in');
-    expect(profile.jsonLd['@type']).toBe('CafeOrCoffeeShop');
-    expect(profile.jsonLd.aggregateRating?.ratingValue).toBe(5);
+    const graph = profile.jsonLd['@graph'] as Array<Record<string, any>>;
+    expect(graph[0]!['@type']).toBe('CafeOrCoffeeShop');
+    expect(graph[0]!.aggregateRating?.ratingValue).toBe(5);
+    expect(graph.some((n) => n['@type'] === 'FAQPage')).toBe(true);
+    expect(graph.some((n) => n['@type'] === 'BreadcrumbList')).toBe(true);
 
     const html = await service.renderPlaceSeoHtml('filter-coffee-lab', 'https://heylane.in');
     expect(html).toContain('<title>Filter Coffee Lab');

@@ -1,3 +1,6 @@
+// SDK localization delegates match the legacy Flutter widget types in use.
+// ignore_for_file: deprecated_member_use
+
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:scanloyal_customer/widgets/heylane_floating_tab_bar.dart';
 
 /// App shell state & navigation bus.

@@ -90,7 +90,7 @@ export function getHotelRoutes() {
       <Route path="/hotel/seasonal-pricing" element={<RoomManagementPage defaultTab="seasonal" />} />
       <Route path="/hotel/discounts-packages" element={<RoomManagementPage defaultTab="discounts" />} />
       <Route path="/hotel/inspection" element={<Navigate to="/hotel/room-inspection" replace />} />
-      <Route path="/hotel/tape-chart" element={<TapeChartPage />} />
+      <Route path="/hotel/tape-chart" element={<FrontDeskSuitePage defaultTab="calendar" />} />
 
       {/* ── Backward Compatibility Redirects for Moved Pricing & Revenue ── */}
       <Route path="/hotel/pricing" element={<Navigate to="/hotel/room-pricing" replace />} />
@@ -138,7 +138,7 @@ export function getHotelRoutes() {
 
       {/* ── M8 Storefront (Gallery, Location, Profile Score) ── */}
       <Route path="/hotel/storefront" element={<Navigate to="/settings/business" replace />} />
-      <Route path="/hotel/storefront/gallery" element={<Navigate to="/settings/business" replace />} />
+      <Route path="/hotel/storefront/gallery" element={<Navigate to="/settings/business?section=photos" replace />} />
       <Route path="/hotel/storefront/location" element={<Navigate to="/settings/business" replace />} />
       <Route path="/hotel/storefront/score" element={<Navigate to="/settings/business" replace />} />
 
@@ -149,7 +149,7 @@ export function getHotelRoutes() {
       <Route path="/hotel/promotions/coupons" element={<PromotionsDealsPage initialTab="coupons" />} />
 
       {/* ── M10 Extra Guests, Hourly Stays & Add-ons ── */}
-      <Route path="/hotel/hourly-stays" element={<ExtraPaxAddonsPage initialTab="extra_pax" />} />
+      <Route path="/hotel/hourly-stays" element={<ExtraPaxAddonsPage initialTab="hourly" />} />
       <Route path="/hotel/hourly-stays/extra-pax" element={<ExtraPaxAddonsPage initialTab="extra_pax" />} />
       <Route path="/hotel/hourly-stays/addons" element={<ExtraPaxAddonsPage initialTab="addons" />} />
       <Route path="/hotel/extra-pax" element={<Navigate to="/hotel/hourly-stays/extra-pax" replace />} />

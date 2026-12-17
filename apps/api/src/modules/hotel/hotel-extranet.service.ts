@@ -14,6 +14,7 @@ import { ErrorCode } from '../../common/errors/error-codes';
 import { TenantPrismaService } from '../../database/tenant-prisma.service';
 import { dateOnly, datesInRange } from './hotel-ari.rules';
 import type {
+  BulkHotelRoomRatesDto,
   CreateDamageClaimDto,
   CreateLostFoundItemDto,
   CreateMaintenanceTicketDto,
@@ -45,6 +46,53 @@ import type {
 @Injectable()
 export class HotelExtranetService {
   constructor(private readonly db: TenantPrismaService) {}
+
+  private async availabilityStatus(tx: Prisma.TransactionClient, businessId: string, propertyId: string, includeOverview: boolean) {
+    const property = await tx.hotelProperty.findFirst({ where: { id: propertyId, businessId }, select: { timeZone: true, manualRoomsFull: true } });
+    if (!property) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Property not found for business', HttpStatus.NOT_FOUND);
+    const now = new Date();
+    const date = hotelDateKey(now, property.timeZone);
+    const day = dateOnly(date);
+    const [totalRooms, bookingRoomCount, overview] = await Promise.all([
+      tx.hotelRoom.count({ where: { propertyId, status: 'ACTIVE', housekeepingStatus: { not: 'OUT_OF_SERVICE' }, roomType: { isActive: true } } }),
+      tx.hotelBookingRoom.count({ where: { businessId, booking: { propertyId, status: { in: ['PENDING_PAYMENT', 'CONFIRMED', 'CHECKED_IN'] }, checkIn: { lte: day }, checkOut: { gt: day } } } }),
+      includeOverview ? this.availabilityOverview(tx, businessId, propertyId, now) : undefined,
+    ]);
+    const bookedRooms = Math.min(totalRooms, bookingRoomCount);
+    const availableRooms = Math.max(0, totalRooms - bookedRooms);
+    return {
+      propertyId, date, totalRooms, bookedRooms, availableRooms, manualRoomsFull: property.manualRoomsFull,
+      soldOut: property.manualRoomsFull || availableRooms === 0,
+      ...(overview ? { overview } : {}),
+    };
+  }
+
+  private async availabilityOverview(tx: Prisma.TransactionClient, businessId: string, propertyId: string, now: Date) {
+    const [totalRoomTypes, activeOffers, bookings] = await Promise.all([
+      tx.hotelRoomType.count({ where: { propertyId } }),
+      tx.hotelPromotion.count({ where: { propertyId, businessId, status: 'ACTIVE', bookingFrom: { lte: now }, bookingTo: { gte: now } } }),
+      tx.hotelBooking.groupBy({ by: ['status'], where: { businessId, propertyId }, _count: { _all: true } }),
+    ]);
+    return {
+      totalRoomTypes,
+      activeOffers,
+      totalBookings: bookings.reduce((total, row) => total + row._count._all, 0),
+      pendingBookings: bookings.find(row => row.status === 'PENDING_PAYMENT')?._count._all ?? 0,
+      confirmedBookings: bookings.find(row => row.status === 'CONFIRMED')?._count._all ?? 0,
+    };
+  }
+
+  getAvailabilityStatus(businessId: string, propertyId: string, includeOverview = false) {
+    return this.db.forTenant(businessId, tx => this.availabilityStatus(tx, businessId, propertyId, includeOverview));
+  }
+
+  updateAvailabilityStatus(businessId: string, propertyId: string, manualRoomsFull: boolean) {
+    return this.db.forTenant(businessId, async tx => {
+      const changed = await tx.hotelProperty.updateMany({ where: { id: propertyId, businessId }, data: { manualRoomsFull } });
+      if (!changed.count) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Property not found for business', HttpStatus.NOT_FOUND);
+      return this.availabilityStatus(tx, businessId, propertyId, true);
+    });
+  }
 
   private async getActivePropertyId(tx: any, businessId: string, propertyId?: string): Promise<string> {
     const prop = await tx.hotelProperty.findFirst({ where: { businessId, ...(propertyId ? { id: propertyId } : {}) } });
@@ -306,6 +354,7 @@ export class HotelExtranetService {
           businessId,
           propertyId: propId,
           name: storedName,
+          announcement: dto.announcement?.trim() || null,
           type: pType as any,
           value: dto.discountValue,
           stayFrom: dto.validFrom ? new Date(dto.validFrom) : new Date(),
@@ -595,6 +644,45 @@ export class HotelExtranetService {
   }
 
   // ── M11 RESTRICTIONS & STOP-SELL ────────────────────────────────
+  async updateRoomRates(businessId: string, propertyId: string, dto: BulkHotelRoomRatesDto) {
+    const ids = dto.items.map(item => item.roomTypeId);
+    if (new Set(ids).size !== ids.length) throw new BadRequestException('Each room category can appear only once.');
+
+    return this.db.forTenant(businessId, async tx => {
+      await this.getActivePropertyId(tx, businessId, propertyId);
+      const locked = await tx.$queryRaw<Array<{ id: string; name: string; description: string | null }>>(Prisma.sql`
+        SELECT id, name, description FROM hotel_room_types
+        WHERE property_id = ${propertyId}::uuid AND id IN (${Prisma.join(ids.map(id => Prisma.sql`${id}::uuid`))})
+        ORDER BY id FOR UPDATE
+      `);
+      if (locked.length !== ids.length) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'One or more room categories do not belong to this property.', HttpStatus.NOT_FOUND);
+      const requestedRates = new Map(dto.items.map(item => [item.roomTypeId, item]));
+      const updates = locked.map(category => {
+        const { baseRate, expectedBaseRate } = requestedRates.get(category.id)!;
+        const description = category.description ?? '';
+        const match = /<!--PRICING_CONFIG:(.*?)-->/s.exec(description);
+        let pricing: Record<string, unknown> = {};
+        if (match?.[1]) {
+          try {
+            const saved: unknown = JSON.parse(match[1]);
+            if (saved && typeof saved === 'object' && !Array.isArray(saved)) pricing = { ...saved };
+          } catch {
+            throw new DomainException(ErrorCode.VALIDATION_FAILED, `Existing pricing for ${category.name} could not be read. Open its pricing editor first.`, HttpStatus.CONFLICT);
+          }
+        }
+        if (Number(pricing.baseRate ?? 0) !== expectedBaseRate) {
+          throw new DomainException(ErrorCode.VALIDATION_FAILED, `The base rate for ${category.name} changed. Refresh the saved prices and try again.`, HttpStatus.CONFLICT);
+        }
+        const config = `<!--PRICING_CONFIG:${JSON.stringify({ ...pricing, baseRate })}-->`;
+        return { id: category.id, baseRate, description: match ? description.replace(match[0], () => config) : [description, config].filter(Boolean).join('\n') };
+      });
+      for (const item of updates) {
+        await tx.hotelRoomType.update({ where: { id: item.id }, data: { description: item.description } });
+      }
+      return updates.map(item => ({ roomTypeId: item.id, baseRate: item.baseRate }));
+    });
+  }
+
   async getRestrictions(businessId: string, propertyId?: string) {
     return this.db.forTenant(businessId, async (tx) => {
       const propId = await this.getActivePropertyId(tx, businessId, propertyId);
@@ -1541,15 +1629,17 @@ export class HotelExtranetService {
       catch { throw new BadRequestException('Season start and end must be valid calendar dates.'); }
       if (endDate < startDate) throw new BadRequestException('Season end date must be on or after its start date.');
       if (!dto.name?.trim()) throw new BadRequestException('A season name is required.');
-      if (!['FIXED_PRICE', 'FIXED_AMOUNT', 'PERCENT_INCREASE'].includes(adjType)) throw new BadRequestException('Choose a supported seasonal adjustment type.');
+      if (!['FIXED_PRICE', 'FIXED_AMOUNT', 'PERCENT_INCREASE', 'MULTIPLIER'].includes(adjType)) throw new BadRequestException('Choose a supported seasonal adjustment type.');
       if (!Number.isFinite(adjVal) || adjVal <= 0 || (adjType === 'PERCENT_INCREASE' && adjVal > 500)) throw new BadRequestException('Enter a valid positive seasonal adjustment.');
+      if (adjType === 'MULTIPLIER' && (adjVal <= 1 || adjVal > 6 || new Prisma.Decimal(adjVal).decimalPlaces() > 2)) {
+        throw new BadRequestException('Enter a multiplier greater than 1 and up to 6, with at most two decimal places.');
+      }
       if (!Number.isInteger(minStayDays) || minStayDays < 1) throw new BadRequestException('Minimum stay must be at least one night.');
       if (categoryIds.length && await tx.hotelRoomType.count({ where: { propertyId: propId, id: { in: categoryIds } } }) !== categoryIds.length) {
         throw new BadRequestException('One or more selected room categories do not belong to this property.');
       }
 
-      // Serialize seasonal writes per property so concurrent requests cannot
-      // create overlapping rules with an undefined pricing precedence.
+      // Only festival multipliers have a defined overlap policy.
       await tx.$queryRaw`SELECT id FROM hotel_properties WHERE id = ${propId}::uuid FOR UPDATE`;
       const overlap = await (tx as any).hotelSeasonalPricingRule.findFirst({
         where: {
@@ -1557,6 +1647,7 @@ export class HotelExtranetService {
           isActive: true,
           startDate: { lte: endDate },
           endDate: { gte: startDate },
+          ...(adjType === 'MULTIPLIER' ? { adjustmentType: { not: 'MULTIPLIER' } } : {}),
           ...(categoryIds.length ? { OR: [{ roomTypeId: null }, { roomTypeId: { in: categoryIds } }] } : {}),
         },
         select: { id: true, name: true },
@@ -1589,7 +1680,7 @@ export class HotelExtranetService {
 
   async toggleSeasonalPricing(businessId: string, id: string, isActive?: boolean) {
     return this.db.forTenant(businessId, async (tx) => {
-      const current = await (tx as any).hotelSeasonalPricingRule.findUnique({ where: { id } });
+      const current = await tx.hotelSeasonalPricingRule.findFirst({ where: { id, property: { businessId } } });
       if (!current) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Rule not found', HttpStatus.NOT_FOUND);
       const nextActive = isActive !== undefined ? isActive : !current.isActive;
       if (nextActive && !current.isActive) {
@@ -1598,6 +1689,7 @@ export class HotelExtranetService {
           where: {
             propertyId: current.propertyId, isActive: true, id: { not: id },
             startDate: { lte: current.endDate }, endDate: { gte: current.startDate },
+            ...(current.adjustmentType === 'MULTIPLIER' ? { adjustmentType: { not: 'MULTIPLIER' } } : {}),
             ...(current.roomTypeId ? { OR: [{ roomTypeId: null }, { roomTypeId: current.roomTypeId }] } : {}),
           },
           select: { id: true, name: true },

@@ -1,17 +1,16 @@
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'dart:ui' show ImageFilter;
+// ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:scanloyal_customer/features/chat/chat_providers.dart';
 import 'package:scanloyal_customer/features/chat/status_feature.dart';
-import 'package:scanloyal_customer/features/notifications/presentation/notifications_controller.dart';
 import 'package:scanloyal_customer/screens/chat_thread_screen.dart';
 import 'package:scanloyal_customer/screens/my_bookings_screen.dart';
-import 'package:scanloyal_customer/screens/notifications_screen.dart';
 import 'package:scanloyal_customer/widgets/chat_glass.dart';
 import 'package:scanloyal_customer/widgets/heylane_avatar.dart';
 
@@ -92,11 +91,6 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen>
       statusGroupsMap.putIfAbsent(key, () => []).add(s);
     }
     final statusGroups = statusGroupsMap.values.toList();
-    final alerts = ref.watch(
-      notificationsControllerProvider.select(
-        (snapshot) => snapshot.value?.items.where((n) => !n.isRead).length ?? 0,
-      ),
-    );
     return Scaffold(
       backgroundColor: context.heyLane.adaptive(const Color(0xFFF2F6F3), HeyLaneAppearance.darkBackground),
       body: Container(

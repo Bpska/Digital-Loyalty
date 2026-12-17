@@ -7,10 +7,17 @@ export class DiningTableQuery {
   @IsOptional() @IsUUID() tableId?: string;
   @IsOptional() @IsString() @Length(1, 40) table?: string;
 }
-class DiningLine {
+export class DiningLine {
   @IsUUID() variantId!: string;
   @IsInt() @Min(1) @Max(99) quantity!: number;
   @IsOptional() @IsString() @Length(0, 500) note?: string;
+}
+export class QuoteDiningAddition {
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(100)
+  @ValidateNested({ each: true }) @Type(() => DiningLine) items!: DiningLine[];
+}
+export class ConfirmDiningAddition extends QuoteDiningAddition {
+  @IsString() @Length(64, 64) quoteHash!: string;
 }
 export class SubmitDiningOrder {
   @IsUUID() businessId!: string;

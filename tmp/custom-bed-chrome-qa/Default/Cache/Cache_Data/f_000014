@@ -1,0 +1,185 @@
+import { createHotContext as __vite__createHotContext } from "/@vite/client";import.meta.hot = __vite__createHotContext("/src/modules/hotel/components/CategoryDetailsFields.jsx");import __vite__cjsImport0_react_jsxDevRuntime from "/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=b20fbc2b"; const jsxDEV = __vite__cjsImport0_react_jsxDevRuntime["jsxDEV"];
+import * as RefreshRuntime from "/@react-refresh";
+const inWebWorker = typeof WorkerGlobalScope !== "undefined" && self instanceof WorkerGlobalScope;
+let prevRefreshReg;
+let prevRefreshSig;
+if (import.meta.hot && !inWebWorker) {
+  if (!window.$RefreshReg$) {
+    throw new Error(
+      "@vitejs/plugin-react can't detect preamble. Something is wrong."
+    );
+  }
+  prevRefreshReg = window.$RefreshReg$;
+  prevRefreshSig = window.$RefreshSig$;
+  window.$RefreshReg$ = RefreshRuntime.getRefreshReg("E:/HeyLane_System/frontend/src/modules/hotel/components/CategoryDetailsFields.jsx");
+  window.$RefreshSig$ = RefreshRuntime.createSignatureFunctionForTransform;
+}
+import { BedDouble, Info } from "/node_modules/.vite/deps/lucide-react.js?v=b20fbc2b";
+import BedTypeField from "/src/modules/hotel/components/BedTypeField.jsx";
+import { normalizeBedType } from "/src/modules/hotel/utils/bedType.js";
+export const categoryDetailsDefaults = { name: "", description: "", bedType: "KING", maxAdults: 2, maxChildren: 0, maxOccupancy: 2, baseOccupancy: 2, sizeSqft: "", view: "", smoking: false };
+export function categoryDetailsPayload(value) {
+  const details = { name: value.name.trim(), description: value.description.trim(), bedType: normalizeBedType(value.bedType), view: value.view.trim(), smoking: value.smoking };
+  if (details.name.length < 2) throw new Error("Enter a category name with at least 2 characters.");
+  for (const field of ["maxAdults", "maxChildren", "maxOccupancy", "baseOccupancy"]) {
+    details[field] = Number(value[field]);
+    if (value[field] === "" || !Number.isInteger(details[field]) || details[field] < (field === "maxChildren" ? 0 : 1)) throw new Error("Enter valid whole numbers for guest capacity.");
+  }
+  if (details.baseOccupancy > details.maxOccupancy || details.maxOccupancy > details.maxAdults + details.maxChildren) throw new Error("Maximum guests must fit the adult and child limits. Included guests cannot exceed maximum guests.");
+  if (value.sizeSqft !== "" && value.sizeSqft != null) {
+    details.sizeSqft = Number(value.sizeSqft);
+    if (!Number.isInteger(details.sizeSqft) || details.sizeSqft < 1) throw new Error("Enter a room area greater than zero.");
+  }
+  return details;
+}
+export default function CategoryDetailsFields({ value, onChange }) {
+  const set = (field, next) => onChange((previous) => ({ ...previous, [field]: next }));
+  return /* @__PURE__ */ jsxDEV("section", { className: "room-setup-section", children: [
+    /* @__PURE__ */ jsxDEV("h3", { children: [
+      /* @__PURE__ */ jsxDEV(BedDouble, { size: 16 }, void 0, false, {
+        fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/CategoryDetailsFields.jsx",
+        lineNumber: 40,
+        columnNumber: 54
+      }, this),
+      "Category details"
+    ] }, void 0, true, {
+      fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/CategoryDetailsFields.jsx",
+      lineNumber: 40,
+      columnNumber: 50
+    }, this),
+    /* @__PURE__ */ jsxDEV("p", { children: "Describe the rooms in this category. Photos and videos can be added below." }, void 0, false, {
+      fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/CategoryDetailsFields.jsx",
+      lineNumber: 40,
+      columnNumber: 98
+    }, this),
+    /* @__PURE__ */ jsxDEV("div", { className: "room-setup-fields", children: [
+      /* @__PURE__ */ jsxDEV("label", { className: "room-setup-category", children: [
+        "Category name",
+        /* @__PURE__ */ jsxDEV("input", { "aria-label": "Category name", required: true, minLength: 2, maxLength: 160, placeholder: "e.g. Deluxe double room", value: value.name, onChange: (event) => set("name", event.target.value) }, void 0, false, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/CategoryDetailsFields.jsx",
+          lineNumber: 41,
+          columnNumber: 57
+        }, this)
+      ] }, void 0, true, {
+        fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/CategoryDetailsFields.jsx",
+        lineNumber: 41,
+        columnNumber: 5
+      }, this),
+      /* @__PURE__ */ jsxDEV(BedTypeField, { value: value.bedType, onChange: (next) => set("bedType", next) }, void 0, false, {
+        fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/CategoryDetailsFields.jsx",
+        lineNumber: 42,
+        columnNumber: 5
+      }, this),
+      /* @__PURE__ */ jsxDEV("label", { children: [
+        "Room area (sq ft)",
+        /* @__PURE__ */ jsxDEV("input", { "aria-label": "Room area", type: "number", min: "1", step: "1", placeholder: "Optional, e.g. 280", value: value.sizeSqft ?? "", onChange: (event) => set("sizeSqft", event.target.value) }, void 0, false, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/CategoryDetailsFields.jsx",
+          lineNumber: 43,
+          columnNumber: 29
+        }, this)
+      ] }, void 0, true, {
+        fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/CategoryDetailsFields.jsx",
+        lineNumber: 43,
+        columnNumber: 5
+      }, this),
+      [["maxAdults", "Maximum adults", 1], ["maxChildren", "Maximum children", 0], ["maxOccupancy", "Maximum guests", 1], ["baseOccupancy", "Guests included in base rate", 1]].map(([field, label, min]) => /* @__PURE__ */ jsxDEV("label", { children: [
+        label,
+        /* @__PURE__ */ jsxDEV("input", { "aria-label": label, type: "number", min, step: "1", required: true, value: value[field], onChange: (event) => set(field, event.target.value) }, void 0, false, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/CategoryDetailsFields.jsx",
+          lineNumber: 44,
+          columnNumber: 231
+        }, this)
+      ] }, field, true, {
+        fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/CategoryDetailsFields.jsx",
+        lineNumber: 44,
+        columnNumber: 205
+      }, this)),
+      /* @__PURE__ */ jsxDEV("label", { className: "room-setup-category", children: [
+        "Description",
+        /* @__PURE__ */ jsxDEV("textarea", { "aria-label": "Category description", rows: 3, placeholder: "Room layout, comfort and what guests can expect...", value: value.description, onChange: (event) => set("description", event.target.value) }, void 0, false, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/CategoryDetailsFields.jsx",
+          lineNumber: 45,
+          columnNumber: 55
+        }, this)
+      ] }, void 0, true, {
+        fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/CategoryDetailsFields.jsx",
+        lineNumber: 45,
+        columnNumber: 5
+      }, this),
+      /* @__PURE__ */ jsxDEV("label", { children: [
+        "Room view",
+        /* @__PURE__ */ jsxDEV("input", { "aria-label": "Room view", maxLength: 100, placeholder: "Optional, e.g. Garden view", value: value.view, onChange: (event) => set("view", event.target.value) }, void 0, false, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/CategoryDetailsFields.jsx",
+          lineNumber: 46,
+          columnNumber: 21
+        }, this)
+      ] }, void 0, true, {
+        fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/CategoryDetailsFields.jsx",
+        lineNumber: 46,
+        columnNumber: 5
+      }, this),
+      /* @__PURE__ */ jsxDEV("label", { children: [
+        "Smoking policy",
+        /* @__PURE__ */ jsxDEV("select", { "aria-label": "Smoking policy", value: value.smoking ? "yes" : "no", onChange: (event) => set("smoking", event.target.value === "yes"), children: [
+          /* @__PURE__ */ jsxDEV("option", { value: "no", children: "Non-smoking rooms" }, void 0, false, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/CategoryDetailsFields.jsx",
+            lineNumber: 47,
+            columnNumber: 166
+          }, this),
+          /* @__PURE__ */ jsxDEV("option", { value: "yes", children: "Smoking permitted" }, void 0, false, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/CategoryDetailsFields.jsx",
+            lineNumber: 47,
+            columnNumber: 211
+          }, this)
+        ] }, void 0, true, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/CategoryDetailsFields.jsx",
+          lineNumber: 47,
+          columnNumber: 26
+        }, this)
+      ] }, void 0, true, {
+        fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/CategoryDetailsFields.jsx",
+        lineNumber: 47,
+        columnNumber: 5
+      }, this)
+    ] }, void 0, true, {
+      fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/CategoryDetailsFields.jsx",
+      lineNumber: 40,
+      columnNumber: 179
+    }, this),
+    /* @__PURE__ */ jsxDEV("p", { className: "room-setup-info", children: [
+      /* @__PURE__ */ jsxDEV(Info, { size: 15 }, void 0, false, {
+        fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/CategoryDetailsFields.jsx",
+        lineNumber: 48,
+        columnNumber: 40
+      }, this),
+      "Category uploads appear in its gallery. New room uploads always start empty and can be managed separately."
+    ] }, void 0, true, {
+      fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/CategoryDetailsFields.jsx",
+      lineNumber: 48,
+      columnNumber: 9
+    }, this)
+  ] }, void 0, true, {
+    fileName: "E:/HeyLane_System/frontend/src/modules/hotel/components/CategoryDetailsFields.jsx",
+    lineNumber: 40,
+    columnNumber: 10
+  }, this);
+}
+_c = CategoryDetailsFields;
+var _c;
+$RefreshReg$(_c, "CategoryDetailsFields");
+if (import.meta.hot && !inWebWorker) {
+  window.$RefreshReg$ = prevRefreshReg;
+  window.$RefreshSig$ = prevRefreshSig;
+}
+if (import.meta.hot && !inWebWorker) {
+  RefreshRuntime.__hmr_import(import.meta.url).then((currentExports) => {
+    RefreshRuntime.registerExportsForReactRefresh("E:/HeyLane_System/frontend/src/modules/hotel/components/CategoryDetailsFields.jsx", currentExports);
+    import.meta.hot.accept((nextExports) => {
+      if (!nextExports) return;
+      const invalidateMessage = RefreshRuntime.validateRefreshBoundaryAndEnqueueUpdate("E:/HeyLane_System/frontend/src/modules/hotel/components/CategoryDetailsFields.jsx", currentExports, nextExports);
+      if (invalidateMessage) import.meta.hot.invalidate(invalidateMessage);
+    });
+  });
+}
+
+//# sourceMappingURL=data:application/json;base64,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VUFBVSxDQUFBZ0IsVUFBU0gsSUFBSSxRQUFRRyxNQUFNQyxPQUFPZCxLQUFLLEtBQTNKO0FBQUE7QUFBQTtBQUFBO0FBQUEsZUFBNko7QUFBQSxXQUE3SztBQUFBO0FBQUE7QUFBQTtBQUFBLGFBQWdMO0FBQUEsTUFDaEwsdUJBQUMsV0FBTTtBQUFBO0FBQUEsUUFBYyx1QkFBQyxZQUFPLGNBQVcsa0JBQWlCLE9BQU9BLE1BQU1GLFVBQVUsUUFBUSxNQUFNLFVBQVUsQ0FBQWUsVUFBU0gsSUFBSSxXQUFXRyxNQUFNQyxPQUFPZCxVQUFVLEtBQUssR0FBRztBQUFBLGlDQUFDLFlBQU8sT0FBTSxNQUFLLGlDQUFuQjtBQUFBO0FBQUE7QUFBQTtBQUFBLGlCQUFvQztBQUFBLFVBQVMsdUJBQUMsWUFBTyxPQUFNLE9BQU0saUNBQXBCO0FBQUE7QUFBQTtBQUFBO0FBQUEsaUJBQXFDO0FBQUEsYUFBNU47QUFBQTtBQUFBO0FBQUE7QUFBQSxlQUFxTztBQUFBLFdBQTFQO0FBQUE7QUFBQTtBQUFBO0FBQUEsYUFBbVE7QUFBQSxTQVByRjtBQUFBO0FBQUE7QUFBQTtBQUFBLFdBUWhMO0FBQUEsSUFBTSx1QkFBQyxPQUFFLFdBQVUsbUJBQWtCO0FBQUEsNkJBQUMsUUFBSyxNQUFNLE1BQVo7QUFBQTtBQUFBO0FBQUE7QUFBQSxhQUFlO0FBQUEsTUFBRztBQUFBLFNBQWpEO0FBQUE7QUFBQTtBQUFBO0FBQUEsV0FBMko7QUFBQSxPQVIxSjtBQUFBO0FBQUE7QUFBQTtBQUFBLFNBUThKO0FBQ3ZLO0FBQUNrQixLQVh1QlY7QUFBcUIsSUFBQVU7QUFBQSxhQUFBQSxJQUFBIiwibmFtZXMiOlsiQmVkRG91YmxlIiwiSW5mbyIsIkJlZFR5cGVGaWVsZCIsIm5vcm1hbGl6ZUJlZFR5cGUiLCJjYXRlZ29yeURldGFpbHNEZWZhdWx0cyIsIm5hbWUiLCJkZXNjcmlwdGlvbiIsImJlZFR5cGUiLCJtYXhBZHVsdHMiLCJtYXhDaGlsZHJlbiIsIm1heE9jY3VwYW5jeSIsImJhc2VPY2N1cGFuY3kiLCJzaXplU3FmdCIsInZpZXciLCJzbW9raW5nIiwiY2F0ZWdvcnlEZXRhaWxzUGF5bG9hZCIsInZhbHVlIiwiZGV0YWlscyIsInRyaW0iLCJsZW5ndGgiLCJFcnJvciIsImZpZWxkIiwiTnVtYmVyIiwiaXNJbnRlZ2VyIiwiQ2F0ZWdvcnlEZXRhaWxzRmllbGRzIiwib25DaGFuZ2UiLCJzZXQiLCJuZXh0IiwicHJldmlvdXMiLCJldmVudCIsInRhcmdldCIsIm1hcCIsImxhYmVsIiwibWluIiwiX2MiXSwiaWdub3JlTGlzdCI6W10sInNvdXJjZXMiOlsiQ2F0ZWdvcnlEZXRhaWxzRmllbGRzLmpzeCJdLCJzb3VyY2VzQ29udGVudCI6WyJpbXBvcnQgeyBCZWREb3VibGUsIEluZm8gfSBmcm9tICdsdWNpZGUtcmVhY3QnO1xyXG5pbXBvcnQgQmVkVHlwZUZpZWxkIGZyb20gJy4vQmVkVHlwZUZpZWxkJztcclxuaW1wb3J0IHsgbm9ybWFsaXplQmVkVHlwZSB9IGZyb20gJy4uL3V0aWxzL2JlZFR5cGUnO1xyXG5cclxuZXhwb3J0IGNvbnN0IGNhdGVnb3J5RGV0YWlsc0RlZmF1bHRzID0geyBuYW1lOiAnJywgZGVzY3JpcHRpb246ICcnLCBiZWRUeXBlOiAnS0lORycsIG1heEFkdWx0czogMiwgbWF4Q2hpbGRyZW46IDAsIG1heE9jY3VwYW5jeTogMiwgYmFzZU9jY3VwYW5jeTogMiwgc2l6ZVNxZnQ6ICcnLCB2aWV3OiAnJywgc21va2luZzogZmFsc2UgfTtcclxuXHJcbmV4cG9ydCBmdW5jdGlvbiBjYXRlZ29yeURldGFpbHNQYXlsb2FkKHZhbHVlKSB7XHJcbiAgY29uc3QgZGV0YWlscyA9IHsgbmFtZTogdmFsdWUubmFtZS50cmltKCksIGRlc2NyaXB0aW9uOiB2YWx1ZS5kZXNjcmlwdGlvbi50cmltKCksIGJlZFR5cGU6IG5vcm1hbGl6ZUJlZFR5cGUodmFsdWUuYmVkVHlwZSksIHZpZXc6IHZhbHVlLnZpZXcudHJpbSgpLCBzbW9raW5nOiB2YWx1ZS5zbW9raW5nIH07XHJcbiAgaWYgKGRldGFpbHMubmFtZS5sZW5ndGggPCAyKSB0aHJvdyBuZXcgRXJyb3IoJ0VudGVyIGEgY2F0ZWdvcnkgbmFtZSB3aXRoIGF0IGxlYXN0IDIgY2hhcmFjdGVycy4nKTtcclxuICBmb3IgKGNvbnN0IGZpZWxkIG9mIFsnbWF4QWR1bHRzJywgJ21heENoaWxkcmVuJywgJ21heE9jY3VwYW5jeScsICdiYXNlT2NjdXBhbmN5J10pIHtcclxuICAgIGRldGFpbHNbZmllbGRdID0gTnVtYmVyKHZhbHVlW2ZpZWxkXSk7XHJcbiAgICBpZiAodmFsdWVbZmllbGRdID09PSAnJyB8fCAhTnVtYmVyLmlzSW50ZWdlcihkZXRhaWxzW2ZpZWxkXSkgfHwgZGV0YWlsc1tmaWVsZF0gPCAoZmllbGQgPT09ICdtYXhDaGlsZHJlbicgPyAwIDogMSkpIHRocm93IG5ldyBFcnJvcignRW50ZXIgdmFsaWQgd2hvbGUgbnVtYmVycyBmb3IgZ3Vlc3QgY2FwYWNpdHkuJyk7XHJcbiAgfVxyXG4gIGlmIChkZXRhaWxzLmJhc2VPY2N1cGFuY3kgPiBkZXRhaWxzLm1heE9jY3VwYW5jeSB8fCBkZXRhaWxzLm1heE9jY3VwYW5jeSA+IGRldGFpbHMubWF4QWR1bHRzICsgZGV0YWlscy5tYXhDaGlsZHJlbikgdGhyb3cgbmV3IEVycm9yKCdNYXhpbXVtIGd1ZXN0cyBtdXN0IGZpdCB0aGUgYWR1bHQgYW5kIGNoaWxkIGxpbWl0cy4gSW5jbHVkZWQgZ3Vlc3RzIGNhbm5vdCBleGNlZWQgbWF4aW11bSBndWVzdHMuJyk7XHJcbiAgaWYgKHZhbHVlLnNpemVTcWZ0ICE9PSAnJyAmJiB2YWx1ZS5zaXplU3FmdCAhPSBudWxsKSB7IGRldGFpbHMuc2l6ZVNxZnQgPSBOdW1iZXIodmFsdWUuc2l6ZVNxZnQpOyBpZiAoIU51bWJlci5pc0ludGVnZXIoZGV0YWlscy5zaXplU3FmdCkgfHwgZGV0YWlscy5zaXplU3FmdCA8IDEpIHRocm93IG5ldyBFcnJvcignRW50ZXIgYSByb29tIGFyZWEgZ3JlYXRlciB0aGFuIHplcm8uJyk7IH1cclxuICByZXR1cm4gZGV0YWlscztcclxufVxyXG5cclxuZXhwb3J0IGRlZmF1bHQgZnVuY3Rpb24gQ2F0ZWdvcnlEZXRhaWxzRmllbGRzKHsgdmFsdWUsIG9uQ2hhbmdlIH0pIHtcclxuICBjb25zdCBzZXQgPSAoZmllbGQsIG5leHQpID0+IG9uQ2hhbmdlKHByZXZpb3VzID0+ICh7IC4uLnByZXZpb3VzLCBbZmllbGRdOiBuZXh0IH0pKTtcclxuICByZXR1cm4gPHNlY3Rpb24gY2xhc3NOYW1lPVwicm9vbS1zZXR1cC1zZWN0aW9uXCI+PGgzPjxCZWREb3VibGUgc2l6ZT17MTZ9IC8+Q2F0ZWdvcnkgZGV0YWlsczwvaDM+PHA+RGVzY3JpYmUgdGhlIHJvb21zIGluIHRoaXMgY2F0ZWdvcnkuIFBob3RvcyBhbmQgdmlkZW9zIGNhbiBiZSBhZGRlZCBiZWxvdy48L3A+PGRpdiBjbGFzc05hbWU9XCJyb29tLXNldHVwLWZpZWxkc1wiPlxyXG4gICAgPGxhYmVsIGNsYXNzTmFtZT1cInJvb20tc2V0dXAtY2F0ZWdvcnlcIj5DYXRlZ29yeSBuYW1lPGlucHV0IGFyaWEtbGFiZWw9XCJDYXRlZ29yeSBuYW1lXCIgcmVxdWlyZWQgbWluTGVuZ3RoPXsyfSBtYXhMZW5ndGg9ezE2MH0gcGxhY2Vob2xkZXI9XCJlLmcuIERlbHV4ZSBkb3VibGUgcm9vbVwiIHZhbHVlPXt2YWx1ZS5uYW1lfSBvbkNoYW5nZT17ZXZlbnQgPT4gc2V0KCduYW1lJywgZXZlbnQudGFyZ2V0LnZhbHVlKX0gLz48L2xhYmVsPlxyXG4gICAgPEJlZFR5cGVGaWVsZCB2YWx1ZT17dmFsdWUuYmVkVHlwZX0gb25DaGFuZ2U9e25leHQgPT4gc2V0KCdiZWRUeXBlJywgbmV4dCl9IC8+XHJcbiAgICA8bGFiZWw+Um9vbSBhcmVhIChzcSBmdCk8aW5wdXQgYXJpYS1sYWJlbD1cIlJvb20gYXJlYVwiIHR5cGU9XCJudW1iZXJcIiBtaW49XCIxXCIgc3RlcD1cIjFcIiBwbGFjZWhvbGRlcj1cIk9wdGlvbmFsLCBlLmcuIDI4MFwiIHZhbHVlPXt2YWx1ZS5zaXplU3FmdCA/PyAnJ30gb25DaGFuZ2U9e2V2ZW50ID0+IHNldCgnc2l6ZVNxZnQnLCBldmVudC50YXJnZXQudmFsdWUpfSAvPjwvbGFiZWw+XHJcbiAgICB7W1snbWF4QWR1bHRzJywnTWF4aW11bSBhZHVsdHMnLDFdLFsnbWF4Q2hpbGRyZW4nLCdNYXhpbXVtIGNoaWxkcmVuJywwXSxbJ21heE9jY3VwYW5jeScsJ01heGltdW0gZ3Vlc3RzJywxXSxbJ2Jhc2VPY2N1cGFuY3knLCdHdWVzdHMgaW5jbHVkZWQgaW4gYmFzZSByYXRlJywxXV0ubWFwKChbZmllbGQsbGFiZWwsbWluXSkgPT4gPGxhYmVsIGtleT17ZmllbGR9PntsYWJlbH08aW5wdXQgYXJpYS1sYWJlbD17bGFiZWx9IHR5cGU9XCJudW1iZXJcIiBtaW49e21pbn0gc3RlcD1cIjFcIiByZXF1aXJlZCB2YWx1ZT17dmFsdWVbZmllbGRdfSBvbkNoYW5nZT17ZXZlbnQgPT4gc2V0KGZpZWxkLCBldmVudC50YXJnZXQudmFsdWUpfSAvPjwvbGFiZWw+KX1cclxuICAgIDxsYWJlbCBjbGFzc05hbWU9XCJyb29tLXNldHVwLWNhdGVnb3J5XCI+RGVzY3JpcHRpb248dGV4dGFyZWEgYXJpYS1sYWJlbD1cIkNhdGVnb3J5IGRlc2NyaXB0aW9uXCIgcm93cz17M30gcGxhY2Vob2xkZXI9XCJSb29tIGxheW91dCwgY29tZm9ydCBhbmQgd2hhdCBndWVzdHMgY2FuIGV4cGVjdC4uLlwiIHZhbHVlPXt2YWx1ZS5kZXNjcmlwdGlvbn0gb25DaGFuZ2U9e2V2ZW50ID0+IHNldCgnZGVzY3JpcHRpb24nLCBldmVudC50YXJnZXQudmFsdWUpfSAvPjwvbGFiZWw+XHJcbiAgICA8bGFiZWw+Um9vbSB2aWV3PGlucHV0IGFyaWEtbGFiZWw9XCJSb29tIHZpZXdcIiBtYXhMZW5ndGg9ezEwMH0gcGxhY2Vob2xkZXI9XCJPcHRpb25hbCwgZS5nLiBHYXJkZW4gdmlld1wiIHZhbHVlPXt2YWx1ZS52aWV3fSBvbkNoYW5nZT17ZXZlbnQgPT4gc2V0KCd2aWV3JywgZXZlbnQudGFyZ2V0LnZhbHVlKX0gLz48L2xhYmVsPlxyXG4gICAgPGxhYmVsPlNtb2tpbmcgcG9saWN5PHNlbGVjdCBhcmlhLWxhYmVsPVwiU21va2luZyBwb2xpY3lcIiB2YWx1ZT17dmFsdWUuc21va2luZyA/ICd5ZXMnIDogJ25vJ30gb25DaGFuZ2U9e2V2ZW50ID0+IHNldCgnc21va2luZycsIGV2ZW50LnRhcmdldC52YWx1ZSA9PT0gJ3llcycpfT48b3B0aW9uIHZhbHVlPVwibm9cIj5Ob24tc21va2luZyByb29tczwvb3B0aW9uPjxvcHRpb24gdmFsdWU9XCJ5ZXNcIj5TbW9raW5nIHBlcm1pdHRlZDwvb3B0aW9uPjwvc2VsZWN0PjwvbGFiZWw+XHJcbiAgPC9kaXY+PHAgY2xhc3NOYW1lPVwicm9vbS1zZXR1cC1pbmZvXCI+PEluZm8gc2l6ZT17MTV9IC8+Q2F0ZWdvcnkgdXBsb2FkcyBhcHBlYXIgaW4gaXRzIGdhbGxlcnkuIE5ldyByb29tIHVwbG9hZHMgYWx3YXlzIHN0YXJ0IGVtcHR5IGFuZCBjYW4gYmUgbWFuYWdlZCBzZXBhcmF0ZWx5LjwvcD48L3NlY3Rpb24+O1xyXG59XHJcbiJdLCJmaWxlIjoiRTovSGV5TGFuZV9TeXN0ZW0vZnJvbnRlbmQvc3JjL21vZHVsZXMvaG90ZWwvY29tcG9uZW50cy9DYXRlZ29yeURldGFpbHNGaWVsZHMuanN4In0=

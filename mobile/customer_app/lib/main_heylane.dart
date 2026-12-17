@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart' show kReleaseMode;
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -55,6 +55,8 @@ class HeyLaneApp extends ConsumerWidget {
       themeMode: themeMode,
       locale: locale,
       supportedLocales: supportedAppLocales,
+      // These delegates match the SDK Material widgets used by our dependencies.
+      // ignore: deprecated_member_use
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       scrollBehavior: const _SmoothScrollBehavior(),
       builder: (context, child) {

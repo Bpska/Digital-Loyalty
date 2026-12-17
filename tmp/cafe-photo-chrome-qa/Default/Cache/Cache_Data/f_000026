@@ -1,0 +1,465 @@
+import { createHotContext as __vite__createHotContext } from "/@vite/client";import.meta.hot = __vite__createHotContext("/src/modules/settings/components/BusinessHoursEditor.jsx");import __vite__cjsImport0_react_jsxDevRuntime from "/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=76163f94"; const Fragment = __vite__cjsImport0_react_jsxDevRuntime["Fragment"]; const jsxDEV = __vite__cjsImport0_react_jsxDevRuntime["jsxDEV"];
+import * as RefreshRuntime from "/@react-refresh";
+const inWebWorker = typeof WorkerGlobalScope !== "undefined" && self instanceof WorkerGlobalScope;
+let prevRefreshReg;
+let prevRefreshSig;
+if (import.meta.hot && !inWebWorker) {
+  if (!window.$RefreshReg$) {
+    throw new Error(
+      "@vitejs/plugin-react can't detect preamble. Something is wrong."
+    );
+  }
+  prevRefreshReg = window.$RefreshReg$;
+  prevRefreshSig = window.$RefreshSig$;
+  window.$RefreshReg$ = RefreshRuntime.getRefreshReg("E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx");
+  window.$RefreshSig$ = RefreshRuntime.createSignatureFunctionForTransform;
+}
+var _s = $RefreshSig$();
+import __vite__cjsImport3_react from "/node_modules/.vite/deps/react.js?v=76163f94"; const React = __vite__cjsImport3_react.__esModule ? __vite__cjsImport3_react.default : __vite__cjsImport3_react; const useState = __vite__cjsImport3_react["useState"];
+import { Clock, Copy } from "/node_modules/.vite/deps/lucide-react.js?v=76163f94";
+import { to12HourParts, from12HourParts } from "/src/modules/settings/utils/businessHoursTime.js";
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const HOURS_12 = ["12", "01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11"];
+const HOURS_24 = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0"));
+const MINUTES_60 = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, "0"));
+export { to12HourParts, from12HourParts };
+function TimeSelector({ label, value, mode, onChange }) {
+  const [rawH, rawM] = String(value || "09:00").split(":");
+  const h24 = String(Math.max(0, Math.min(23, Number.parseInt(rawH, 10) || 0))).padStart(2, "0");
+  const mStr = String(Math.max(0, Math.min(59, Number.parseInt(rawM, 10) || 0))).padStart(2, "0");
+  const parts12 = to12HourParts(`${h24}:${mStr}`);
+  if (mode === "24h") {
+    return /* @__PURE__ */ jsxDEV("div", { className: "inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2 py-1", children: [
+      /* @__PURE__ */ jsxDEV(
+        "select",
+        {
+          "aria-label": `${label} hour (24h)`,
+          value: h24,
+          onChange: (e) => onChange(`${e.target.value}:${mStr}`),
+          className: "h-8 rounded-md bg-transparent text-xs font-bold text-slate-800 outline-none cursor-pointer",
+          children: HOURS_24.map(
+            (h) => /* @__PURE__ */ jsxDEV("option", { value: h, children: h }, h, false, {
+              fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+              lineNumber: 47,
+              columnNumber: 11
+            }, this)
+          )
+        },
+        void 0,
+        false,
+        {
+          fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+          lineNumber: 40,
+          columnNumber: 9
+        },
+        this
+      ),
+      /* @__PURE__ */ jsxDEV("span", { className: "text-xs font-bold text-slate-400", children: ":" }, void 0, false, {
+        fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+        lineNumber: 50,
+        columnNumber: 9
+      }, this),
+      /* @__PURE__ */ jsxDEV(
+        "select",
+        {
+          "aria-label": `${label} minute`,
+          value: mStr,
+          onChange: (e) => onChange(`${h24}:${e.target.value}`),
+          className: "h-8 rounded-md bg-transparent text-xs font-bold text-slate-800 outline-none cursor-pointer",
+          children: MINUTES_60.map(
+            (m) => /* @__PURE__ */ jsxDEV("option", { value: m, children: m }, m, false, {
+              fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+              lineNumber: 58,
+              columnNumber: 11
+            }, this)
+          )
+        },
+        void 0,
+        false,
+        {
+          fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+          lineNumber: 51,
+          columnNumber: 9
+        },
+        this
+      )
+    ] }, void 0, true, {
+      fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+      lineNumber: 39,
+      columnNumber: 7
+    }, this);
+  }
+  return /* @__PURE__ */ jsxDEV("div", { className: "inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2 py-1", children: [
+    /* @__PURE__ */ jsxDEV(
+      "select",
+      {
+        "aria-label": `${label} hour (12h)`,
+        value: parts12.hour12,
+        onChange: (e) => onChange(from12HourParts({ ...parts12, hour12: e.target.value })),
+        className: "h-8 rounded-md bg-transparent text-xs font-bold text-slate-800 outline-none cursor-pointer",
+        children: HOURS_12.map(
+          (h) => /* @__PURE__ */ jsxDEV("option", { value: h, children: h }, h, false, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+            lineNumber: 74,
+            columnNumber: 9
+          }, this)
+        )
+      },
+      void 0,
+      false,
+      {
+        fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+        lineNumber: 67,
+        columnNumber: 7
+      },
+      this
+    ),
+    /* @__PURE__ */ jsxDEV("span", { className: "text-xs font-bold text-slate-400", children: ":" }, void 0, false, {
+      fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+      lineNumber: 77,
+      columnNumber: 7
+    }, this),
+    /* @__PURE__ */ jsxDEV(
+      "select",
+      {
+        "aria-label": `${label} minute`,
+        value: parts12.minute,
+        onChange: (e) => onChange(from12HourParts({ ...parts12, minute: e.target.value })),
+        className: "h-8 rounded-md bg-transparent text-xs font-bold text-slate-800 outline-none cursor-pointer",
+        children: MINUTES_60.map(
+          (m) => /* @__PURE__ */ jsxDEV("option", { value: m, children: m }, m, false, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+            lineNumber: 85,
+            columnNumber: 9
+          }, this)
+        )
+      },
+      void 0,
+      false,
+      {
+        fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+        lineNumber: 78,
+        columnNumber: 7
+      },
+      this
+    ),
+    /* @__PURE__ */ jsxDEV("div", { className: "ml-1 inline-flex rounded-lg bg-white border border-slate-200 p-0.5", children: ["AM", "PM"].map(
+      (p) => /* @__PURE__ */ jsxDEV(
+        "button",
+        {
+          type: "button",
+          onClick: () => onChange(from12HourParts({ ...parts12, period: p })),
+          className: `px-1.5 py-0.5 rounded-md text-[10px] font-extrabold transition-colors ${parts12.period === p ? "bg-emerald-700 text-white shadow-2xs" : "text-slate-500 hover:text-slate-800"}`,
+          children: p
+        },
+        p,
+        false,
+        {
+          fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+          lineNumber: 90,
+          columnNumber: 9
+        },
+        this
+      )
+    ) }, void 0, false, {
+      fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+      lineNumber: 88,
+      columnNumber: 7
+    }, this)
+  ] }, void 0, true, {
+    fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+    lineNumber: 66,
+    columnNumber: 5
+  }, this);
+}
+_c = TimeSelector;
+export default function BusinessHoursEditor({ hours, onChange }) {
+  _s();
+  const [timeFormat, setTimeFormat] = useState("12h");
+  const setDay = (day, field, value) => onChange({ ...hours, [day]: { open: "09:00", close: "21:00", ...hours[day], [field]: value } });
+  const copyMonday = () => onChange(Object.fromEntries(DAYS.map((day) => [day, { open: "09:00", close: "21:00", ...hours.Monday }])));
+  return /* @__PURE__ */ jsxDEV("section", { className: "overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm", children: [
+    /* @__PURE__ */ jsxDEV("div", { className: "flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-5", children: [
+      /* @__PURE__ */ jsxDEV("div", { className: "flex items-center gap-3", children: [
+        /* @__PURE__ */ jsxDEV("span", { className: "rounded-xl bg-emerald-50 p-2.5 text-emerald-700", children: /* @__PURE__ */ jsxDEV(Clock, { className: "h-5 w-5" }, void 0, false, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+          lineNumber: 122,
+          columnNumber: 13
+        }, this) }, void 0, false, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+          lineNumber: 121,
+          columnNumber: 11
+        }, this),
+        /* @__PURE__ */ jsxDEV("div", { children: [
+          /* @__PURE__ */ jsxDEV("h2", { className: "text-base font-bold text-slate-900", children: "Opening Hours" }, void 0, false, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+            lineNumber: 125,
+            columnNumber: 13
+          }, this),
+          /* @__PURE__ */ jsxDEV("p", { className: "mt-0.5 text-xs text-slate-500", children: "Switch between 12-hour (AM/PM) or 24-hour clock format to set your daily schedule." }, void 0, false, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+            lineNumber: 126,
+            columnNumber: 13
+          }, this)
+        ] }, void 0, true, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+          lineNumber: 124,
+          columnNumber: 11
+        }, this)
+      ] }, void 0, true, {
+        fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+        lineNumber: 120,
+        columnNumber: 9
+      }, this),
+      /* @__PURE__ */ jsxDEV("div", { className: "flex flex-wrap items-center gap-2", children: [
+        /* @__PURE__ */ jsxDEV("div", { className: "inline-flex items-center rounded-xl border border-slate-200 bg-slate-100 p-1 text-xs font-bold", children: [
+          /* @__PURE__ */ jsxDEV(
+            "button",
+            {
+              type: "button",
+              onClick: () => setTimeFormat("12h"),
+              className: `px-3 py-1.5 rounded-lg transition-all ${timeFormat === "12h" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-800"}`,
+              children: "12 Hour (AM/PM)"
+            },
+            void 0,
+            false,
+            {
+              fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+              lineNumber: 134,
+              columnNumber: 13
+            },
+            this
+          ),
+          /* @__PURE__ */ jsxDEV(
+            "button",
+            {
+              type: "button",
+              onClick: () => setTimeFormat("24h"),
+              className: `px-3 py-1.5 rounded-lg transition-all ${timeFormat === "24h" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-800"}`,
+              children: "24 Hour"
+            },
+            void 0,
+            false,
+            {
+              fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+              lineNumber: 145,
+              columnNumber: 13
+            },
+            this
+          )
+        ] }, void 0, true, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+          lineNumber: 133,
+          columnNumber: 11
+        }, this),
+        /* @__PURE__ */ jsxDEV(
+          "button",
+          {
+            type: "button",
+            onClick: copyMonday,
+            className: "inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50",
+            children: [
+              /* @__PURE__ */ jsxDEV(Copy, { className: "h-3.5 w-3.5" }, void 0, false, {
+                fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+                lineNumber: 163,
+                columnNumber: 13
+              }, this),
+              "Copy Monday to all"
+            ]
+          },
+          void 0,
+          true,
+          {
+            fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+            lineNumber: 158,
+            columnNumber: 11
+          },
+          this
+        )
+      ] }, void 0, true, {
+        fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+        lineNumber: 132,
+        columnNumber: 9
+      }, this)
+    ] }, void 0, true, {
+      fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+      lineNumber: 119,
+      columnNumber: 7
+    }, this),
+    /* @__PURE__ */ jsxDEV("div", { className: "divide-y divide-slate-100 px-4 sm:px-5", children: DAYS.map((day) => {
+      const value = { open: "09:00", close: "21:00", closed: false, ...hours[day] };
+      const overnight = !value.closed && value.close < value.open;
+      return /* @__PURE__ */ jsxDEV("div", { className: "grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-3 py-3.5 sm:grid-cols-[6.5rem_5.5rem_1fr]", children: [
+        /* @__PURE__ */ jsxDEV("span", { className: "text-sm font-semibold text-slate-700", children: day }, void 0, false, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+          lineNumber: 175,
+          columnNumber: 15
+        }, this),
+        /* @__PURE__ */ jsxDEV("label", { className: "inline-flex cursor-pointer items-center gap-2 text-sm text-slate-600", children: [
+          /* @__PURE__ */ jsxDEV(
+            "input",
+            {
+              type: "checkbox",
+              "aria-label": `${day} open`,
+              checked: !value.closed,
+              onChange: (event) => setDay(day, "closed", !event.target.checked),
+              className: "h-4 w-4 rounded border-slate-300 accent-emerald-700"
+            },
+            void 0,
+            false,
+            {
+              fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+              lineNumber: 177,
+              columnNumber: 17
+            },
+            this
+          ),
+          value.closed ? "Closed" : "Open"
+        ] }, void 0, true, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+          lineNumber: 176,
+          columnNumber: 15
+        }, this),
+        /* @__PURE__ */ jsxDEV("div", { className: "col-span-2 flex flex-wrap items-center gap-2 sm:col-span-1", children: value.closed ? /* @__PURE__ */ jsxDEV("div", { className: "flex h-10 items-center text-sm text-slate-400", children: "Closed all day" }, void 0, false, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+          lineNumber: 189,
+          columnNumber: 17
+        }, this) : /* @__PURE__ */ jsxDEV(Fragment, { children: [
+          /* @__PURE__ */ jsxDEV(
+            TimeSelector,
+            {
+              label: `${day} opening`,
+              value: value.open,
+              mode: timeFormat,
+              onChange: (nextVal) => setDay(day, "open", nextVal)
+            },
+            void 0,
+            false,
+            {
+              fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+              lineNumber: 192,
+              columnNumber: 21
+            },
+            this
+          ),
+          /* @__PURE__ */ jsxDEV("span", { className: "text-xs font-semibold text-slate-400", children: "to" }, void 0, false, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+            lineNumber: 198,
+            columnNumber: 21
+          }, this),
+          /* @__PURE__ */ jsxDEV(
+            TimeSelector,
+            {
+              label: `${day} closing`,
+              value: value.close,
+              mode: timeFormat,
+              onChange: (nextVal) => setDay(day, "close", nextVal)
+            },
+            void 0,
+            false,
+            {
+              fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+              lineNumber: 199,
+              columnNumber: 21
+            },
+            this
+          ),
+          overnight && /* @__PURE__ */ jsxDEV("span", { className: "text-[11px] font-semibold text-amber-700", children: "Closes next day" }, void 0, false, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+            lineNumber: 205,
+            columnNumber: 35
+          }, this),
+          value.open === value.close && /* @__PURE__ */ jsxDEV("span", { role: "alert", className: "text-xs font-medium text-rose-700", children: "Choose different opening and closing times." }, void 0, false, {
+            fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+            lineNumber: 207,
+            columnNumber: 19
+          }, this)
+        ] }, void 0, true, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+          lineNumber: 191,
+          columnNumber: 17
+        }, this) }, void 0, false, {
+          fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+          lineNumber: 187,
+          columnNumber: 15
+        }, this)
+      ] }, day, true, {
+        fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+        lineNumber: 174,
+        columnNumber: 13
+      }, this);
+    }) }, void 0, false, {
+      fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+      lineNumber: 169,
+      columnNumber: 7
+    }, this),
+    /* @__PURE__ */ jsxDEV("div", { className: "flex flex-wrap items-center gap-2 border-t border-slate-100 bg-slate-50 p-4 sm:px-5", children: [
+      /* @__PURE__ */ jsxDEV("span", { className: "mr-1 text-xs font-semibold text-slate-500", children: "Quick fill" }, void 0, false, {
+        fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+        lineNumber: 220,
+        columnNumber: 9
+      }, this),
+      [
+        { label: "Every day · 9 AM–9 PM", open: "09:00", close: "21:00" },
+        { label: "Mon–Sat · 9 AM–9 PM", open: "09:00", close: "21:00", sundayClosed: true },
+        { label: "24 Hours (Open 12 AM–11:59 PM)", open: "00:00", close: "23:59" }
+      ].map(
+        (preset) => /* @__PURE__ */ jsxDEV(
+          "button",
+          {
+            type: "button",
+            onClick: () => onChange(
+              Object.fromEntries(
+                DAYS.map(
+                  (day) => [
+                    day,
+                    { open: preset.open, close: preset.close, closed: !!preset.sundayClosed && day === "Sunday" }
+                  ]
+                )
+              )
+            ),
+            className: "rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:border-emerald-300 hover:text-emerald-700",
+            children: preset.label
+          },
+          preset.label,
+          false,
+          {
+            fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+            lineNumber: 226,
+            columnNumber: 9
+          },
+          this
+        )
+      )
+    ] }, void 0, true, {
+      fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+      lineNumber: 219,
+      columnNumber: 7
+    }, this)
+  ] }, void 0, true, {
+    fileName: "E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx",
+    lineNumber: 118,
+    columnNumber: 5
+  }, this);
+}
+_s(BusinessHoursEditor, "QsqzUNa6nKT/CgJms+B3OWVL3vM=");
+_c2 = BusinessHoursEditor;
+var _c, _c2;
+$RefreshReg$(_c, "TimeSelector");
+$RefreshReg$(_c2, "BusinessHoursEditor");
+if (import.meta.hot && !inWebWorker) {
+  window.$RefreshReg$ = prevRefreshReg;
+  window.$RefreshSig$ = prevRefreshSig;
+}
+if (import.meta.hot && !inWebWorker) {
+  RefreshRuntime.__hmr_import(import.meta.url).then((currentExports) => {
+    RefreshRuntime.registerExportsForReactRefresh("E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx", currentExports);
+    import.meta.hot.accept((nextExports) => {
+      if (!nextExports) return;
+      const invalidateMessage = RefreshRuntime.validateRefreshBoundaryAndEnqueueUpdate("E:/HeyLane_System/frontend/src/modules/settings/components/BusinessHoursEditor.jsx", currentExports, nextExports);
+      if (invalidateMessage) import.meta.hot.invalidate(invalidateMessage);
+    });
+  });
+}
+
+//# sourceMappingURL=data:application/json;base64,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Y0FBYyxLQUFLO0FBQUEsUUFDbEYsRUFBRTVDLE9BQU8sa0NBQWtDaUMsTUFBTSxTQUFTQyxPQUFPLFFBQVE7QUFBQSxNQUFDLEVBQzFFakI7QUFBQUEsUUFBSSxDQUFDNEIsV0FDTDtBQUFBLFVBQUM7QUFBQTtBQUFBLFlBQ0MsTUFBSztBQUFBLFlBRUwsU0FBUyxNQUNQMUM7QUFBQUEsY0FDRWlDLE9BQU9DO0FBQUFBLGdCQUNMakQsS0FBSzZCO0FBQUFBLGtCQUFJLENBQUNjLFFBQVE7QUFBQSxvQkFDaEJBO0FBQUFBLG9CQUNBLEVBQUVFLE1BQU1ZLE9BQU9aLE1BQU1DLE9BQU9XLE9BQU9YLE9BQU9LLFFBQVEsQ0FBQyxDQUFDTSxPQUFPRCxnQkFBZ0JiLFFBQVEsU0FBUztBQUFBLGtCQUFDO0FBQUEsZ0JBQzlGO0FBQUEsY0FDSDtBQUFBLFlBQ0Y7QUFBQSxZQUVGLFdBQVU7QUFBQSxZQUVUYyxpQkFBTzdDO0FBQUFBO0FBQUFBLFVBYkg2QyxPQUFPN0M7QUFBQUEsVUFGZDtBQUFBO0FBQUE7QUFBQTtBQUFBO0FBQUE7QUFBQTtBQUFBLFFBZ0JBO0FBQUEsTUFDRDtBQUFBLFNBeEJIO0FBQUE7QUFBQTtBQUFBO0FBQUEsV0F5QkE7QUFBQSxPQTlIRjtBQUFBO0FBQUE7QUFBQTtBQUFBLFNBK0hBO0FBRUo7QUFBQzJCLEdBM0l1QkYscUJBQW1CO0FBQUEsTUFBbkJBO0FBQW1CLElBQUFELElBQUFzQjtBQUFBLGFBQUF0QixJQUFBO0FBQUEsYUFBQXNCLEtBQUEiLCJuYW1lcyI6WyJSZWFjdCIsInVzZVN0YXRlIiwiQ2xvY2siLCJDb3B5IiwidG8xMkhvdXJQYXJ0cyIsImZyb20xMkhvdXJQYXJ0cyIsIkRBWVMiLCJIT1VSU18xMiIsIkhPVVJTXzI0IiwiQXJyYXkiLCJmcm9tIiwibGVuZ3RoIiwiXyIsImkiLCJTdHJpbmciLCJwYWRTdGFydCIsIk1JTlVURVNfNjAiLCJUaW1lU2VsZWN0b3IiLCJsYWJlbCIsInZhbHVlIiwibW9kZSIsIm9uQ2hhbmdlIiwicmF3SCIsInJhd00iLCJzcGxpdCIsImgyNCIsIk1hdGgiLCJtYXgiLCJtaW4iLCJOdW1iZXIiLCJwYXJzZUludCIsIm1TdHIiLCJwYXJ0czEyIiwiZSIsInRhcmdldCIsIm1hcCIsImgiLCJtIiwiaG91cjEyIiwibWludXRlIiwicCIsInBlcmlvZCIsIl9jIiwiQnVzaW5lc3NIb3Vyc0VkaXRvciIsImhvdXJzIiwiX3MiLCJ0aW1lRm9ybWF0Iiwic2V0VGltZUZvcm1hdCIsInNldERheSIsImRheSIsImZpZWxkIiwib3BlbiIsImNsb3NlIiwiY29weU1vbmRheSIsIk9iamVjdCIsImZyb21FbnRyaWVzIiwiTW9uZGF5IiwiY2xvc2VkIiwib3Zlcm5pZ2h0IiwiZXZlbnQiLCJjaGVja2VkIiwibmV4dFZhbCIsInN1bmRheUNsb3NlZCIsInByZXNldCIsIl9jMiJdLCJpZ25vcmVMaXN0IjpbXSwic291cmNlcyI6WyJCdXNpbmVzc0hvdXJzRWRpdG9yLmpzeCJdLCJzb3VyY2VzQ29udGVudCI6WyJpbXBvcnQgUmVhY3QsIHsgdXNlU3RhdGUgfSBmcm9tICdyZWFjdCc7XHJcbmltcG9ydCB7IENsb2NrLCBDb3B5IH0gZnJvbSAnbHVjaWRlLXJlYWN0JztcclxuaW1wb3J0IHsgdG8xMkhvdXJQYXJ0cywgZnJvbTEySG91clBhcnRzIH0gZnJvbSAnLi4vdXRpbHMvYnVzaW5lc3NIb3Vyc1RpbWUnO1xyXG5cclxuY29uc3QgREFZUyA9IFsnTW9uZGF5JywgJ1R1ZXNkYXknLCAnV2VkbmVzZGF5JywgJ1RodXJzZGF5JywgJ0ZyaWRheScsICdTYXR1cmRheScsICdTdW5kYXknXTtcclxuY29uc3QgSE9VUlNfMTIgPSBbJzEyJywgJzAxJywgJzAyJywgJzAzJywgJzA0JywgJzA1JywgJzA2JywgJzA3JywgJzA4JywgJzA5JywgJzEwJywgJzExJ107XHJcbmNvbnN0IEhPVVJTXzI0ID0gQXJyYXkuZnJvbSh7IGxlbmd0aDogMjQgfSwgKF8sIGkpID0+IFN0cmluZyhpKS5wYWRTdGFydCgyLCAnMCcpKTtcclxuY29uc3QgTUlOVVRFU182MCA9IEFycmF5LmZyb20oeyBsZW5ndGg6IDYwIH0sIChfLCBpKSA9PiBTdHJpbmcoaSkucGFkU3RhcnQoMiwgJzAnKSk7XHJcblxyXG5leHBvcnQgeyB0bzEySG91clBhcnRzLCBmcm9tMTJIb3VyUGFydHMgfTtcclxuXHJcbmZ1bmN0aW9uIFRpbWVTZWxlY3Rvcih7IGxhYmVsLCB2YWx1ZSwgbW9kZSwgb25DaGFuZ2UgfSkge1xyXG4gIGNvbnN0IFtyYXdILCByYXdNXSA9IFN0cmluZyh2YWx1ZSB8fCAnMDk6MDAnKS5zcGxpdCgnOicpO1xyXG4gIGNvbnN0IGgyNCA9IFN0cmluZyhNYXRoLm1heCgwLCBNYXRoLm1pbigyMywgTnVtYmVyLnBhcnNlSW50KHJhd0gsIDEwKSB8fCAwKSkpLnBhZFN0YXJ0KDIsICcwJyk7XHJcbiAgY29uc3QgbVN0ciA9IFN0cmluZyhNYXRoLm1heCgwLCBNYXRoLm1pbig1OSwgTnVtYmVyLnBhcnNlSW50KHJhd00sIDEwKSB8fCAwKSkpLnBhZFN0YXJ0KDIsICcwJyk7XHJcbiAgY29uc3QgcGFydHMxMiA9IHRvMTJIb3VyUGFydHMoYCR7aDI0fToke21TdHJ9YCk7XHJcblxyXG4gIGlmIChtb2RlID09PSAnMjRoJykge1xyXG4gICAgcmV0dXJuIChcclxuICAgICAgPGRpdiBjbGFzc05hbWU9XCJpbmxpbmUtZmxleCBpdGVtcy1jZW50ZXIgZ2FwLTEgcm91bmRlZC14bCBib3JkZXIgYm9yZGVyLXNsYXRlLTIwMCBiZy1zbGF0ZS01MCBweC0yIHB5LTFcIj5cclxuICAgICAgICA8c2VsZWN0XHJcbiAgICAgICAgICBhcmlhLWxhYmVsPXtgJHtsYWJlbH0gaG91ciAoMjRoKWB9XHJcbiAgICAgICAgICB2YWx1ZT17aDI0fVxyXG4gICAgICAgICAgb25DaGFuZ2U9eyhlKSA9PiBvbkNoYW5nZShgJHtlLnRhcmdldC52YWx1ZX06JHttU3RyfWApfVxyXG4gICAgICAgICAgY2xhc3NOYW1lPVwiaC04IHJvdW5kZWQtbWQgYmctdHJhbnNwYXJlbnQgdGV4dC14cyBmb250LWJvbGQgdGV4dC1zbGF0ZS04MDAgb3V0bGluZS1ub25lIGN1cnNvci1wb2ludGVyXCJcclxuICAgICAgICA+XHJcbiAgICAgICAgICB7SE9VUlNfMjQubWFwKChoKSA9PiAoXHJcbiAgICAgICAgICAgIDxvcHRpb24ga2V5PXtofSB2YWx1ZT17aH0+e2h9PC9vcHRpb24+XHJcbiAgICAgICAgICApKX1cclxuICAgICAgICA8L3NlbGVjdD5cclxuICAgICAgICA8c3BhbiBjbGFzc05hbWU9XCJ0ZXh0LXhzIGZvbnQtYm9sZCB0ZXh0LXNsYXRlLTQwMFwiPjo8L3NwYW4+XHJcbiAgICAgICAgPHNlbGVjdFxyXG4gICAgICAgICAgYXJpYS1sYWJlbD17YCR7bGFiZWx9IG1pbnV0ZWB9XHJcbiAgICAgICAgICB2YWx1ZT17bVN0cn1cclxuICAgICAgICAgIG9uQ2hhbmdlPXsoZSkgPT4gb25DaGFuZ2UoYCR7aDI0fToke2UudGFyZ2V0LnZhbHVlfWApfVxyXG4gICAgICAgICAgY2xhc3NOYW1lPVwiaC04IHJvdW5kZWQtbWQgYmctdHJhbnNwYXJlbnQgdGV4dC14cyBmb250LWJvbGQgdGV4dC1zbGF0ZS04MDAgb3V0bGluZS1ub25lIGN1cnNvci1wb2ludGVyXCJcclxuICAgICAgICA+XHJcbiAgICAgICAgICB7TUlOVVRFU182MC5tYXAoKG0pID0+IChcclxuICAgICAgICAgICAgPG9wdGlvbiBrZXk9e219IHZhbHVlPXttfT57bX08L29wdGlvbj5cclxuICAgICAgICAgICkpfVxyXG4gICAgICAgIDwvc2VsZWN0PlxyXG4gICAgICA8L2Rpdj5cclxuICAgICk7XHJcbiAgfVxyXG5cclxuICByZXR1cm4gKFxyXG4gICAgPGRpdiBjbGFzc05hbWU9XCJpbmxpbmUtZmxleCBpdGVtcy1jZW50ZXIgZ2FwLTEgcm91bmRlZC14bCBib3JkZXIgYm9yZGVyLXNsYXRlLTIwMCBiZy1zbGF0ZS01MCBweC0yIHB5LTFcIj5cclxuICAgICAgPHNlbGVjdFxyXG4gICAgICAgIGFyaWEtbGFiZWw9e2Ake2xhYmVsfSBob3VyICgxMmgpYH1cclxuICAgICAgICB2YWx1ZT17cGFydHMxMi5ob3VyMTJ9XHJcbiAgICAgICAgb25DaGFuZ2U9eyhlKSA9PiBvbkNoYW5nZShmcm9tMTJIb3VyUGFydHMoeyAuLi5wYXJ0czEyLCBob3VyMTI6IGUudGFyZ2V0LnZhbHVlIH0pKX1cclxuICAgICAgICBjbGFzc05hbWU9XCJoLTggcm91bmRlZC1tZCBiZy10cmFuc3BhcmVudCB0ZXh0LXhzIGZvbnQtYm9sZCB0ZXh0LXNsYXRlLTgwMCBvdXRsaW5lLW5vbmUgY3Vyc29yLXBvaW50ZXJcIlxyXG4gICAgICA+XHJcbiAgICAgICAge0hPVVJTXzEyLm1hcCgoaCkgPT4gKFxyXG4gICAgICAgICAgPG9wdGlvbiBrZXk9e2h9IHZhbHVlPXtofT57aH08L29wdGlvbj5cclxuICAgICAgICApKX1cclxuICAgICAgPC9zZWxlY3Q+XHJcbiAgICAgIDxzcGFuIGNsYXNzTmFtZT1cInRleHQteHMgZm9udC1ib2xkIHRleHQtc2xhdGUtNDAwXCI+Ojwvc3Bhbj5cclxuICAgICAgPHNlbGVjdFxyXG4gICAgICAgIGFyaWEtbGFiZWw9e2Ake2xhYmVsfSBtaW51dGVgfVxyXG4gICAgICAgIHZhbHVlPXtwYXJ0czEyLm1pbnV0ZX1cclxuICAgICAgICBvbkNoYW5nZT17KGUpID0+IG9uQ2hhbmdlKGZyb20xMkhvdXJQYXJ0cyh7IC4uLnBhcnRzMTIsIG1pbnV0ZTogZS50YXJnZXQudmFsdWUgfSkpfVxyXG4gICAgICAgIGNsYXNzTmFtZT1cImgtOCByb3VuZGVkLW1kIGJnLXRyYW5zcGFyZW50IHRleHQteHMgZm9udC1ib2xkIHRleHQtc2xhdGUtODAwIG91dGxpbmUtbm9uZSBjdXJzb3ItcG9pbnRlclwiXHJcbiAgICAgID5cclxuICAgICAgICB7TUlOVVRFU182MC5tYXAoKG0pID0+IChcclxuICAgICAgICAgIDxvcHRpb24ga2V5PXttfSB2YWx1ZT17bX0+e219PC9vcHRpb24+XHJcbiAgICAgICAgKSl9XHJcbiAgICAgIDwvc2VsZWN0PlxyXG4gICAgICA8ZGl2IGNsYXNzTmFtZT1cIm1sLTEgaW5saW5lLWZsZXggcm91bmRlZC1sZyBiZy13aGl0ZSBib3JkZXIgYm9yZGVyLXNsYXRlLTIwMCBwLTAuNVwiPlxyXG4gICAgICAgIHtbJ0FNJywgJ1BNJ10ubWFwKChwKSA9PiAoXHJcbiAgICAgICAgICA8YnV0dG9uXHJcbiAgICAgICAgICAgIGtleT17cH1cclxuICAgICAgICAgICAgdHlwZT1cImJ1dHRvblwiXHJcbiAgICAgICAgICAgIG9uQ2xpY2s9eygpID0+IG9uQ2hhbmdlKGZyb20xMkhvdXJQYXJ0cyh7IC4uLnBhcnRzMTIsIHBlcmlvZDogcCB9KSl9XHJcbiAgICAgICAgICAgIGNsYXNzTmFtZT17YHB4LTEuNSBweS0wLjUgcm91bmRlZC1tZCB0ZXh0LVsxMHB4XSBmb250LWV4dHJhYm9sZCB0cmFuc2l0aW9uLWNvbG9ycyAke1xyXG4gICAgICAgICAgICAgIHBhcnRzMTIucGVyaW9kID09PSBwXHJcbiAgICAgICAgICAgICAgICA/ICdiZy1lbWVyYWxkLTcwMCB0ZXh0LXdoaXRlIHNoYWRvdy0yeHMnXHJcbiAgICAgICAgICAgICAgICA6ICd0ZXh0LXNsYXRlLTUwMCBob3Zlcjp0ZXh0LXNsYXRlLTgwMCdcclxuICAgICAgICAgICAgfWB9XHJcbiAgICAgICAgICA+XHJcbiAgICAgICAgICAgIHtwfVxyXG4gICAgICAgICAgPC9idXR0b24+XHJcbiAgICAgICAgKSl9XHJcbiAgICAgIDwvZGl2PlxyXG4gICAgPC9kaXY+XHJcbiAgKTtcclxufVxyXG5cclxuZXhwb3J0IGRlZmF1bHQgZnVuY3Rpb24gQnVzaW5lc3NIb3Vyc0VkaXRvcih7IGhvdXJzLCBvbkNoYW5nZSB9KSB7XHJcbiAgY29uc3QgW3RpbWVGb3JtYXQsIHNldFRpbWVGb3JtYXRdID0gdXNlU3RhdGUoJzEyaCcpOyAvLyAnMTJoJyB8ICcyNGgnXHJcblxyXG4gIGNvbnN0IHNldERheSA9IChkYXksIGZpZWxkLCB2YWx1ZSkgPT5cclxuICAgIG9uQ2hhbmdlKHsgLi4uaG91cnMsIFtkYXldOiB7IG9wZW46ICcwOTowMCcsIGNsb3NlOiAnMjE6MDAnLCAuLi5ob3Vyc1tkYXldLCBbZmllbGRdOiB2YWx1ZSB9IH0pO1xyXG5cclxuICBjb25zdCBjb3B5TW9uZGF5ID0gKCkgPT5cclxuICAgIG9uQ2hhbmdlKE9iamVjdC5mcm9tRW50cmllcyhEQVlTLm1hcCgoZGF5KSA9PiBbZGF5LCB7IG9wZW46ICcwOTowMCcsIGNsb3NlOiAnMjE6MDAnLCAuLi5ob3Vycy5Nb25kYXkgfV0pKSk7XHJcblxyXG4gIHJldHVybiAoXHJcbiAgICA8c2VjdGlvbiBjbGFzc05hbWU9XCJvdmVyZmxvdy1oaWRkZW4gcm91bmRlZC0yeGwgYm9yZGVyIGJvcmRlci1zbGF0ZS0yMDAgYmctd2hpdGUgc2hhZG93LXNtXCI+XHJcbiAgICAgIDxkaXYgY2xhc3NOYW1lPVwiZmxleCBmbGV4LXdyYXAgaXRlbXMtY2VudGVyIGp1c3RpZnktYmV0d2VlbiBnYXAtMyBib3JkZXItYiBib3JkZXItc2xhdGUtMTAwIHAtNVwiPlxyXG4gICAgICAgIDxkaXYgY2xhc3NOYW1lPVwiZmxleCBpdGVtcy1jZW50ZXIgZ2FwLTNcIj5cclxuICAgICAgICAgIDxzcGFuIGNsYXNzTmFtZT1cInJvdW5kZWQteGwgYmctZW1lcmFsZC01MCBwLTIuNSB0ZXh0LWVtZXJhbGQtNzAwXCI+XHJcbiAgICAgICAgICAgIDxDbG9jayBjbGFzc05hbWU9XCJoLTUgdy01XCIgLz5cclxuICAgICAgICAgIDwvc3Bhbj5cclxuICAgICAgICAgIDxkaXY+XHJcbiAgICAgICAgICAgIDxoMiBjbGFzc05hbWU9XCJ0ZXh0LWJhc2UgZm9udC1ib2xkIHRleHQtc2xhdGUtOTAwXCI+T3BlbmluZyBIb3VyczwvaDI+XHJcbiAgICAgICAgICAgIDxwIGNsYXNzTmFtZT1cIm10LTAuNSB0ZXh0LXhzIHRleHQtc2xhdGUtNTAwXCI+XHJcbiAgICAgICAgICAgICAgU3dpdGNoIGJldHdlZW4gMTItaG91ciAoQU0vUE0pIG9yIDI0LWhvdXIgY2xvY2sgZm9ybWF0IHRvIHNldCB5b3VyIGRhaWx5IHNjaGVkdWxlLlxyXG4gICAgICAgICAgICA8L3A+XHJcbiAgICAgICAgICA8L2Rpdj5cclxuICAgICAgICA8L2Rpdj5cclxuXHJcbiAgICAgICAgPGRpdiBjbGFzc05hbWU9XCJmbGV4IGZsZXgtd3JhcCBpdGVtcy1jZW50ZXIgZ2FwLTJcIj5cclxuICAgICAgICAgIDxkaXYgY2xhc3NOYW1lPVwiaW5saW5lLWZsZXggaXRlbXMtY2VudGVyIHJvdW5kZWQteGwgYm9yZGVyIGJvcmRlci1zbGF0ZS0yMDAgYmctc2xhdGUtMTAwIHAtMSB0ZXh0LXhzIGZvbnQtYm9sZFwiPlxyXG4gICAgICAgICAgICA8YnV0dG9uXHJcbiAgICAgICAgICAgICAgdHlwZT1cImJ1dHRvblwiXHJcbiAgICAgICAgICAgICAgb25DbGljaz17KCkgPT4gc2V0VGltZUZvcm1hdCgnMTJoJyl9XHJcbiAgICAgICAgICAgICAgY2xhc3NOYW1lPXtgcHgtMyBweS0xLjUgcm91bmRlZC1sZyB0cmFuc2l0aW9uLWFsbCAke1xyXG4gICAgICAgICAgICAgICAgdGltZUZvcm1hdCA9PT0gJzEyaCdcclxuICAgICAgICAgICAgICAgICAgPyAnYmctd2hpdGUgdGV4dC1zbGF0ZS05MDAgc2hhZG93LXhzJ1xyXG4gICAgICAgICAgICAgICAgICA6ICd0ZXh0LXNsYXRlLTUwMCBob3Zlcjp0ZXh0LXNsYXRlLTgwMCdcclxuICAgICAgICAgICAgICB9YH1cclxuICAgICAgICAgICAgPlxyXG4gICAgICAgICAgICAgIDEyIEhvdXIgKEFNL1BNKVxyXG4gICAgICAgICAgICA8L2J1dHRvbj5cclxuICAgICAgICAgICAgPGJ1dHRvblxyXG4gICAgICAgICAgICAgIHR5cGU9XCJidXR0b25cIlxyXG4gICAgICAgICAgICAgIG9uQ2xpY2s9eygpID0+IHNldFRpbWVGb3JtYXQoJzI0aCcpfVxyXG4gICAgICAgICAgICAgIGNsYXNzTmFtZT17YHB4LTMgcHktMS41IHJvdW5kZWQtbGcgdHJhbnNpdGlvbi1hbGwgJHtcclxuICAgICAgICAgICAgICAgIHRpbWVGb3JtYXQgPT09ICcyNGgnXHJcbiAgICAgICAgICAgICAgICAgID8gJ2JnLXdoaXRlIHRleHQtc2xhdGUtOTAwIHNoYWRvdy14cydcclxuICAgICAgICAgICAgICAgICAgOiAndGV4dC1zbGF0ZS01MDAgaG92ZXI6dGV4dC1zbGF0ZS04MDAnXHJcbiAgICAgICAgICAgICAgfWB9XHJcbiAgICAgICAgICAgID5cclxuICAgICAgICAgICAgICAyNCBIb3VyXHJcbiAgICAgICAgICAgIDwvYnV0dG9uPlxyXG4gICAgICAgICAgPC9kaXY+XHJcblxyXG4gICAgICAgICAgPGJ1dHRvblxyXG4gICAgICAgICAgICB0eXBlPVwiYnV0dG9uXCJcclxuICAgICAgICAgICAgb25DbGljaz17Y29weU1vbmRheX1cclxuICAgICAgICAgICAgY2xhc3NOYW1lPVwiaW5saW5lLWZsZXggaXRlbXMtY2VudGVyIGdhcC0xLjUgcm91bmRlZC14bCBib3JkZXIgYm9yZGVyLXNsYXRlLTIwMCBweC0zIHB5LTIgdGV4dC14cyBmb250LXNlbWlib2xkIHRleHQtc2xhdGUtNjAwIGhvdmVyOmJnLXNsYXRlLTUwXCJcclxuICAgICAgICAgID5cclxuICAgICAgICAgICAgPENvcHkgY2xhc3NOYW1lPVwiaC0zLjUgdy0zLjVcIiAvPlxyXG4gICAgICAgICAgICBDb3B5IE1vbmRheSB0byBhbGxcclxuICAgICAgICAgIDwvYnV0dG9uPlxyXG4gICAgICAgIDwvZGl2PlxyXG4gICAgICA8L2Rpdj5cclxuXHJcbiAgICAgIDxkaXYgY2xhc3NOYW1lPVwiZGl2aWRlLXkgZGl2aWRlLXNsYXRlLTEwMCBweC00IHNtOnB4LTVcIj5cclxuICAgICAgICB7REFZUy5tYXAoKGRheSkgPT4ge1xyXG4gICAgICAgICAgY29uc3QgdmFsdWUgPSB7IG9wZW46ICcwOTowMCcsIGNsb3NlOiAnMjE6MDAnLCBjbG9zZWQ6IGZhbHNlLCAuLi5ob3Vyc1tkYXldIH07XHJcbiAgICAgICAgICBjb25zdCBvdmVybmlnaHQgPSAhdmFsdWUuY2xvc2VkICYmIHZhbHVlLmNsb3NlIDwgdmFsdWUub3BlbjtcclxuICAgICAgICAgIHJldHVybiAoXHJcbiAgICAgICAgICAgIDxkaXYga2V5PXtkYXl9IGNsYXNzTmFtZT1cImdyaWQgZ3JpZC1jb2xzLVsxZnJfYXV0b10gaXRlbXMtY2VudGVyIGdhcC14LTMgZ2FwLXktMyBweS0zLjUgc206Z3JpZC1jb2xzLVs2LjVyZW1fNS41cmVtXzFmcl1cIj5cclxuICAgICAgICAgICAgICA8c3BhbiBjbGFzc05hbWU9XCJ0ZXh0LXNtIGZvbnQtc2VtaWJvbGQgdGV4dC1zbGF0ZS03MDBcIj57ZGF5fTwvc3Bhbj5cclxuICAgICAgICAgICAgICA8bGFiZWwgY2xhc3NOYW1lPVwiaW5saW5lLWZsZXggY3Vyc29yLXBvaW50ZXIgaXRlbXMtY2VudGVyIGdhcC0yIHRleHQtc20gdGV4dC1zbGF0ZS02MDBcIj5cclxuICAgICAgICAgICAgICAgIDxpbnB1dFxyXG4gICAgICAgICAgICAgICAgICB0eXBlPVwiY2hlY2tib3hcIlxyXG4gICAgICAgICAgICAgICAgICBhcmlhLWxhYmVsPXtgJHtkYXl9IG9wZW5gfVxyXG4gICAgICAgICAgICAgICAgICBjaGVja2VkPXshdmFsdWUuY2xvc2VkfVxyXG4gICAgICAgICAgICAgICAgICBvbkNoYW5nZT17KGV2ZW50KSA9PiBzZXREYXkoZGF5LCAnY2xvc2VkJywgIWV2ZW50LnRhcmdldC5jaGVja2VkKX1cclxuICAgICAgICAgICAgICAgICAgY2xhc3NOYW1lPVwiaC00IHctNCByb3VuZGVkIGJvcmRlci1zbGF0ZS0zMDAgYWNjZW50LWVtZXJhbGQtNzAwXCJcclxuICAgICAgICAgICAgICAgIC8+XHJcbiAgICAgICAgICAgICAgICB7dmFsdWUuY2xvc2VkID8gJ0Nsb3NlZCcgOiAnT3Blbid9XHJcbiAgICAgICAgICAgICAgPC9sYWJlbD5cclxuXHJcbiAgICAgICAgICAgICAgPGRpdiBjbGFzc05hbWU9XCJjb2wtc3Bhbi0yIGZsZXggZmxleC13cmFwIGl0ZW1zLWNlbnRlciBnYXAtMiBzbTpjb2wtc3Bhbi0xXCI+XHJcbiAgICAgICAgICAgICAgICB7dmFsdWUuY2xvc2VkID8gKFxyXG4gICAgICAgICAgICAgICAgICA8ZGl2IGNsYXNzTmFtZT1cImZsZXggaC0xMCBpdGVtcy1jZW50ZXIgdGV4dC1zbSB0ZXh0LXNsYXRlLTQwMFwiPkNsb3NlZCBhbGwgZGF5PC9kaXY+XHJcbiAgICAgICAgICAgICAgICApIDogKFxyXG4gICAgICAgICAgICAgICAgICA8PlxyXG4gICAgICAgICAgICAgICAgICAgIDxUaW1lU2VsZWN0b3JcclxuICAgICAgICAgICAgICAgICAgICAgIGxhYmVsPXtgJHtkYXl9IG9wZW5pbmdgfVxyXG4gICAgICAgICAgICAgICAgICAgICAgdmFsdWU9e3ZhbHVlLm9wZW59XHJcbiAgICAgICAgICAgICAgICAgICAgICBtb2RlPXt0aW1lRm9ybWF0fVxyXG4gICAgICAgICAgICAgICAgICAgICAgb25DaGFuZ2U9eyhuZXh0VmFsKSA9PiBzZXREYXkoZGF5LCAnb3BlbicsIG5leHRWYWwpfVxyXG4gICAgICAgICAgICAgICAgICAgIC8+XHJcbiAgICAgICAgICAgICAgICAgICAgPHNwYW4gY2xhc3NOYW1lPVwidGV4dC14cyBmb250LXNlbWlib2xkIHRleHQtc2xhdGUtNDAwXCI+dG88L3NwYW4+XHJcbiAgICAgICAgICAgICAgICAgICAgPFRpbWVTZWxlY3RvclxyXG4gICAgICAgICAgICAgICAgICAgICAgbGFiZWw9e2Ake2RheX0gY2xvc2luZ2B9XHJcbiAgICAgICAgICAgICAgICAgICAgICB2YWx1ZT17dmFsdWUuY2xvc2V9XHJcbiAgICAgICAgICAgICAgICAgICAgICBtb2RlPXt0aW1lRm9ybWF0fVxyXG4gICAgICAgICAgICAgICAgICAgICAgb25DaGFuZ2U9eyhuZXh0VmFsKSA9PiBzZXREYXkoZGF5LCAnY2xvc2UnLCBuZXh0VmFsKX1cclxuICAgICAgICAgICAgICAgICAgICAvPlxyXG4gICAgICAgICAgICAgICAgICAgIHtvdmVybmlnaHQgJiYgPHNwYW4gY2xhc3NOYW1lPVwidGV4dC1bMTFweF0gZm9udC1zZW1pYm9sZCB0ZXh0LWFtYmVyLTcwMFwiPkNsb3NlcyBuZXh0IGRheTwvc3Bhbj59XHJcbiAgICAgICAgICAgICAgICAgICAge3ZhbHVlLm9wZW4gPT09IHZhbHVlLmNsb3NlICYmIChcclxuICAgICAgICAgICAgICAgICAgICAgIDxzcGFuIHJvbGU9XCJhbGVydFwiIGNsYXNzTmFtZT1cInRleHQteHMgZm9udC1tZWRpdW0gdGV4dC1yb3NlLTcwMFwiPlxyXG4gICAgICAgICAgICAgICAgICAgICAgICBDaG9vc2UgZGlmZmVyZW50IG9wZW5pbmcgYW5kIGNsb3NpbmcgdGltZXMuXHJcbiAgICAgICAgICAgICAgICAgICAgICA8L3NwYW4+XHJcbiAgICAgICAgICAgICAgICAgICAgKX1cclxuICAgICAgICAgICAgICAgICAgPC8+XHJcbiAgICAgICAgICAgICAgICApfVxyXG4gICAgICAgICAgICAgIDwvZGl2PlxyXG4gICAgICAgICAgICA8L2Rpdj5cclxuICAgICAgICAgICk7XHJcbiAgICAgICAgfSl9XHJcbiAgICAgIDwvZGl2PlxyXG5cclxuICAgICAgPGRpdiBjbGFzc05hbWU9XCJmbGV4IGZsZXgtd3JhcCBpdGVtcy1jZW50ZXIgZ2FwLTIgYm9yZGVyLXQgYm9yZGVyLXNsYXRlLTEwMCBiZy1zbGF0ZS01MCBwLTQgc206cHgtNVwiPlxyXG4gICAgICAgIDxzcGFuIGNsYXNzTmFtZT1cIm1yLTEgdGV4dC14cyBmb250LXNlbWlib2xkIHRleHQtc2xhdGUtNTAwXCI+UXVpY2sgZmlsbDwvc3Bhbj5cclxuICAgICAgICB7W1xyXG4gICAgICAgICAgeyBsYWJlbDogJ0V2ZXJ5IGRheSDCtyA5IEFN4oCTOSBQTScsIG9wZW46ICcwOTowMCcsIGNsb3NlOiAnMjE6MDAnIH0sXHJcbiAgICAgICAgICB7IGxhYmVsOiAnTW9u4oCTU2F0IMK3IDkgQU3igJM5IFBNJywgb3BlbjogJzA5OjAwJywgY2xvc2U6ICcyMTowMCcsIHN1bmRheUNsb3NlZDogdHJ1ZSB9LFxyXG4gICAgICAgICAgeyBsYWJlbDogJzI0IEhvdXJzIChPcGVuIDEyIEFN4oCTMTE6NTkgUE0pJywgb3BlbjogJzAwOjAwJywgY2xvc2U6ICcyMzo1OScgfSxcclxuICAgICAgICBdLm1hcCgocHJlc2V0KSA9PiAoXHJcbiAgICAgICAgICA8YnV0dG9uXHJcbiAgICAgICAgICAgIHR5cGU9XCJidXR0b25cIlxyXG4gICAgICAgICAgICBrZXk9e3ByZXNldC5sYWJlbH1cclxuICAgICAgICAgICAgb25DbGljaz17KCkgPT5cclxuICAgICAgICAgICAgICBvbkNoYW5nZShcclxuICAgICAgICAgICAgICAgIE9iamVjdC5mcm9tRW50cmllcyhcclxuICAgICAgICAgICAgICAgICAgREFZUy5tYXAoKGRheSkgPT4gW1xyXG4gICAgICAgICAgICAgICAgICAgIGRheSxcclxuICAgICAgICAgICAgICAgICAgICB7IG9wZW46IHByZXNldC5vcGVuLCBjbG9zZTogcHJlc2V0LmNsb3NlLCBjbG9zZWQ6ICEhcHJlc2V0LnN1bmRheUNsb3NlZCAmJiBkYXkgPT09ICdTdW5kYXknIH0sXHJcbiAgICAgICAgICAgICAgICAgIF0pLFxyXG4gICAgICAgICAgICAgICAgKSxcclxuICAgICAgICAgICAgICApXHJcbiAgICAgICAgICAgIH1cclxuICAgICAgICAgICAgY2xhc3NOYW1lPVwicm91bmRlZC1sZyBib3JkZXIgYm9yZGVyLXNsYXRlLTIwMCBiZy13aGl0ZSBweC0zIHB5LTEuNSB0ZXh0LXhzIGZvbnQtbWVkaXVtIHRleHQtc2xhdGUtNjAwIGhvdmVyOmJvcmRlci1lbWVyYWxkLTMwMCBob3Zlcjp0ZXh0LWVtZXJhbGQtNzAwXCJcclxuICAgICAgICAgID5cclxuICAgICAgICAgICAge3ByZXNldC5sYWJlbH1cclxuICAgICAgICAgIDwvYnV0dG9uPlxyXG4gICAgICAgICkpfVxyXG4gICAgICA8L2Rpdj5cclxuICAgIDwvc2VjdGlvbj5cclxuICApO1xyXG59XHJcbiJdLCJmaWxlIjoiRTovSGV5TGFuZV9TeXN0ZW0vZnJvbnRlbmQvc3JjL21vZHVsZXMvc2V0dGluZ3MvY29tcG9uZW50cy9CdXNpbmVzc0hvdXJzRWRpdG9yLmpzeCJ9

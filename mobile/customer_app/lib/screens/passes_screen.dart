@@ -2,8 +2,7 @@ import 'dart:math' as math;
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'dart:ui' show ImageFilter;
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:intl/intl.dart';
 import 'package:scanloyal_customer/features/chat/chat_providers.dart';
 import 'package:scanloyal_customer/features/dashboard/domain/dashboard_models.dart';
@@ -18,7 +17,6 @@ import 'package:scanloyal_customer/widgets/heylane_button.dart';
 import 'package:scanloyal_customer/widgets/heylane_chip.dart';
 import 'package:scanloyal_customer/widgets/pass_card.dart';
 import 'package:scanloyal_customer/widgets/loyalty_card_carousel.dart';
-import 'package:scanloyal_customer/widgets/mini_wheel.dart';
 import 'package:scanloyal_customer/screens/pass_at_counter_screen.dart';
 import 'package:scanloyal_customer/screens/passes/loyalty_programs_screen.dart';
 import 'package:scanloyal_customer/screens/passes/coupons_and_rewards_screens.dart';
@@ -996,205 +994,8 @@ class _PassesScreenState extends State<PassesScreen> {
     );
   }
 
-  Widget _buildFillingUpRow({
-    required String placeName,
-    required int points,
-    required int needed,
-    required String benefit,
-    String unitLabel = 'points',
-  }) {
-    final remaining = (needed - points).clamp(0, needed);
-    return Container(
-      margin: const EdgeInsets.only(bottom: HeyLaneSpacing.s3),
-      padding: const EdgeInsets.all(16),
-      decoration: HeyLaneElevation.cardDecoration(context,
-        borderRadius: HeyLaneRadius.borderL,
-      ),
-      child: Row(
-        children: [
-          MiniWheel(size: 52, points: points, pointsNeeded: needed),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(placeName, style: HeyLaneType.label(color: context.heyLane.text)),
-                const SizedBox(height: 2),
-                Text(
-                  '$points / $needed $unitLabel · $benefit',
-                  style: HeyLaneType.caption(color: context.heyLane.muted),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          HeyLaneStatusChip.member(
-            label: remaining == 0 ? context.tr('Complete!') : context.tr("{0} to go", {'0': remaining}),
-          ),
-        ],
-      ),
-    );
-  }
 
-  Widget _buildCouponRow(BuildContext context, CustomerCoupon coupon) {
-    final code = (coupon.code ?? '').trim();
-    return Container(
-      margin: const EdgeInsets.only(bottom: HeyLaneSpacing.s3),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: context.heyLane.surface,
-        borderRadius: HeyLaneRadius.borderL,
-        border: Border.all(color: HeyLaneColors.gold.withValues(alpha: 0.6)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  coupon.businessName,
-                  style: HeyLaneType.caption(
-                    color: context.heyLane.muted,
-                  ).copyWith(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 2),
-                Text(coupon.title, style: HeyLaneType.label(color: context.heyLane.text)),
-                if (coupon.description.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    coupon.description,
-                    style: HeyLaneType.caption(color: context.heyLane.muted),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ],
-            ),
-          ),
-          if (code.isNotEmpty) ...[
-            const SizedBox(width: 10),
-            InkWell(
-              onTap: () {
-                Clipboard.setData(ClipboardData(text: code));
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(context.tr("Coupon \"{0}\" copied!", {'0': code}))),
-                );
-              },
-              borderRadius: BorderRadius.circular(10),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: HeyLaneColors.goldTint,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: HeyLaneColors.gold),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      code,
-                      style: HeyLaneType.label(
-                        color: HeyLaneColors.goldInk,
-                      ).copyWith(fontWeight: FontWeight.w800),
-                    ),
-                    const SizedBox(width: 6),
-                    const Icon(
-                      Icons.copy_rounded,
-                      size: 14,
-                      color: HeyLaneColors.goldInk,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
 
-  Widget _buildRewardRow(BuildContext context, CustomerReward reward) {
-    final unlocked = reward.status.toLowerCase() == 'unlocked';
-    final code = (reward.code ?? '').trim();
-    return Container(
-      margin: const EdgeInsets.only(bottom: HeyLaneSpacing.s2),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: context.heyLane.surface,
-        borderRadius: HeyLaneRadius.borderM,
-        border: Border.all(
-          color: unlocked ? HeyLaneColors.emerald : context.heyLane.border,
-        ),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            unlocked ? Icons.card_giftcard_rounded : Icons.lock_outline_rounded,
-            size: 20,
-            color: unlocked ? HeyLaneColors.emerald : context.heyLane.subtle,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  reward.businessName,
-                  style: HeyLaneType.caption(color: context.heyLane.muted),
-                ),
-                Text(reward.title, style: HeyLaneType.label(color: context.heyLane.text)),
-              ],
-            ),
-          ),
-          if (unlocked && code.isNotEmpty)
-            InkWell(
-              onTap: () {
-                Clipboard.setData(ClipboardData(text: code));
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(context.tr("Reward code \"{0}\" copied!", {'0': code}))),
-                );
-              },
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: context.heyLane.selection,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  code,
-                  style: HeyLaneType.caption(
-                    color: context.heyLane.accent,
-                  ).copyWith(fontWeight: FontWeight.w700),
-                ),
-              ),
-            )
-          else
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: context.heyLane.surfaceMuted,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                unlocked ? context.tr('Unlocked') : context.tr('Locked'),
-                style: HeyLaneType.caption(
-                  color: unlocked ? context.heyLane.accent : context.heyLane.muted,
-                ).copyWith(fontWeight: FontWeight.w700),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
 
   Widget _buildStep({
     required String step,

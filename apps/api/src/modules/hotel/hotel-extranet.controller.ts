@@ -1,9 +1,10 @@
-import { Body, Controller, Delete, Get, Headers, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Headers, Param, ParseUUIDPipe, Patch, Post, Put, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentPrincipal } from '../../common/auth/current-principal.decorator';
 import { RequirePermission } from '../../common/auth/require-permission.decorator';
 import type { AuthPrincipal } from '../../common/http/request-context';
 import {
+  BulkHotelRoomRatesDto,
   CreateDamageClaimDto,
   CreateDynamicPricingRuleDto,
   CreateLostFoundItemDto,
@@ -26,6 +27,7 @@ import {
   UpdateKycStatusDto,
   UpdateMaintenanceTicketDto,
   UpdateRestrictionsMatrixDto,
+  UpdateHotelAvailabilityDto,
   UpdateRolePermissionsDto,
   UpdateStopSellDto,
   UpdateStorefrontProfileDto,
@@ -38,6 +40,18 @@ import { HotelExtranetService } from './hotel-extranet.service';
 @Controller('business/hotel')
 export class HotelExtranetController {
   constructor(private readonly service: HotelExtranetService) {}
+
+  @Get('properties/:id/availability-status')
+  @RequirePermission('catalogue:read')
+  getAvailabilityStatus(@CurrentPrincipal() p: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string, @Query('overview') overview?: string) {
+    return this.service.getAvailabilityStatus(p.businessId!, id, overview === 'true' && p.membershipRole !== 'STAFF');
+  }
+
+  @Patch('properties/:id/availability-status')
+  @RequirePermission('settings:manage')
+  updateAvailabilityStatus(@CurrentPrincipal() p: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateHotelAvailabilityDto) {
+    return this.service.updateAvailabilityStatus(p.businessId!, id, dto.manualRoomsFull);
+  }
 
   // ── M8 Storefront ────────────────────────────────────────────────
   @Get('storefront')
@@ -104,7 +118,7 @@ export class HotelExtranetController {
   // ── Seasonal Pricing ──────────────────────────────────────────────
   @Get('seasonal-pricing')
   @RequirePermission('catalogue:read')
-  getSeasonalPricing(@CurrentPrincipal() p: AuthPrincipal, @Query('propertyId') propertyId?: string) {
+  getSeasonalPricing(@CurrentPrincipal() p: AuthPrincipal, @Query('propertyId', new ParseUUIDPipe({ optional: true })) propertyId?: string) {
     return this.service.getSeasonalPricing(p.businessId!, propertyId);
   }
 
@@ -154,7 +168,7 @@ export class HotelExtranetController {
   // ── Packages ──────────────────────────────────────────────────────
   @Get('packages')
   @RequirePermission('catalogue:read')
-  getPackages(@CurrentPrincipal() p: AuthPrincipal, @Query('propertyId') propertyId?: string) {
+  getPackages(@CurrentPrincipal() p: AuthPrincipal, @Query('propertyId', new ParseUUIDPipe({ optional: true })) propertyId?: string) {
     return this.service.getPackages(p.businessId!, propertyId);
   }
 
@@ -231,6 +245,12 @@ export class HotelExtranetController {
   @RequirePermission('catalogue:manage')
   updateRoomPricing(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: any, @Query('propertyId') propertyId?: string) {
     return this.service.updateRoomPricing(p.businessId!, propertyId, dto);
+  }
+
+  @Put('room-pricing/bulk')
+  @RequirePermission('catalogue:manage')
+  updateRoomRates(@CurrentPrincipal() p: AuthPrincipal, @Query('propertyId', ParseUUIDPipe) propertyId: string, @Body() dto: BulkHotelRoomRatesDto) {
+    return this.service.updateRoomRates(p.businessId!, propertyId, dto);
   }
 
   // ── M11 Restrictions & Stop-Sell ────────────────────────────────

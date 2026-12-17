@@ -1,15 +1,14 @@
 import RoomSetupDialog from '../components/RoomSetupDialog';
 import CategoryMediaGallery from '../components/CategoryMediaGallery';
-import HotelMediaImage from '../components/HotelMediaImage';
+import HotelMedia from '../components/HotelMedia';
 import { categorySummary } from '../utils/categorySummary';
-import { getImageUrl } from '@/shared/api/client';
 import { createSecureId } from '@/shared/utils/secureId';
 import CopyRoomDialog from '../components/CopyRoomDialog';
 import RoomStatusMenu from '../components/RoomStatusMenu';
 import { countSuffix } from '@/shared/utils/countDisplay';
 import CountBadge from '@/shared/components/ui/CountBadge';
 import HotelNavHeader from '../components/HotelNavHeader';
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import {
   BedDouble,
@@ -58,28 +57,30 @@ import { isRoomOperationallyReady } from '../utils/roomAllocation';
 import { safeErrorMessage } from '@/core/api/apiError';
 import { useAuthStore } from '@/shared/store/authStore';
 import PricingRevenueSuitePage from './PricingRevenueSuitePage';
+import ExtraPaxAddonsPage from './ExtraPaxAddonsPage';
 import { extractPhotoUrls, fetchBranchHighlightPhotos, updateBranchHighlightPhotos } from '@/shared/utils/highlightsHelper';
+
+const TAB_TO_ROUTE = {
+  'manage-rooms': '/hotel/rooms',
+  'room-types': '/hotel/room-types',
+  availability: '/hotel/room-availability',
+  housekeeping: '/hotel/housekeeping',
+  maintenance: '/hotel/room-maintenance',
+  inspection: '/hotel/room-inspection',
+  'room-pricing': '/hotel/room-pricing',
+  seasonal: '/hotel/seasonal-pricing',
+  discounts: '/hotel/discounts-packages',
+};
 
 export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user } = useAuthStore();
 
-  // Active Tab: 'manage-rooms' | 'room-types' | 'availability' | 'housekeeping' | 'maintenance' | 'inspection' | 'room-pricing' | 'seasonal' | 'discounts'
   const tabFromQuery = searchParams.get('tab');
-  const activeTab = tabFromQuery || defaultTab;
-
-  const TAB_TO_ROUTE = {
-    'manage-rooms': '/hotel/rooms',
-    'room-types': '/hotel/room-types',
-    'availability': '/hotel/room-availability',
-    'housekeeping': '/hotel/housekeeping',
-    'maintenance': '/hotel/room-maintenance',
-    'inspection': '/hotel/room-inspection',
-    'room-pricing': '/hotel/room-pricing',
-    'seasonal': '/hotel/seasonal-pricing',
-    'discounts': '/hotel/discounts-packages'
-  };
+  const requestedTab = tabFromQuery === 'types' ? 'room-types'
+    : tabFromQuery === 'rooms' ? 'manage-rooms' : tabFromQuery;
+  const activeTab = Object.hasOwn(TAB_TO_ROUTE, requestedTab) ? requestedTab : defaultTab;
 
   const setActiveTab = (tab) => {
     if (TAB_TO_ROUTE[tab]) {
@@ -101,7 +102,7 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
     }
     return '';
   });
-  const [propertyDetails, setPropertyDetails] = useState(null);
+  const roomManagementRequest = useRef(0);
 
   // Data Collections (Pure database records only)
   const [rooms, setRooms] = useState([]);
@@ -119,48 +120,50 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
 
   // ── Master Data Loader ─────────────────────────────────────────────
   const loadRoomManagementData = useCallback(async (targetPropId) => {
+    const request = ++roomManagementRequest.current;
     setLoading(true);
     setError('');
     try {
-      let props = await hotelApi.getProperties();
-      let list = Array.isArray(props) ? props : (props?.data || []);
+      const props = await hotelApi.getProperties();
+      if (request !== roomManagementRequest.current) return;
+      const list = Array.isArray(props) ? props : (props?.data || []);
       setProperties(list);
 
       const cachedPropId = typeof window !== 'undefined' ? localStorage.getItem('klyro_selected_hotel_property_id') : '';
-      const validSelected = list.some((p) => p.id === selectedPropertyId) ? selectedPropertyId : null;
-      const validCached = list.some((p) => p.id === cachedPropId) ? cachedPropId : null;
-      const propId = (list.some(p => p.id === targetPropId) ? targetPropId : null) || validSelected || validCached || list[0]?.id || '';
+      const listedProperty = list.find(property => property.id === targetPropId)
+        || list.find(property => property.id === cachedPropId)
+        || list[0];
+      const propId = listedProperty?.id || '';
+      setSelectedPropertyId(propId);
       if (propId) {
-        setSelectedPropertyId(propId);
         if (typeof window !== 'undefined') {
           localStorage.setItem('klyro_selected_hotel_property_id', propId);
         }
 
         // Parallel fetch of real database records
         const [detailedProp, ops, hkTasks, maintTickets, disputes] = await Promise.all([
-          hotelApi.getProperty(propId).catch(() => null),
+          hotelApi.getProperty(propId).catch(error => {
+            if (Array.isArray(listedProperty.roomTypes)) return listedProperty;
+            throw error;
+          }),
           hotelApi.getOperationsDashboard(propId).catch(() => null),
           hotelApi.getHousekeepingBoard(propId).catch(() => []),
           hotelApi.getMaintenance(propId).catch(() => []),
           hotelApi.getDisputes(propId).catch(() => [])
         ]);
 
-        const fallbackProp = list.find((p) => p.id === propId) || list[0] || null;
-        const resolvedProp =
-          detailedProp?.roomTypes
-            ? detailedProp
-            : detailedProp?.data?.roomTypes
-            ? detailedProp.data
-            : fallbackProp;
+        if (request !== roomManagementRequest.current) return;
+        const resolvedProp = [detailedProp, detailedProp?.data, listedProperty]
+          .find(property => Array.isArray(property?.roomTypes));
+        if (!resolvedProp) throw new Error('Could not load room categories for this property.');
 
-        setPropertyDetails(resolvedProp);
         setOperationsData(ops);
         setHousekeepingTasks(Array.isArray(hkTasks) ? hkTasks : (hkTasks?.data || []));
         setMaintenanceTickets(Array.isArray(maintTickets) ? maintTickets : (maintTickets?.data || []));
         setDisputeClaims(Array.isArray(disputes) ? disputes : (disputes?.data || []));
 
         // Extract Room Types directly from DB
-        const rawTypes = resolvedProp?.roomTypes || [];
+        const rawTypes = resolvedProp.roomTypes;
         const rTypes = rawTypes.map((rt) => {
           const assets = Array.isArray(rt.mediaAssets) ? rt.mediaAssets.filter(m => !m.roomId) : [];
           const propAssets = Array.isArray(resolvedProp?.mediaAssets)
@@ -173,12 +176,10 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
           };
         });
         setRoomTypes(rTypes);
-        if (rTypes.length > 0) {
-          setAddRoomForm((prev) => ({
-            ...prev,
-            roomTypeId: rTypes.some((rt) => rt.id === prev.roomTypeId) ? prev.roomTypeId : rTypes[0].id,
-          }));
-        }
+        setAddRoomForm(prev => ({
+          ...prev,
+          roomTypeId: rTypes.some(rt => rt.id === prev.roomTypeId) ? prev.roomTypeId : (rTypes[0]?.id || ''),
+        }));
 
         // Flatten physical rooms from property & roomTypes
         const rawRooms = [];
@@ -237,20 +238,26 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
 
         // Sort rooms naturally by room number
         setRooms(rawRooms.sort((a, b) => a.number.localeCompare(b.number, undefined, { numeric: true })));
+      } else {
+        setRoomTypes([]);
+        setRooms([]);
+        setOperationsData(null);
+        setHousekeepingTasks([]);
+        setMaintenanceTickets([]);
+        setDisputeClaims([]);
       }
     } catch (err) {
-      if (err?.statusCode === 401 || err?.status === 401 || err?.code === 'AUTH_TOKEN_INVALID') {
-        console.warn('[RoomManagement] Session reconnecting or expired:', err?.message || err);
-      } else {
+      if (request === roomManagementRequest.current) {
         setError(safeErrorMessage(err, 'Failed to load room management records.'));
       }
     } finally {
-      setLoading(false);
+      if (request === roomManagementRequest.current) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     loadRoomManagementData();
+    return () => { roomManagementRequest.current += 1; };
   }, [loadRoomManagementData]);
 
   // Handle URL action trigger like ?action=add-room
@@ -360,19 +367,36 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
     return Array.from(set).sort((a, b) => Number(a) - Number(b));
   }, [rooms]);
 
-  // Action: Delete Room
-  const handleDeleteRoom = async (room) => {
-    if (!window.confirm(`Are you sure you want to delete Room #${room.number}? This will permanently remove it from the hotel inventory.`)) {
-      return;
-    }
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deletingRoomRecord, setDeletingRoomRecord] = useState(false);
+
+  const handleDeleteRoomRecord = async () => {
+    if (!deleteTarget || deletingRoomRecord || deleteTarget.propertyId !== selectedPropertyId) return;
+    const { id, label, category, propertyId } = deleteTarget;
+    setDeletingRoomRecord(true);
     try {
-      await hotelApi.deleteRoom(room.id);
-      showNotice(`Room #${room.number} deleted successfully.`);
-      await loadRoomManagementData(selectedPropertyId);
+      if (category) await hotelApi.deleteRoomType(id);
+      else await hotelApi.deleteRoom(id);
+      setDeleteTarget(null);
+      showNotice(`${label} deleted.`);
+      await loadRoomManagementData(propertyId);
     } catch (err) {
-      showNotice(safeErrorMessage(err, 'Failed to delete room. Ensure room has no active reservations.'), 'error');
+      showNotice(safeErrorMessage(err, `Could not delete ${label}.`), 'error');
+    } finally {
+      setDeletingRoomRecord(false);
     }
   };
+
+  const confirmDeleteRoomRecord = (id, label, category = false) =>
+    setDeleteTarget({ id, label, category, propertyId: selectedPropertyId });
+
+  const renderDeleteConfirmation = id => deleteTarget?.id === id && deleteTarget.propertyId === selectedPropertyId && (
+    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[#3D1C00] bg-[#1A1A1A] p-2 text-xs text-white">
+      <span>Delete {deleteTarget.label}?</span>
+      <button type="button" disabled={deletingRoomRecord} onClick={handleDeleteRoomRecord} className="font-bold text-[#F59820] disabled:opacity-60">{deletingRoomRecord ? 'Deleting…' : 'Delete'}</button>
+      <button type="button" disabled={deletingRoomRecord} onClick={() => setDeleteTarget(null)} className="underline">Keep</button>
+    </div>
+  );
 
   // Action: Bulk Create Rooms
   const handleBulkCreateRooms = async (e) => {
@@ -426,19 +450,6 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
   const [showAddTypeModal, setShowAddTypeModal] = useState(false);
   const [editingType, setEditingType] = useState(null);
 
-  const handleDeleteRoomType = async (rt) => {
-    if (!window.confirm(`Delete category "${rt.name}"? This can only be done if no physical rooms are currently assigned to it.`)) {
-      return;
-    }
-    try {
-      await hotelApi.deleteRoomType(rt.id);
-      showNotice(`Room category "${rt.name}" deleted.`);
-      await loadRoomManagementData(selectedPropertyId);
-    } catch (err) {
-      showNotice(safeErrorMessage(err, 'Cannot delete room category with active physical rooms.'), 'error');
-    }
-  };
-
   // ═════════════════════════════════════════════════════════════════════
   // ── 2.3 ROOM AVAILABILITY STATE & HANDLERS ──────────────────────────
   // ═════════════════════════════════════════════════════════════════════
@@ -465,6 +476,7 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
   // ── 2.4 HOUSEKEEPING & CLEANING STATE & HANDLERS ────────────────────
   // ═════════════════════════════════════════════════════════════════════
   const [hkFilterStatus, setHkFilterStatus] = useState('ALL'); // 'ALL' | 'TODO' | 'IN_PROGRESS' | 'DONE'
+  const [pricingSubTab, setPricingSubTab] = useState(() => (defaultTab === 'seasonal' ? 'seasonal' : 'room-pricing'));
   const [showCreateHkModal, setShowCreateHkModal] = useState(false);
   const [savingHkTask, setSavingHkTask] = useState(false);
   const [hkTaskForm, setHkTaskForm] = useState({
@@ -702,23 +714,27 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
           </div>
           <button
             type="button"
-            onClick={() => setError('')}
+            onClick={() => activeTab === 'room-types' ? loadRoomManagementData(selectedPropertyId) : setError('')}
             className="text-xs font-bold text-rose-600 hover:text-rose-900 px-2 py-0.5"
           >
-            ✕
+            {activeTab === 'room-types' ? 'Retry' : '✕'}
           </button>
         </div>
       )}
 
       {/* Section heading and property actions */}
       <HotelNavHeader
-        title={({"manage-rooms":"Manage Rooms","room-types":"Room Types","availability":"Room Availability","housekeeping":"Housekeeping","maintenance":"Room Maintenance","inspection":"Room Inspection","room-pricing":"Room Pricing","seasonal":"Seasonal Pricing","discounts":"Discounts & Packages"})[activeTab] || 'Room Management'}
+        availabilityPropertyId={selectedPropertyId}
+        availabilityRevision={rooms}
+        title={({"manage-rooms":"Manage Rooms","room-types":"Room Types","availability":"Room Availability","housekeeping":"Housekeeping","maintenance":"Room Maintenance","inspection":"Room Inspection","room-pricing":"Room & Seasonal Pricing","seasonal":"Room & Seasonal Pricing","discounts":"Discounts & Packages"})[activeTab] || 'Room Management'}
         subtitle="Manage your room inventory, availability, and operations."
         actionSlot={properties.length > 1 ? (<select aria-label="Hotel property"
                     value={selectedPropertyId}
+                    disabled={deletingRoomRecord}
                     onChange={(e) => {
                       const id = e.target.value;
                       setSelectedPropertyId(id);
+                      localStorage.setItem('klyro_selected_hotel_property_id', id);
                       loadRoomManagementData(id);
                     }}
                     className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:opacity-50"
@@ -870,9 +886,9 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                     <div>
                       {/* Top Bar of Room Card */}
                       <div className="flex items-start justify-between gap-2 mb-2" title="Right-click to edit room and housekeeping status" onContextMenu={event => { event.preventDefault(); setRoomStatusTarget({ room, x: event.clientX, y: event.clientY }); }}>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
                           <div
-                            className={`w-10 h-10 rounded-xl flex items-center justify-center font-black text-sm font-mono shadow-xs ${
+                            className={`w-10 h-10 rounded-xl shrink-0 flex items-center justify-center shadow-xs ${
                               isOutOfOrder
                                 ? 'bg-rose-100 text-rose-800'
                                 : isClean
@@ -880,15 +896,15 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                                 : 'bg-amber-100 text-amber-800'
                             }`}
                           >
-                            #{room.number}
+                            <BedDouble className="w-5 h-5" />
                           </div>
-                          <div>
-                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                              Floor {room.floor}
-                            </span>
-                            <h4 className="text-xs font-black text-slate-900 leading-tight">
-                              {room.roomTypeName}
+                          <div className="min-w-0 flex-1">
+                            <h4 className="text-sm font-black text-slate-900 leading-tight truncate">
+                              {room.number}
                             </h4>
+                            <span className="text-[11px] font-semibold text-slate-500 block truncate">
+                              Floor {room.floor} · {room.roomTypeName}
+                            </span>
                           </div>
                         </div>
 
@@ -944,11 +960,10 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                             className="w-full mb-2.5 rounded-xl overflow-hidden border border-slate-200 relative group text-left cursor-pointer"
                           >
                             {coverPhoto ? (
-                              <HotelMediaImage
-                                src={getImageUrl(coverPhoto.url)}
+                              <HotelMedia
+                                media={coverPhoto}
                                 alt={room.roomTypeName}
                                 className="w-full h-24 object-cover group-hover:scale-105 transition-transform duration-300"
-                                compact
                               />
                             ) : (
                               <div className="w-full h-24 bg-slate-900 flex items-center justify-center text-white text-xs font-bold gap-1.5">
@@ -972,7 +987,7 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                         );
                       })()}
 
-                      {room.usesOwnMedia && (!(room.mediaAssets || []).some(item => item.tag !== 'VIDEO') || !(room.mediaAssets || []).some(item => item.tag === 'VIDEO')) && <button type="button" onClick={() => { setMediaRoom(room); setRoomSetupEditId(room.roomTypeId); setShowAddRoomModal(true); }} className="w-full mb-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-left text-xs text-amber-900"><span className="flex items-center gap-2 font-semibold"><AlertTriangle size={15} />Add photos and video</span><span className="mt-1 block text-[11px]">{!(room.mediaAssets || []).length ? 'No media added yet.' : 'Complete this room’s photo and video gallery.'} Upload for room #{room.number}</span></button>}
+                      {room.usesOwnMedia && (!(room.mediaAssets || []).some(item => item.tag !== 'VIDEO') || !(room.mediaAssets || []).some(item => item.tag === 'VIDEO')) && <button type="button" onClick={() => { setMediaRoom(room); setRoomSetupEditId(room.roomTypeId); setShowAddRoomModal(true); }} className="w-full mb-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-left text-xs text-amber-900"><span className="flex items-center gap-2 font-semibold"><AlertTriangle size={15} />Add photos and video</span><span className="mt-1 block text-[11px]">{!(room.mediaAssets || []).length ? 'No media added yet.' : 'Complete this room’s photo and video gallery.'} Upload for {room.number}</span></button>}
 
                       {/* Specs */}
                       <div className="space-y-1 py-2 text-[11px] text-slate-600 border-t border-slate-100 mt-2">
@@ -1045,12 +1060,14 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleDeleteRoom(room)}
+                        onClick={() => confirmDeleteRoomRecord(room.id, `Room #${room.number}`)}
+                        disabled={deletingRoomRecord}
                         className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
                         title="Delete Room"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
+                      {renderDeleteConfirmation(room.id)}
                     </div>
                   </div>
                 );
@@ -1088,20 +1105,25 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
             </div>
             <button
               type="button"
+              disabled={loading || Boolean(error) || !selectedPropertyId}
               onClick={() => {
                 setEditingType(null);
                 
                 setShowAddTypeModal(true);
               }}
-              className="px-3.5 py-1.5 rounded-xl bg-[#007F5F] hover:bg-[#004D39] text-white text-xs font-bold transition-all flex items-center gap-1.5 shadow-xs"
+              className="px-3.5 py-1.5 rounded-xl bg-[#007F5F] hover:bg-[#004D39] text-white text-xs font-bold transition-all flex items-center gap-1.5 shadow-xs disabled:opacity-50"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add Category</span>
             </button>
           </div>
 
+          {loading && <p role="status" className="text-sm text-slate-500">Loading room categories…</p>}
+          {!loading && !error && roomTypes.length === 0 && (
+            <p className="text-sm text-slate-500">{selectedPropertyId ? 'No room categories yet.' : 'No hotel property available.'}</p>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {roomTypes.map((rt) => {
+            {!loading && !error && roomTypes.map((rt) => {
               const summary = categorySummary(rt, rooms);
               const assignedCount = summary.rooms.length;
               return (
@@ -1139,11 +1161,10 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                           className="w-full mb-3 rounded-xl overflow-hidden border border-slate-200 relative group text-left cursor-pointer"
                         >
                           {coverPhoto ? (
-                            <HotelMediaImage
-                              src={getImageUrl(coverPhoto.url)}
+                            <HotelMedia
+                              media={coverPhoto}
                               alt={rt.name}
                               className="w-full h-36 object-cover group-hover:scale-105 transition-transform duration-300"
-                              compact
                             />
                           ) : (
                             <div className="w-full h-36 bg-slate-900 flex items-center justify-center text-white text-xs font-bold gap-2">
@@ -1236,12 +1257,14 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleDeleteRoomType(rt)}
+                      onClick={() => confirmDeleteRoomRecord(rt.id, rt.name, true)}
+                      disabled={deletingRoomRecord}
                       className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
                       title="Delete category"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
+                    {renderDeleteConfirmation(rt.id)}
                   </div>
                 </div>
               );
@@ -1608,24 +1631,55 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
         </div>
       )}
 
-      {/* ── SUBSECTION 1.7: ROOM PRICING ── */}
-      {activeTab === 'room-pricing' && (
-        <PricingRevenueSuitePage
-          showHeader={false}
-          defaultTab="room-pricing"
-          activeTabOverride="room-pricing"
-          onTabChange={(t) => setActiveTab(t)}
-        />
-      )}
+      {/* ── SUBSECTION 1.7: UNIFIED ROOM, SEASONAL & HOURLY PRICING ── */}
+      {(activeTab === 'room-pricing' || activeTab === 'seasonal') && (
+        <div className="space-y-4">
+          <div className="inline-flex flex-wrap items-center gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-2xs">
+            {[
+              ['room-pricing', 'Base Room Tariffs'],
+              ['seasonal', 'Seasonal & Dynamic Pricing'],
+              ['hourly', 'Hourly Stays & Extra Bed'],
+            ].map(([id, label]) => {
+              const current = activeTab === 'seasonal' && pricingSubTab === 'room-pricing' ? 'seasonal' : pricingSubTab;
+              const isSelected = current === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => {
+                    setPricingSubTab(id);
+                    if (activeTab === 'seasonal' && id !== 'seasonal') setActiveTab('room-pricing');
+                  }}
+                  className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
+                    isSelected
+                      ? 'bg-[#0D503C] text-white shadow-xs'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
 
-      {/* ── SUBSECTION 1.8: SEASONAL PRICING ── */}
-      {activeTab === 'seasonal' && (
-        <PricingRevenueSuitePage
-          showHeader={false}
-          defaultTab="seasonal"
-          activeTabOverride="seasonal"
-          onTabChange={(t) => setActiveTab(t)}
-        />
+          {(() => {
+            const current = activeTab === 'seasonal' && pricingSubTab === 'room-pricing' ? 'seasonal' : pricingSubTab;
+            if (current === 'hourly') {
+              return <ExtraPaxAddonsPage initialTab="hourly" />;
+            }
+            return (
+              <PricingRevenueSuitePage
+                showHeader={false}
+                defaultTab={current}
+                activeTabOverride={current}
+                onTabChange={(t) => {
+                  if (t === 'room-pricing' || t === 'seasonal') setPricingSubTab(t);
+                  else setActiveTab(t);
+                }}
+              />
+            );
+          })()}
+        </div>
       )}
 
       {/* ── SUBSECTION 1.9: DISCOUNTS & PACKAGES ── */}
@@ -1697,7 +1751,7 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                         {photos.map((m) => (
                           <div key={m.id} className="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-100 group">
-                            <HotelMediaImage src={getImageUrl(m.url)} alt={m.caption || galleryRoomType.name} className="w-full h-32 object-cover" />
+                            <HotelMedia media={m} alt={m.caption || galleryRoomType.name} className="w-full h-32 object-cover" />
                             <span className="absolute bottom-1.5 left-1.5 rounded-md bg-black/70 px-2 py-1 text-[10px] text-white">{m.tag || 'Room Photo'}</span>
                             <button
                               type="button"
@@ -1724,7 +1778,7 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                       <div className="space-y-2">
                         {videos.map((v) => (
                           <div key={v.id} className="relative rounded-xl overflow-hidden border border-slate-200 bg-black">
-                            <video src={getImageUrl(v.url)} controls className="w-full max-h-64" />
+                            <HotelMedia media={v} video controls className="w-full max-h-64" />
                             <button
                               type="button"
                               onClick={async () => {

@@ -43,9 +43,18 @@ final circlePicksProvider = FutureProvider.autoDispose
       final api = ref.watch(diningApiProvider);
       await ref.watch(syncLegacyCircleProvider(userId).future);
       if (!ref.mounted) return const {};
-      final response = await api.dio.post<Map<String, dynamic>>(
-        '/customer/circle/picks',
-        data: {'branchIds': branches.split(',')},
-      );
-      return (response.data?['branchIds'] as List).cast<String>().toSet();
+      final branchIds = branches.split(',');
+      const maxBranchIds = 130;
+      final picked = <String>{};
+      for (var offset = 0; offset < branchIds.length; offset += maxBranchIds) {
+        if (!ref.mounted) return const {};
+        final response = await api.dio.post<Map<String, dynamic>>(
+          '/customer/circle/picks',
+          data: {
+            'branchIds': branchIds.skip(offset).take(maxBranchIds).toList(),
+          },
+        );
+        picked.addAll((response.data?['branchIds'] as List).cast<String>());
+      }
+      return picked;
     });

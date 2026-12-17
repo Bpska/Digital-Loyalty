@@ -1,6 +1,6 @@
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Length, Min, Matches, ValidateNested } from 'class-validator';
+import { ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Length, Max, Min, Matches, ValidateNested } from 'class-validator';
 class ModifierDto { @ApiProperty() @IsString() @Length(1,120) name!: string; @ApiProperty() @Matches(/^-?\d+(\.\d{1,2})?$/) priceDelta!: string; @ApiPropertyOptional() @IsOptional() @IsUUID() ingredientVariantId?: string; @ApiPropertyOptional() @IsOptional() @Matches(/^\d+(\.\d{1,4})?$/) ingredientQty?: string; }
 export class CreateModifierGroupDto { @ApiProperty() @IsString() @Length(1,120) name!: string; @ApiProperty() @IsIn(['SINGLE','MULTIPLE']) selectionMode!: 'SINGLE'|'MULTIPLE'; @ApiProperty() @IsInt() @Min(0) minSelections!: number; @ApiProperty() @IsInt() @Min(1) maxSelections!: number; @ApiProperty() @IsBoolean() isRequired!: boolean; @ApiProperty({type:[ModifierDto]}) @IsArray() @ArrayMinSize(1) @ValidateNested({each:true}) @Type(()=>ModifierDto) modifiers!: ModifierDto[]; }
 class RecipeLineDto { @ApiProperty() @IsUUID() ingredientVariantId!: string; @ApiProperty() @IsUUID() unitId!: string; @ApiProperty() @Matches(/^\d+(\.\d{1,4})?$/) quantity!: string; @ApiPropertyOptional() @IsOptional() @Matches(/^\d+(\.\d{1,4})?$/) wastagePct?: string; }
@@ -18,21 +18,29 @@ class SettleBillItemDto {
   @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsNumber() @Min(0) price?: number;
   @ApiPropertyOptional() @IsOptional() @IsString() note?: string;
 }
-export class SettleBillDto {
+export class PreviewBillDto {
   @ApiPropertyOptional() @IsOptional() @IsString() tableId?: string;
+  @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsNumber() @Min(0) discountAmount?: number;
+  @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsNumber() @Min(0) @Max(100) discountPercent?: number;
+  @ApiPropertyOptional() @IsOptional() @IsString() branchId?: string;
+  @ApiPropertyOptional({ type: [SettleBillItemDto] }) @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => SettleBillItemDto) items?: SettleBillItemDto[];
+}
+
+export class SettleBillDto extends PreviewBillDto {
   @ApiPropertyOptional() @IsOptional() @IsString() invoiceNo?: string;
   @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsNumber() @Min(0) grandTotal?: number;
+  @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsNumber() @Min(0) expectedTotal?: number;
   @ApiPropertyOptional() @IsOptional() @IsString() paymentMode?: string;
   @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsNumber() @Min(0) cashTendered?: number;
   @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsNumber() @Min(0) amountPaid?: number;
   @ApiPropertyOptional() @IsOptional() @IsString() paymentReference?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() reference?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() couponCode?: string;
-  @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsNumber() @Min(0) discountAmount?: number;
   @ApiPropertyOptional() @IsOptional() @IsString() idempotencyKey?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() checkoutId?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() customerPhone?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() customerName?: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() branchId?: string;
-  @ApiPropertyOptional({ type: [SettleBillItemDto] }) @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => SettleBillItemDto) items?: SettleBillItemDto[];
+  // Cached POS clients send this separately alongside the complete discountAmount.
+  @ApiPropertyOptional({ deprecated: true }) @IsOptional() @Type(() => Number) @IsNumber() @Min(0) extraDiscountAmount?: number;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() upiConfirmed?: boolean;
 }

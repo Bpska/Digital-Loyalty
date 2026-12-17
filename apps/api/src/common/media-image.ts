@@ -3,7 +3,7 @@ import { mkdir, readdir, stat, unlink, writeFile } from 'node:fs/promises';
 import { join, resolve, sep } from 'node:path';
 import { randomUUID } from 'node:crypto';
 
-export type MediaImageFolder = 'notifications' | 'chat' | 'category-banners' | 'vibes' | 'statuses';
+export type MediaImageFolder = 'notifications' | 'chat' | 'category-banners' | 'vibes' | 'statuses' | 'branches';
 
 export async function saveMediaImage(
   value: string,

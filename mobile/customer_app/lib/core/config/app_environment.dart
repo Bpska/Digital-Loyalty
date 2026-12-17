@@ -45,7 +45,8 @@ final class AppEnvironment {
   /// Ordered list of base URLs that live-data screens try in sequence until one
   /// responds. Centralised here so no feature screen hardcodes a host.
   /// Order: explicitly configured URL → localhost → Android emulator loopback →
-  /// local LAN IP → cloud fallback. Duplicates and blanks are removed.
+  /// local LAN IP. Duplicates and blanks are removed.
+  /// Cloud fallback is disabled while developing locally.
   static List<String> get candidateBaseUrls {
     final ordered = <String>[
       defaultDevBaseUrl,
@@ -53,7 +54,7 @@ final class AppEnvironment {
       lanApiUrl,
       localDevApiUrl,
       androidEmulatorApiUrl,
-      liveCloudApiUrl,
+      // liveCloudApiUrl, // Enable again when cloud fallback is needed.
     ];
     final seen = <String>{};
     return ordered

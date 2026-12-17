@@ -8,7 +8,8 @@ import { PrismaService } from '../../database/prisma.service';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { RestaurantService } from './restaurant.service';
-import { DiningTableQuery, SubmitDiningOrder } from './dining.dto';
+import { ConfirmDiningAddition, DiningTableQuery, QuoteDiningAddition, SubmitDiningOrder } from './dining.dto';
+import { additionBlockReason, applyDiningAddition, quoteDiningAddition } from './dining-additions';
 import { calculateTax } from '../billing-core/tax-calculator';
 import { customerMenuDetails } from './menu-item-details';
 
@@ -364,6 +365,22 @@ export class DiningService {
     return this.order(userId, result.id);
   }
 
+  private async additionBusiness(userId: string, id: string) {
+    return (await this.db.forCustomer(userId, tx => tx.salesDocument.findFirst({ where: { id, customerId: userId, docType: 'ORDER' }, select: { businessId: true } })) ?? missing('Order not found')).businessId;
+  }
+
+  async quoteAddition(userId: string, id: string, dto: QuoteDiningAddition) {
+    const businessId = await this.additionBusiness(userId, id);
+    return this.db.forTenant(businessId, tx => quoteDiningAddition(tx, this.restaurant, userId, businessId, id, dto.items));
+  }
+
+  async addItems(userId: string, id: string, key: string, dto: ConfirmDiningAddition) {
+    if (!key?.trim() || key.length > 128) throw new DomainException(ErrorCode.IDEMPOTENCY_KEY_REQUIRED, 'A valid Idempotency-Key is required', HttpStatus.BAD_REQUEST);
+    const businessId = await this.additionBusiness(userId, id);
+    await this.db.forTenant(businessId, tx => applyDiningAddition(tx, this.restaurant, userId, businessId, id, key, dto));
+    return this.order(userId, id);
+  }
+
   async order(userId: string, id: string) {
     const identity = await this.db.forCustomer(userId, tx => tx.salesDocument.findFirst({ where: { id, customerId: userId, docType: 'ORDER' }, select: { businessId: true } })) ?? missing('Order not found');
     return this.db.forTenant(identity.businessId, async tx => {
@@ -371,11 +388,15 @@ export class DiningService {
       const table = await tx.diningTable.findFirst({ where: { id: doc.diningTableId ?? '', businessId: doc.businessId } });
       const user = await tx.user.findUnique({ where: { id: userId }, select: { id: true, name: true, phone: true } });
       const tickets = await tx.kitchenOrderTicket.findMany({ where: { businessId: doc.businessId, documentId: id } });
+      const sessionOpen = doc.tableSessionId ? Boolean(await tx.tableSession.findFirst({ where: { id: doc.tableSessionId, businessId: doc.businessId, status: 'OPEN' } })) : false;
+      const additionsUnavailableReason = additionBlockReason(doc, tickets, sessionOpen);
       const stages = ['NEW', 'ACCEPTED', 'PREPARING', 'READY', 'SERVED'];
       const active = tickets.filter(t => t.status !== 'CANCELLED');
       const status = doc.status === 'CANCELLED' || (tickets.length && !active.length) ? 'CANCELLED'
         : active.length ? stages[Math.min(...active.map(t => stages.indexOf(t.status)))] : doc.status;
       return { id: doc.id, businessId: doc.businessId, branchId: doc.branchId, orderNumber: doc.docNo ?? doc.id, tableNumber: table?.name ?? '',
+        tableId: doc.diningTableId, canAddItems: additionsUnavailableReason === null, additionsUnavailableReason,
+        paymentMode: doc.paidTotal.gt(0) ? 'PREPAID' : 'PAY_AT_VENUE', paidTotal: doc.paidTotal.toFixed(2),
         customerId: userId, customerName: user?.name || 'Customer', customerPhone: user?.phone || '',
         status, version: doc.version, discountTotal: Number(doc.discountTotal), couponCode: doc.discounts.find((d) => d.source === 'COUPON')?.sourceRef ?? null, itemsSubtotal: Number(doc.subtotal), subtotal: Number(doc.taxableTotal), tax: Number(doc.grandTotal.minus(doc.taxableTotal)), grandTotal: Number(doc.grandTotal), createdAt: doc.createdAt.toISOString(),
         items: doc.lines.map(l => ({ menuItem: { id: l.variantId, name: l.variant.item.name, description: '', price: Number(l.unitPrice), category: 'Menu' }, quantity: Number(l.qty), instructions: l.note })) };

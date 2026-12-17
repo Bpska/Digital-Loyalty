@@ -7,7 +7,7 @@ import 'dart:async';
 import 'dart:ui' show ImageFilter;
 import 'package:scanloyal_customer/features/ordering/presentation/menu_card_expansion.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/five_item_menu_rail.dart';
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:flutter/gestures.dart' show PointerScrollEvent;
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:scanloyal_customer/widgets/heylane_image.dart';

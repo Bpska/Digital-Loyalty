@@ -1,11 +1,12 @@
 const { spawn } = require('node:child_process');
 const path = require('node:path');
 const { startAndroidApiBridge } = require('./android-api-bridge.cjs');
+const apiPort = require('./dev-api-port.cjs');
 
 async function main() {
-  const healthUrl = 'http://127.0.0.1:4001/api/v1/health/ready';
+  const apiUrl = `http://127.0.0.1:${apiPort}/api/v1`;
   try {
-    const response = await fetch(healthUrl, { signal: AbortSignal.timeout(5000) });
+    const response = await fetch(`${apiUrl}/health/ready`, { signal: AbortSignal.timeout(5000) });
     const health = await response.json();
     if (!response.ok || health.status !== 'ok') throw new Error('API dependencies are not ready');
   } catch {
@@ -15,9 +16,9 @@ async function main() {
   }
 
   console.log('Backend API, PostgreSQL and Redis are ready.');
-  const bridge = startAndroidApiBridge();
+  const bridge = startAndroidApiBridge({ ports: [Number(apiPort)] });
   await bridge.ready;
-  const flutterArgs = ['run', ...process.argv.slice(2)];
+  const flutterArgs = ['run', `--dart-define=API_BASE_URL=${apiUrl}`, ...process.argv.slice(2)];
   const windows = process.platform === 'win32';
   // PowerShell invokes flutter.bat without concatenating unescaped shell args.
   const quote = value => `'${value.replace(/'/g, "''")}'`;

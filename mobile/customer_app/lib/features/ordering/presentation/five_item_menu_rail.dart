@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:scanloyal_customer/widgets/heylane_image.dart';
 
 /// Five visible slots, with the selected dish centered at the top of an arc.

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:go_router/go_router.dart';
 
 final class CustomerShell extends StatelessWidget {

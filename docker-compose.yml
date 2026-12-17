@@ -59,18 +59,19 @@ services:
     container_name: dlv_backend
     restart: unless-stopped
     ports:
-      - '${API_PORT:-6003}:4000'
+      - '127.0.0.1:${API_PORT:-6003}:4000'
     env_file:
       - ./apps/api/.env
     environment:
       NODE_ENV: production
       PORT: 4000
+      TRUSTED_PROXY_CIDRS: ${TRUSTED_PROXY_CIDRS:-loopback,uniquelocal}
       DATABASE_URL: postgresql://dlv_user:${POSTGRES_PASSWORD:-changeme}@postgres:5432/dlv_db
       DIRECT_URL: postgresql://dlv_user:${POSTGRES_PASSWORD:-changeme}@postgres:5432/dlv_db
       REDIS_CACHE_URL: redis://redis-cache:6379/0
       REDIS_QUEUE_URL: redis://redis-queue:6379/0
     volumes:
-      - uploads_data:/app/uploads
+      - uploads_data:/app/apps/api/uploads
       - logs_data:/app/logs
     depends_on:
       postgres:
@@ -97,7 +98,7 @@ services:
     container_name: dlv_frontend
     restart: unless-stopped
     ports:
-      - '${FRONTEND_PORT:-3004}:80'
+      - '127.0.0.1:${FRONTEND_PORT:-3004}:80'
     depends_on:
       backend:
         condition: service_healthy

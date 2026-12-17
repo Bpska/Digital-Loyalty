@@ -1,0 +1,71 @@
+﻿import { createServer } from '../../node_modules/vite/dist/node/index.js';
+import { mkdir, writeFile, readFile } from 'node:fs/promises';
+import { spawn } from 'node:child_process';
+import path from 'node:path';
+const root = path.resolve('frontend');
+process.chdir(root);
+await mkdir(path.join(root, '.local'), { recursive: true });
+await writeFile(path.join(root, '.local/packages-qa.html'), '<html><head><meta name="viewport" content="width=device-width, initial-scale=1.0"></head><body><div id="root"></div><script type="module" src="/./.local/packages-qa.jsx"></script></body></html>');
+await writeFile(path.join(root, '.local/packages-qa.jsx'), await readFile('scripts/qa/packages-browser-fixture.jsx','utf8'));
+const server = await createServer({ root, server: { port: 5193, host: '127.0.0.1', strictPort: true }, logLevel: 'error' });
+await server.listen();
+const chrome = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', '--disable-gpu','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows', '--no-first-run', '--remote-debugging-port=9243', `--user-data-dir=${path.resolve('../tmp/packages-chrome-qa')}`, 'about:blank'], {windowsHide:true,stdio:'ignore'});
+const delay = ms => new Promise(resolve=>setTimeout(resolve,ms));
+let ws;
+try {
+ let tabs;
+ for(let i=0;i<40;i++){try{tabs=await (await fetch('http://127.0.0.1:9243/json')).json();break;}catch{await delay(250);}}
+ if(!tabs) throw Error('Browser did not start');
+ ws = new WebSocket(tabs.find(tab=>tab.type==='page').webSocketDebuggerUrl);
+ await new Promise(resolve=>ws.addEventListener('open',resolve,{once:true}));
+ let seq=0; const pending=new Map();const errors=[];
+ ws.addEventListener('message',event=>{const msg=JSON.parse(event.data); if(msg.id){const item=pending.get(msg.id);pending.delete(msg.id);msg.error?item.reject(Error(JSON.stringify(msg.error))):item.resolve(msg.result);}if(msg.method==='Runtime.exceptionThrown')errors.push(msg.params.exceptionDetails.text);});
+ const send=(method,params={})=>new Promise((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});
+ const evaluate=async(expression)=>{const result=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(result.exceptionDetails)throw Error(result.exceptionDetails.exception?.description||result.exceptionDetails.text);return result.result.value;};
+ const assert=(condition,message)=>{if(!condition)throw Error(message);console.log('PASS '+message);};
+ const click=async(text)=>evaluate(`(()=>{const button=[...document.querySelectorAll('button')].find(el=>el.textContent.trim()===${JSON.stringify(text)});if(!button)throw Error('Missing button: '+${JSON.stringify(text)});button.click();})()`);
+ await send('Runtime.enable');await send('Page.enable');
+ await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1100,deviceScaleFactor:1,mobile:false});
+ const waitFor=async(expression,label)=>{for(let i=0;i<160;i++){if(await evaluate(expression))return;await delay(100);}throw Error('Timed out: '+label);};
+ const fill=async(selector,valueExpression)=>evaluate(`(()=>{const el=document.querySelector(${JSON.stringify(selector)});if(!el)throw Error('Missing field');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,${valueExpression});el.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+ const fillLabel=async(label,valueExpression)=>evaluate(`(()=>{const el=[...document.querySelectorAll('dialog label')].find(el=>el.textContent.startsWith(${JSON.stringify(label)}))?.querySelector('input');if(!el)throw Error('Missing label');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,${valueExpression});el.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+
+
+ const wait = waitFor;
+ const choose = async id => evaluate(`(()=>{const el=document.querySelector('[aria-label="Hotel property"]');el.value=${JSON.stringify(id)};el.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+ const sectionText = `document.querySelector('[aria-label="Packages"]')?.textContent || ''`;
+ const navigate = async extra => {const result=await send('Page.navigate',{url:'http://127.0.0.1:5193/.local/packages-qa.html'+(extra||'')});if(result.errorText)throw Error(result.errorText);};
+ await navigate(); await wait('!!window.qa','fixture ready');
+ await evaluate(`localStorage.removeItem('qa07-browser-packages')`);
+ await navigate();
+ await wait(`(${sectionText}).includes('Saved two-night package')`, 'saved package');
+ const ids=await evaluate('window.qa.ids');
+ assert(await evaluate(`document.querySelector('h1').textContent==='Room Pricing' && (${sectionText}).includes('4,200') && (${sectionText}).includes('Duration: 2') && !(${sectionText}).includes('NaN')`),'Room Pricing shows saved canonical price/duration with optional metadata absent');
+ await choose(ids[1]); await wait(`(${sectionText}).includes('No packages yet.')`, 'empty property');
+ assert(await evaluate(`window.qa.requests.some(r=>r.url==='/business/hotel/packages' && r.propertyId===${JSON.stringify(ids[1])})`),'Empty property uses its selected property ID and shows exact empty state');
+ await choose(ids[2]); await wait(`(${sectionText}).includes('Saved alternate package')`, 'alternate property');
+ assert(await evaluate(`!(${sectionText}).includes('Saved two-night package') && (${sectionText}).includes('5,000')`),'Switching properties replaces packages with the selected hotel data');
+ await evaluate(`window.qa.delays[${JSON.stringify(ids[0])}]=true`);
+ await choose(ids[0]); await wait(`typeof window.qa.pending[${JSON.stringify(ids[0])}]==='function'`, 'delayed old request');
+ await choose(ids[1]); await wait(`(${sectionText}).includes('No packages yet.')`, 'new selected empty property');
+ await evaluate(`window.qa.pending[${JSON.stringify(ids[0])}]()`);await delay(350);
+ assert(await evaluate(`document.querySelector('[aria-label="Hotel property"]').value===${JSON.stringify(ids[1])} && (${sectionText}).includes('No packages yet.') && !(${sectionText}).includes('Saved two-night package')`),'Slower previous response cannot overwrite the newly selected property');
+ await evaluate(`window.qa.fail[${JSON.stringify(ids[2])}]=true`);
+ await choose(ids[2]); await wait(`(${sectionText}).includes('Retry packages')`, 'failure state');
+ assert(await evaluate(`!(${sectionText}).includes('No packages yet.') && !!document.querySelector('[aria-label="Packages"] [role="alert"]')`),'Server failure shows an error and retry, never a successful empty state');
+ await evaluate(`window.qa.fail[${JSON.stringify(ids[2])}]=false`);await click('Retry packages');
+ await wait(`(${sectionText}).includes('Saved alternate package')`, 'successful retry');
+ assert(true,'Retry restores saved packages after a temporary failure');
+ await navigate('?tab=discounts&property='+ids[1]);
+ await wait(`document.body.textContent.includes('Hotel Stay Packages') && (${sectionText}).includes('No packages yet.')`, 'management view');
+ await click('+ Stay Package');await wait(`!!document.querySelector('input[placeholder="e.g. Weekend Romantic Getaway, Business Executive Package"]')`, 'package form');
+ await fill('input[placeholder="e.g. Weekend Romantic Getaway, Business Executive Package"]', JSON.stringify('Browser saved package'));
+ await evaluate(`(()=>{const labels=[...document.querySelectorAll('label')];for(const [prefix,value] of [['Package Price','6200'],['Package duration','4']]){const label=labels.find(el=>el.textContent.trim().startsWith(prefix));if(!label)throw Error('Missing label '+prefix);const input=label.parentElement.querySelector('input');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,value);input.dispatchEvent(new Event('input',{bubbles:true}));}})()`);
+ await click('Publish Package');await wait(`window.qa.writes.length===1 && (${sectionText}).includes('Browser saved package')`, 'created package');
+ assert(await evaluate(`window.qa.writes[0].price===6200 && window.qa.writes[0].durationNights===4 && !('packagePrice' in window.qa.writes[0]) && !('minStayNights' in window.qa.writes[0])`),'Package form submits the existing API price/duration fields');
+ await navigate('?property='+ids[1]);await wait(`(${sectionText}).includes('Browser saved package')`, 'reload saved package');
+ assert(await evaluate(`(${sectionText}).includes('6,200') && (${sectionText}).includes('Duration: 4')`),'Saved package is visible in Room Pricing after reload');
+ assert(errors.length===0,'No browser runtime exceptions');
+ await send('Browser.close');
+} finally { ws?.close(); chrome.kill(); await server.close(); }
+

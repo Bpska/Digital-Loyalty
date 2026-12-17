@@ -5,9 +5,10 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:scanloyal_customer/screens/my_bookings_screen.dart';
 import 'package:scanloyal_customer/features/bookings/bookings_providers.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart' show CupertinoPageRoute;
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/core/location/user_location_provider.dart';
 import 'package:scanloyal_customer/features/dashboard/domain/dashboard_models.dart';
@@ -19,9 +20,9 @@ import 'package:scanloyal_customer/theme/heylane_radius.dart';
 import 'package:scanloyal_customer/theme/heylane_elevation.dart';
 import 'package:scanloyal_customer/widgets/heylane_icon.dart';
 import 'package:scanloyal_customer/widgets/heylane_button.dart';
-import 'package:scanloyal_customer/widgets/heylane_card.dart';
 import 'package:scanloyal_customer/widgets/heylane_chip.dart';
 import 'package:scanloyal_customer/widgets/heylane_avatar.dart';
+import 'package:scanloyal_customer/widgets/heylane_image.dart';
 import 'package:scanloyal_customer/widgets/heylane_progress_and_badges.dart';
 import 'package:scanloyal_customer/widgets/heylane_states.dart';
 import 'package:scanloyal_customer/widgets/heylane_floating_tab_bar.dart';
@@ -594,7 +595,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                context.tr('Recent Activity'),
+                context.tr('Your Activity'),
                 style: HeyLaneType.title3(color: context.heyLane.text),
               ),
               HeyLaneButton.text(
@@ -835,10 +836,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         borderRadius: HeyLaneRadius.borderM,
                       ),
                       alignment: Alignment.center,
-                      child: const HeyLaneIcon(
-                        HeyLaneIconName.catCafe,
-                        size: 24,
-                        color: HeyLaneColors.gold,
+                      child: ClipRRect(
+                        borderRadius: HeyLaneRadius.borderM,
+                        child: HeyLaneNetworkImage(
+                          url: top.logoUrl,
+                          width: 48,
+                          height: 48,
+                          fit: BoxFit.contain,
+                          semanticLabel: '${top.businessName} logo',
+                          fallback: const HeyLaneIcon(HeyLaneIconName.catCafe,
+                            size: 24, color: HeyLaneColors.gold),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 14),
@@ -911,6 +919,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   _buildCompactPassRow(
                     context,
                     place: rest[i].businessName,
+                    logoUrl: rest[i].logoUrl,
                     sub: context.tr("{0} / {1} points", {'0': rest[i].points, '1': rest[i].target}),
                     chip: rest[i].target > rest[i].points
                         ? context.tr("{0} to go", {'0': rest[i].target - rest[i].points})
@@ -943,6 +952,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     required String sub,
     required String chip,
     required bool isMember,
+    String? logoUrl,
   }) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -951,7 +961,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(
           children: [
-            HeyLaneAvatar(name: place, size: 36),
+            HeyLaneAvatar(name: place, size: 36, imageUrl: logoUrl),
             const SizedBox(width: 12),
             Expanded(
               child: Column(

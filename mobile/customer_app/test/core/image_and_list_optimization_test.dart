@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scanloyal_customer/core/image/app_image_cache_config.dart';
 import 'package:scanloyal_customer/core/image/image_url_optimizer.dart';
@@ -40,11 +40,10 @@ void main() {
       expect(thumb, contains('/upload/c_fill,w_240,h_200,f_auto,q_auto/sample.jpg'));
     });
 
-    test('optimizes generic image servers with w and h query parameters', () {
+    test('preserves unknown image server URLs without a resize contract', () {
       const genericUrl = 'https://api.scanloyal.com/images/property_123.jpg';
       final thumb = ImageUrlOptimizer.getThumbnailUrl(genericUrl, category: ImageCategory.hotelResult);
-      expect(thumb, contains('w=600'));
-      expect(thumb, contains('h=360'));
+      expect(thumb, genericUrl);
     });
   });
 

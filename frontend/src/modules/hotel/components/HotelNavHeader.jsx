@@ -1,6 +1,8 @@
 import PageBreadcrumbTrail from '@/shared/components/layout/PageBreadcrumbTrail';
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useAuthStore } from '@/shared/store/authStore';
+import HotelAvailabilityStatus from './HotelAvailabilityStatus';
 import { 
   Building2, 
   CalendarDays, 
@@ -65,7 +67,7 @@ export const HOTEL_TABS = [
   },
   {
     id: 'tape-chart',
-    label: 'Room Tape Chart',
+    label: 'Full Booking Calendar',
     href: '/hotel/tape-chart',
     icon: Sliders,
     description: 'Gantt-style 14-day timeline reservation tape chart'
@@ -102,7 +104,8 @@ export const HOTEL_TABS = [
   }
 ];
 
-export default function HotelNavHeader({ title, subtitle, children, actionSlot }) {
+export default function HotelNavHeader({ title, subtitle, children, actionSlot, availabilityPropertyId, availabilityRevision }) {
+  const staffPanel = useAuthStore(state => state.user?.staffPanel);
   return (
     <div className="space-y-4">
       <div className="sticky top-[var(--owner-sticky-top,0px)] z-20 -mx-1 px-1 pt-2 pb-3.5 bg-[var(--cafe-page-bg,#F6F7F8)]/95 backdrop-blur-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#EFE2D3] print:hidden">
@@ -115,7 +118,12 @@ export default function HotelNavHeader({ title, subtitle, children, actionSlot }
           <h1 className="text-2xl sm:text-[26px] font-extrabold tracking-tight text-[#331507]">{title || 'Hotel Management'}</h1>
           {subtitle && <p className="text-[13px] text-[#6F5444] font-medium mt-0.5 max-w-2xl">{subtitle}</p>}
         </div>
-        {actionSlot && <div className="flex flex-wrap items-center gap-2.5 max-w-full [&>div]:flex-wrap [&_select]:max-w-full">{actionSlot}</div>}
+        {(actionSlot || availabilityPropertyId) && (
+          <div className="flex flex-wrap items-center gap-2.5 max-w-full [&>div]:flex-wrap [&_select]:max-w-full">
+            {availabilityPropertyId && <HotelAvailabilityStatus key={availabilityPropertyId} propertyId={availabilityPropertyId} canManage={!staffPanel} revision={availabilityRevision} />}
+            {actionSlot}
+          </div>
+        )}
       </div>
       {children}
     </div>

@@ -1,5 +1,5 @@
 import 'dart:ui' as ui;
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scanloyal_customer/widgets/fixed_hero_sheet.dart';
@@ -63,8 +63,9 @@ void main() {
                     data.getUint8(i + 2) == 80
               : data.getUint8(i) > 250 &&
                     data.getUint8(i + 1) > 250 &&
-                    data.getUint8(i + 2) > 250)
+                    data.getUint8(i + 2) > 250) {
             count++;
+          }
         }
       }
       image.dispose();

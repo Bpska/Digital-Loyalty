@@ -1,7 +1,11 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
-import 'package:go_router/go_router.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_widget/home_widget.dart';
+import 'package:scanloyal_customer/features/ordering/presentation/table_menu_ordering_screen.dart';
+import 'package:scanloyal_customer/shell/app_shell_controller.dart';
+import 'package:scanloyal_customer/widgets/heylane_floating_tab_bar.dart';
 
 /// Service responsible for managing HeyLane Home Screen Widgets on Android & iOS.
 class WidgetService {
@@ -12,22 +16,22 @@ class WidgetService {
   static StreamSubscription<Uri?>? _sub;
 
   /// Initialize HomeWidget settings and register deep link listeners.
-  static Future<void> initWidget(GoRouter router) async {
+  static Future<void> initWidget(BuildContext context, WidgetRef ref) async {
     try {
       await HomeWidget.setAppGroupId(appGroupId);
 
       // Handle widget clicks while app is open or running in background
-      _sub?.cancel();
+      await _sub?.cancel();
       _sub = HomeWidget.widgetClicked.listen((Uri? uri) {
-        if (uri != null) {
-          _handleWidgetDeepLink(uri, router);
+        if (uri != null && context.mounted) {
+          _handleWidgetDeepLink(uri, context, ref);
         }
       });
 
       // Handle cold start launch from home widget
       final initialUri = await HomeWidget.initiallyLaunchedFromHomeWidget();
-      if (initialUri != null) {
-        _handleWidgetDeepLink(initialUri, router);
+      if (initialUri != null && context.mounted) {
+        _handleWidgetDeepLink(initialUri, context, ref);
       }
     } catch (e, stack) {
       debugPrint('[WidgetService] initWidget error: $e\n$stack');
@@ -53,18 +57,27 @@ class WidgetService {
   }
 
   /// Parse widget deep links:
-  /// - heylane://scan -> QR Scanner (/checkin)
-  /// - heylane://rewards -> Loyalty Rewards (/rewards)
-  static void _handleWidgetDeepLink(Uri uri, GoRouter router) {
+  /// - heylane://map -> Lane Maps tab
+  /// - heylane://scan -> QR Scanner (TableMenuOrderingScreen)
+  /// - heylane://rewards -> Passes/Rewards tab
+  static void _handleWidgetDeepLink(
+    Uri uri,
+    BuildContext context,
+    WidgetRef ref,
+  ) {
     debugPrint('[WidgetService] Received deep link: $uri');
-    final scheme = uri.scheme.toLowerCase();
-    if (scheme != 'heylane') return;
+    if (uri.scheme.toLowerCase() != 'heylane') return;
 
-    final target = (uri.host.isNotEmpty ? uri.host : uri.path).replaceAll('/', '').toLowerCase();
-    if (target == 'scan') {
-      router.go('/checkin');
+    final target = (uri.host.isNotEmpty ? uri.host : uri.path)
+        .replaceAll('/', '')
+        .toLowerCase();
+
+    if (target == 'map' || target == 'search') {
+      AppShellController.selectTab(HeyLaneTab.laneMaps, focusLocation: true);
+    } else if (target == 'scan') {
+      TableMenuOrderingScreen.open(context, ref);
     } else if (target == 'rewards') {
-      router.go('/rewards');
+      AppShellController.selectTab(HeyLaneTab.passes);
     }
   }
 

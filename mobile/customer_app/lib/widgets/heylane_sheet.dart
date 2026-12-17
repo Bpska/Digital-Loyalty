@@ -1,5 +1,5 @@
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:scanloyal_customer/theme/heylane_radius.dart';
 
 /// HeyLane Bottom Sheet:
@@ -19,10 +19,12 @@ class HeyLaneSheet extends StatelessWidget {
     required BuildContext context,
     required WidgetBuilder builder,
     bool isScrollControlled = true,
+    bool useRootNavigator = false,
   }) {
     return showModalBottomSheet<T>(
       context: context,
       isScrollControlled: isScrollControlled,
+      useRootNavigator: useRootNavigator,
       backgroundColor: Colors.transparent,
       builder: (ctx) => HeyLaneSheet(child: builder(ctx)),
     );

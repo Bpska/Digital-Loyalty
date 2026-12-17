@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
+import 'package:scanloyal_customer/widgets/heylane_avatar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/features/chat/chat_providers.dart';
 import 'package:scanloyal_customer/widgets/heylane_image.dart';
@@ -59,24 +59,10 @@ class StatusSection extends ConsumerWidget {
                             width: 2.2,
                           ),
                         ),
-                        child: CircleAvatar(
-                          radius: 28,
-                          backgroundColor: const Color(0xFFE5E5EA),
-                          backgroundImage: businessLogo.isNotEmpty
-                              ? CachedNetworkImageProvider(businessLogo)
-                              : null,
-                          child: businessLogo.isEmpty
-                              ? Text(
-                                  (businessName != null && businessName.isNotEmpty)
-                                      ? businessName[0].toUpperCase()
-                                      : 'B',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 18,
-                                    color: Color(0xFF007F5F),
-                                  ),
-                                )
-                              : null,
+                        child: HeyLaneAvatar(
+                          size: 56,
+                          name: businessName?.isNotEmpty == true ? businessName! : 'Business',
+                          imageUrl: businessLogo,
                         ),
                       ),
                       const SizedBox(height: 5),
@@ -350,20 +336,11 @@ class _StatusViewerState extends State<StatusViewer>
               right: 16,
               child: Row(
                 children: [
-                  CircleAvatar(
-                    radius: 18,
-                    backgroundColor: Colors.white24,
-                    backgroundImage: (current['businessLogo'] as String?)?.isNotEmpty == true
-                        ? CachedNetworkImageProvider(current['businessLogo'])
-                        : null,
-                    child: (current['businessLogo'] as String?)?.isNotEmpty != true
-                        ? Text(
-                            ((current['businessName'] as String?)?.isNotEmpty == true)
-                                ? current['businessName'][0].toUpperCase()
-                                : 'B',
-                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-                          )
-                        : null,
+                  HeyLaneAvatar(
+                    size: 36,
+                    name: (current['businessName'] as String?)?.isNotEmpty == true
+                      ? current['businessName'] as String : 'Business',
+                    imageUrl: current['businessLogo'] as String?,
                   ),
                   const SizedBox(width: 10),
                   Expanded(

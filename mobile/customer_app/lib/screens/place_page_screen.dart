@@ -11,7 +11,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:scanloyal_customer/core/preview/owner_preview_runtime.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:flutter/services.dart';
 import 'package:scanloyal_customer/widgets/fixed_hero_sheet.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -202,7 +202,6 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
   Map<String, dynamic>? _profileData;
   String? _distanceLabel;
   List<Map<String, dynamic>> _salonServices = [];
-  bool _salonServicesLoading = false;
   List<Map<String, dynamic>> _groceryProducts = [];
   bool _groceryProductsLoading = false;
 
@@ -402,7 +401,6 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
   Future<void> _loadSalonServices() async {
     final bizId = widget.businessId ?? widget.branchId ?? '';
     if (bizId.isEmpty) return;
-    if (mounted) setState(() => _salonServicesLoading = true);
     try {
       final res = await LaneChatApiClient.request(
         'GET',
@@ -420,12 +418,9 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
               .map((e) => Map<String, dynamic>.from(e))
               .where((s) => (s['status'] ?? 'AVAILABLE').toString().toUpperCase() != 'INACTIVE')
               .toList();
-          _salonServicesLoading = false;
         });
       }
-    } catch (_) {
-      if (mounted) setState(() => _salonServicesLoading = false);
-    }
+    } catch (_) {}
   }
 
   Future<void> _loadGroceryProducts() async {
@@ -478,11 +473,12 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
         userLat = pos.latitude;
         userLng = pos.longitude;
       }
+      if (!mounted) return;
       final meters = Geolocator.distanceBetween(userLat, userLng, lat, lng);
       final label = meters < 1000
           ? context.tr("{0} m away", {'0': meters.round()})
           : context.tr("{0} km away", {'0': (meters / 1000).toStringAsFixed(1)});
-      if (mounted) setState(() => _distanceLabel = label);
+      setState(() => _distanceLabel = label);
     } catch (_) {}
   }
 
@@ -964,7 +960,18 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const HeyLaneIcon(HeyLaneIconName.catCafe, size: 16, color: HeyLaneColors.gold),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: HeyLaneNetworkImage(
+                          url: _profileData?['logoUrl'] is String ? _profileData!['logoUrl'] as String : null,
+                          width: 20,
+                          height: 20,
+                          fit: BoxFit.contain,
+                          semanticLabel: '${widget.placeName} logo',
+                          fallback: const HeyLaneIcon(HeyLaneIconName.catCafe,
+                            size: 16, color: HeyLaneColors.gold),
+                        ),
+                      ),
                       const SizedBox(width: 6),
                       Text(
                         widget.categoryEyebrow,
@@ -1174,38 +1181,64 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                 ),
                 border: Border.all(color: HeyLaneColors.white.withValues(alpha: .95), width: 1.4),
               ),
-              child: IntrinsicHeight(
-                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  _quickFactCell(
-                    icon: const HeyLaneIcon(HeyLaneIconName.catRide, size: 16, color: HeyLaneColors.emerald),
-                    iconBackground: context.heyLane.selection,
-                    label: liveDistance ?? 'Directions',
-                    subtitle: liveDistance != null ? 'from you' : 'Tap map',
+              child: Column(
+                children: [
+                  IntrinsicHeight(
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      _quickFactCell(
+                        icon: const HeyLaneIcon(HeyLaneIconName.catRide, size: 16, color: HeyLaneColors.emerald),
+                        iconBackground: context.heyLane.selection,
+                        label: liveDistance ?? 'Directions',
+                        subtitle: liveDistance != null ? 'from you' : 'Tap map',
+                      ),
+                      _quickFactDivider(),
+                      _quickFactCell(
+                        icon: const HeyLaneIcon(HeyLaneIconName.tabPasses, size: 16, color: HeyLaneColors.goldInk),
+                        iconBackground: HeyLaneColors.goldTint,
+                        label: '$livePoints',
+                        subtitle: 'your points',
+                      ),
+                      _quickFactDivider(),
+                      _quickFactCell(
+                        icon: const Icon(Icons.star_rounded, size: 16, color: HeyLaneColors.goldInk),
+                        iconBackground: HeyLaneColors.goldTint,
+                        label: liveVibeLabel,
+                        subtitle: 'Lane Vibe',
+                      ),
+                    ]),
                   ),
-                  _quickFactDivider(),
-                  _quickFactCell(
-                    icon: const Icon(Icons.circle, size: 9, color: HeyLaneColors.emerald),
-                    iconBackground: context.heyLane.selection,
-                    label: 'Open',
-                    labelColor: HeyLaneColors.emeraldDark,
-                    subtitle: hours,
-                    onTap: () => _showHoursAndAddressSheet(context, hours),
+                  const SizedBox(height: 12),
+                  Material(
+                    color: context.heyLane.surface,
+                    borderRadius: BorderRadius.circular(14),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () => _showHoursAndAddressSheet(context, hours),
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            HeyLaneIcon(HeyLaneIconName.uiClock, size: 20,
+                              color: context.heyLane.accent),
+                            const SizedBox(width: 10),
+                            Expanded(child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('Open', style: HeyLaneType.caption(color: context.heyLane.accent)),
+                                const SizedBox(height: 2),
+                                Text(hours, style: HeyLaneType.body(color: context.heyLane.text)),
+                              ],
+                            )),
+                            const SizedBox(width: 6),
+                            Icon(Icons.chevron_right_rounded, size: 20,
+                              color: context.heyLane.muted),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
-                  _quickFactDivider(),
-                  _quickFactCell(
-                    icon: const HeyLaneIcon(HeyLaneIconName.tabPasses, size: 16, color: HeyLaneColors.goldInk),
-                    iconBackground: HeyLaneColors.goldTint,
-                    label: '$livePoints',
-                    subtitle: 'your points',
-                  ),
-                  _quickFactDivider(),
-                  _quickFactCell(
-                    icon: const Icon(Icons.star_rounded, size: 16, color: HeyLaneColors.goldInk),
-                    iconBackground: HeyLaneColors.goldTint,
-                    label: liveVibeLabel,
-                    subtitle: 'Lane Vibe',
-                  ),
-                ]),
+                ],
               ),
             ),
           ),
@@ -1250,108 +1283,6 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
   );
 
   // PEOPLE ORDER (MENU) - FEATURE FLAGGED
-  Widget _buildSalonServicesSection(BuildContext context) {
-    final bizId = widget.businessId ?? widget.branchId ?? '';
-    final previewServices = _salonServices.take(4).toList();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(context.tr('Services'), style: HeyLaneType.title2(color: context.heyLane.text)),
-            if (_salonServices.isNotEmpty)
-              TextButton(
-                onPressed: () {
-                  Navigator.of(context, rootNavigator: true).push(
-                    MaterialPageRoute(
-                      builder: (_) => SalonServicesScreen(
-                        businessId: bizId,
-                        branchId: widget.branchId,
-                        businessName: widget.placeName,
-                        initialServices: _salonServices,
-                      ),
-                    ),
-                  );
-                },
-                child: Text(
-                  context.tr('View all services'),
-                  style: HeyLaneType.caption(color: HeyLaneColors.emerald)
-                      .copyWith(fontWeight: FontWeight.w700),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        if (_salonServicesLoading)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 20),
-            child: Center(child: CircularProgressIndicator()),
-          )
-        else if (previewServices.isEmpty)
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: context.heyLane.surface,
-              borderRadius: HeyLaneRadius.borderM,
-              border: Border.all(color: context.heyLane.border),
-            ),
-            child: Text(
-              context.tr('No salon services listed yet. Message {0} to inquire.', {
-                '0': widget.placeName,
-              }),
-              style: HeyLaneType.bodyS(color: context.heyLane.muted),
-            ),
-          )
-        else ...[
-          ...previewServices.map(
-            (srv) => Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: SalonServiceRowCard(
-                service: srv,
-                onBook: () => showSalonBookingSheet(
-                  context,
-                  businessId: bizId,
-                  businessName: widget.placeName,
-                  service: srv,
-                  allServices: _salonServices,
-                ),
-              ),
-            ),
-          ),
-          if (_salonServices.length > 4)
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton(
-                onPressed: () {
-                  Navigator.of(context, rootNavigator: true).push(
-                    MaterialPageRoute(
-                      builder: (_) => SalonServicesScreen(
-                        businessId: bizId,
-                        branchId: widget.branchId,
-                        businessName: widget.placeName,
-                        initialServices: _salonServices,
-                      ),
-                    ),
-                  );
-                },
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: HeyLaneColors.emerald,
-                  side: BorderSide(color: HeyLaneColors.emerald.withValues(alpha: 0.4)),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                ),
-                child: Text(
-                  context.tr('View all services ({0})', {'0': _salonServices.length}),
-                  style: HeyLaneType.label(color: HeyLaneColors.emerald),
-                ),
-              ),
-            ),
-        ],
-      ],
-    );
-  }
 
   Widget _buildGroceryProductsSection(BuildContext context) {
     final bizId = widget.businessId ?? widget.branchId ?? '';
@@ -2052,7 +1983,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Column(
+                      Expanded(child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(context.tr("All Lane Vibes ({0})", {'0': totalReviews}), style: HeyLaneType.title2(color: context.heyLane.text)),
@@ -2062,7 +1993,8 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                               style: HeyLaneType.caption(color: context.heyLane.muted),
                             ),
                         ],
-                      ),
+                      )),
+                      const SizedBox(width: 8),
                       GestureDetector(
                         onTap: () {
                           Navigator.of(ctx).pop();
@@ -2094,9 +2026,9 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                         )
                       : ListView.separated(
                           controller: scrollController,
-                          padding: const EdgeInsets.all(20),
+                          padding: const EdgeInsets.all(16),
                           itemCount: reviews.length,
-                          separatorBuilder: (_, __) => const SizedBox(height: 12),
+                          separatorBuilder: (_, __) => const SizedBox(height: 8),
                           itemBuilder: (_, index) {
                             final r = reviews[index];
                             final author = (r['guestName'] ?? r['author'] ?? r['userName'] ?? r['customerName'] ?? context.tr('Guest')).toString();
@@ -2109,7 +2041,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                                 : const <String>[];
 
                             return Container(
-                              padding: const EdgeInsets.all(14),
+                              padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
                                 color: context.heyLane.surface,
                                 borderRadius: BorderRadius.circular(16),
@@ -2122,10 +2054,17 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                     children: [
                                       Expanded(
-                                        child: Text(author, style: HeyLaneType.label(color: context.heyLane.text)),
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(author, style: HeyLaneType.label(color: context.heyLane.text)),
+                                            if (date.isNotEmpty) ...[
+                                              const SizedBox(height: 2),
+                                              Text(date, style: HeyLaneType.caption(color: context.heyLane.muted)),
+                                            ],
+                                          ],
+                                        ),
                                       ),
-                                      if (date.isNotEmpty)
-                                        Text(date, style: HeyLaneType.caption(color: context.heyLane.muted)),
                                       if (rating.isNotEmpty) ...[
                                         const SizedBox(width: 8),
                                         Text('★ $rating', style: HeyLaneType.caption(color: context.heyLane.accent).copyWith(fontWeight: FontWeight.w700)),
@@ -2148,15 +2087,15 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                                     ),
                                   ],
                                   if (comment.isNotEmpty) ...[
-                                    const SizedBox(height: 8),
+                                    const SizedBox(height: 6),
                                     Text(comment, style: HeyLaneType.body(color: context.heyLane.secondaryText)),
                                   ],
                                   VibeReviewPhoto(photos: r['photos']),
                                   if (reply.isNotEmpty) ...[
-                                    const SizedBox(height: 10),
+                                    const SizedBox(height: 8),
                                     Container(
                                       width: double.infinity,
-                                      padding: const EdgeInsets.all(10),
+                                      padding: const EdgeInsets.all(8),
                                       decoration: BoxDecoration(
                                         color: HeyLaneColors.emerald.withValues(alpha: 0.08),
                                         borderRadius: BorderRadius.circular(10),
@@ -2203,13 +2142,18 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 8,
           children: [
-            Row(
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(context.tr('Lane Vibe'), style: HeyLaneType.title2(color: context.heyLane.text)),
-                const SizedBox(width: 8),
                 GestureDetector(
                   onTap: () => _showAllVibesSheet(
                     context,
@@ -2254,9 +2198,11 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                   children: [
                     const Icon(Icons.add_rounded, size: 18, color: Colors.white),
                     const SizedBox(width: 6),
-                    Text(
-                      context.tr('Give Vibe'),
-                      style: HeyLaneType.label(color: Colors.white).copyWith(fontWeight: FontWeight.w700),
+                    Flexible(
+                      child: Text(
+                        context.tr('Give Vibe'),
+                        style: HeyLaneType.label(color: Colors.white).copyWith(fontWeight: FontWeight.w700),
+                      ),
                     ),
                   ],
                 ),
@@ -2309,7 +2255,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
             return Container(
               width: double.infinity,
               margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: context.heyLane.surface,
                 borderRadius: BorderRadius.circular(16),
@@ -2321,7 +2267,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Expanded(child: Text(author, maxLines: 1, overflow: TextOverflow.ellipsis, style: HeyLaneType.label(color: context.heyLane.text))),
+                      Expanded(child: Text(author, style: HeyLaneType.label(color: context.heyLane.text))),
                       if (rating.isNotEmpty)
                         Text('★ $rating', style: HeyLaneType.caption(color: context.heyLane.accent)),
                     ],
@@ -2574,7 +2520,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
       backgroundColor: context.heyLane.surface,
       shape: const RoundedRectangleBorder(borderRadius: HeyLaneRadius.sheetTop),
       builder: (ctx) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -2615,8 +2561,10 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                     final dayHours = formatBusinessHours(rawDayVal, timeFormat: _effectiveTimeFormat);
                     return Padding(
                       padding: EdgeInsets.only(bottom: idx == days.length - 1 ? 0 : 8),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        spacing: 12,
+                        runSpacing: 4,
                         children: [
                           Text(
                             isToday ? '$day (${context.tr('Today')})' : day,
@@ -2928,11 +2876,16 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
             Expanded(
               child: Text(title, style: HeyLaneType.body(color: context.heyLane.text)),
             ),
-            if (value != null)
-              Text(
-                value,
-                style: HeyLaneType.label(color: valueColor ?? context.heyLane.text),
-              ),
+            if (value != null) ...[
+                const SizedBox(width: 12),
+                Flexible(
+                  flex: 2,
+                  child: Text(
+                    value,
+                    style: HeyLaneType.label(color: valueColor ?? context.heyLane.text),
+                  ),
+                ),
+              ],
             if (trailingWidget != null) trailingWidget,
           ],
         ),

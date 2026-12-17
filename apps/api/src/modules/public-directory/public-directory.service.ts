@@ -2,6 +2,8 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
 import { RedisCacheService } from '../../infrastructure/redis/redis-cache.service';
 import { nearbyOpeningHours } from '../customer/nearby-opening-hours';
+import { publicHotelHeroCaptions } from '../hotel/hotel-hero-captions';
+import { isHotelStayCategory } from '../setup/industry-pack';
 
 export interface ListPublicPlacesQuery {
   city?: string | undefined;
@@ -319,9 +321,16 @@ export class PublicDirectoryService {
           : Promise.resolve([]),
         bType === 'HOTEL'
           ? this.prisma.hotelProperty.findMany({
-              where: { businessId: business.id },
+              where: { businessId: business.id, ...(branch ? { OR: [{ branchId: branch.id }, { branchId: null }] } : { branchId: null }) },
+              orderBy: [{ branchId: { sort: 'desc', nulls: 'last' } }, { createdAt: 'asc' }, { id: 'asc' }],
               take: 1,
               include: {
+                promotions: {
+                  where: { status: 'ACTIVE', announcement: { not: null }, bookingFrom: { lte: new Date() }, bookingTo: { gte: new Date() } },
+                  orderBy: [{ priority: 'asc' }, { createdAt: 'desc' }],
+                  select: { announcement: true },
+                  take: 1,
+                },
                 roomTypes: {
                   where: { isActive: true },
                   take: 12,
@@ -375,42 +384,90 @@ export class PublicDirectoryService {
       }));
 
       const canonicalUrl = `${baseUrl.replace(/\/+$/, '')}/place/${business.slug}`;
+      const citySlug = (branch?.city || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-');
       const jsonLd = {
         '@context': 'https://schema.org',
-        '@type': this.schemaOrgType(bType),
-        name: business.name,
-        url: canonicalUrl,
-        ...(coverPhotos[0] ? { image: coverPhotos } : {}),
-        ...(phone ? { telephone: phone } : {}),
-        description: typeof meta.description === 'string' && meta.description.trim()
-          ? meta.description.trim()
-          : `${business.name} in ${branch?.city || 'India'} — verified on HeyLane.`,
-        address: {
-          '@type': 'PostalAddress',
-          streetAddress: [branch?.addressLine1, branch?.addressLine2].filter(Boolean).join(', '),
-          addressLocality: branch?.city || '',
-          addressRegion: branch?.state || '',
-          postalCode: branch?.postalCode || '',
-          addressCountry: 'IN',
-        },
-        ...(branch?.latitude && branch?.longitude
-          ? {
-              geo: {
-                '@type': 'GeoCoordinates',
-                latitude: Number(branch.latitude),
-                longitude: Number(branch.longitude),
+        '@graph': [
+          {
+            '@type': this.schemaOrgType(bType),
+            name: business.name,
+            url: canonicalUrl,
+            ...(coverPhotos[0] ? { image: coverPhotos } : {}),
+            ...(phone ? { telephone: phone } : {}),
+            description: typeof meta.description === 'string' && meta.description.trim()
+              ? meta.description.trim()
+              : `${business.name} in ${branch?.city || 'India'} — verified on HeyLane.`,
+            address: {
+              '@type': 'PostalAddress',
+              streetAddress: [branch?.addressLine1, branch?.addressLine2].filter(Boolean).join(', '),
+              addressLocality: branch?.city || '',
+              addressRegion: branch?.state || '',
+              postalCode: branch?.postalCode || '',
+              addressCountry: 'IN',
+            },
+            ...(branch?.latitude && branch?.longitude
+              ? {
+                  geo: {
+                    '@type': 'GeoCoordinates',
+                    latitude: Number(branch.latitude),
+                    longitude: Number(branch.longitude),
+                  },
+                }
+              : {}),
+            ...(vibeScore > 0 && reviews.length > 0
+              ? {
+                  aggregateRating: {
+                    '@type': 'AggregateRating',
+                    ratingValue: vibeScore,
+                    reviewCount: reviews.length,
+                  },
+                }
+              : {}),
+          },
+          {
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: 'Directory', item: `${baseUrl.replace(/\/+$/, '')}/directory` },
+              ...(citySlug
+                ? [{ '@type': 'ListItem', position: 2, name: branch?.city || '', item: `${baseUrl.replace(/\/+$/, '')}/in/${citySlug}` }]
+                : []),
+              { '@type': 'ListItem', position: citySlug ? 3 : 2, name: business.name, item: canonicalUrl },
+            ],
+          },
+          {
+            '@type': 'FAQPage',
+            mainEntity: [
+              {
+                '@type': 'Question',
+                name: `What are the opening hours of ${business.name}?`,
+                acceptedAnswer: {
+                  '@type': 'Answer',
+                  text: hours.label ? `${business.name} is open ${hours.label}.` : `Contact ${business.name} directly for current timings.`,
+                },
               },
-            }
-          : {}),
-        ...(vibeScore > 0 && reviews.length > 0
-          ? {
-              aggregateRating: {
-                '@type': 'AggregateRating',
-                ratingValue: vibeScore,
-                reviewCount: reviews.length,
+              {
+                '@type': 'Question',
+                name: `Where is ${business.name} located?`,
+                acceptedAnswer: {
+                  '@type': 'Answer',
+                  text: address ? `${business.name} is located at ${address}.` : `${business.name} is located in ${branch?.city || 'India'}.`,
+                },
               },
-            }
-          : {}),
+              ...(phone
+                ? [
+                    {
+                      '@type': 'Question',
+                      name: `How can I contact ${business.name}?`,
+                      acceptedAnswer: {
+                        '@type': 'Answer',
+                        text: `You can call ${business.name} directly at ${phone}.`,
+                      },
+                    },
+                  ]
+                : []),
+            ],
+          },
+        ],
       };
 
       return {
@@ -431,6 +488,11 @@ export class PublicDirectoryService {
         openingHoursTimeFormat: hours.timeFormat,
         isOpen: hours.isOpen,
         coverPhotos,
+        ...(isHotelStayCategory(business.category) ? { hotelHeroCaptions: publicHotelHeroCaptions(coverPhotos, meta.hotelHeroCaptions) } : {}),
+        ...(hotel ? {
+          roomsFull: hotel.manualRoomsFull,
+          hotelAnnouncement: hotel.status === 'LIVE' && hotel.listedOnMarketplace ? hotel.promotions[0]?.announcement ?? null : null,
+        } : {}),
         highlightPhotos,
         tagline: typeof meta.tagline === 'string' ? meta.tagline : '',
         about: typeof meta.description === 'string' ? meta.description : '',
@@ -545,6 +607,50 @@ export class PublicDirectoryService {
     ${place.phone ? `<p>Phone: ${this.escapeHtml(place.phone)}</p>` : ''}
     ${place.vibeScore > 0 ? `<p>Lane Vibe Rating: ${place.vibeScore}/5 (${place.reviewCount} reviews)</p>` : ''}
     <p>${desc}</p>
+  </main>
+</body>
+</html>`;
+  }
+
+  async renderDirectorySeoHtml(city?: string, category?: string, baseUrl = 'https://heylane.in'): Promise<string> {
+    const cleanBase = baseUrl.replace(/\/+$/, '');
+    const data = await this.listPlaces({ city, category, sort: 'rating', limit: 30 });
+    const cityTitle = city ? city.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) : '';
+    const catTitle = category && category !== 'all' ? category.toUpperCase() : 'Businesses';
+    const title = this.escapeHtml(`Best ${catTitle}${cityTitle ? ` in ${cityTitle}` : ''} | HeyLane Directory`);
+    const canonical = city
+      ? `${cleanBase}/in/${encodeURIComponent(city)}${category ? `/${encodeURIComponent(category)}` : ''}`
+      : `${cleanBase}/directory`;
+    const itemListJsonLd = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'ItemList',
+      name: title,
+      url: canonical,
+      numberOfItems: data.items.length,
+      itemListElement: data.items.map((p, idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        name: p.businessName,
+        url: `${cleanBase}/place/${p.slug}`,
+      })),
+    }).replace(/</g, '\\u003c');
+    const links = data.items
+      .map((p) => `<li><a href="${cleanBase}/place/${this.escapeHtml(p.slug)}">${this.escapeHtml(p.businessName)}</a> — ${this.escapeHtml(p.address || p.city)}</li>`)
+      .join('\n');
+
+    return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>${title}</title>
+  <meta name="description" content="Explore ${data.items.length} verified ${this.escapeHtml(catTitle)}${cityTitle ? ` in ${this.escapeHtml(cityTitle)}` : ''} with ratings, hours, menus, and contacts on HeyLane." />
+  <link rel="canonical" href="${this.escapeHtml(canonical)}" />
+  <script type="application/ld+json">${itemListJsonLd}</script>
+</head>
+<body>
+  <main>
+    <h1>${title}</h1>
+    <ul>${links}</ul>
   </main>
 </body>
 </html>`;

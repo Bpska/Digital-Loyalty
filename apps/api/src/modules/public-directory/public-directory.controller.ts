@@ -75,4 +75,14 @@ export class PublicDirectoryController {
   renderPlaceSeoHtml(@Param('slug') slug: string, @Req() req: FastifyRequest) {
     return this.directory.renderPlaceSeoHtml(slug, this.originFromRequest(req));
   }
+
+  @Get('render/directory')
+  @Header('Content-Type', 'text/html; charset=utf-8')
+  renderDirectorySeoHtml(
+    @Query('city') city: string | undefined,
+    @Query('category') category: string | undefined,
+    @Req() req: FastifyRequest,
+  ) {
+    return this.directory.renderDirectorySeoHtml(city, category, this.originFromRequest(req));
+  }
 }

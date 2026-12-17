@@ -1,6 +1,6 @@
 import 'package:scanloyal_customer/features/ordering/presentation/ordering_providers.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/services/push_notification_service.dart';
 import 'package:scanloyal_customer/screens/onboarding/opening_animation_screen.dart';

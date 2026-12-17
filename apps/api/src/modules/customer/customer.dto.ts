@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsEmail, IsInt, IsLatitude, IsLongitude, IsObject, IsOptional, IsString, IsUUID, Length, MaxLength, Min, Max, Matches } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsEmail, IsInt, IsLatitude, IsLongitude, IsNotEmpty, IsObject, IsOptional, IsString, IsUUID, Length, MaxLength, Min, Max, Matches } from 'class-validator';
 
 export class CouponQueryDto {
   @IsOptional() @IsUUID() businessId?: string;
@@ -18,6 +18,7 @@ export class CustomerPageDto {
 }
 
 export class NearbyBranchesQueryDto {
+  @IsOptional() @Matches(/^(branches|businesses)(?::[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})?$/) directoryPage?: string;
   @IsOptional() @IsString() branchId?: string;
   @IsOptional() @IsString() businessId?: string;
   @IsOptional() @Type(() => Number) @IsLatitude() latitude?: number;
@@ -36,7 +37,7 @@ export class UpdateCustomerProfileDto {
 }
 
 export class ChangeCustomerPasswordDto {
-  @IsString() @Length(8, 128) currentPassword!: string;
+  @IsString() @IsNotEmpty() currentPassword!: string;
   @IsString() @Length(8, 128) newPassword!: string;
 }
 
