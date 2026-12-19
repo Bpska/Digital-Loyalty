@@ -258,17 +258,31 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       _showAvatarPickerSheet(context, isDark);
                     },
                     child: Stack(
+                      clipBehavior: Clip.none,
                       children: [
-                        HeyLaneAvatar(
-                          name: profile?.name ?? 'User',
-                          imageUrl: profile?.avatarUrl,
-                          size: 76,
-                          ring: HeyLaneAvatarRing.pointsProgress,
-                          isPassActive: true,
+                        Container(
+                          width: 76,
+                          height: 76,
+                          decoration: BoxDecoration(
+                            color: HeyLaneColors.night,
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(color: HeyLaneColors.gold, width: 2.0),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          alignment: Alignment.center,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(16),
+                            child: HeyLaneAvatar(
+                              name: profile?.name ?? 'User',
+                              imageUrl: profile?.avatarUrl,
+                              size: 72,
+                              borderRadius: 16,
+                            ),
+                          ),
                         ),
                         Positioned(
-                          right: 0,
-                          bottom: 0,
+                          right: -2,
+                          bottom: -2,
                           child: Container(
                             width: 26,
                             height: 26,
@@ -832,7 +846,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 height: 76,
                 decoration: BoxDecoration(
                   color: HeyLaneColors.night,
-                  shape: BoxShape.circle,
+                  borderRadius: BorderRadius.circular(18),
                   border: Border.all(color: HeyLaneColors.gold, width: 2.0),
                 ),
                 clipBehavior: Clip.antiAlias,
@@ -843,7 +857,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         height: 24,
                         child: CircularProgressIndicator(strokeWidth: 2.2, color: HeyLaneColors.gold),
                       )
-                    : CurrentUserAvatar(size: 76, fallbackName: name),
+                    : ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: CurrentUserAvatar(
+                          size: 72,
+                          fallbackName: name,
+                          borderRadius: 16,
+                        ),
+                      ),
               ),
               Positioned(
                 right: -2,

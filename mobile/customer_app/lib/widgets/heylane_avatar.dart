@@ -12,10 +12,12 @@ class CurrentUserAvatar extends ConsumerWidget {
     super.key,
     required this.size,
     this.fallbackName = '',
+    this.borderRadius,
   });
 
   final double size;
   final String fallbackName;
+  final double? borderRadius;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -29,6 +31,7 @@ class CurrentUserAvatar extends ConsumerWidget {
       name: profile?.name ?? user?.name ?? fallbackName,
       imageUrl: profile?.avatarUrl,
       size: size,
+      borderRadius: borderRadius,
     );
   }
 }
@@ -52,6 +55,7 @@ class HeyLaneAvatar extends StatelessWidget {
   final double progress; // 0.0 to 1.0
   final bool isPassActive;
   final bool isVibeSeen;
+  final double? borderRadius;
   final VoidCallback? onTap;
 
   const HeyLaneAvatar({
@@ -64,6 +68,7 @@ class HeyLaneAvatar extends StatelessWidget {
     this.progress = 0.0,
     this.isPassActive = false,
     this.isVibeSeen = false,
+    this.borderRadius,
     this.onTap,
   });
 
@@ -97,22 +102,32 @@ class HeyLaneAvatar extends StatelessWidget {
       ),
     );
     final url = imageUrl?.trim();
+    final content =
+        image ??
+        (url == null || url.isEmpty
+            ? initials
+            : HeyLaneNetworkImage(
+                url: url,
+                width: size,
+                height: size,
+                fallback: initials,
+              ));
+    final radius = borderRadius;
     final avatarCore = Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(color: bgColor, shape: BoxShape.circle),
-      child: ClipOval(
-        child:
-            image ??
-            (url == null || url.isEmpty
-                ? initials
-                : HeyLaneNetworkImage(
-                    url: url,
-                    width: size,
-                    height: size,
-                    fallback: initials,
-                  )),
-      ),
+      decoration: radius != null
+          ? BoxDecoration(
+              color: bgColor,
+              borderRadius: BorderRadius.circular(radius),
+            )
+          : BoxDecoration(color: bgColor, shape: BoxShape.circle),
+      child: radius != null
+          ? ClipRRect(
+              borderRadius: BorderRadius.circular(radius),
+              child: content,
+            )
+          : ClipOval(child: content),
     );
 
     if (ring == HeyLaneAvatarRing.none) {

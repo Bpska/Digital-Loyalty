@@ -1,11 +1,12 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:scanloyal_customer/theme/heylane_glass.dart';
 import 'package:scanloyal_customer/widgets/heylane_floating_tab_bar.dart';
 
 void main() {
   testWidgets(
-    'HeyLaneFloatingTabBar slides off to the left while scrolling down and smoothly returns from left when scroll stops',
+    'HeyLaneFloatingTabBar collapses secondary tabs left into Home while scrolling down and smoothly restores when scroll stops',
     (tester) async {
       final controller = TabBarScrollVisibilityController();
       addTearDown(controller.dispose);
@@ -39,26 +40,60 @@ void main() {
         ),
       );
 
-      final restingDx = tester.getTopLeft(find.text('Home')).dx;
-      expect(restingDx, greaterThanOrEqualTo(0));
+      expect(tester.takeException(), isNull);
+      final restingHomeDx = tester.getTopLeft(find.text('Home')).dx;
+      final restingPassesDx = tester.getTopLeft(find.text('Passes')).dx;
+      final restingBarWidth = tester.getSize(find.byType(HeyLaneFloatingTabBar)).width;
+      final restingHomeRect = tester.getRect(find.text('Home'));
+      expect(restingHomeDx, greaterThanOrEqualTo(0));
+      expect(restingHomeRect.width, greaterThan(0));
+      expect(restingHomeRect.height, greaterThan(0));
       expect(controller.visible, isTrue);
 
-      // Start scrolling down: bar hides smoothly off to the left side
+      // Start scrolling down: secondary tabs slide left into the anchored Home pill
       await tester.drag(find.byType(ListView), const Offset(0, -250));
       await tester.pump(const Duration(milliseconds: 50));
       expect(controller.visible, isFalse);
 
-      // Pump through exit transition to verify leftward slide
-      await tester.pump(const Duration(milliseconds: 280));
-      final hiddenDx = tester.getTopLeft(find.text('Home')).dx;
-      expect(hiddenDx, lessThan(restingDx - 100));
+      await tester.pump(const Duration(milliseconds: 220));
+      expect(tester.takeException(), isNull);
+      final collapsedHomeRect = tester.getRect(find.text('Home'));
+      final collapsedPassesDx = tester.getTopLeft(find.text('Passes')).dx;
+      expect(collapsedHomeRect.left, greaterThanOrEqualTo(16.0));
+      expect(collapsedPassesDx, lessThan(restingPassesDx - 50));
 
-      // Wait for scroll stop + reveal timer + entrance animation to settle
+      // Wait for scroll stop + reveal timer + expand animation to settle
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pumpAndSettle();
       expect(controller.visible, isTrue);
-      final restoredDx = tester.getTopLeft(find.text('Home')).dx;
-      expect(restoredDx, closeTo(restingDx, 0.5));
+      expect(tester.getTopLeft(find.text('Home')).dx, closeTo(restingHomeDx, 0.5));
+      expect(tester.getTopLeft(find.text('Passes')).dx, closeTo(restingPassesDx, 0.5));
+      expect(tester.getSize(find.byType(GlassContainer)).width, closeTo(restingBarWidth, 0.5));
+
+      // Verify full collapsed state (visible: false) forms a crisp 64x64 rounded Home pill
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Stack(
+              children: [
+                HeyLaneFloatingTabBar(
+                  activeTab: HeyLaneTab.home,
+                  visible: false,
+                  onTabSelected: (_) {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final glassSize = tester.getSize(find.byType(GlassContainer));
+      expect(glassSize.width, closeTo(64.0, 0.5));
+      expect(glassSize.height, closeTo(64.0, 0.5));
+      final collapsedHomeCenterDx = tester.getCenter(find.text('Home')).dx;
+      final glassCenterDx = tester.getCenter(find.byType(GlassContainer)).dx;
+      expect(collapsedHomeCenterDx, closeTo(glassCenterDx, 1.0));
     },
   );
 }

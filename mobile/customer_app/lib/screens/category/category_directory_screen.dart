@@ -61,7 +61,9 @@ class _CategoryDirectoryScreenState
   }
 
   bool get _useCafeDirectoryStyle =>
-      widget.categoryKey == 'stay' || widget.categoryKey == 'salon';
+      widget.categoryKey == 'stay' ||
+      widget.categoryKey == 'salon' ||
+      widget.categoryKey == 'restaurant';
 
   void _openBranchPlace(NearbyBranch b) {
     AppShellController.pushNamed(
@@ -198,9 +200,13 @@ class _CategoryDirectoryScreenState
             ? (cityLabel.isNotEmpty
                 ? context.tr('Search salons in {0}...', {'0': cityLabel})
                 : context.tr('Search salons or locations…'))
-            : context.tr('Search {0} or locations…', {
-                '0': widget.categoryTitle.toLowerCase(),
-              });
+            : widget.categoryKey == 'restaurant'
+                ? (cityLabel.isNotEmpty
+                    ? context.tr('Search restaurants in {0}...', {'0': cityLabel})
+                    : context.tr('Search restaurants or locations…'))
+                : context.tr('Search {0} or locations…', {
+                    '0': widget.categoryTitle.toLowerCase(),
+                  });
 
     return Scaffold(
       backgroundColor: context.heyLane.adaptive(categoryHeaderPaper, HeyLaneAppearance.darkBackground),
@@ -348,9 +354,12 @@ class _CategoryDirectoryScreenState
                             isSaved: isBranchSaved(b, savedIds),
                             onToggleSave: () => toggleDirectorySavedBranch(ref, b),
                             onTap: () => _openBranchPlace(b),
-                            fallbackIcon: widget.categoryKey == 'stay'
-                                ? Icons.hotel_outlined
-                                : Icons.content_cut_rounded,
+                            fallbackIcon: switch (widget.categoryKey) {
+                              'stay' => Icons.hotel_outlined,
+                              'salon' => Icons.content_cut_rounded,
+                              'restaurant' => Icons.restaurant_rounded,
+                              _ => Icons.storefront_outlined,
+                            },
                           );
                         },
                       ),
@@ -389,6 +398,7 @@ class _CategoryDirectoryScreenState
                                       name: b.businessName,
                                       size: 54,
                                       imageUrl: b.logoUrl,
+                                      borderRadius: 14,
                                     ),
                                   ),
                                   const SizedBox(width: 14),
