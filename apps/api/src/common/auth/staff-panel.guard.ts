@@ -83,6 +83,8 @@ export function staffCanCall(items: string[], method: string, url: string, body?
     if (/\/operations\/dashboard$/.test(resource)) return read && has('hotel-dashboard', 'hotel-frontdesk-dashboard', 'hotel-frontdesk-revenue-dash', 'hotel-frontdesk-revenue-reports');
     if (/\/payments(?:\/|$)/.test(resource)) return read && has('finance-guest-bills', 'finance-daily-closing', 'hotel-frontdesk-revenue-dash', 'hotel-frontdesk-revenue-reports', 'hotel-dashboard');
     if (/\/pricing\/promotions$/.test(resource)) return has('hotel-promotions', 'hotel-discounts-packages');
+    if (/^\/properties\/[^/]+\/pricing\/preview-hourly-availability$/.test(resource)) return read;
+    if (/^\/properties\/[^/]+\/pricing\/preview-quote$/.test(resource)) return method === 'POST';
     if (/\/ari(?:\/|$)/.test(resource)) return read ? has('hotel-availability', 'hotel-frontdesk-bookings', 'hotel-frontdesk-allocation', 'hotel-frontdesk-calendar') : has('hotel-availability');
     if (/\/room-types(?:\/|$)/.test(resource)) return read || has('hotel-types');
     if (/\/rate-plans(?:\/|$)/.test(resource)) return read || has('hotel-room-pricing');

@@ -2,8 +2,46 @@ import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scanloyal_customer/features/salon/domain/salon_models.dart';
 import 'package:scanloyal_customer/features/salon/presentation/salon_service_suite.dart';
+import 'package:scanloyal_customer/screens/place/salon_services_screen.dart';
 
 void main() {
+  testWidgets('service catalog fits long names and both prices at large text sizes', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.5)),
+          child: child!,
+        ),
+        home: const SalonServicesScreen(
+          businessId: 'business-a',
+          businessName: 'Sample Salon',
+          initialServices: [
+            {
+              'id': 'service-a',
+              'name': 'Signature scalp and hair treatment',
+              'category': 'Treatments',
+              'durationMinutes': 75,
+              'price': 4500,
+              'offerPrice': 3600,
+            },
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Signature scalp and hair treatment'), findsOneWidget);
+    expect(find.text('75 min'), findsOneWidget);
+    expect(find.text('₹4500'), findsOneWidget);
+    expect(find.text('₹3600'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   test(
     'loads service media, manual duration and standard GST total from API',
     () {

@@ -76,7 +76,10 @@ class _OpeningAnimationScreenState extends State<OpeningAnimationScreen>
         _controller.value = _introEnd;
       } else {
         await _controller
-            .animateTo(_introEnd, duration: const Duration(milliseconds: 1100))
+            .animateTo(
+              _introEnd,
+              duration: Duration(milliseconds: widget.isReturningUser ? 450 : 1100),
+            )
             .orCancel;
       }
       if (!mounted) return;

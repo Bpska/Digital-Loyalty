@@ -109,6 +109,33 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
   const [roomTypes, setRoomTypes] = useState([]);
   const [categoryGallery, setCategoryGallery] = useState(null);
   const [operationsData, setOperationsData] = useState(null);
+  const roomSchedule = useMemo(() => {
+    const now = Date.now();
+    return new Map((operationsData?.rooms || []).map(room => {
+      const assignments = room.assignments || [];
+      const inHouse = assignments.find(item => item.status === 'ACTIVE' && item.booking?.status === 'CHECKED_IN');
+      const next = assignments.filter(item => item.status === 'ACTIVE' && item.booking?.status === 'CONFIRMED' && item.booking.scheduledCheckIn && Date.parse(item.booking.scheduledCheckOut) > now)
+        .sort((a, b) => Date.parse(a.booking.scheduledCheckIn) - Date.parse(b.booking.scheduledCheckIn))[0];
+      const turnoverUntil = assignments.reduce((latest, item) => item.status === 'RELEASED' && item.hourly && item.releasedAt
+        ? Math.max(latest, Date.parse(item.releasedAt) + (item.booking?.hourlyBufferMinutes || 0) * 60000) : latest, 0);
+      return [room.id, { inHouse, next, turnoverUntil: turnoverUntil > now ? turnoverUntil : null }];
+    }));
+  }, [operationsData]);
+  const scheduleTime = value => new Intl.DateTimeFormat('en-IN', {
+    timeZone: operationsData?.property?.timeZone || 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short',
+  }).format(new Date(value));
+  const scheduleLabel = roomId => {
+    const schedule = roomSchedule.get(roomId);
+    if (schedule?.inHouse) {
+      const { scheduledCheckOut, hourlyBufferMinutes } = schedule.inHouse.booking;
+      if (!scheduledCheckOut) return 'Guest in house';
+      if (Date.parse(scheduledCheckOut) <= Date.now()) return `Guest in house · checkout due ${scheduleTime(scheduledCheckOut)}`;
+      return `Guest in house · turnover after ${scheduleTime(Date.parse(scheduledCheckOut) + (hourlyBufferMinutes || 0) * 60000)}`;
+    }
+    if (schedule?.turnoverUntil) return `Turnover buffer until ${scheduleTime(schedule.turnoverUntil)}`;
+    if (schedule?.next) return `Next hourly arrival ${scheduleTime(schedule.next.booking.scheduledCheckIn)}`;
+    return '';
+  };
   const [housekeepingTasks, setHousekeepingTasks] = useState([]);
   const [maintenanceTickets, setMaintenanceTickets] = useState([]);
   const [disputeClaims, setDisputeClaims] = useState([]);
@@ -1006,9 +1033,10 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                               isOutOfOrder ? 'text-rose-700' : isClean ? 'text-emerald-700' : 'text-amber-700'
                             }`}
                           >
-                            {isOutOfOrder ? 'Blocked' : isClean ? 'Ready' : room.housekeepingStatus === 'OUT_OF_SERVICE' ? 'Out of service' : 'Needs cleaning'}
+                            {isOutOfOrder ? 'Blocked' : roomSchedule.get(room.id)?.inHouse ? 'Occupied' : room.housekeepingStatus === 'OUT_OF_SERVICE' ? 'Out of service' : !isClean ? 'Needs cleaning' : roomSchedule.get(room.id)?.turnoverUntil ? 'Turnover' : 'Ready'}
                           </span>
                         </div>
+                        {scheduleLabel(room.id) && <p className="text-slate-500">{scheduleLabel(room.id)}</p>}
                       </div>
                     </div>
 
@@ -1403,6 +1431,7 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                     <div>
                       <span className="text-sm font-black font-mono text-slate-900">Room #{r.number}</span>
                       <p className="text-[10px] text-slate-500">Floor {r.floor} · {r.roomTypeName}</p>
+                      {scheduleLabel(r.id) && <p className="text-[10px] text-slate-500">{scheduleLabel(r.id)}</p>}
                     </div>
                     <button
                       type="button"
@@ -1533,6 +1562,7 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                     </div>
 
                     <p className="text-xs font-bold text-slate-800">{t.issueDescription}</p>
+                    {scheduleLabel(rooms.find(room => room.number === t.roomNumber)?.id) && <p className="mt-1 text-[10px] text-slate-500">{scheduleLabel(rooms.find(room => room.number === t.roomNumber)?.id)}</p>}
                     <div className="flex items-center gap-2 text-[10px] text-slate-400 font-semibold mt-2">
                       <span>Severity: {t.severity}</span>
                       <span>·</span>
@@ -1665,7 +1695,7 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
           {(() => {
             const current = activeTab === 'seasonal' && pricingSubTab === 'room-pricing' ? 'seasonal' : pricingSubTab;
             if (current === 'hourly') {
-              return <ExtraPaxAddonsPage initialTab="hourly" />;
+              return selectedPropertyId ? <ExtraPaxAddonsPage initialTab="hourly" propertyId={selectedPropertyId} /> : null;
             }
             return (
               <PricingRevenueSuitePage

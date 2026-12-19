@@ -78,6 +78,10 @@ export const hotelApi = {
 
   // ── 3. Bookings ────────────────────────────────────────────────────
   getBookings: (params) => safeApiCall(() => apiClient.get('/business/hotel/bookings', { params }), []),
+  getHourlyAvailability: async (params, signal) => {
+    const response = await apiClient.get('/business/hotel/bookings/hourly-availability', { params, signal });
+    return response?.success === true && 'data' in response ? response.data : response;
+  },
   getBookingDetail: (id) => safeApiCall(() => apiClient.get(`/business/hotel/bookings/${id}`), null),
   getExtensionQuote: (id, data) => safeApiCall(() => apiClient.post(`/business/hotel/bookings/${id}/extension-quote`, data)),
   extendStay: (id, data) => apiClient.post(`/business/hotel/bookings/${id}/extend`, data),
@@ -105,7 +109,7 @@ export const hotelApi = {
   getOperationsDashboard: (propertyId) =>
     safeApiCall(() => apiClient.get('/business/hotel/operations/dashboard', { params: { propertyId } }), null),
   assignRooms: (bookingId, assignments, reason) =>
-    apiClient.post(`/business/hotel/operations/bookings/${bookingId}/assign-rooms`, { assignments, reason }),
+    idempotentPost(`/business/hotel/operations/bookings/${bookingId}/assign-rooms`, { assignments, reason }),
   checkInGuest: (bookingId, payload = { identityVerified: true }) =>
     idempotentPost(`/business/hotel/operations/bookings/${bookingId}/check-in`, payload),
 

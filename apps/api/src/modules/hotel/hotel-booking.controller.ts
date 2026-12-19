@@ -1,10 +1,20 @@
 import { Body,Controller,Get,Headers,Param,ParseUUIDPipe,Patch,Post,Query } from '@nestjs/common';
 import { ApiBearerAuth,ApiHeader,ApiTags } from '@nestjs/swagger';
 import { CurrentPrincipal } from '../../common/auth/current-principal.decorator';
+import { Public } from '../../common/auth/public.decorator';
 import { RequirePermission } from '../../common/auth/require-permission.decorator';
 import type { AuthPrincipal } from '../../common/http/request-context';
-import { HotelExtensionQuoteDto,ExtendHotelBookingDto,ConfirmHotelBookingDto,CreateHotelHoldDto,UpdateHotelBookingStatusDto,CreateBusinessHotelBookingDto,UpdateHotelBookingGuestDto } from './dto/hotel-booking.dto';
+import { BusinessHourlyAvailabilityDto,PublicHourlyAvailabilityDto,HotelExtensionQuoteDto,ExtendHotelBookingDto,ConfirmHotelBookingDto,CreateHotelHoldDto,UpdateHotelBookingStatusDto,CreateBusinessHotelBookingDto,UpdateHotelBookingGuestDto } from './dto/hotel-booking.dto';
 import { HotelBookingService } from './hotel-booking.service';
+
+@ApiTags('public-hotels') @Controller('public/hotels')
+export class PublicHotelAvailabilityController {
+ constructor(private readonly service: HotelBookingService) {}
+ @Public() @Get(':propertyId/hourly-availability')
+ hourly(@Param('propertyId', ParseUUIDPipe) propertyId: string, @Query() query: PublicHourlyAvailabilityDto) {
+   return this.service.publicHourlyAvailability(propertyId, query.roomTypeId, query.checkIn, query.roomCount);
+ }
+}
 
 @ApiTags('customer-hotel-bookings') @ApiBearerAuth() @Controller('customer/hotel')
 export class CustomerHotelBookingController { constructor(private readonly service:HotelBookingService){}
@@ -17,6 +27,7 @@ export class CustomerHotelBookingController { constructor(private readonly servi
 @ApiTags('business-hotel-bookings') @ApiBearerAuth() @Controller('business/hotel/bookings')
 export class BusinessHotelBookingController { constructor(private readonly service:HotelBookingService){}
  @Get() @RequirePermission('catalogue:manage') list(@CurrentPrincipal() p:AuthPrincipal,@Query('propertyId') propertyId?:string,@Query('status') status?:string){return this.service.businessBookings(p.businessId!,propertyId,status)}
+ @Get('hourly-availability') @RequirePermission('catalogue:manage') hourly(@CurrentPrincipal() p:AuthPrincipal,@Query() query:BusinessHourlyAvailabilityDto){return this.service.businessHourlyAvailability(p.businessId!,query.propertyId,query.roomTypeId,query.checkIn,query.checkInTime,query.adults,query.children,query.roomCount)}
  @Get(':id') @RequirePermission('catalogue:manage') get(@CurrentPrincipal() p:AuthPrincipal,@Param('id',ParseUUIDPipe) id:string){return this.service.businessBooking(p.businessId!,id)}
  @Post() @RequirePermission('catalogue:manage') @ApiHeader({name:'Idempotency-Key',required:false}) create(@CurrentPrincipal() p:AuthPrincipal,@Headers('idempotency-key') key:string,@Body() dto:CreateBusinessHotelBookingDto){return this.service.createBusinessBooking(p.businessId!,p.userId,key||`bk-pos-${Date.now()}`,dto)}
  @Post(':id/extension-quote') @RequirePermission('catalogue:manage') extensionQuote(@CurrentPrincipal() p:AuthPrincipal,@Param('id',ParseUUIDPipe) id:string,@Body() dto:HotelExtensionQuoteDto){return this.service.extensionQuote(p.businessId!,id,dto.checkOut)}

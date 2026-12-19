@@ -24,6 +24,7 @@ class CategoryBannerImage {
     this.url,
     this.alt, {
     this.headline,
+    this.subtitle,
     this.ctaLabel,
     this.ctaDestination,
   });
@@ -31,6 +32,7 @@ class CategoryBannerImage {
   final String url;
   final String alt;
   final String? headline;
+  final String? subtitle;
   final String? ctaLabel;
   final String? ctaDestination;
 }
@@ -60,6 +62,7 @@ final categoryBannersProvider = FutureProvider.autoDispose
             url.toString(),
             slide['alt']?.toString() ?? '',
             headline: slide['headline']?.toString(),
+            subtitle: slide['subtitle']?.toString(),
             ctaLabel: slide['ctaLabel']?.toString(),
             ctaDestination: slide['ctaDestination']?.toString(),
           ),
@@ -332,7 +335,7 @@ class CategoryDirectoryHeader extends ConsumerWidget {
           ],
           if (images.isNotEmpty) ...[
             const SizedBox(height: 20),
-            _BannerCarousel(images: images),
+            CategoryBannerCarousel(images: images),
           ],
         ],
       ),
@@ -340,16 +343,25 @@ class CategoryDirectoryHeader extends ConsumerWidget {
   }
 }
 
-class _BannerCarousel extends StatefulWidget {
-  const _BannerCarousel({required this.images});
+class CategoryBannerCarousel extends StatefulWidget {
+  const CategoryBannerCarousel({
+    super.key,
+    required this.images,
+    this.aspectRatio = 2.05,
+    this.slideBuilder,
+    this.pauseOutsideViewport = false,
+  });
 
   final List<CategoryBannerImage> images;
+  final double aspectRatio;
+  final Widget Function(BuildContext, CategoryBannerImage)? slideBuilder;
+  final bool pauseOutsideViewport;
 
   @override
-  State<_BannerCarousel> createState() => _BannerCarouselState();
+  State<CategoryBannerCarousel> createState() => _BannerCarouselState();
 }
 
-class _BannerCarouselState extends State<_BannerCarousel>
+class _BannerCarouselState extends State<CategoryBannerCarousel>
     with WidgetsBindingObserver {
   Timer? _timer;
   int _page = 0;
@@ -362,7 +374,7 @@ class _BannerCarouselState extends State<_BannerCarousel>
   }
 
   @override
-  void didUpdateWidget(covariant _BannerCarousel oldWidget) {
+  void didUpdateWidget(covariant CategoryBannerCarousel oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.images.length == widget.images.length) return;
     _page = 0;
@@ -374,10 +386,26 @@ class _BannerCarouselState extends State<_BannerCarousel>
     if (widget.images.length < 2) return;
     _timer = Timer.periodic(const Duration(seconds: 3), (_) {
       if (TickerMode.valuesOf(context).enabled &&
-          ModalRoute.of(context)?.isCurrent != false) {
+          ModalRoute.of(context)?.isCurrent != false &&
+          (!widget.pauseOutsideViewport || _canAnimateHomeSlide())) {
         _select(_page + 1);
       }
     });
+  }
+
+  bool _canAnimateHomeSlide() {
+    if (MediaQuery.disableAnimationsOf(context) ||
+        Scrollable.maybeOf(context, axis: Axis.vertical)
+                ?.position
+                .isScrollingNotifier
+                .value ==
+            true) {
+      return false;
+    }
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return false;
+    final top = box.localToGlobal(Offset.zero).dy;
+    return top < MediaQuery.sizeOf(context).height && top + box.size.height > 0;
   }
 
   void _select(int index) {
@@ -402,14 +430,16 @@ class _BannerCarouselState extends State<_BannerCarousel>
 
   @override
   Widget build(BuildContext context) {
+    if (widget.images.isEmpty) return const SizedBox.shrink();
     final image = widget.images[_page];
+    final customSlide = widget.slideBuilder?.call(context, image);
     final placeholder = ColoredBox(color: context.heyLane.adaptive(const Color(0xFFF0E9DF), HeyLaneAppearance.darkRaised));
     return Column(
       children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(20),
           child: AspectRatio(
-            aspectRatio: 2.05,
+            aspectRatio: widget.aspectRatio,
             child: GestureDetector(
               onHorizontalDragEnd: widget.images.length < 2
                   ? null
@@ -420,7 +450,11 @@ class _BannerCarouselState extends State<_BannerCarousel>
                       }
                       _startTimer();
                     },
-              child: Stack(
+              child: customSlide != null
+                  ? ForwardBannerSlide(
+                      child: SizedBox.expand(key: ValueKey(_page), child: customSlide),
+                    )
+                  : Stack(
                 fit: StackFit.expand,
                 children: [
                   ForwardBannerSlide(

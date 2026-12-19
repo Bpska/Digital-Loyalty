@@ -124,7 +124,7 @@ class _SalonServiceSuiteState extends State<SalonServiceSuite>
           children: [
             const Expanded(
               child: Text(
-                'Recommended',
+                'Services',
                 style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800),
               ),
             ),
@@ -154,182 +154,82 @@ class _SalonServiceSuiteState extends State<SalonServiceSuite>
             child: Text('No services available right now.'),
           )
         else ...[
-          // Recommended horizontal scrolling preview
-          SizedBox(
-            height: 174,
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              itemCount: _services.take(6).length,
-              itemBuilder: (context, idx) {
-                final service = _services[idx];
-                final firstImg = service.media
-                    .where((m) => m.kind != 'VIDEO' && m.url.isNotEmpty)
-                    .map((m) => m.url)
-                    .firstOrNull ?? '';
-                return GestureDetector(
+          for (final service in _services.take(6))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Material(
+                color: context.heyLane.surface,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  side: BorderSide(color: context.heyLane.border),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
                   onTap: widget.onViewAll ?? widget.onEnquire,
-                  child: Container(
-                    width: 148,
-                    margin: EdgeInsets.only(right: idx == _services.take(6).length - 1 ? 0 : 12),
-                    decoration: BoxDecoration(
-                      color: context.heyLane.surface,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: context.heyLane.border),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          child: firstImg.isNotEmpty
-                              ? HeyLaneNetworkImage(
-                                  url: firstImg,
-                                  width: double.infinity,
-                                  fit: BoxFit.cover,
-                                )
-                              : Container(
-                                  width: double.infinity,
-                                  color: context.heyLane.surfaceMuted,
-                                  alignment: Alignment.center,
-                                  child: Icon(
-                                    Icons.spa_outlined,
-                                    size: 28,
-                                    color: context.heyLane.muted,
-                                  ),
-                                ),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: SizedBox.square(
+                            dimension: 72,
+                            child: HeyLaneNetworkImage(
+                              url: service.media
+                                  .where((item) => item.kind != 'VIDEO' && item.url.isNotEmpty)
+                                  .map((item) => item.url)
+                                  .firstOrNull,
+                              fallback: ColoredBox(
+                                color: context.heyLane.surfaceMuted,
+                                child: Icon(Icons.spa_outlined, color: context.heyLane.accent),
+                              ),
+                            ),
+                          ),
                         ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(10, 8, 10, 9),
+                        const SizedBox(width: 12),
+                        Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                service.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: HeyLaneType.label(color: context.heyLane.text),
-                              ),
-                              const SizedBox(height: 2),
-                              Row(
+                              Text(service.name, style: HeyLaneType.bodyL(color: context.heyLane.text).copyWith(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                              )),
+                              Wrap(
+                                spacing: 7,
                                 children: [
-                                  Expanded(
-                                    child: Text(
-                                      '${service.durationMinutes} min',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: HeyLaneType.caption(color: context.heyLane.muted),
-                                    ),
-                                  ),
-                                  Text(
-                                    money.format(service.price),
-                                    style: HeyLaneType.caption(color: HeyLaneColors.emerald)
-                                        .copyWith(fontWeight: FontWeight.w700),
-                                  ),
+                                  if (service.category.isNotEmpty)
+                                    Text(service.category, style: HeyLaneType.bodyS(color: context.heyLane.muted)),
+                                  Text('${service.durationMinutes} min', style: HeyLaneType.bodyS(color: context.heyLane.muted)),
                                 ],
                               ),
+                              const SizedBox(height: 4),
+                              Text(money.format(service.price), style: HeyLaneType.title3(color: context.heyLane.accent)),
                             ],
                           ),
                         ),
                       ],
                     ),
                   ),
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 18),
-          Text(
-            'Popular Services',
-            style: HeyLaneType.title3(color: context.heyLane.text),
-          ),
-          const SizedBox(height: 10),
-          // Few services preview (2-3 compact items)
-          ..._services.take(3).map((service) {
-            final firstImg = service.media
-                .where((m) => m.kind != 'VIDEO' && m.url.isNotEmpty)
-                .map((m) => m.url)
-                .firstOrNull ?? '';
-            return GestureDetector(
-              key: ValueKey(service.id),
-              onTap: widget.onViewAll ?? widget.onEnquire,
-              child: Container(
-                margin: const EdgeInsets.only(bottom: 10),
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: context.heyLane.surface,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: context.heyLane.border),
-                ),
-                child: Row(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: firstImg.isNotEmpty
-                          ? HeyLaneNetworkImage(
-                              url: firstImg,
-                              width: 58,
-                              height: 58,
-                              fit: BoxFit.cover,
-                            )
-                          : Container(
-                              width: 58,
-                              height: 58,
-                              color: context.heyLane.surfaceMuted,
-                              alignment: Alignment.center,
-                              child: Icon(
-                                Icons.spa_outlined,
-                                size: 22,
-                                color: context.heyLane.muted,
-                              ),
-                            ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            service.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: HeyLaneType.label(color: context.heyLane.text),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${service.category} · ${service.durationMinutes} min',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: HeyLaneType.caption(color: context.heyLane.muted),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      money.format(service.price),
-                      style: HeyLaneType.label(color: HeyLaneColors.emerald)
-                          .copyWith(fontWeight: FontWeight.w700),
-                    ),
-                  ],
                 ),
               ),
-            );
-          }),
+            ),
           const SizedBox(height: 6),
           SizedBox(
             width: double.infinity,
-            height: 48,
             child: FilledButton.icon(
               style: FilledButton.styleFrom(
                 backgroundColor: HeyLaneColors.emerald,
                 foregroundColor: Colors.white,
+                minimumSize: const Size(0, 48),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
               onPressed: widget.onViewAll ?? widget.onEnquire,
-              icon: const Icon(Icons.grid_view_rounded, size: 18),
-              label: const Text(
-                'Explore Services',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+              icon: Icon(widget.onViewAll != null ? Icons.grid_view_rounded : Icons.chat_bubble_outline, size: 18),
+              label: Text(
+                widget.onViewAll != null ? 'Explore Services' : 'Message to book',
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
               ),
             ),
           ),

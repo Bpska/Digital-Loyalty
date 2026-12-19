@@ -362,9 +362,12 @@ describe('ST-11 to ST-24 Regression Suite', () => {
 
     // checkIn reuses existing folio instead of colliding on unique booking_id
     const checkInTx = {
+      $executeRaw: jest.fn().mockResolvedValue(0),
       $queryRaw: jest.fn().mockResolvedValue([{ id: 'r1' }]),
+      hotelHourlyStayConfig: { findFirst: jest.fn().mockResolvedValue(null) },
+      hotelBookingHold: { findFirst: jest.fn().mockResolvedValue(null) },
       hotelBooking: {
-        findFirst: jest.fn().mockResolvedValue({
+        findFirst: jest.fn().mockResolvedValue(null).mockResolvedValueOnce({ propertyId }).mockResolvedValueOnce({
           id: bookingId,
           propertyId,
           bookingNumber: 'BK-2026-1234',
@@ -456,7 +459,10 @@ describe('ST-11 to ST-24 Regression Suite', () => {
           housekeepingStatus: 'DIRTY',
         }),
       },
+      $executeRaw: jest.fn().mockResolvedValue(0),
       $queryRaw: jest.fn().mockResolvedValue([{ id: 'room-102' }]),
+      hotelHourlyStayConfig: { findFirst: jest.fn().mockResolvedValue(null) },
+      hotelBookingHold: { findFirst: jest.fn().mockResolvedValue(null) },
       hotelRoomAssignment: {
         findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn().mockResolvedValue({ id: 'assign-1' }),
@@ -464,6 +470,7 @@ describe('ST-11 to ST-24 Regression Suite', () => {
       hotelRateDay: { findMany: jest.fn().mockResolvedValue([]) },
       hotelSeasonalPricingRule: { findMany: jest.fn().mockResolvedValue([]) },
       hotelBooking: {
+        findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn().mockResolvedValue({ id: bookingId }),
         findUnique: jest.fn().mockResolvedValue({ id: bookingId, status: 'CONFIRMED', paidAmount: 0 }),
       },
@@ -547,9 +554,10 @@ describe('ST-11 to ST-24 Regression Suite', () => {
       },
       outboxEvent: { create: jest.fn().mockResolvedValue({ id: 'out-c1' }) },
       auditLog: { create: jest.fn().mockResolvedValue({ id: 'aud-c1' }) },
+      $executeRaw: jest.fn().mockResolvedValue(0),
       $queryRaw: jest.fn().mockResolvedValue([{ id: bookingId, status: 'CONFIRMED' }]),
       hotelBooking: {
-        findFirst: jest.fn().mockResolvedValue({ paidAmount: new Prisma.Decimal(0) }),
+        findFirst: jest.fn().mockResolvedValue({ propertyId, paidAmount: new Prisma.Decimal(0) }),
         update: jest.fn().mockResolvedValue({ id: bookingId, status: 'CANCELLED' }),
       },
       hotelFolio: {

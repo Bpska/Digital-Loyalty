@@ -1,8 +1,9 @@
+import { isHourlyStay, stayDateLabel, stayDurationLabel, stayIsOverdue } from '../utils/staySchedule';
 import HotelBookingActions from '../components/HotelBookingActions';
 import { countSuffix } from '@/shared/utils/countDisplay';
 import CountBadge from '@/shared/components/ui/CountBadge';
 import RoomAllocationBoard from '../components/RoomAllocationBoard';
-import { isRoomOperationallyReady } from '../utils/roomAllocation';
+import { activeAssignment, needsAllocation, isRoomOperationallyReady } from '../utils/roomAllocation';
 import ExtendStayDialog from '../components/ExtendStayDialog';
 import '../components/hotelBookings.css';
 import HotelNavHeader from '../components/HotelNavHeader';
@@ -111,6 +112,36 @@ const formatINR = (val) => {
   const num = Math.round(Number(val) || 0);
   return `₹${num.toLocaleString('en-IN')}`;
 };
+
+const reservationStatuses = {
+  CONFIRMED: { label: 'Confirmed', tone: 'bg-sky-100 text-sky-900' },
+  PENDING_PAYMENT: { label: 'Pending payment', tone: 'bg-amber-100 text-amber-900' },
+  CHECKED_IN: { label: 'Checked in', tone: 'bg-emerald-100 text-emerald-900' },
+  CHECKED_OUT: { label: 'Checked out' },
+  CANCELLED: { label: 'Cancelled', tone: 'bg-rose-100 text-rose-900' },
+  NO_SHOW: { label: 'No show' },
+  EXPIRED: { label: 'Expired' },
+  CLOSED: { label: 'Closed' },
+};
+
+function ReservationStatus({ status }) {
+  const { label, tone = 'bg-muted text-muted-foreground' } = reservationStatuses[status] ?? { label: status || 'Unknown' };
+  return (
+    <span className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${tone}`}>
+      {status === 'CHECKED_IN' && <CheckCircle2 className="size-3.5" aria-hidden="true" />}
+      {label}
+    </span>
+  );
+}
+
+function reservationRoomNumbers(booking) {
+  const historical = ['CANCELLED', 'NO_SHOW', 'EXPIRED', 'CHECKED_OUT', 'CLOSED'].includes(booking.status);
+  const assignments = (booking.rooms ?? []).map(room => room.assignment);
+  return {
+    historical,
+    numbers: assignments.filter(assignment => historical || activeAssignment(assignment)).map(assignment => assignment?.room?.number).filter(Boolean),
+  };
+}
 
 function getTimeGreeting() {
   const hr = new Date().getHours();
@@ -337,7 +368,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
       const [propDetail, pricingTypes, bookingsRes, opsRes, policeRes, kycRes, maintRes, expRes] = await Promise.all([
         hotelApi.getProperty(propId).catch(() => null),
         hotelApi.getRoomTypes(propId).catch(() => []),
-        hotelApi.getBookings({ propertyId: propId }).catch(() => []),
+        hotelApi.getBookings({ propertyId: propId }),
         hotelApi.getOperationsDashboard(propId).catch(() => null),
         !isPreview ? hotelApi.getPoliceRegister(propId).catch(() => []) : Promise.resolve([]),
         !isPreview ? hotelApi.getKycQueue(propId).catch(() => []) : Promise.resolve([]),
@@ -1207,7 +1238,15 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
   }, [bookings]);
 
   // 2. Room Allocation Tab State
-  const [allocationTargetBookingId, setAllocationTargetBookingId] = useState('');
+  const allocationBookingFromUrl = searchParams.get('bookingId') || '';
+  const [allocationTargetBookingId, setAllocationTargetBookingId] = useState(allocationBookingFromUrl);
+  useEffect(() => {
+    if (allocationBookingFromUrl) setAllocationTargetBookingId(allocationBookingFromUrl);
+  }, [allocationBookingFromUrl]);
+  const openBookingAllocation = (booking) => {
+    setAllocationTargetBookingId(booking.id);
+    navigate(`/hotel/front-desk/room-allocation?${new URLSearchParams({ bookingId: booking.id })}`);
+  };
   const [allocationBookingFilterType, setAllocationBookingFilterType] = useState('UNALLOCATED'); // 'UNALLOCATED' | 'IN_HOUSE' | 'ALL'
   const [allocationCategoryFilter, setAllocationCategoryFilter] = useState('ALL');
   const [allocationFloorFilter, setAllocationFloorFilter] = useState('ALL');
@@ -1471,11 +1510,19 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
   // 1. Create Booking / Walk-in Modal
   const [showBookingModal, setShowBookingModal] = useState(false);
   const [bookingSubmitting, setBookingSubmitting] = useState(false);
+  const [hourlySlots, setHourlySlots] = useState(null);
+  const [hourlyQuoteResult, setHourlyQuoteResult] = useState(null);
+  const [hourlyLoading, setHourlyLoading] = useState(false);
+  const [hourlyError, setHourlyError] = useState('');
+  const [hourlyRefresh, setHourlyRefresh] = useState(0);
+  const [stayModeFilter, setStayModeFilter] = useState('ALL');
   const [bookingPricingLoading, setBookingPricingLoading] = useState(false);
   const [bookingPricingError, setBookingPricingError] = useState('');
   const bookingIdempotencyKey = useRef(null);
   const pricingRequestId = useRef(0);
   const [bookingForm, setBookingForm] = useState({
+    stayMode: 'NIGHTLY',
+    checkInTime: '',
     guestName: '',
     guestPhone: '',
     guestEmail: '',
@@ -1494,8 +1541,68 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
     identityVerified: false
   });
 
+  useEffect(() => {
+    bookingIdempotencyKey.current = null;
+    setBookingForm(prev => ({ ...prev, roomTypeId: '', roomId: '', checkInTime: '', advanceAmount: '0' }));
+  }, [selectedPropertyId]);
+
+  const hourlyBooking = bookingForm.stayMode === 'HOURLY';
+  const hotelToday = new Intl.DateTimeFormat('en-CA', {
+    timeZone: activeProperty?.timeZone || 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(new Date());
+  const hourlyCategoryId = bookingForm.roomTypeId || roomTypes[0]?.id;
+  const quotedAdults = bookingForm.checkInTime ? Number(bookingForm.adults) : undefined;
+  const quotedChildren = bookingForm.checkInTime ? Number(bookingForm.children) : undefined;
+  const hourlySlotKey = JSON.stringify([selectedPropertyId, hourlyCategoryId, bookingForm.checkIn]);
+  const hourlyQuoteKey = JSON.stringify([hourlySlotKey, bookingForm.checkInTime, quotedAdults, quotedChildren]);
+  const hourlyQuote = hourlyQuoteResult?.key === hourlyQuoteKey ? hourlyQuoteResult.quote : null;
+  const currentHourlySlots = hourlySlots?.key === hourlySlotKey ? hourlySlots.data : null;
+  const timeSlots = currentHourlySlots?.slots ?? [];
+  const readyHourlyRooms = hourlyQuote?.rooms?.filter(room => room.ready) ?? [];
+  const canCheckInHourly = Date.parse(hourlyQuote?.hourlySchedule?.startsAt) <= Date.now() && readyHourlyRooms.length > 0;
+  const refreshHourlyTimes = () => {
+    setHourlySlots(null);
+    setHourlyQuoteResult(null);
+    bookingIdempotencyKey.current = null;
+    setBookingForm(prev => ({ ...prev, checkInTime: '', roomId: '', advanceAmount: '0', autoCheckIn: false, identityVerified: false }));
+    setHourlyRefresh(value => value + 1);
+  };
+  const formatHourlyTime = (value, timeZone) => value
+    ? new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone }).format(new Date(value))
+    : '';
+
+  useEffect(() => {
+    if (!showBookingModal || !hourlyBooking || !selectedPropertyId || !hourlyCategoryId || !bookingForm.checkIn) {
+      setHourlyLoading(false);
+      setHourlyError('');
+      return;
+    }
+    const request = new AbortController();
+    setHourlyLoading(true);
+    setHourlyError('');
+    hotelApi.getHourlyAvailability({
+      propertyId: selectedPropertyId, roomTypeId: hourlyCategoryId, checkIn: bookingForm.checkIn,
+      ...(bookingForm.checkInTime ? { checkInTime: bookingForm.checkInTime, adults: quotedAdults, children: quotedChildren } : {}),
+    }, request.signal).then(data => {
+      if (request.signal.aborted) return;
+      if (!data) throw new Error('Hourly availability is unavailable for this property.');
+      if (bookingForm.checkInTime) setHourlyQuoteResult({ key: hourlyQuoteKey, quote: data });
+      else setHourlySlots({ key: hourlySlotKey, data });
+    }).catch(error => {
+      if (request.signal.aborted) return;
+      setHourlyError(['NETWORK_ERROR', 'TIMEOUT'].includes(error?.code)
+        ? 'Could not reach the hotel availability service. Refresh times to retry.'
+        : safeErrorMessage(error, 'Hourly availability could not be loaded.'));
+    }).finally(() => { if (!request.signal.aborted) setHourlyLoading(false); });
+    return () => request.abort();
+  }, [showBookingModal, hourlyBooking, selectedPropertyId, hourlyCategoryId, bookingForm.checkIn, bookingForm.checkInTime, quotedAdults, quotedChildren, hourlySlotKey, hourlyQuoteKey, hourlyRefresh]);
+
   // Auto-calculated stay pricing breakdown for the booking form
   const bookingPricingPreview = useMemo(() => {
+    if (hourlyBooking) return {
+      nightlyRates: [],
+      calculatedTotal: Number(hourlyQuote?.grandTotal ?? 0),
+    };
     const cIn = bookingForm.checkIn ? new Date(bookingForm.checkIn) : new Date();
     const cOut = bookingForm.checkOut ? new Date(bookingForm.checkOut) : new Date(Date.now() + 86400000);
     const diffTime = Math.max(86400000, cOut.getTime() - cIn.getTime());
@@ -1539,10 +1646,10 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
       calculatedTotal,
       categoryName: selectedRt?.name || 'Selected Room'
     };
-  }, [bookingForm.checkIn, bookingForm.checkOut, bookingForm.roomId, bookingForm.roomTypeId, rooms, roomTypes]);
+  }, [bookingForm.checkIn, bookingForm.checkOut, bookingForm.roomId, bookingForm.roomTypeId, rooms, roomTypes, hourlyBooking, hourlyQuote]);
 
   useEffect(() => {
-    if (!showBookingModal || !selectedPropertyId || !bookingForm.checkIn || !bookingForm.checkOut || bookingForm.checkOut <= bookingForm.checkIn) return;
+    if (!showBookingModal || hourlyBooking || !selectedPropertyId || !bookingForm.checkIn || !bookingForm.checkOut || bookingForm.checkOut <= bookingForm.checkIn) return;
     const requestId = ++pricingRequestId.current;
     let cancelled = false;
     setBookingPricingLoading(true);
@@ -1563,7 +1670,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
         if (!cancelled && requestId === pricingRequestId.current) setBookingPricingLoading(false);
       });
     return () => { cancelled = true; };
-  }, [showBookingModal, selectedPropertyId, bookingForm.checkIn, bookingForm.checkOut]);
+  }, [showBookingModal, selectedPropertyId, bookingForm.checkIn, bookingForm.checkOut, hourlyBooking]);
 
   // Sync automatic total price into bookingForm whenever category, room, or stay dates change
   useEffect(() => {
@@ -1622,6 +1729,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
   // Action: Create Booking / Walk-in
   const handleCreateBooking = async (e) => {
     e.preventDefault();
+    if (hourlyBooking && (!hourlyQuote || hourlyLoading || hourlyError || (bookingForm.autoCheckIn && !canCheckInHourly))) return;
     const guestNameErr = validatePersonName(bookingForm.guestName, 'Guest full name');
     if (guestNameErr) {
       showNotice(guestNameErr, 'error');
@@ -1639,7 +1747,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
         return;
       }
     }
-    if (bookingForm.checkIn && bookingForm.checkOut && bookingForm.checkOut <= bookingForm.checkIn) {
+    if (!hourlyBooking && bookingForm.checkIn && bookingForm.checkOut && bookingForm.checkOut <= bookingForm.checkIn) {
       showNotice('Check-out date must be after check-in date', 'error');
       return;
     }
@@ -1683,7 +1791,8 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
         guestPhone: bookingForm.guestPhone.trim(),
         guestEmail: bookingForm.guestEmail?.trim() || undefined,
         checkIn: String(bookingForm.checkIn || new Date().toISOString().slice(0, 10)).slice(0, 10),
-        checkOut: String(bookingForm.checkOut || new Date(Date.now() + 86400000).toISOString().slice(0, 10)).slice(0, 10),
+        checkOut: hourlyBooking ? bookingForm.checkIn : String(bookingForm.checkOut || new Date(Date.now() + 86400000).toISOString().slice(0, 10)).slice(0, 10),
+        ...(hourlyBooking ? { stayMode: 'HOURLY', checkInTime: bookingForm.checkInTime, packHours: hourlyQuote?.hourlySchedule?.packHours } : {}),
         adults: Number(bookingForm.adults || 1),
         children: Number(bookingForm.children || 0),
         totalAmount: Number(base),
@@ -1708,6 +1817,8 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
       );
       setShowBookingModal(false);
       setBookingForm({
+        stayMode: 'NIGHTLY',
+        checkInTime: '',
         guestName: '',
         guestPhone: '',
         guestEmail: '',
@@ -1728,6 +1839,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
       await loadFrontDeskData(selectedPropertyId);
     } catch (err) {
       showNotice(safeErrorMessage(err, 'Failed to create booking'), 'error');
+      if (hourlyBooking && ['SOLD_OUT', 'PRICE_CHANGED'].includes(err?.code)) refreshHourlyTimes();
     } finally {
       setBookingSubmitting(false);
     }
@@ -2024,7 +2136,11 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
     }
   };
 
-  const onBookingActionSaved = (message) => {
+  const onBookingActionSaved = (message, updated) => {
+    if (updated?.id) {
+      setBookings(current => current.map(booking => booking.id === updated.id ? { ...booking, ...updated } : booking));
+      setSelectedBookingForDetails(current => current?.id === updated.id ? { ...current, ...updated } : current);
+    }
     showNotice(message);
     loadFrontDeskData(selectedPropertyId, true);
   };
@@ -2046,6 +2162,11 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
   const [calendarViewMode, setCalendarViewMode] = useState('month'); // 'month' | '14days' | 'year'
   const [calendarYear, setCalendarYear] = useState(() => new Date().getFullYear());
   const [calendarMonth, setCalendarMonth] = useState(() => new Date().getMonth());
+  const bookingStatusCounts = useMemo(() => {
+    const counts = {};
+    bookings.forEach(({ status }) => { counts[status] = (counts[status] || 0) + 1; });
+    return counts;
+  }, [bookings]);
 
   // Channel Counts for 3.2
   const bookingChannelCounts = useMemo(() => {
@@ -2086,9 +2207,9 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
         matchChannel = b.channel === 'CHANNEL_MANAGER';
       }
 
-      return matchSearch && matchStatus && matchChannel;
+      return matchSearch && matchStatus && matchChannel && (stayModeFilter === 'ALL' || (b.stayMode || 'NIGHTLY') === stayModeFilter);
     });
-  }, [bookings, bookingSearch, bookingStatusFilter, bookingChannelFilter]);
+  }, [bookings, bookingSearch, bookingStatusFilter, bookingChannelFilter, stayModeFilter]);
 
   // Filtered Check-ins for 3.3
   const filteredCheckIns = useMemo(() => {
@@ -2138,7 +2259,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
         return b.status === 'CHECKED_IN' && (cOut === todayStr || cOut <= todayStr);
       }
       if (checkOutTabFilter === 'OVERDUE') {
-        return b.status === 'CHECKED_IN' && cOut < todayStr;
+        return b.status === 'CHECKED_IN' && stayIsOverdue(b, todayStr);
       }
       if (checkOutTabFilter === 'ALL_INHOUSE') {
         return b.status === 'CHECKED_IN';
@@ -2227,6 +2348,16 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
       return { monthIndex, label, start, end, isCurrent };
     });
   }, [calendarYear]);
+
+  const calendarHourlyBookings = useMemo(() => {
+    const first = calendarViewMode === 'year' ? calendarYearMonths[0]?.start : calendarDates[0]?.date;
+    const last = calendarViewMode === 'year' ? calendarYearMonths.at(-1)?.end : calendarDates.at(-1)?.date;
+    return bookings.filter(booking => isHourlyStay(booking)
+      && !['CANCELLED', 'NO_SHOW', 'EXPIRED'].includes(booking.status)
+      && String(booking.checkIn).slice(0, 10) <= last
+      && String(booking.checkOut).slice(0, 10) >= first)
+      .sort((a, b) => String(a.scheduledCheckIn || a.checkIn).localeCompare(String(b.scheduledCheckIn || b.checkIn)));
+  }, [bookings, calendarDates, calendarViewMode, calendarYearMonths]);
 
   return (
     <div className={`w-full ${activeTab === 'dashboard' ? 'space-y-4 pb-10' : 'space-y-6 pb-20'} text-[#2B1409]`}>
@@ -3501,56 +3632,8 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
       {extensionBooking && <ExtendStayDialog booking={extensionBooking} onClose={() => setExtensionBooking(null)} onSaved={() => { showNotice('Stay extended successfully. The booking and guest bill have been updated.'); loadFrontDeskData(selectedPropertyId, true); }} />}
       {activeTab === 'bookings' && (
         <div id="hotel-reservations" className="hotel-bookings space-y-4 max-w-full overflow-x-hidden">
-          <h2 className="text-base font-bold">Reservations</h2>
-          <dl className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-            {[
-              ['Total Bookings', bookings.length],
-              ['Confirmed', bookings.filter(booking => booking.status === 'CONFIRMED').length],
-              ['Pending', bookings.filter(booking => booking.status === 'PENDING_PAYMENT').length],
-            ].map(([label, count]) => (
-              <div key={label} className="rounded-xl border border-[#3D1C00] bg-[#1A1A1A] p-3">
-                <dt className="text-xs font-semibold text-slate-200">{label}</dt>
-                <dd className="mt-1 text-xl font-bold text-[#F59820]">{count}</dd>
-              </div>
-            ))}
-          </dl>
-          {/* Controls Bar */}
-          <div className="booking-toolbar flex flex-wrap items-center gap-3">
-            <div className="booking-search-controls flex flex-wrap items-center gap-3 flex-1 min-w-0 w-full">
-              <div className="relative min-w-0 w-full sm:min-w-[240px] flex-1">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="search"
-                  aria-label="Search reservations"
-                  placeholder="Search by guest name, phone, email, booking #, or room..."
-                  value={bookingSearch}
-                  onChange={(e) => setBookingSearch(e.target.value)}
-                  className="w-full pl-9 pr-4 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50/50"
-                />
-              </div>
-
-              <div className="flex items-center gap-1.5 w-full sm:w-auto min-w-0">
-                <Filter className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                <span className="text-xs font-bold text-slate-500 shrink-0">Status:</span>
-                <select
-                  aria-label="Filter reservations by status"
-                  value={bookingStatusFilter}
-                  onChange={(e) => setBookingStatusFilter(e.target.value)}
-                  className="w-full sm:w-auto max-w-full text-xs font-bold rounded-xl border border-slate-200 px-3 py-2 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
-                >
-                  <option value="ALL">All Statuses {countSuffix(bookings.length)}</option>
-                  <option value="CONFIRMED">Confirmed</option>
-                  <option value="CHECKED_IN">Checked In</option>
-                  <option value="CHECKED_OUT">Checked Out</option>
-                  <option value="CANCELLED">Cancelled</option>
-                </select>
-              </div>
-            </div>
-
-            {properties.length > 1 && <select aria-label="Hotel property" value={selectedPropertyId} onChange={event => { const id = event.target.value; setSelectedPropertyId(id); localStorage.setItem('klyro_selected_hotel_property_id', id); loadFrontDeskData(id); }} className="w-full sm:w-auto max-w-full rounded-xl border px-3 py-2 text-xs font-bold">{properties.map(property => <option key={property.id} value={property.id}>{property.name}</option>)}</select>}
-            <div className="text-xs font-mono text-slate-500 font-bold">
-              Showing {filteredBookings.length} of {bookings.length} reservations
-            </div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-bold tracking-tight">Reservations</h2>
             <div className="booking-actions print:hidden">
               <button
                 type="button"
@@ -3572,8 +3655,66 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                 className="booking-create inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:opacity-50"
               >
                 <Plus className="w-4 h-4" />
-                <span>Create Reservation</span>
+                <span>Manual reservation</span>
               </button>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4" aria-label="Reservation status shortcuts" role="group">
+            {[
+              ['ALL', 'All reservations', CalendarDays, 'bg-muted text-foreground'],
+              ['CONFIRMED', 'Confirmed', CalendarCheck, 'bg-sky-100 text-sky-900'],
+              ['PENDING_PAYMENT', 'Pending payment', Clock, 'bg-amber-100 text-amber-900'],
+              ['CANCELLED', 'Cancelled', Ban, 'bg-rose-100 text-rose-900'],
+            ].map(([status, label, Icon, tone]) => (
+              <button key={status} type="button" className="booking-status-card" aria-pressed={bookingStatusFilter === status} onClick={() => setBookingStatusFilter(status)}>
+                <span className={`grid size-8 shrink-0 place-items-center rounded-lg sm:size-9 ${tone}`}>
+                  <Icon className="size-4" aria-hidden="true" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-xs font-semibold">{label}</span>
+                  <span className="mt-1 block text-2xl font-bold leading-none tabular-nums">{status === 'ALL' ? bookings.length : bookingStatusCounts[status] || 0}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+          {/* Controls Bar */}
+          <div className="booking-toolbar flex flex-wrap items-center gap-3">
+            <div className="booking-search-controls flex flex-wrap items-center gap-3 flex-1 min-w-0 w-full">
+              <div className="relative min-w-0 w-full sm:min-w-[240px] flex-1">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="search"
+                  aria-label="Search reservations"
+                  placeholder="Search guests, bookings or rooms"
+                  value={bookingSearch}
+                  onChange={(e) => setBookingSearch(e.target.value)}
+                  className="w-full pl-9 pr-4 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50/50"
+                />
+              </div>
+
+              <div className="flex items-center gap-1.5 w-full sm:w-auto min-w-0">
+                <Filter className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <span className="text-xs font-bold text-slate-500 shrink-0">Status:</span>
+                <select
+                  aria-label="Filter reservations by status"
+                  value={bookingStatusFilter}
+                  onChange={(e) => setBookingStatusFilter(e.target.value)}
+                  className="w-full sm:w-auto max-w-full text-xs font-bold rounded-xl border border-slate-200 px-3 py-2 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+                >
+                  <option value="ALL">All statuses {countSuffix(bookings.length)}</option>
+                  {Object.entries(reservationStatuses).map(([value, { label }]) => <option key={value} value={value}>{label} {countSuffix(bookingStatusCounts[value])}</option>)}
+                </select>
+              </div>
+            </div>
+
+            <select aria-label="Stay type filter" className="rounded-xl border px-3 py-2 text-xs" value={stayModeFilter} onChange={event => setStayModeFilter(event.target.value)}>
+              <option value="ALL">All stays</option>
+              <option value="NIGHTLY">Overnight</option>
+              <option value="HOURLY">Hourly</option>
+            </select>
+            {properties.length > 1 && <select aria-label="Hotel property" value={selectedPropertyId} onChange={event => { const id = event.target.value; setSelectedPropertyId(id); localStorage.setItem('klyro_selected_hotel_property_id', id); loadFrontDeskData(id); }} className="w-full sm:w-auto max-w-full rounded-xl border px-3 py-2 text-xs font-bold">{properties.map(property => <option key={property.id} value={property.id}>{property.name}</option>)}</select>}
+            <div className="text-xs font-medium text-muted-foreground" role="status">
+              Showing {filteredBookings.length} of {bookings.length} reservations
             </div>
           </div>
 
@@ -3612,8 +3753,8 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
           </div>
 
           {/* Bookings Table with Full Source Details */}
-          <div className="rounded-3xl bg-white border border-slate-200 shadow-xs overflow-hidden">
-            <div className="hidden md:block overflow-x-auto">
+          <div className="booking-results rounded-2xl border shadow-xs overflow-hidden">
+            <div className="hidden xl:block overflow-x-auto">
               <table className="w-full text-left text-xs text-slate-600">
                 <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[10px] tracking-wider">
                   <tr>
@@ -3638,11 +3779,9 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                   ) : (
                     filteredBookings.map((b) => {
                       const firstRoom = b.rooms?.[0];
-                      const roomNum = firstRoom?.assignment?.room?.number;
                       const roomFloor = firstRoom?.assignment?.room?.floor;
-                      const roomTypeName = firstRoom?.assignment?.room?.roomType?.name || 'Standard Category';
-                      const checkInStr = b.checkIn ? String(b.checkIn).slice(0, 10) : '—';
-                      const checkOutStr = b.checkOut ? String(b.checkOut).slice(0, 10) : '—';
+                      const { historical, numbers: assignedNumbers } = reservationRoomNumbers(b);
+                      const roomTypeName = firstRoom?.roomType?.name || firstRoom?.assignment?.room?.roomType?.name || 'Standard Category';
                       const bookedAtStr = b.createdAt ? new Date(b.createdAt).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
 
                       // Channel badge styling
@@ -3708,13 +3847,13 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
 
                           {/* 3. Dates & Stay */}
                           <td className="px-4 py-4">
-                            <div className="flex items-center gap-1.5 font-medium text-slate-800">
-                              <span>{checkInStr}</span>
+                            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-medium text-slate-800">
+                              <span>{stayDateLabel(b, 'checkIn', propertyDetails?.timeZone)}</span>
                               <span className="text-slate-400">→</span>
-                              <span>{checkOutStr}</span>
+                              <span>{stayDateLabel(b, 'checkOut', propertyDetails?.timeZone)}</span>
                             </div>
                             <div className="text-[10px] text-slate-500 font-mono mt-0.5 flex items-center gap-1.5">
-                              <span className="font-bold text-slate-700">{b.nightsCount || 1} Night(s)</span>
+                              <span className="font-bold text-slate-700">{stayDurationLabel(b)}</span>
                               <span>•</span>
                               <span>Arrival: {b.arrivalTime || '12:00 PM'}</span>
                             </div>
@@ -3723,10 +3862,12 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                           {/* 4. Room & Type */}
                           <td className="px-4 py-4">
                             <span className="font-semibold text-slate-800 block">{roomTypeName}</span>
-                            {roomNum ? (
+                            {historical ? (
+                              <span className="mt-0.5 block text-xs text-muted-foreground">{assignedNumbers.length ? `Previous ${assignedNumbers.length > 1 ? 'rooms' : 'room'} ${assignedNumbers.join(', ')}` : '—'}</span>
+                            ) : assignedNumbers.length ? (
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-900 text-[10px] font-bold font-mono mt-0.5">
                                 <Key className="w-3 h-3" />
-                                <span>Room #{roomNum} {roomFloor ? `(Floor ${roomFloor})` : ''}</span>
+                                <span>{assignedNumbers.length > 1 ? `Rooms ${assignedNumbers.join(', ')}` : `Room #${assignedNumbers[0]}${roomFloor ? ` (Floor ${roomFloor})` : ''}`}</span>
                               </span>
                             ) : (
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[10px] font-bold mt-0.5">
@@ -3734,6 +3875,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                                 <span>⚠️ Unassigned Room</span>
                               </span>
                             )}
+                            {assignedNumbers.length > 0 && needsAllocation(b) && <span className="mt-1 block text-xs text-amber-800">Some rooms still unassigned</span>}
                           </td>
 
                           {/* 5. Financials & Payment */}
@@ -3755,19 +3897,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
 
                           {/* 6. Status */}
                           <td className="px-4 py-4">
-                            <span
-                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold ${b.status === 'CONFIRMED'
-                                  ? 'bg-blue-100 text-blue-800'
-                                  : b.status === 'CHECKED_IN'
-                                    ? 'bg-emerald-100 text-emerald-800'
-                                    : b.status === 'CHECKED_OUT'
-                                      ? 'bg-slate-200 text-slate-700'
-                                      : 'bg-rose-100 text-rose-800'
-                                }`}
-                            >
-                              {b.status === 'CHECKED_IN' && <CheckCircle2 className="w-3 h-3" />}
-                              <span>{b.status}</span>
-                            </span>
+                            <ReservationStatus status={b.status} />
                           </td>
 
                           {/* 7. Actions */}
@@ -3776,44 +3906,23 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                               <button
                                 type="button"
                                 onClick={() => setSelectedBookingForDetails(b)}
-                                title="View Complete Details"
-                                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors"
+                                className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-semibold text-foreground hover:bg-muted"
                               >
-                                <Eye className="w-4 h-4" />
+                                <Eye className="size-3.5" aria-hidden="true" /> Details
                               </button>
 
-                              {!roomNum && b.status === 'CONFIRMED' && (
+                              {['CONFIRMED', 'CHECKED_IN'].includes(b.status) && (
                                 <button
                                   type="button"
-                                  onClick={() => {
-                                    setAllocationTargetBookingId(b.id);
-                                    setAllocationBookingFilterType('UNALLOCATED');
-                                    setActiveTab('allocation');
-                                  }}
+                                  onClick={() => openBookingAllocation(b)}
                                   className="px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 font-bold text-[11px] flex items-center gap-1 shadow-2xs transition-all active:scale-95"
                                 >
                                   <DoorOpen className="w-3.5 h-3.5" />
-                                  <span>Assign Room</span>
+                                  <span>{needsAllocation(b) ? 'Assign rooms' : 'Manage rooms'}</span>
                                 </button>
                               )}
 
-                              {b.status === 'CHECKED_IN' && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setAllocationTargetBookingId(b.id);
-                                    setAllocationBookingFilterType('IN_HOUSE');
-                                    setActiveTab('allocation');
-                                  }}
-                                  title="Manage Physical Room Allocation / Transfer"
-                                  className="px-2 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 font-bold text-[11px] flex items-center gap-1 transition-all"
-                                >
-                                  <DoorOpen className="w-3.5 h-3.5" />
-                                  <span>Room #{roomNum || '—'}</span>
-                                </button>
-                              )}
-
-                              {['CONFIRMED', 'CHECKED_IN'].includes(b.status) && <button type="button" className="booking-extend" onClick={() => setExtensionBooking(b)}><CalendarDays className="w-3.5 h-3.5" /><span>Extend stay</span></button>}
+                              {!isHourlyStay(b) && ['CONFIRMED', 'CHECKED_IN'].includes(b.status) && <button type="button" className="booking-extend" onClick={() => setExtensionBooking(b)}><CalendarDays className="w-3.5 h-3.5" /><span>Extend stay</span></button>}
 
                               {b.status === 'CHECKED_IN' && (
                                 <button
@@ -3836,7 +3945,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                 </tbody>
               </table>
             </div>
-            <div className="md:hidden divide-y divide-slate-100">
+            <div className="xl:hidden divide-y divide-border">
               {filteredBookings.length === 0 ? (
                 <div className="px-5 py-10 text-center text-slate-500">
                   <BedDouble className="w-8 h-8 mx-auto mb-2 text-slate-300" />
@@ -3845,7 +3954,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                 </div>
               ) : filteredBookings.map(booking => {
                 const firstRoom = booking.rooms?.[0];
-                const roomNumber = firstRoom?.assignment?.room?.number;
+                const { historical, numbers: roomNumbers } = reservationRoomNumbers(booking);
                 const bookingAmount = Number(booking.grandTotal || booking.roomTotal || 0);
                 const paidAmount = Number(booking.paidAmount || 0);
                 const dueAmount = Number(booking.balanceAmount ?? Math.max(0, bookingAmount - paidAmount));
@@ -3859,11 +3968,11 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                         {booking.guestEmail && <p className="break-all text-[11px] text-slate-600">{booking.guestEmail}</p>}
                         {booking.createdAt && <p className="text-[11px] text-slate-500">Booked {new Date(booking.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</p>}
                       </div>
-                      <span className={`shrink-0 px-2 py-1 rounded-full text-[10px] font-bold ${booking.status === 'CONFIRMED' ? 'bg-blue-100 text-blue-800' : booking.status === 'CHECKED_IN' ? 'bg-emerald-100 text-emerald-800' : booking.status === 'CHECKED_OUT' ? 'bg-slate-200 text-slate-700' : 'bg-rose-100 text-rose-800'}`}>{booking.status}</span>
+                      <ReservationStatus status={booking.status} />
                     </div>
                     <div className="grid grid-cols-2 gap-3 text-xs">
-                      <div className="min-w-0 break-words"><span className="block text-[10px] font-bold uppercase text-slate-400">Stay</span><span className="font-semibold text-slate-800">{String(booking.checkIn || '').slice(0, 10)} → {String(booking.checkOut || '').slice(0, 10)}</span><span className="block text-[10px] text-slate-500">{booking.nightsCount || 1} night(s)</span></div>
-                      <div className="min-w-0 break-words"><span className="block text-[10px] font-bold uppercase text-slate-400">Room</span><span className="font-semibold text-slate-800">{roomNumber ? `#${roomNumber}` : 'Not assigned'}</span><span className="block text-[10px] text-slate-500 truncate">{firstRoom?.assignment?.room?.roomType?.name || firstRoom?.roomType?.name || 'Category not available'}</span></div>
+                      <div className="min-w-0 break-words"><span className="block text-[10px] font-bold uppercase text-slate-400">Stay</span><span className="font-semibold text-slate-800">{stayDateLabel(booking, 'checkIn', propertyDetails?.timeZone)} → {stayDateLabel(booking, 'checkOut', propertyDetails?.timeZone)}</span><span className="block text-[10px] text-slate-500">{stayDurationLabel(booking)}</span></div>
+                      <div className="min-w-0 break-words"><span className="block text-[10px] font-bold uppercase text-slate-500">{historical ? 'Previous rooms' : 'Rooms'}</span><span className="font-semibold text-slate-800">{roomNumbers.join(', ') || (historical ? '—' : 'Not assigned')}</span><span className="block text-[10px] text-slate-500 truncate">{firstRoom?.roomType?.name || firstRoom?.assignment?.room?.roomType?.name || 'Category not available'}</span></div>
                     </div>
                     <div className="flex items-center justify-between border-t border-slate-100 pt-2 text-xs">
                       <span className="font-semibold text-slate-700">Total ₹{bookingAmount.toLocaleString('en-IN')}</span>
@@ -3871,8 +3980,8 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                     </div>
                     <div className="flex flex-wrap gap-2 pt-1">
                       <button type="button" onClick={() => setSelectedBookingForDetails(booking)} className="px-3 py-2 rounded-lg border border-slate-200 text-xs font-bold text-slate-700">Details</button>
-                      {!roomNumber && booking.status === 'CONFIRMED' && <button type="button" onClick={() => { setAllocationTargetBookingId(booking.id); setAllocationBookingFilterType('UNALLOCATED'); setActiveTab('allocation'); }} className="px-3 py-2 rounded-lg bg-purple-50 border border-purple-200 text-xs font-bold text-purple-800">Assign room</button>}
-                      {['CONFIRMED', 'CHECKED_IN'].includes(booking.status) && <button type="button" onClick={() => setExtensionBooking(booking)} className="px-3 py-2 rounded-lg border border-slate-200 text-xs font-bold">Extend stay</button>}
+                      {['CONFIRMED', 'CHECKED_IN'].includes(booking.status) && <button type="button" onClick={() => openBookingAllocation(booking)} className="px-3 py-2 rounded-lg bg-purple-50 border border-purple-200 text-xs font-bold text-purple-800">{needsAllocation(booking) ? 'Assign rooms' : 'Manage rooms'}</button>}
+                      {!isHourlyStay(booking) && ['CONFIRMED', 'CHECKED_IN'].includes(booking.status) && <button type="button" onClick={() => setExtensionBooking(booking)} className="px-3 py-2 rounded-lg border border-slate-200 text-xs font-bold">Extend stay</button>}
                       {booking.status === 'CHECKED_IN' && <button type="button" onClick={() => openCheckOutModal(booking)} className="px-3 py-2 rounded-lg bg-amber-600 text-white text-xs font-bold">Folio / Out</button>}
                       <HotelBookingActions booking={booking} onSaved={onBookingActionSaved} />
                     </div>
@@ -3969,7 +4078,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                   const checkOutDate = b.checkOut ? String(b.checkOut).slice(0, 10) : '—';
                   const arrivalTime = b.arrivalTime || '12:00 PM';
                   const departureTime = '11:00 AM';
-                  const nights = b.nightsCount || 1;
+                  const nights = b.nightsCount ?? 1;
                   const isApp = b.channel === 'APP' || b.channel === 'WEB';
 
                   return (
@@ -4149,7 +4258,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
           <div className="flex flex-wrap items-center gap-2 p-1.5 bg-slate-100 rounded-2xl border border-slate-200">
             {[
               { id: 'DUE_TODAY', label: 'Due Out Today', count: departuresQueue.length },
-              { id: 'OVERDUE', label: 'Overdue Departures', count: bookings.filter((b) => b.status === 'CHECKED_IN' && String(b.checkOut).slice(0, 10) < todayStr).length },
+              { id: 'OVERDUE', label: 'Overdue Departures', count: bookings.filter((b) => b.status === 'CHECKED_IN' && stayIsOverdue(b, todayStr)).length },
               { id: 'ALL_INHOUSE', label: 'All In-House Stays', count: inHouseGuests.length },
               { id: 'COMPLETED', label: 'Completed Departures Today', count: bookings.filter((b) => b.status === 'CHECKED_OUT' && String(b.checkOut).slice(0, 10) === todayStr).length }
             ].map((tab) => {
@@ -4229,8 +4338,8 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                       const checkInStr = b.checkIn ? String(b.checkIn).slice(0, 10) : '—';
                       const checkOutStr = b.checkOut ? String(b.checkOut).slice(0, 10) : '—';
                       const isDueToday = checkOutStr === todayStr;
-                      const isOverdue = checkOutStr < todayStr;
-                      const nights = b.nightsCount || 1;
+                      const isOverdue = stayIsOverdue(b, todayStr);
+                      const nights = b.nightsCount ?? 1;
                       const isApp = b.channel === 'APP' || b.channel === 'WEB';
 
                       return (
@@ -4387,7 +4496,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                   const checkOutStr = b.checkOut ? String(b.checkOut).slice(0, 10) : '—';
                   const balance = Number(b.balanceAmount ?? Math.max(0, Number(b.grandTotal || 0) - Number(b.paidAmount || 0)));
                   const isDueToday = checkOutStr === todayStr;
-                  const isOverdue = checkOutStr < todayStr;
+                  const isOverdue = stayIsOverdue(b, todayStr);
                   return (
                     <article key={b.id} className="p-4 space-y-3">
                       <div className="flex items-start justify-between gap-2">
@@ -4404,7 +4513,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                       <div className="grid grid-cols-2 gap-2 text-xs">
                         <div className="min-w-0">
                           <span className="block text-[10px] font-bold uppercase text-slate-400">Stay</span>
-                          <span className="font-semibold text-slate-800">{checkInStr} → {checkOutStr}</span>
+                          <span className="font-semibold text-slate-800">{isHourlyStay(b) ? stayDateLabel(b, 'checkIn', propertyDetails?.timeZone) : checkInStr} → {isHourlyStay(b) ? stayDateLabel(b, 'checkOut', propertyDetails?.timeZone) : checkOutStr}</span>
                         </div>
                         <div className="text-right">
                           <span className="block text-[10px] font-bold uppercase text-slate-400">Balance</span>
@@ -4451,7 +4560,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
       {activeTab === 'allocation' && (
         <div className="space-y-4">
           <RoomAllocationBoard
-            rooms={rooms} bookings={bookings} roomTypes={roomTypes}
+            rooms={rooms} bookings={bookings} roomTypes={roomTypes} property={activeProperty}
             selectedBookingId={allocationTargetBookingId} onSelectBooking={setAllocationTargetBookingId}
             onDetails={setSelectedBookingForDetails}
             onNewBooking={() => { setBookingForm(previous => ({ ...previous, roomTypeId: roomTypes[0]?.id || '', roomId: '' })); setShowBookingModal(true); }}
@@ -4592,7 +4701,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                   const checkOutStr = b.checkOut ? String(b.checkOut).slice(0, 10) : '—';
                   const balance = Number(b.balanceAmount ?? Math.max(0, Number(b.grandTotal || 0) - Number(b.paidAmount || 0)));
                   const isDueToday = checkOutStr === todayStr;
-                  const isOverdue = checkOutStr < todayStr;
+                  const isOverdue = stayIsOverdue(b, todayStr);
                   return (
                     <article key={b.id} className="p-4 space-y-3">
                       <div className="flex items-start justify-between gap-2">
@@ -4609,7 +4718,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                       <div className="grid grid-cols-2 gap-2 text-xs">
                         <div className="min-w-0">
                           <span className="block text-[10px] font-bold uppercase text-slate-400">Stay</span>
-                          <span className="font-semibold text-slate-800">{checkInStr} → {checkOutStr}</span>
+                          <span className="font-semibold text-slate-800">{isHourlyStay(b) ? stayDateLabel(b, 'checkIn', propertyDetails?.timeZone) : checkInStr} → {isHourlyStay(b) ? stayDateLabel(b, 'checkOut', propertyDetails?.timeZone) : checkOutStr}</span>
                         </div>
                         <div className="text-right">
                           <span className="block text-[10px] font-bold uppercase text-slate-400">Balance</span>
@@ -4775,6 +4884,17 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
             </div>
           </div>
 
+          {calendarHourlyBookings.length > 0 && (
+            <section aria-label="Hourly reservations" className="rounded-xl border bg-background p-4 text-foreground">
+              <h3 className="mb-2 text-sm font-bold">Hourly reservations</h3>
+              <div className="max-h-56 divide-y overflow-auto">
+                {calendarHourlyBookings.map(booking => <div key={booking.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-xs">
+                    <span className="font-semibold">{booking.guestName} · {booking.rooms?.map(room => room.assignment?.room?.number).filter(Boolean).join(', ') || 'Unassigned'}</span>
+                    <span>{stayDateLabel(booking, 'checkIn', propertyDetails?.timeZone)} → {stayDateLabel(booking, 'checkOut', propertyDetails?.timeZone)}</span>
+                  </div>)}
+              </div>
+            </section>
+          )}
           {/* Unassigned Reservations Banner for 3.6 Calendar */}
           {unallocatedBookings.length > 0 && (
             <div className="p-4 rounded-3xl bg-amber-50 border border-amber-200 shadow-xs space-y-3">
@@ -4977,7 +5097,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                   const checkOutStr = b.checkOut ? String(b.checkOut).slice(0, 10) : '—';
                   const balance = Number(b.balanceAmount ?? Math.max(0, Number(b.grandTotal || 0) - Number(b.paidAmount || 0)));
                   const isDueToday = checkOutStr === todayStr;
-                  const isOverdue = checkOutStr < todayStr;
+                  const isOverdue = stayIsOverdue(b, todayStr);
                   return (
                     <article key={b.id} className="p-4 space-y-3">
                       <div className="flex items-start justify-between gap-2">
@@ -4994,7 +5114,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                       <div className="grid grid-cols-2 gap-2 text-xs">
                         <div className="min-w-0">
                           <span className="block text-[10px] font-bold uppercase text-slate-400">Stay</span>
-                          <span className="font-semibold text-slate-800">{checkInStr} → {checkOutStr}</span>
+                          <span className="font-semibold text-slate-800">{isHourlyStay(b) ? stayDateLabel(b, 'checkIn', propertyDetails?.timeZone) : checkInStr} → {isHourlyStay(b) ? stayDateLabel(b, 'checkOut', propertyDetails?.timeZone) : checkOutStr}</span>
                         </div>
                         <div className="text-right">
                           <span className="block text-[10px] font-bold uppercase text-slate-400">Balance</span>
@@ -5160,7 +5280,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                   const checkOutStr = b.checkOut ? String(b.checkOut).slice(0, 10) : '—';
                   const balance = Number(b.balanceAmount ?? Math.max(0, Number(b.grandTotal || 0) - Number(b.paidAmount || 0)));
                   const isDueToday = checkOutStr === todayStr;
-                  const isOverdue = checkOutStr < todayStr;
+                  const isOverdue = stayIsOverdue(b, todayStr);
                   return (
                     <article key={b.id} className="p-4 space-y-3">
                       <div className="flex items-start justify-between gap-2">
@@ -5177,7 +5297,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                       <div className="grid grid-cols-2 gap-2 text-xs">
                         <div className="min-w-0">
                           <span className="block text-[10px] font-bold uppercase text-slate-400">Stay</span>
-                          <span className="font-semibold text-slate-800">{checkInStr} → {checkOutStr}</span>
+                          <span className="font-semibold text-slate-800">{isHourlyStay(b) ? stayDateLabel(b, 'checkIn', propertyDetails?.timeZone) : checkInStr} → {isHourlyStay(b) ? stayDateLabel(b, 'checkOut', propertyDetails?.timeZone) : checkOutStr}</span>
                         </div>
                         <div className="text-right">
                           <span className="block text-[10px] font-bold uppercase text-slate-400">Balance</span>
@@ -5247,6 +5367,27 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
 
             <form onSubmit={handleCreateBooking} className="space-y-4">
               {/* Channel & Instant Checkin Toggles */}
+              <label className="block text-xs font-bold text-slate-700">
+                Stay type
+                <select className="mt-1 w-full rounded-xl border px-3 py-2" value={bookingForm.stayMode || 'NIGHTLY'} onChange={e => {
+                  const stayMode = e.target.value;
+                  setHourlySlots(null);
+                  setHourlyQuoteResult(null);
+                  bookingIdempotencyKey.current = null;
+                  setBookingForm(prev => ({
+                    ...prev, stayMode, checkInTime: '', roomId: '', advanceAmount: '0',
+                    ...(stayMode === 'HOURLY' ? {
+                      checkIn: prev.checkIn < hotelToday ? hotelToday : prev.checkIn,
+                      autoCheckIn: false,
+                      identityVerified: false,
+                    } : {}),
+                  }));
+                }}>
+                  <option value="NIGHTLY">Overnight</option>
+                  <option value="HOURLY">Hourly / Day-use</option>
+                </select>
+              </label>
+
               <div className="p-3 rounded-2xl bg-emerald-50/50 border border-emerald-200 space-y-2.5">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
@@ -5254,7 +5395,8 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                       type="checkbox"
                       id="autoCheckIn"
                       checked={bookingForm.autoCheckIn}
-                      onChange={(e) => setBookingForm({ ...bookingForm, autoCheckIn: e.target.checked, ...(e.target.checked ? {} : { identityVerified: false }) })}
+                      disabled={hourlyBooking && !canCheckInHourly && !bookingForm.autoCheckIn}
+                      onChange={(e) => setBookingForm({ ...bookingForm, autoCheckIn: e.target.checked, ...(e.target.checked ? {} : { identityVerified: false }), ...(hourlyBooking ? { roomId: '' } : {}) })}
                       className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer"
                     />
                     <label htmlFor="autoCheckIn" className="text-xs font-bold text-emerald-950 cursor-pointer">
@@ -5271,6 +5413,9 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                     <option value="CHANNEL_MANAGER">Online / Channel Manager</option>
                   </select>
                 </div>
+                {hourlyBooking && !canCheckInHourly && (
+                  <p className="text-xs text-slate-600">Instant check-in requires a started slot and a room ready for guests.</p>
+                )}
                 {bookingForm.autoCheckIn && (
                   <label className="flex items-center gap-2 pt-2 border-t border-emerald-200/70 text-xs font-bold text-emerald-950 cursor-pointer">
                     <input
@@ -5313,66 +5458,19 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                 </div>
               </div>
 
-              {/* Stay Dates */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-[11px] font-bold text-slate-600 block mb-1">Check-in Date *</label>
-                  <input
-                    type="date"
-                    required
-                    value={bookingForm.checkIn}
-                    onChange={(e) => {
-                      const newCheckIn = e.target.value;
-                      const cOut = bookingForm.checkOut ? new Date(bookingForm.checkOut) : new Date();
-                      const cIn = new Date(newCheckIn);
-                      const diffTime = Math.max(86400000, cOut.getTime() - cIn.getTime());
-                      const nights = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
-                      const selectedRt = roomTypes.find((rt) => rt.id === bookingForm.roomTypeId) || roomTypes[0];
-                      const nightlyRate = Number(selectedRt?.basePrice ?? 0);
-                      const newTotal = nights * nightlyRate;
-                      setBookingForm((prev) => ({
-                        ...prev,
-                        checkIn: newCheckIn,
-                        totalAmount: String(newTotal)
-                      }));
-                    }}
-                    className="w-full text-xs rounded-xl border border-slate-200 px-3 py-2 font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="text-[11px] font-bold text-slate-600 block mb-1">Check-out Date *</label>
-                  <input
-                    type="date"
-                    required
-                    value={bookingForm.checkOut}
-                    onChange={(e) => {
-                      const newCheckOut = e.target.value;
-                      const cIn = bookingForm.checkIn ? new Date(bookingForm.checkIn) : new Date();
-                      const cOut = new Date(newCheckOut);
-                      const diffTime = Math.max(86400000, cOut.getTime() - cIn.getTime());
-                      const nights = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
-                      const selectedRt = roomTypes.find((rt) => rt.id === bookingForm.roomTypeId) || roomTypes[0];
-                      const nightlyRate = Number(selectedRt?.basePrice ?? 0);
-                      const newTotal = nights * nightlyRate;
-                      setBookingForm((prev) => ({
-                        ...prev,
-                        checkOut: newCheckOut,
-                        totalAmount: String(newTotal)
-                      }));
-                    }}
-                    className="w-full text-xs rounded-xl border border-slate-200 px-3 py-2 font-mono"
-                  />
-                </div>
-              </div>
-
-              {/* Category & Room Picker */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-[11px] font-bold text-slate-600 block mb-1">Room Category *</label>
                   <select
                     value={bookingForm.roomTypeId}
                     onChange={(e) => {
                       const newTypeId = e.target.value;
+                      if (hourlyBooking) {
+                        setBookingForm(prev => ({
+                          ...prev, roomTypeId: newTypeId, checkInTime: '', roomId: '',
+                          advanceAmount: '0', autoCheckIn: false, identityVerified: false,
+                        }));
+                        return;
+                      }
                       const selectedRt = roomTypes.find((rt) => rt.id === newTypeId) || roomTypes[0];
                       const cIn = bookingForm.checkIn ? new Date(bookingForm.checkIn) : new Date();
                       const cOut = bookingForm.checkOut ? new Date(bookingForm.checkOut) : new Date();
@@ -5395,7 +5493,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                       setBookingForm((prev) => ({
                         ...prev,
                         roomTypeId: newTypeId,
-                        roomId: matchingRoom ? matchingRoom.id : '',
+                        roomId: matchingRoom?.id || '',
                         totalAmount: String(newTotal)
                       }));
                     }}
@@ -5404,15 +5502,130 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                     <option value="">Select Room Type</option>
                     {roomTypes.map((rt) => (
                       <option key={rt.id} value={rt.id}>
-                        {rt.name} (₹{Number(rt.basePrice ?? 0)}/night)
+                        {rt.name}{!hourlyBooking && ' (₹' + Number(rt.basePrice ?? 0) + '/night)'}
                       </option>
                     ))}
                   </select>
                 </div>
 
+              {/* Stay Dates */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[11px] font-bold text-slate-600 block mb-1">Check-in Date *</label>
+                  <input
+                    type="date"
+                    required
+                    min={hourlyBooking ? hotelToday : undefined}
+                    value={bookingForm.checkIn}
+                    onChange={(e) => {
+                      const newCheckIn = e.target.value;
+                      if (hourlyBooking) {
+                        setBookingForm(prev => ({
+                          ...prev, checkIn: newCheckIn, checkInTime: '', roomId: '',
+                          advanceAmount: '0', autoCheckIn: false, identityVerified: false,
+                        }));
+                        return;
+                      }
+                      const cOut = bookingForm.checkOut ? new Date(bookingForm.checkOut) : new Date();
+                      const cIn = new Date(newCheckIn);
+                      const diffTime = Math.max(86400000, cOut.getTime() - cIn.getTime());
+                      const nights = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
+                      const selectedRt = roomTypes.find((rt) => rt.id === bookingForm.roomTypeId) || roomTypes[0];
+                      const nightlyRate = Number(selectedRt?.basePrice ?? 0);
+                      const newTotal = nights * nightlyRate;
+                      setBookingForm((prev) => ({
+                        ...prev,
+                        checkIn: newCheckIn,
+                        totalAmount: String(newTotal)
+                      }));
+                    }}
+                    className="w-full text-xs rounded-xl border border-slate-200 px-3 py-2 font-mono"
+                  />
+                </div>
+                {hourlyBooking ? (
+                  <label className="text-[11px] font-bold text-slate-600">
+                    Check-in time
+                    <select required disabled={!timeSlots.length} value={bookingForm.checkInTime || ''} className="mt-1 w-full rounded-xl border px-3 py-2 text-xs" onChange={e => {
+                      bookingIdempotencyKey.current = null;
+                      setBookingForm(prev => ({ ...prev, checkInTime: e.target.value, roomId: '', advanceAmount: '0', autoCheckIn: false, identityVerified: false }));
+                    }}>
+                      <option value="">{!bookingForm.checkIn ? 'Choose a check-in date' : timeSlots.length ? 'Select a time' : hourlyLoading ? 'Loading available times…' : hourlyError ? 'Times unavailable' : 'No available times'}</option>
+                      {timeSlots.map(slot => <option key={slot.checkInTime} value={slot.checkInTime}>{slot.checkInTime} · {slot.count} available</option>)}
+                    </select>
+                    {hourlyQuote && <span className="mt-1 block">Checkout {formatHourlyTime(hourlyQuote.hourlySchedule?.endsAt, hourlyQuote.timeZone)}</span>}
+                  </label>
+                ) : <div>
+                  <label className="text-[11px] font-bold text-slate-600 block mb-1">Check-out Date *</label>
+                  <input
+                    type="date"
+                    required
+                    value={bookingForm.checkOut}
+                    onChange={(e) => {
+                      const newCheckOut = e.target.value;
+                      const cIn = bookingForm.checkIn ? new Date(bookingForm.checkIn) : new Date();
+                      const cOut = new Date(newCheckOut);
+                      const diffTime = Math.max(86400000, cOut.getTime() - cIn.getTime());
+                      const nights = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
+                      const selectedRt = roomTypes.find((rt) => rt.id === bookingForm.roomTypeId) || roomTypes[0];
+                      const nightlyRate = Number(selectedRt?.basePrice ?? 0);
+                      const newTotal = nights * nightlyRate;
+                      setBookingForm((prev) => ({
+                        ...prev,
+                        checkOut: newCheckOut,
+                        totalAmount: String(newTotal)
+                      }));
+                    }}
+                    className="w-full text-xs rounded-xl border border-slate-200 px-3 py-2 font-mono"
+                  />
+                </div>}
+              </div>
+              {hourlyBooking && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <p role="status" className={hourlyError ? 'text-xs text-red-700' : 'text-xs text-slate-600'}>
+                    {hourlyLoading
+                      ? bookingForm.checkInTime ? 'Checking price and rooms…' : 'Checking available start times…'
+                      : hourlyError || (timeSlots.length
+                        ? currentHourlySlots.packHours + '-hour stay · hotel local time'
+                        : currentHourlySlots ? 'No times available. Try another date or room category.' : 'Choose a date and room category to see available times.')}
+                  </p>
+                  {!hourlyLoading && (hourlyError || (currentHourlySlots && !timeSlots.length)) && (
+                    <button type="button" onClick={refreshHourlyTimes} className="text-xs font-semibold text-emerald-700 underline">Refresh times</button>
+                  )}
+                </div>
+              )}
+
+              {hourlyBooking && (
+                <div className="grid grid-cols-2 gap-3">
+                  {[['adults', 'Adults', 1], ['children', 'Children', 0]].map(([field, label, min]) => (
+                    <label className="text-[11px] font-bold text-slate-600" key={field}>
+                      {label}
+                      <input
+                        type="number"
+                        min={min}
+                        max={20}
+                        required
+                        value={bookingForm[field]}
+                        className="mt-1 w-full rounded-xl border px-3 py-2 text-xs"
+                        onChange={event => {
+                          const value = event.target.value;
+                          setBookingForm(prev => ({ ...prev, [field]: value, roomId: '', advanceAmount: '0', autoCheckIn: false, identityVerified: false }));
+                        }}
+                      />
+                    </label>
+                  ))}
+                </div>
+              )}
+
+              {/* Room assignment */}
+              <div>
                 <div>
                   <label className="text-[11px] font-bold text-slate-600 block mb-1">Assign Physical Room</label>
-                  <select
+                  {hourlyBooking ? (
+                    <select disabled={!hourlyQuote || hourlyLoading || Boolean(hourlyError)} value={bookingForm.roomId} className="w-full rounded-xl border px-3 py-2 text-xs" onChange={e => setBookingForm(prev => ({ ...prev, roomId: e.target.value }))}>
+                      <option value="">Assign an available room automatically</option>
+                      {(bookingForm.autoCheckIn ? readyHourlyRooms : hourlyQuote?.rooms ?? []).map(room => <option key={room.id} value={room.id}>Room {room.number}</option>)}
+                    </select>
+                  ) : <select
                     value={bookingForm.roomId}
                     onChange={(e) => {
                       const newRoomId = e.target.value;
@@ -5470,7 +5683,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                           })}
                       </optgroup>
                     )}
-                  </select>
+                  </select>}
                 </div>
               </div>
 
@@ -5481,7 +5694,7 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                     <label className="text-[11px] font-bold text-slate-600 block">Total Stay (₹) *</label>
                     {bookingPricingPreview && (
                       <span className="text-[9px] text-emerald-800 font-mono font-bold bg-emerald-100/70 px-1 py-0.2 rounded border border-emerald-300">
-                        ₹{bookingPricingPreview.nightlyRate} × {bookingPricingPreview.nights}N
+                        {hourlyBooking ? (hourlyQuote?.hourlySchedule?.packHours ? hourlyQuote.hourlySchedule.packHours + 'h pack' : 'Hourly pack') : '₹' + bookingPricingPreview.nightlyRate + ' × ' + bookingPricingPreview.nights + 'N'}
                       </span>
                     )}
                   </div>
@@ -5489,12 +5702,12 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                     type="number"
                     required
                     placeholder="Auto-calculated"
-                    value={bookingForm.totalAmount}
+                    value={hourlyBooking ? hourlyQuote?.grandTotal ?? '' : bookingForm.totalAmount}
                     readOnly
                     className="w-full text-xs rounded-xl border border-slate-200 px-3 py-2 font-mono font-black text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none bg-emerald-50/20"
                   />
                   <span className="text-[9px] text-slate-400 block mt-0.5 truncate">
-                    {bookingPricingLoading ? 'Loading applicable nightly rates…' : bookingPricingError || `${bookingPricingPreview.nights} night(s); nightly rates applied automatically`}
+                    {hourlyBooking ? (hourlyQuote ? 'Includes ₹' + hourlyQuote.taxTotal + ' tax' : 'Select a slot for a live price') : bookingPricingLoading ? 'Loading applicable nightly rates…' : bookingPricingError || (bookingPricingPreview.nights + ' night(s); nightly rates applied automatically')}
                   </span>
                 </div>
                 <div>
@@ -5502,7 +5715,8 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                     <label className="text-[11px] font-bold text-slate-600 block">Advance Collected (₹)</label>
                     <button
                       type="button"
-                      onClick={() => setBookingForm((prev) => ({ ...prev, advanceAmount: prev.totalAmount || String(bookingPricingPreview.calculatedTotal) }))}
+                      disabled={hourlyBooking && (!hourlyQuote || hourlyLoading || Boolean(hourlyError))}
+                      onClick={() => setBookingForm((prev) => ({ ...prev, advanceAmount: String(bookingPricingPreview.calculatedTotal) }))}
                       className="text-[9px] font-bold text-emerald-700 hover:underline"
                     >
                       Full Stay
@@ -5510,13 +5724,17 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                   </div>
                   <input
                     type="number"
+                    min="0"
+                    max={bookingPricingPreview.calculatedTotal}
+                    step="0.01"
+                    disabled={hourlyBooking && (!hourlyQuote || hourlyLoading || Boolean(hourlyError))}
                     placeholder="0"
                     value={bookingForm.advanceAmount}
                     onChange={(e) => setBookingForm({ ...bookingForm, advanceAmount: e.target.value })}
                     className="w-full text-xs rounded-xl border border-slate-200 px-3 py-2 font-mono font-bold text-emerald-800 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                   />
                   <span className="text-[9px] text-slate-400 block mt-0.5 truncate">
-                    {`₹${Math.max(0, Number(bookingForm.totalAmount || bookingPricingPreview.calculatedTotal) - Number(bookingForm.advanceAmount || 0)).toLocaleString('en-IN')} due after advance`}
+                    {`₹${Math.max(0, bookingPricingPreview.calculatedTotal - Number(bookingForm.advanceAmount || 0)).toLocaleString('en-IN')} due after advance`}
                   </span>
                 </div>
                 <div>
@@ -5545,7 +5763,9 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                 </button>
                 <button
                   type="submit"
-                  disabled={bookingSubmitting || bookingPricingLoading || Boolean(bookingPricingError) || bookingPricingPreview.calculatedTotal <= 0 || bookingPricingPreview.nightlyRates.some((rate) => rate <= 0)}
+                  disabled={bookingSubmitting || bookingPricingPreview.calculatedTotal <= 0 || (hourlyBooking
+                    ? hourlyLoading || Boolean(hourlyError) || !hourlyQuote || (bookingForm.autoCheckIn && !canCheckInHourly)
+                    : bookingPricingLoading || Boolean(bookingPricingError) || bookingPricingPreview.nightlyRates.some(rate => rate <= 0))}
                   className="px-5 py-2.5 rounded-xl bg-[#007F5F] hover:bg-[#004D39] text-white text-xs font-black shadow-sm"
                 >
                   {bookingSubmitting ? 'Saving…' : bookingForm.autoCheckIn ? 'Confirm & Check In' : 'Confirm Reservation'}
@@ -5949,10 +6169,11 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
           <div className="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 space-y-5 animate-in fade-in zoom-in-95 my-8">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="font-mono text-xs font-bold text-slate-500">
                     #{selectedBookingForDetails.bookingNumber}
                   </span>
+                  <ReservationStatus status={selectedBookingForDetails.status} />
                   {selectedBookingForDetails.channel === 'APP' || selectedBookingForDetails.channel === 'WEB' ? (
                     <span className="px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 text-[10px] font-bold flex items-center gap-1">
                       <Smartphone className="w-3 h-3 text-purple-600" />
@@ -5988,23 +6209,20 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                   <div>
                     <span className="text-slate-400 text-[10px] block">Check-In</span>
                     <span className="font-bold text-slate-900 font-mono">
-                      {selectedBookingForDetails.checkIn ? String(selectedBookingForDetails.checkIn).slice(0, 10) : '—'}
+                      {stayDateLabel(selectedBookingForDetails, 'checkIn', propertyDetails?.timeZone)}
                     </span>
-                    <span className="text-[11px] text-slate-500 block">
-                      Arrival: {selectedBookingForDetails.arrivalTime || '12:00 PM'}
-                    </span>
+                    {selectedBookingForDetails.arrivalTime && <span className="text-[11px] text-slate-500 block">Arrival: {selectedBookingForDetails.arrivalTime}</span>}
                   </div>
                   <div>
                     <span className="text-slate-400 text-[10px] block">Check-Out</span>
                     <span className="font-bold text-slate-900 font-mono">
-                      {selectedBookingForDetails.checkOut ? String(selectedBookingForDetails.checkOut).slice(0, 10) : '—'}
+                      {stayDateLabel(selectedBookingForDetails, 'checkOut', propertyDetails?.timeZone)}
                     </span>
-                    <span className="text-[11px] text-slate-500 block">Departure: by 11:00 AM</span>
                   </div>
                 </div>
                 <div className="pt-2 border-t border-slate-200/60 flex items-center justify-between text-slate-600 font-mono text-[11px]">
                   <span>Total Duration:</span>
-                  <span className="font-bold text-slate-900">{selectedBookingForDetails.nightsCount || 1} Night(s)</span>
+                  <span className="font-bold text-slate-900">{stayDurationLabel(selectedBookingForDetails)}</span>
                 </div>
               </div>
 
@@ -6021,12 +6239,12 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 text-[10px] block">Allocated Room</span>
+                    <span className="text-slate-500 text-[10px] block">{selectedBookingForDetails.status === 'CANCELLED' ? 'Previous room' : 'Allocated room'}</span>
                     {selectedBookingForDetails.rooms?.[0]?.assignment?.room?.number ? (
                       <span className="font-mono font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-md inline-block">
                         Room #{selectedBookingForDetails.rooms[0].assignment.room.number}
                       </span>
-                    ) : (
+                    ) : selectedBookingForDetails.status === 'CANCELLED' ? <span>—</span> : (
                       <span className="font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-md inline-block">
                         ⚠️ Pending Allocation
                       </span>
@@ -6072,7 +6290,8 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
               )}
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+            <div role="group" aria-label="Reservation details actions" className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-slate-100">
+              <HotelBookingActions booking={selectedBookingForDetails} onSaved={onBookingActionSaved} />
               <button
                 type="button"
                 onClick={() => setSelectedBookingForDetails(null)}

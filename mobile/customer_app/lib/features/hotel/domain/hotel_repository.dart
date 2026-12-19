@@ -16,6 +16,13 @@ abstract interface class HotelRepository {
 
   Future<List<HotelRoomType>> getRoomTypes(String propertyId);
 
+  Future<List<String>> getHourlyStartTimes({
+    required String propertyId,
+    required String roomTypeId,
+    required String checkIn,
+    required int roomCount,
+  });
+
   Future<HotelQuote> getQuote({
     required String propertyId,
     required String checkIn,

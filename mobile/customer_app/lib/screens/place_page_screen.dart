@@ -495,15 +495,31 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
     );
   }
 
+  Map<String, dynamic> _profileSection(String key) {
+    final section = _profileData?[key];
+    return section is Map<String, dynamic> ? section : const {};
+  }
+
   void _openSelectRooms() {
-    Navigator.of(context, rootNavigator: true).push(
-      MaterialPageRoute(
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/hotel/rooms'),
         builder: (_) => HotelRoomsSelectionScreen(
           businessId: widget.businessId ?? '',
           branchId: widget.branchId,
           propertyName: widget.placeName,
           address: _effectiveAddress,
-          phone: widget.phone,
+          phone: _effectivePhone,
+          saved: _isSaved,
+          preferHourly: true,
+          onEnquire: _openDirectChat,
+          profilePolicies: _profileSection('policies'),
+          propertyVibe: _profileSection('vibe'),
+          onShare: _sharePlace,
+          onToggleSaved: () async {
+            await _toggleFavorite();
+            return _isSaved;
+          },
         ),
       ),
     );
@@ -1006,8 +1022,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
               children: [
                 // Category eyebrow badge
                 Container(
-                  height: 28,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                   decoration: BoxDecoration(
                     color: context.heyLane.surface.withValues(alpha: 0.18),
                     borderRadius: HeyLaneRadius.borderFull,
@@ -1029,14 +1044,16 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      Text(
-                        widget.categoryEyebrow,
-                        style: const TextStyle(
-                          fontFamily: 'Geist',
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.7,
-                          color: HeyLaneColors.white,
+                      Flexible(
+                        child: Text(
+                          widget.categoryEyebrow,
+                          style: const TextStyle(
+                            fontFamily: 'Geist',
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.7,
+                            color: HeyLaneColors.white,
+                          ),
                         ),
                       ),
                     ],
@@ -1063,7 +1080,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                           if (effectiveSubtitle.isEmpty) return const SizedBox.shrink();
                           return Text(
                             effectiveSubtitle,
-                            style: HeyLaneType.bodyS(color: Colors.white.withValues(alpha: 0.88)),
+                            style: HeyLaneType.bodyL(color: Colors.white.withValues(alpha: 0.88)),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           );
@@ -1328,11 +1345,11 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
             ),
             const SizedBox(width: 5),
             Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: labelColor, fontSize: 13, height: 1.2, fontWeight: FontWeight.w700))),
+              style: TextStyle(color: labelColor, fontSize: 15, height: 1.2, fontWeight: FontWeight.w700))),
           ]),
           const SizedBox(height: 6),
-          Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
-            style: HeyLaneType.caption(color: context.heyLane.muted).copyWith(fontSize: 11, height: 1.3)),
+          Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+            style: HeyLaneType.bodyS(color: context.heyLane.muted)),
         ]),
       ),
     ),
@@ -3307,6 +3324,13 @@ class HotelRoomsSelectionScreen extends StatelessWidget {
   final String propertyName;
   final String? address;
   final String? phone;
+  final bool saved;
+  final bool preferHourly;
+  final VoidCallback? onEnquire;
+  final Future<void> Function()? onShare;
+  final Future<bool> Function()? onToggleSaved;
+  final Map<String, dynamic> profilePolicies;
+  final Map<String, dynamic> propertyVibe;
 
   const HotelRoomsSelectionScreen({
     super.key,
@@ -3315,6 +3339,13 @@ class HotelRoomsSelectionScreen extends StatelessWidget {
     required this.propertyName,
     this.address,
     this.phone,
+    this.saved = false,
+    this.preferHourly = false,
+    this.onEnquire,
+    this.onShare,
+    this.onToggleSaved,
+    this.profilePolicies = const {},
+    this.propertyVibe = const {},
   });
 
   @override
@@ -3325,6 +3356,14 @@ class HotelRoomsSelectionScreen extends StatelessWidget {
       propertyName: propertyName,
       address: address,
       phone: phone,
+      saved: saved,
+      preferHourly: preferHourly,
+      onEnquire: onEnquire,
+      reserveTabBarSpace: Navigator.of(context) != Navigator.of(context, rootNavigator: true),
+      onShare: onShare,
+      onToggleSaved: onToggleSaved,
+      profilePolicies: profilePolicies,
+      propertyVibe: propertyVibe,
     );
   }
 }

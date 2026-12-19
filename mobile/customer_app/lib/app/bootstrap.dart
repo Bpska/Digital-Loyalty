@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:scanloyal_customer/features/ordering/presentation/ordering_providers.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:scanloyal_customer/core/theme/flutter_material.dart';
@@ -80,7 +82,6 @@ import 'package:scanloyal_customer/features/chat/chat_providers.dart';
 Future<void> bootstrap(AppEnvironment environment, {Widget? rootWidget}) async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
-  await PushNotificationService.instance.initialize();
 
   PerformanceTracker.instance.startFrameTracking();
   AppImageCacheConfig.configureBoundedImageCache();
@@ -274,4 +275,11 @@ Future<void> bootstrap(AppEnvironment environment, {Widget? rootWidget}) async {
       child: rootWidget!,
     ),
   );
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(
+      PushNotificationService.instance.initialize().catchError(
+        (Object error) => debugPrint('Push initialization failed: $error'),
+      ),
+    );
+  });
 }

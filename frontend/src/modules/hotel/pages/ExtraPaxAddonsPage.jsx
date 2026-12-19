@@ -9,42 +9,66 @@ import {
   Layers,
   Baby,
   BedDouble,
-  Sliders,
-  ShieldCheck
+  Sliders
 } from 'lucide-react';
 import { hotelApi } from '../api/hotelApi';
 import { hotelRealtimeBus, HOTEL_EVENTS } from '../hooks/useHotelRealtime';
+import { safeErrorMessage } from '@/core/api/apiError';
 
-export default function ExtraPaxAddonsPage({ initialTab = 'extra-pax' }) {
+const defaultHourlyConfig = { enabled: false, packHours: 3, checkInWindowStart: '08:00', checkInWindowEnd: '20:00', turnaroundBufferMin: 30, tariffRate: 999 };
+
+export default function ExtraPaxAddonsPage({ initialTab = 'extra-pax', propertyId }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState('');
   const [activeTab, setActiveTab] = useState(() => (initialTab === 'hourly' ? 'hourly' : 'extra-pax')); // extra-pax, hourly
   const [configs, setConfigs] = useState([]);
-  const [hourlyConfig, setHourlyConfig] = useState({
-    enabled: false,
-    packHours: 3,
-    checkInWindowStart: '08:00',
-    checkInWindowEnd: '20:00',
-    turnaroundBufferMin: 30,
-    tariffRate: 999
-  });
+  const [properties, setProperties] = useState([]);
+  const [selectedId, setSelectedId] = useState('');
+  const [hourlyConfig, setHourlyConfig] = useState(defaultHourlyConfig);
+  const [loadedPropertyId, setLoadedPropertyId] = useState('');
+  const activePropertyId = propertyId || selectedId;
 
   useEffect(() => {
+    if (propertyId) return;
+    let current = true;
+    hotelApi.getProperties().then(response => {
+      if (!current) return;
+      const list = Array.isArray(response) ? response : response?.data ?? [];
+      setProperties(list);
+      const saved = localStorage.getItem('klyro_selected_hotel_property_id');
+      setSelectedId(list.find(item => item.id === saved)?.id || list[0]?.id || '');
+      if (!list.length) setLoading(false);
+    }).catch(() => { if (current) setLoading(false); });
+    return () => { current = false; };
+  }, [propertyId]);
+
+  useEffect(() => {
+    if (!activePropertyId) return;
+    let current = true;
     async function loadData() {
       setLoading(true);
+      setLoadedPropertyId('');
       try {
-        const res = await hotelApi.getExtraPax();
-        if (res?.configs) setConfigs(res.configs);
-        if (res?.hourlyStayConfig) setHourlyConfig(res.hourlyStayConfig);
+        const response = await hotelApi.getExtraPax(activePropertyId);
+        const res = response?.data ?? response;
+        if (!current) return;
+        setConfigs(res?.configs ?? []);
+        setHourlyConfig(res?.hourlyStayConfig ?? defaultHourlyConfig);
+        setLoadedPropertyId(activePropertyId);
       } catch (e) {
-        console.warn('Extra pax load fallback:', e);
+        if (current) {
+          setConfigs([]);
+          setHourlyConfig(defaultHourlyConfig);
+          setToast('Could not load hourly settings for this property.');
+        }
       } finally {
-        setLoading(false);
+        if (current) setLoading(false);
       }
     }
     loadData();
-  }, []);
+    return () => { current = false; };
+  }, [activePropertyId]);
 
   const showToast = (msg) => {
     setToast(msg);
@@ -59,19 +83,27 @@ export default function ExtraPaxAddonsPage({ initialTab = 'extra-pax' }) {
     });
   };
 
-  const handleSaveAll = async () => {
+  const handleSave = async (event) => {
+    event.preventDefault();
+    if (!activePropertyId || loadedPropertyId !== activePropertyId || loading) return;
+    const savingHourly = activeTab === 'hourly';
+    if (savingHourly && hourlyConfig.checkInWindowStart > hourlyConfig.checkInWindowEnd) {
+      showToast('Latest check-in must be at or after earliest check-in.');
+      return;
+    }
     setSaving(true);
     try {
-      await Promise.all([
-        hotelApi.updateHourlyStays({
-          enabled: Boolean(hourlyConfig.enabled),
-          packHours: Number(hourlyConfig.packHours || 3),
-          checkInWindowStart: hourlyConfig.checkInWindowStart || '08:00',
-          checkInWindowEnd: hourlyConfig.checkInWindowEnd || '20:00',
-          turnaroundBufferMin: Number(hourlyConfig.turnaroundBufferMin ?? 30),
-          tariffRate: Number(hourlyConfig.tariffRate ?? 999),
-        }),
-        ...configs.map((cfg) =>
+      if (savingHourly) {
+        await hotelApi.updateHourlyStays({
+          enabled: hourlyConfig.enabled,
+          packHours: Number(hourlyConfig.packHours),
+          checkInWindowStart: hourlyConfig.checkInWindowStart,
+          checkInWindowEnd: hourlyConfig.checkInWindowEnd,
+          turnaroundBufferMin: Number(hourlyConfig.turnaroundBufferMin),
+          tariffRate: Number(hourlyConfig.tariffRate),
+        }, activePropertyId);
+      } else {
+        await Promise.all(configs.map((cfg) =>
           hotelApi.updateExtraPax({
             roomTypeId: cfg.roomTypeId,
             baseOccupancy: Number(cfg.baseOccupancy ?? 2),
@@ -81,35 +113,15 @@ export default function ExtraPaxAddonsPage({ initialTab = 'extra-pax' }) {
             earlyCheckInFee: Number(cfg.earlyCheckInFee ?? 400),
             lateCheckOutFee: Number(cfg.lateCheckOutFee ?? 400),
             feeType: cfg.feeType || 'FLAT',
-          }),
-        ),
-      ]);
-      showToast('Extra pax & hourly stay settings saved and synced with User App!');
-      hotelRealtimeBus.emit(HOTEL_EVENTS.RESTRICTION_CHANGED, { action: 'EXTRA_PAX_SAVED' });
+          }, activePropertyId),
+        ));
+      }
+      showToast(savingHourly ? 'Hourly booking settings saved.' : 'Extra guest settings saved.');
+      hotelRealtimeBus.emit(HOTEL_EVENTS.RESTRICTION_CHANGED, { action: savingHourly ? 'HOURLY_STAYS_SAVED' : 'EXTRA_PAX_SAVED' });
     } catch (err) {
-      showToast(err?.response?.data?.message || err?.message || 'Failed to save settings.');
+      showToast(safeErrorMessage(err, 'Failed to save settings.'));
     } finally {
       setSaving(false);
-    }
-  };
-
-  const handleToggleHourly = async () => {
-    const nextState = !hourlyConfig.enabled;
-    setHourlyConfig(prev => ({ ...prev, enabled: nextState }));
-    try {
-      await hotelApi.updateHourlyStays({
-        enabled: nextState,
-        packHours: Number(hourlyConfig.packHours || 3),
-        checkInWindowStart: hourlyConfig.checkInWindowStart || '08:00',
-        checkInWindowEnd: hourlyConfig.checkInWindowEnd || '20:00',
-        turnaroundBufferMin: Number(hourlyConfig.turnaroundBufferMin ?? 30),
-        tariffRate: Number(hourlyConfig.tariffRate ?? 999),
-      });
-      showToast(`Hourly stays pack is now ${nextState ? 'ENABLED' : 'DISABLED'} on User App.`);
-      hotelRealtimeBus.emit(HOTEL_EVENTS.RESTRICTION_CHANGED, { action: 'HOURLY_STAYS_TOGGLED', enabled: nextState });
-    } catch (err) {
-      setHourlyConfig(prev => ({ ...prev, enabled: !nextState }));
-      showToast(err?.response?.data?.message || 'Failed to update hourly stay toggle.');
     }
   };
 
@@ -117,7 +129,16 @@ export default function ExtraPaxAddonsPage({ initialTab = 'extra-pax' }) {
     <div className="min-h-screen bg-slate-50 flex flex-col">
 
 
-      <main className="owner-page-container flex-1 p-4 md:p-6 max-w-7xl mx-auto w-full space-y-6">
+      <main className="flex-1">
+        <form onSubmit={handleSave} className="owner-page-container p-4 md:p-6 max-w-7xl mx-auto w-full space-y-6">
+        {!propertyId && properties.length > 1 && (
+          <label className="grid max-w-sm gap-1 text-sm font-semibold">
+            Hotel property
+            <select className="rounded-lg border p-2" value={selectedId} disabled={saving} onChange={event => { setLoading(true); setSelectedId(event.target.value); }}>
+              {properties.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </select>
+          </label>
+        )}
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-5 rounded-3xl border border-slate-200 shadow-sm">
           <div>
@@ -134,17 +155,17 @@ export default function ExtraPaxAddonsPage({ initialTab = 'extra-pax' }) {
           </div>
 
           <button
-            onClick={handleSaveAll}
-            disabled={saving}
+            type="submit"
+            disabled={saving || loading || !activePropertyId || loadedPropertyId !== activePropertyId}
             className="px-5 py-2.5 bg-teal-700 hover:bg-teal-800 disabled:opacity-60 text-white rounded-xl text-xs font-bold shadow flex items-center gap-1.5 transition-colors self-start md:self-auto"
           >
             <Save className="w-3.5 h-3.5" />
-            <span>{saving ? 'Saving...' : 'Save All Configurations'}</span>
+            <span>{saving ? 'Saving…' : activeTab === 'hourly' ? 'Save hourly settings' : 'Save extra guest settings'}</span>
           </button>
         </div>
 
         {toast && (
-          <div className="p-3 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-2xl text-xs font-bold flex items-center gap-2 animate-in fade-in">
+          <div role="status" className="p-3 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-2xl text-xs font-bold flex items-center gap-2 animate-in fade-in">
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
             <span>{toast}</span>
           </div>
@@ -158,6 +179,8 @@ export default function ExtraPaxAddonsPage({ initialTab = 'extra-pax' }) {
           ].map(tab => (
             <button
               key={tab.id}
+              type="button"
+              disabled={saving}
               onClick={() => setActiveTab(tab.id)}
               className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
                 activeTab === tab.id
@@ -279,48 +302,39 @@ export default function ExtraPaxAddonsPage({ initialTab = 'extra-pax' }) {
 
         {/* TAB 2: HOURLY STAYS & DAY-USE */}
         {activeTab === 'hourly' && (
-          <div className="max-w-2xl bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-6">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-              <div>
-                <h3 className="font-bold text-base text-slate-900">Hourly Stays (Micro-Stay Packs)</h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Allows pilgrims and transit travelers to book rooms for 3, 6, or 12 hours during the daytime window.
-                </p>
-              </div>
-
-              <button
-                onClick={handleToggleHourly}
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors ${
-                  hourlyConfig.enabled
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-slate-200 text-slate-600 hover:bg-slate-300'
-                }`}
-              >
-                {hourlyConfig.enabled ? 'Enabled (ON)' : 'Disabled (OFF)'}
-              </button>
-            </div>
+          <fieldset disabled={saving || loading || loadedPropertyId !== activePropertyId} className="max-w-2xl bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-6">
+            <label className="flex items-center gap-2 border-b border-slate-100 pb-4 text-sm font-bold">
+              <input type="checkbox" checked={hourlyConfig.enabled} onChange={event => setHourlyConfig(prev => ({ ...prev, enabled: event.target.checked }))} />
+              Accept hourly bookings
+            </label>
 
             <div className="space-y-4 text-xs">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">Standard Pack Duration</label>
+                  <label htmlFor="hourly-duration" className="font-bold text-slate-700 block mb-1">Stay duration</label>
                   <select
+                    id="hourly-duration"
                     value={hourlyConfig.packHours}
                     onChange={(e) => setHourlyConfig({ ...hourlyConfig, packHours: Number(e.target.value) })}
                     className="w-full p-2.5 rounded-xl border border-slate-200 bg-white font-bold"
                   >
-                    <option value={3}>3 Hours Express Pack</option>
-                    <option value={6}>6 Hours Half-Day Pack</option>
-                    <option value={12}>12 Hours Transit Pack</option>
+                    <option value={3}>3 hours</option>
+                    <option value={6}>6 hours</option>
+                    <option value={12}>12 hours</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">Pack Flat Tariff (₹)</label>
+                  <label htmlFor="hourly-price" className="font-bold text-slate-700 block mb-1">Price per stay (₹)</label>
                   <input
+                    id="hourly-price"
                     type="number"
+                    required
+                    min="0.01"
+                    max="99999999.99"
+                    step="0.01"
                     value={hourlyConfig.tariffRate}
-                    onChange={(e) => setHourlyConfig({ ...hourlyConfig, tariffRate: Number(e.target.value) })}
+                    onChange={(e) => setHourlyConfig({ ...hourlyConfig, tariffRate: e.target.value })}
                     className="w-full p-2.5 rounded-xl border border-slate-200 font-bold text-teal-800"
                   />
                 </div>
@@ -328,9 +342,11 @@ export default function ExtraPaxAddonsPage({ initialTab = 'extra-pax' }) {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">Earliest Check-In Time</label>
+                  <label htmlFor="hourly-start" className="font-bold text-slate-700 block mb-1">Earliest check-in</label>
                   <input
+                    id="hourly-start"
                     type="time"
+                    required
                     value={hourlyConfig.checkInWindowStart}
                     onChange={(e) => setHourlyConfig({ ...hourlyConfig, checkInWindowStart: e.target.value })}
                     className="w-full p-2.5 rounded-xl border border-slate-200"
@@ -338,9 +354,11 @@ export default function ExtraPaxAddonsPage({ initialTab = 'extra-pax' }) {
                 </div>
 
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">Latest Check-In Time</label>
+                  <label htmlFor="hourly-end" className="font-bold text-slate-700 block mb-1">Latest check-in</label>
                   <input
+                    id="hourly-end"
                     type="time"
+                    required
                     value={hourlyConfig.checkInWindowEnd}
                     onChange={(e) => setHourlyConfig({ ...hourlyConfig, checkInWindowEnd: e.target.value })}
                     className="w-full p-2.5 rounded-xl border border-slate-200"
@@ -349,27 +367,26 @@ export default function ExtraPaxAddonsPage({ initialTab = 'extra-pax' }) {
               </div>
 
               <div>
-                <label className="font-bold text-slate-700 block mb-1">Housekeeping Turnaround Buffer (Minutes)</label>
+                <label htmlFor="hourly-buffer" className="font-bold text-slate-700 block mb-1">Time between bookings (minutes)</label>
                 <input
+                  id="hourly-buffer"
                   type="number"
+                  required
+                  min="0"
+                  max="1440"
                   value={hourlyConfig.turnaroundBufferMin}
-                  onChange={(e) => setHourlyConfig({ ...hourlyConfig, turnaroundBufferMin: Number(e.target.value) })}
+                  onChange={(e) => setHourlyConfig({ ...hourlyConfig, turnaroundBufferMin: e.target.value })}
                   className="w-full p-2.5 rounded-xl border border-slate-200 font-bold"
                 />
                 <span className="text-[10px] text-slate-400 mt-1 block">
-                  Automatically holds room in "Vacant Dirty" state for this buffer before releasing to next booking.
+                  Reserves time for housekeeping before the next guest can arrive.
                 </span>
               </div>
 
-              <div className="p-4 bg-teal-50 border border-teal-200 rounded-2xl flex items-center gap-2 text-teal-800">
-                <ShieldCheck className="w-5 h-5 text-teal-600 shrink-0" />
-                <span className="text-xs">
-                  Feature flag <code className="bg-white px-1 py-0.5 rounded font-mono font-bold">hourly_stays</code> is synced in real-time with User Booking App search filters.
-                </span>
-              </div>
             </div>
-          </div>
+          </fieldset>
         )}
+        </form>
       </main>
     </div>
   );

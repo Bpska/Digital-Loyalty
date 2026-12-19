@@ -6,6 +6,7 @@ import { API_BASE_URL, apiError } from '../../lib/api';
 import { adminService } from '../../services/adminService';
 
 const categories = {
+  home: 'Home page',
   cafe: 'Cafés',
   restaurant: 'Restaurants',
   stay: 'Stays',
@@ -28,13 +29,13 @@ function readImage(file) {
 }
 
 export function CategoryBannersPage() {
-  const [category, setCategory] = useState('cafe');
+  const [category, setCategory] = useState('home');
 
   return (
     <main className="p-6 lg:p-8 space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">Category banners</h1>
-        <p className="text-sm text-slate-600 mt-1">Manage the image sliders in the HeyLane customer app.</p>
+        <p className="text-sm text-slate-600 mt-1">Manage the home page and category banners in the HeyLane customer app.</p>
       </div>
       <BannerEditor key={category} category={category} onCategoryChange={setCategory} />
     </main>
@@ -74,6 +75,10 @@ function BannerEditor({ category, onCategoryChange }) {
     const target = index + offset;
     [next[index], next[target]] = [next[target], next[index]];
     setSlides(next);
+  }
+
+  function updateSlide(index, field, value) {
+    setSlides(current => current.map((slide, position) => position === index ? { ...slide, [field]: value } : slide));
   }
 
   async function upload(event, index) {
@@ -119,7 +124,7 @@ function BannerEditor({ category, onCategoryChange }) {
       <CardContent className="p-5 space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <label className="grid gap-1 text-sm font-medium text-slate-700">
-            App category
+            Banner placement
             <select
               className="min-w-48 rounded-lg border border-slate-300 bg-white px-3 py-2"
               value={category}
@@ -143,7 +148,7 @@ function BannerEditor({ category, onCategoryChange }) {
         {!loaded && !loading && <Button onClick={() => setReload((value) => value + 1)}>Retry</Button>}
         {loaded && <>
           <p className="text-sm text-slate-600">Use wide images around 2:1. Publish saves the display order and removals.</p>
-          {slides.length === 0 && <p className="rounded-lg bg-slate-50 p-4 text-sm text-slate-600">This category has no slides. Publishing an empty list hides its slider.</p>}
+          {slides.length === 0 && <p className="rounded-lg bg-slate-50 p-4 text-sm text-slate-600">Publishing an empty list hides this banner slider.</p>}
           <ol className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {slides.map((slide, index) => (
               <li key={`${slide.imageUrl}-${index}`} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
@@ -156,9 +161,43 @@ function BannerEditor({ category, onCategoryChange }) {
                       value={slide.alt}
                       maxLength={160}
                       disabled={busy}
-                      onChange={(event) => setSlides(slides.map((item, position) => position === index ? { ...item, alt: event.target.value } : item))}
+                      onChange={(event) => updateSlide(index, 'alt', event.target.value)}
                     />
                   </label>
+                  {category === 'home' && (
+                    <>
+                      {[
+                        ['headline', 'Headline', 120],
+                        ['subtitle', 'Supporting text', 100],
+                        ['ctaLabel', 'Button label', 40],
+                      ].map(([field, label, maxLength]) => (
+                        <label key={field} className="grid gap-1 text-sm text-slate-700">
+                          {label}
+                          <input
+                            className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                            value={slide[field] ?? ''}
+                            maxLength={maxLength}
+                            disabled={busy}
+                            onChange={(event) => updateSlide(index, field, event.target.value)}
+                          />
+                        </label>
+                      ))}
+                      <label className="grid gap-1 text-sm text-slate-700">
+                        Button destination
+                        <select
+                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2"
+                          value={slide.ctaDestination ?? ''}
+                          disabled={busy}
+                          onChange={(event) => updateSlide(index, 'ctaDestination', event.target.value)}
+                        >
+                          <option value="">No button</option>
+                          {['cafe', 'restaurant', 'stay', 'salon'].map(value => (
+                            <option key={value} value={value}>{categories[value]}</option>
+                          ))}
+                        </select>
+                      </label>
+                    </>
+                  )}
                   <div className="flex flex-wrap items-center gap-2">
                     <Button variant="outline" disabled={busy || index === 0} onClick={() => move(index, -1)} aria-label="Move image earlier"><ArrowUp size={16} /></Button>
                     <Button variant="outline" disabled={busy || index === slides.length - 1} onClick={() => move(index, 1)} aria-label="Move image later"><ArrowDown size={16} /></Button>

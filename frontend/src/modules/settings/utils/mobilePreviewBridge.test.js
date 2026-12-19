@@ -60,6 +60,28 @@ test('reads real room data only for the current owned hotel', async () => {
   await assert.rejects(() => bridge({ method: 'GET', path: '/public/hotels/properties/foreign/rooms' }), /outside/);
   assert.deepEqual(calls, ['/business/hotel/properties', '/public/hotels/properties/owned-property/rooms']);
 });
+
+test('hourly room previews use owned availability and quote endpoints', async () => {
+  const calls = [];
+  const bridge = createBusinessPreviewBridge({ getContext: draft, request: async (path, options) => {
+    calls.push({ path, options });
+    if (path === '/business/hotel/properties') return [{ id: 'owned-property', branchId: 'owned-branch' }];
+    if (path === '/public/hotels/properties/owned-property/rooms') return { id: 'owned-property', roomTypes: [{ id: 'deluxe' }] };
+    if (path.endsWith('/preview-hourly-availability')) return { packHours: 3, slots: [{ checkInTime: '10:00', endsAt: '2030-01-01T07:30:00Z', count: 4 }] };
+    if (path.endsWith('/preview-quote')) return { grandTotal: '999.00' };
+    throw Error('Unexpected API request: ' + path);
+  } });
+  const query = { roomTypeId: 'deluxe', checkIn: '2030-01-01', roomCount: 2 };
+  const slots = await bridge({ method: 'GET', path: '/public/hotels/owned-property/hourly-availability', query });
+  assert.deepEqual(slots.slots, [{ checkInTime: '10:00', endsAt: '2030-01-01T07:30:00Z' }]);
+  assert.deepEqual(calls.find(call => call.path.endsWith('/preview-hourly-availability')), { path: '/business/hotel/properties/owned-property/pricing/preview-hourly-availability', options: { params: query } });
+  const data = { checkIn: query.checkIn, checkOut: query.checkIn, stayMode: 'HOURLY', packHours: 3, checkInTime: '10:00', rooms: [{ roomTypeId: 'deluxe', count: 2 }] };
+  assert.equal((await bridge({ method: 'POST', path: '/public/hotels/owned-property/quotes', data })).grandTotal, '999.00');
+  assert.deepEqual(calls.at(-1), { path: '/business/hotel/properties/owned-property/pricing/preview-quote', options: { method: 'POST', data } });
+  await assert.rejects(() => bridge({ method: 'GET', path: '/public/hotels/foreign/hourly-availability', query }), /outside/);
+  await assert.rejects(() => bridge({ method: 'POST', path: '/public/hotels/owned-property/quotes', data: { ...data, rooms: [{ roomTypeId: 'foreign' }] } }), /outside/);
+  await assert.rejects(() => bridge({ method: 'POST', path: '/customer/hotel/holds', data: {} }), /not available/);
+});
 test('test booking confirms locally without any production POST', async () => {
   const { bridge, calls, notifications } = session();
   const result = await bridge({ method: 'POST', path: '/public/hotels/owned-property/book', data: { guestName: 'Preview guest', guestPhone: '9999999999', checkIn: '2027-01-01', checkOut: '2027-01-03', roomTypeId: 'deluxe', tariff: 2400, _previewTotal: 2520 } });

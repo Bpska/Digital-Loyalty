@@ -18,8 +18,11 @@ class HomeTabPlaceholderScreen extends ConsumerWidget {
     }
 
     return stream.when(
-      loading: () =>
-          HomeScreen(scrollController: scrollController, isLoading: true),
+      loading: () => HomeScreen(
+        scrollController: scrollController,
+        isLoading: true,
+        onRetry: retry,
+      ),
       error: (err, _) => HomeScreen(
         scrollController: scrollController,
         errorMessage: 'Could not update your account. Please try again.',
@@ -28,7 +31,9 @@ class HomeTabPlaceholderScreen extends ConsumerWidget {
       data: (state) => HomeScreen(
         scrollController: scrollController,
         customerName: state.data?.customerName,
-        wallets: state.data?.wallets ?? const [],
+        coupons: state.data?.coupons ?? const [],
+        rewards: state.data?.rewards ?? const [],
+        recentVisits: state.data?.recentVisits ?? const [],
         hasUpcomingBooking: state.data?.recentVisits.isNotEmpty ?? false,
         isLoading: state.isLoading,
         isOffline: state.isOffline,

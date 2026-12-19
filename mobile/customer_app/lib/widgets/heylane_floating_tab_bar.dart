@@ -139,7 +139,13 @@ class HeyLaneFloatingTabBar extends StatefulWidget {
 class _HeyLaneFloatingTabBarState extends State<HeyLaneFloatingTabBar>
     with SingleTickerProviderStateMixin {
   late final AnimationController _visibilityController;
-  late final Animation<double> _expandAnimation;
+  Animation<double>? _expandAnimation;
+
+  Animation<double> get _resolvedExpandAnimation => _expandAnimation ??= CurvedAnimation(
+        parent: _visibilityController,
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInOutCubic,
+      );
 
   @override
   void initState() {
@@ -231,10 +237,11 @@ class _HeyLaneFloatingTabBarState extends State<HeyLaneFloatingTabBar>
           final activeIndex = HeyLaneTab.values.indexOf(widget.activeTab);
           final bool disableAnimations = MediaQuery.maybeOf(context)?.disableAnimations == true;
 
+          final expandAnimation = _resolvedExpandAnimation;
           return AnimatedBuilder(
-            animation: _expandAnimation,
+            animation: expandAnimation,
             builder: (context, _) {
-              final t = _expandAnimation.value.clamp(0.0, 1.0);
+              final t = expandAnimation.value.clamp(0.0, 1.0);
               final currentWidth = lerpDouble(collapsedWidth, fullWidth, t)!;
 
               return Align(

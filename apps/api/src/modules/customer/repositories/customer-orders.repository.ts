@@ -5,19 +5,21 @@ import { PrismaService } from '../../../database/prisma.service';
 export class CustomerOrdersRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  findOrdersForCustomer(userId: string, limit = 50) {
+  findOrdersForCustomer(userId: string, limit = 50, afterId?: string) {
     return this.prisma.salesDocument.findMany({
       where: {
         OR: [{ customerId: userId }, { createdBy: userId }],
         docType: { in: ['ORDER', 'INVOICE'] },
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      ...(afterId ? { cursor: { id: afterId }, skip: 1 } : {}),
       take: limit,
       select: {
         id: true,
         docType: true,
         channel: true,
         businessId: true,
+        branchId: true,
         docNo: true,
         status: true,
         subtotal: true,

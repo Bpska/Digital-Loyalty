@@ -2,6 +2,7 @@ import CountBadge from '@/shared/components/ui/CountBadge';
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, BedDouble, CalendarDays, Check, CheckCircle2, ChevronDown, Clock, Eye, KeyRound, LoaderCircle, Plus, RefreshCw, Search, Sparkles, Users, Wrench, X } from 'lucide-react';
 import { activeAssignment, activeBooking, allocationPayload, needsAllocation, roomAllocationState } from '../utils/roomAllocation';
+import { isHourlyStay, stayDateLabel, stayDurationLabel } from '../utils/staySchedule';
 import { useRightSlideExit } from '@/shared/hooks/useRightSlideExit';
 import '../../settings/components/staffPanelDialog.css';
 import './roomAllocation.css';
@@ -10,7 +11,7 @@ const statuses = [{ key: 'available', label: 'Available', icon: CheckCircle2 }, 
 const stayDate = date => date ? new Date(String(date).slice(0, 10) + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '—';
 const roomName = (room, types) => room.roomType?.name || types.find(type => type.id === room.roomTypeId)?.name || 'Room';
 
-export default function RoomAllocationBoard({ rooms, bookings, roomTypes, selectedBookingId, onSelectBooking, onSave, onDetails, onNewBooking, onRefresh, refreshing }) {
+export default function RoomAllocationBoard({ rooms, bookings, roomTypes, property, selectedBookingId, onSelectBooking, onSave, onDetails, onNewBooking, onRefresh, refreshing }) {
   const [bookingFilter, setBookingFilter] = useState('ALL');
   const [bookingSearch, setBookingSearch] = useState('');
   const [roomSearch, setRoomSearch] = useState('');
@@ -33,6 +34,7 @@ export default function RoomAllocationBoard({ rooms, bookings, roomTypes, select
     return () => { document.body.style.overflow = previous; };
   }, [confirmOpen, panelRef]);
   const target = bookings.find(booking => booking.id === selectedBookingId && activeBooking(booking)) || (!selectedBookingId ? bookings.find(needsAllocation) || bookings.find(activeBooking) : null);
+  const bookingTime = (booking, field) => isHourlyStay(booking) ? stayDateLabel(booking, field, property?.timeZone) : stayDate(booking[field]);
   const targetKey = target ? `${target.id}:${target.rooms?.map(room => `${room.id}:${activeAssignment(room.assignment) ? room.assignment.roomId : ''}`).join('|')}` : '';
   useEffect(() => {
     setSelections(Object.fromEntries((target?.rooms || []).map(room => [room.id, activeAssignment(room.assignment) ? room.assignment.roomId : ''])));
@@ -40,7 +42,7 @@ export default function RoomAllocationBoard({ rooms, bookings, roomTypes, select
     setError(''); setReason(''); setAllowCategoryChange(false);
   }, [targetKey]);
   const floorNames = [...new Set(rooms.map(room => String(room.floor || '1')))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-  const states = useMemo(() => Object.fromEntries(rooms.map(room => [room.id, roomAllocationState(room, bookings, target)])), [rooms, bookings, target]);
+  const states = useMemo(() => Object.fromEntries(rooms.map(room => [room.id, roomAllocationState(room, bookings, target, undefined, property)])), [rooms, bookings, target, property]);
   const counts = Object.values(states).reduce((result, state) => ({ ...result, [state.key]: (result[state.key] || 0) + 1 }), {});
   const filteredRooms = rooms.filter(room => (floor === 'ALL' || String(room.floor || '1') === floor) && (category === 'ALL' || room.roomTypeId === category) && (status === 'ALL' || states[room.id].key === status) && `${room.number} ${roomName(room, roomTypes)}`.toLowerCase().includes(roomSearch.toLowerCase())).sort((a, b) => String(a.number).localeCompare(String(b.number), undefined, { numeric: true }));
   const recent = [...bookings].filter(booking => (bookingFilter === 'ALL' || (bookingFilter === 'PENDING' ? needsAllocation(booking) : booking.status === 'CHECKED_IN')) && `${booking.guestName} ${booking.bookingNumber} ${booking.guestPhone || ''}`.toLowerCase().includes(bookingSearch.toLowerCase())).sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
@@ -58,7 +60,7 @@ export default function RoomAllocationBoard({ rooms, bookings, roomTypes, select
   };
   const save = async () => {
     try {
-      const assignments = allocationPayload(target, selections, rooms, bookings, allowCategoryChange);
+      const assignments = allocationPayload(target, selections, rooms, bookings, allowCategoryChange, property);
       if (allowCategoryChange && !reason.trim()) throw new Error('Add a reason for the room category change.');
       setSaving(true); setError('');
       await onSave(target, assignments, reason.trim() || `Room allocation: ${assignments.map(item => rooms.find(room => room.id === item.roomId)?.number).join(', ')}`);
@@ -87,7 +89,7 @@ export default function RoomAllocationBoard({ rooms, bookings, roomTypes, select
     </div>
     <div className="allocation-workspace">
       <section className="allocation-room-panel" aria-label="Room inventory">
-        <header className="allocation-section-heading"><div><h2><BedDouble size={19} />Rooms <CountBadge count={rooms.length} /></h2><p>{target ? `Availability for ${target.guestName} · ${stayDate(target.checkIn)} – ${stayDate(target.checkOut)}` : 'Live room status for today. Select a booking to allocate rooms.'}</p></div><button className="allocation-icon-button" type="button" aria-label="Refresh room status" disabled={refreshing || saving} onClick={onRefresh}><RefreshCw size={16} className={refreshing ? 'animate-spin' : ''} /></button></header>
+        <header className="allocation-section-heading"><div><h2><BedDouble size={19} />Rooms <CountBadge count={rooms.length} /></h2><p>{target ? `Availability for ${target.guestName} · ${bookingTime(target, 'checkIn')} – ${bookingTime(target, 'checkOut')}` : 'Live room status for today. Select a booking to allocate rooms.'}</p></div><button className="allocation-icon-button" type="button" aria-label="Refresh room status" disabled={refreshing || saving} onClick={onRefresh}><RefreshCw size={16} className={refreshing ? 'animate-spin' : ''} /></button></header>
         <div className="allocation-room-filters">
           <label className="allocation-search"><Search size={15} /><input aria-label="Search rooms" placeholder="Room number or category" value={roomSearch} onChange={event => setRoomSearch(event.target.value)} /></label>
           <select aria-label="Filter rooms by floor" value={floor} onChange={event => setFloor(event.target.value)}><option value="ALL">All floors</option>{floorNames.map(name => <option key={name} value={name}>Floor {name}</option>)}</select>
@@ -118,7 +120,7 @@ export default function RoomAllocationBoard({ rooms, bookings, roomTypes, select
           const pending = needsAllocation(booking);
           const inHouse = booking.status === 'CHECKED_IN';
           const names = booking.rooms?.map(item => rooms.find(room => activeAssignment(item.assignment) && room.id === item.assignment.roomId)?.number).filter(Boolean);
-          return <article className="allocation-booking-card" data-selected={target?.id === booking.id} key={booking.id}><button type="button" className="allocation-booking-select" disabled={!activeBooking(booking) || saving} aria-pressed={target?.id === booking.id} onClick={() => onSelectBooking(booking.id)}><span className="allocation-booking-top"><span className="allocation-guest-avatar">{booking.guestName?.trim().charAt(0) || 'G'}</span><span className="allocation-guest-identity"><strong>{booking.guestName}</strong><small>#{booking.bookingNumber || booking.id.slice(0, 8)}</small></span>{target?.id === booking.id ? <CheckCircle2 size={17} /> : <ArrowRight size={16} />}</span><span className="allocation-booking-dates"><CalendarDays size={13} />{stayDate(booking.checkIn)}<ArrowRight size={12} />{stayDate(booking.checkOut)}<span>{booking.nightsCount || 1} nights</span></span><span className="allocation-booking-bottom"><span className="allocation-booking-badge" data-state={pending ? 'pending' : inHouse ? 'occupied' : activeBooking(booking) ? 'pending' : 'maintenance'}>{pending ? 'Pending allocation' : inHouse ? 'In-house' : booking.status.replaceAll('_', ' ')}</span><span>{names?.length ? `Room ${names.join(', ')}` : `${booking.rooms?.length || 1} room(s)`}</span></span></button><button className="allocation-booking-details" type="button" onClick={() => onDetails(booking)} aria-label={`View booking for ${booking.guestName}`}><Eye size={13} />View details</button></article>;
+          return <article className="allocation-booking-card" data-selected={target?.id === booking.id} key={booking.id}><button type="button" className="allocation-booking-select" disabled={!activeBooking(booking) || saving} aria-pressed={target?.id === booking.id} onClick={() => onSelectBooking(booking.id)}><span className="allocation-booking-top"><span className="allocation-guest-avatar">{booking.guestName?.trim().charAt(0) || 'G'}</span><span className="allocation-guest-identity"><strong>{booking.guestName}</strong><small>#{booking.bookingNumber || booking.id.slice(0, 8)}</small></span>{target?.id === booking.id ? <CheckCircle2 size={17} /> : <ArrowRight size={16} />}</span><span className="allocation-booking-dates"><CalendarDays size={13} />{bookingTime(booking, 'checkIn')}<ArrowRight size={12} />{bookingTime(booking, 'checkOut')}<span>{stayDurationLabel(booking)}</span></span><span className="allocation-booking-bottom"><span className="allocation-booking-badge" data-state={pending ? 'pending' : inHouse ? 'occupied' : activeBooking(booking) ? 'pending' : 'maintenance'}>{pending ? 'Pending allocation' : inHouse ? 'In-house' : booking.status.replaceAll('_', ' ')}</span><span>{names?.length ? `Room ${names.join(', ')}` : `${booking.rooms?.length || 1} room(s)`}</span></span></button><button className="allocation-booking-details" type="button" onClick={() => onDetails(booking)} aria-label={`View booking for ${booking.guestName}`}><Eye size={13} />View details</button></article>;
         })}</div>
         <footer className="allocation-booking-footer"><span className="allocation-live-dot" />Bookings saved in your hotel database</footer>
       </aside>

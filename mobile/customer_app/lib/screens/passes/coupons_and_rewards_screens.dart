@@ -784,6 +784,62 @@ class AllCouponsScreen extends StatelessWidget {
   }
 }
 
+class MyRewardsScreen extends StatelessWidget {
+  const MyRewardsScreen({super.key, required this.rewards, required this.coupons});
+
+  final List<CustomerReward> rewards;
+  final List<CustomerCoupon> coupons;
+
+  @override
+  Widget build(BuildContext context) {
+    final claimed = coupons.where((coupon) => coupon.claimed).toList();
+    final used = rewards.where((reward) => ['claimed', 'redeemed'].contains(reward.status.toLowerCase()));
+    final appearance = context.heyLane;
+    return Scaffold(
+      backgroundColor: appearance.background,
+      appBar: AppBar(title: Text(context.tr('My Rewards'))),
+      body: ListView(
+        padding: const EdgeInsets.all(HeyLaneSpacing.screenMargin),
+        children: [
+          Text(context.tr('Claimed gifts and offers'), style: HeyLaneType.title3(color: appearance.text)),
+          const SizedBox(height: 8),
+          if (claimed.isEmpty && used.isEmpty)
+            Text(context.tr('No claimed gifts or offers yet.'), style: HeyLaneType.bodyS(color: appearance.secondaryText)),
+          for (final reward in used)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.card_giftcard_outlined, color: appearance.accent),
+              title: Text(reward.title),
+              subtitle: Text(reward.businessName),
+              trailing: Text(context.tr(reward.status.toLowerCase() == 'redeemed' ? 'Redeemed' : 'Claimed')),
+            ),
+          for (final coupon in claimed)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.local_offer_outlined, color: appearance.accent),
+              title: Text(coupon.title),
+              subtitle: Text(coupon.businessName),
+              trailing: Text(context.tr('Claimed')),
+            ),
+          const SizedBox(height: 16),
+          OutlinedButton(
+            onPressed: () => Navigator.of(context).push<void>(MaterialPageRoute(
+              builder: (_) => AllRewardsScreen(rewards: rewards),
+            )),
+            child: Text(context.tr('View loyalty rewards')),
+          ),
+          OutlinedButton(
+            onPressed: () => Navigator.of(context).push<void>(MaterialPageRoute(
+              builder: (_) => AllCouponsScreen(coupons: coupons),
+            )),
+            child: Text(context.tr('View coupon codes')),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Separate panel/page displaying all Loyalty Rewards with warm HeyLane styling.
 class AllRewardsScreen extends StatefulWidget {
   final List<CustomerReward> rewards;

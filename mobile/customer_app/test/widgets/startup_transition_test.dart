@@ -2,6 +2,7 @@ import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scanloyal_customer/core/analytics/customer_activity_tracker.dart';
 import 'package:scanloyal_customer/features/auth/domain/auth_models.dart';
 import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
 import 'package:scanloyal_customer/main_heylane.dart';
@@ -24,7 +25,10 @@ void main() {
     tester,
   ) async {
     final container = ProviderContainer(
-      overrides: [sessionControllerProvider.overrideWith(_StartupSession.new)],
+      overrides: [
+        sessionControllerProvider.overrideWith(_StartupSession.new),
+        customerActivityTrackerProvider.overrideWithValue(_StartupTracker()),
+      ],
     );
     addTearDown(container.dispose);
     await tester.pumpWidget(
@@ -227,6 +231,22 @@ void main() {
       expect(find.text('Maps:0:paused', skipOffstage: false), findsOneWidget);
     },
   );
+}
+
+class _StartupTracker implements CustomerActivityTracker {
+  @override
+  late final navigatorObserver = ActivityNavigatorObserver(this);
+
+  @override
+  void onScreenChanged(
+    String screenName, {
+    String? routePath,
+    String? businessId,
+    String? businessCode,
+  }) {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _StartupSession extends SessionController {

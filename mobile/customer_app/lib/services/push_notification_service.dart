@@ -49,7 +49,6 @@ class PushNotificationService {
   Future<void> initialize() async {
     FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
 
-    await _requestPermission();
     await _setupLocalNotifications();
     _listenForegroundMessages();
     _listenNotificationTaps();
@@ -57,6 +56,7 @@ class PushNotificationService {
     _messaging.onTokenRefresh.listen((newToken) {
       _registerTokenWithBackend(newToken);
     });
+    await _requestPermission();
   }
 
   Future<String?> getToken() => _messaging.getToken();

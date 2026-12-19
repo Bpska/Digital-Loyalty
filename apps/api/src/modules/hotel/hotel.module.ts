@@ -9,7 +9,7 @@ import { HotelAriService } from './hotel-ari.service';
 import { HotelAriGenerator } from './hotel-ari.generator';
 import { BusinessHotelPricingController, PublicHotelPricingController } from './hotel-pricing.controller';
 import { HotelPricingService } from './hotel-pricing.service';
-import { BusinessHotelBookingController, CustomerHotelBookingController } from './hotel-booking.controller';
+import { BusinessHotelBookingController, CustomerHotelBookingController, PublicHotelAvailabilityController } from './hotel-booking.controller';
 import { HotelBookingService } from './hotel-booking.service';
 import { BusinessHotelPaymentController, CustomerHotelPaymentController, HotelPaymentWebhookController } from './hotel-payment.controller';
 import { HotelPaymentService } from './hotel-payment.service';
@@ -26,6 +26,7 @@ import { HotelExtranetService } from './hotel-extranet.service';
     HotelController,
     HotelAriController,
     PublicHotelPricingController,
+    PublicHotelAvailabilityController,
     BusinessHotelPricingController,
     CustomerHotelBookingController,
     BusinessHotelBookingController,

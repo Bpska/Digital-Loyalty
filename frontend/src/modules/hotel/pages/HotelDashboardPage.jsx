@@ -1352,6 +1352,7 @@ function HotelDashboardContent() {
             </span>
             <MiniSparkline points={analytics.sparkline7d} />
           </div>
+          {kpiScope === 'today' && ops?.stats?.hourlyBookings != null && <p className="mt-1 text-[10px] font-semibold text-[#8C4A19]">Hourly stays · {ops.stats.hourlyBookings} bookings · {formatINR(ops.stats.hourlyRoomRevenue)} in room charges</p>}
         </div>
 
         {/* 2. Reservations */}

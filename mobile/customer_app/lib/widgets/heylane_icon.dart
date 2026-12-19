@@ -1,6 +1,5 @@
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/theme/flutter_material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 enum HeyLaneIconVariant {
   duotone,
@@ -8,8 +7,7 @@ enum HeyLaneIconVariant {
   duotoneOnDark,
 }
 
-/// The official 39 HeyLane icons.
-/// Strictly uses official design assets. No Material icons or emoji.
+/// Shared icon roles used throughout the customer app.
 enum HeyLaneIconName {
   // Categories
   catCafe('cat-cafe'),
@@ -100,34 +98,58 @@ class HeyLaneIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    String folder;
-    final dark = context.heyLane.isDark;
-    switch (variant) {
-      case HeyLaneIconVariant.duotone:
-        folder = dark && color == null ? 'duotone-on-dark' : 'duotone';
-        break;
-      case HeyLaneIconVariant.outline:
-        folder = 'outline';
-        break;
-      case HeyLaneIconVariant.duotoneOnDark:
-        folder = 'duotone-on-dark';
-        break;
-    }
+    final appearance = context.heyLane;
+    final isOutline = variant == HeyLaneIconVariant.outline;
+    final glyph = switch (name) {
+      HeyLaneIconName.catCafe => Icons.local_cafe_outlined,
+      HeyLaneIconName.catClinic => Icons.medical_services_outlined,
+      HeyLaneIconName.catGrocery => Icons.shopping_basket_outlined,
+      HeyLaneIconName.catPharmacy => Icons.local_pharmacy_outlined,
+      HeyLaneIconName.catRestaurant => Icons.restaurant,
+      HeyLaneIconName.catRide => Icons.directions_car_outlined,
+      HeyLaneIconName.catSalon => Icons.content_cut,
+      HeyLaneIconName.catStay => Icons.hotel_outlined,
+      HeyLaneIconName.tabHome => isOutline ? Icons.home_outlined : Icons.home,
+      HeyLaneIconName.tabLaneMaps => isOutline ? Icons.map_outlined : Icons.map,
+      HeyLaneIconName.tabChat =>
+        isOutline ? Icons.chat_bubble_outline : Icons.chat_bubble,
+      HeyLaneIconName.tabPasses => isOutline
+          ? Icons.confirmation_number_outlined
+          : Icons.confirmation_number,
+      HeyLaneIconName.uiBack => Icons.arrow_back,
+      HeyLaneIconName.uiBookmark => Icons.bookmark_border,
+      HeyLaneIconName.uiCalendar => Icons.calendar_today_outlined,
+      HeyLaneIconName.uiCamera => Icons.camera_alt_outlined,
+      HeyLaneIconName.uiChevronDown => Icons.keyboard_arrow_down,
+      HeyLaneIconName.uiChevronRight => Icons.chevron_right,
+      HeyLaneIconName.uiCircle => Icons.people_outline,
+      HeyLaneIconName.uiClock => Icons.schedule,
+      HeyLaneIconName.uiClose => Icons.close,
+      HeyLaneIconName.uiDirections => Icons.directions_outlined,
+      HeyLaneIconName.uiDocument => Icons.description_outlined,
+      HeyLaneIconName.uiFilter => Icons.tune,
+      HeyLaneIconName.uiHelp => Icons.help_outline,
+      HeyLaneIconName.uiInfo => Icons.info_outline,
+      HeyLaneIconName.uiLanguage => Icons.language,
+      HeyLaneIconName.uiLayers => Icons.layers_outlined,
+      HeyLaneIconName.uiList => Icons.list,
+      HeyLaneIconName.uiLocate => Icons.my_location,
+      HeyLaneIconName.uiPhone => Icons.phone_outlined,
+      HeyLaneIconName.uiPlace => Icons.location_on_outlined,
+      HeyLaneIconName.uiPlus => Icons.add,
+      HeyLaneIconName.uiSearch => Icons.search,
+      HeyLaneIconName.uiSend => Icons.send_outlined,
+      HeyLaneIconName.uiShare => Icons.share_outlined,
+      HeyLaneIconName.uiShield => Icons.shield_outlined,
+      HeyLaneIconName.uiStar => isOutline ? Icons.star_outline : Icons.star,
+      HeyLaneIconName.uiWalk => Icons.directions_walk,
+    };
 
-    final assetPath = 'assets/icons/$folder/${name.key}.svg';
-
-    ColorFilter? colorFilter;
-    final tint = color ?? (dark && variant == HeyLaneIconVariant.outline ? context.heyLane.text : null);
-    if (tint != null) {
-      colorFilter = ColorFilter.mode(tint, BlendMode.srcIn);
-    }
-
-    return SvgPicture.asset(
-      assetPath,
-      width: size,
-      height: size,
-      colorFilter: colorFilter,
-      semanticsLabel: semanticLabel ?? name.key,
+    return Icon(
+      glyph,
+      size: size,
+      color: color ?? accentColor ?? (isOutline ? appearance.text : appearance.accent),
+      semanticLabel: semanticLabel,
     );
   }
 }

@@ -29,6 +29,8 @@ final class NestDashboardRepository implements DashboardRepository {
           final businessName = (map['businessName'] ?? 'Partner Store').toString();
           return <String, dynamic>{
             'id': (map['id'] ?? '').toString(),
+            'businessId': map['businessId']?.toString(),
+            'amount': double.tryParse(map['amount']?.toString() ?? ''),
             'businessName': businessName,
             'branchName': (map['branchName'] ?? businessName).toString(),
             'occurredAt': (map['occurredAt'] ?? DateTime.now().toIso8601String()).toString(),

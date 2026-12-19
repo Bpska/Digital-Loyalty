@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
 import 'package:scanloyal_customer/features/chat/chat_providers.dart';
+import 'package:scanloyal_customer/features/dashboard/domain/dashboard_models.dart';
 
 String _normalizeBookingStatus(dynamic raw) {
   final s = (raw ?? 'pending').toString().toLowerCase().trim();
@@ -17,10 +18,10 @@ String _normalizeBookingStatus(dynamic raw) {
       s == 'accepted') {
     return 'confirmed';
   }
-  if (s == 'checked_out' || s == 'served' || s == 'paid' || s == 'finalized') {
+  if (['checked_out', 'closed', 'served', 'paid', 'finalized', 'completed'].contains(s)) {
     return 'completed';
   }
-  if (s == 'void' || s == 'no_show' || s == 'rejected') {
+  if (['void', 'no_show', 'rejected', 'expired', 'canceled', 'refunded'].contains(s)) {
     return 'cancelled';
   }
   return s;
@@ -82,6 +83,8 @@ final hotelBookingsProvider =
           'id': (m['id'] ?? '').toString(),
           'type': 'hotel',
           'businessId': (m['businessId'] ?? property['businessId'] ?? '').toString(),
+          'branchId': property['branchId'],
+          'imageUrl': (property['mediaAssets'] as List?)?.whereType<Map>().firstOrNull?['url'] ?? m['imageUrl'],
           'businessName': (property['name'] ?? m['propertyName'] ?? m['businessName'] ?? 'Hotel').toString(),
           'serviceName': roomTypeName,
           'date': checkIn.isNotEmpty && checkOut.isNotEmpty ? '$checkIn → $checkOut' : checkIn,
@@ -94,46 +97,93 @@ final hotelBookingsProvider =
       }).toList();
     });
 
+const _cafeOrdersPageSize = 50;
+
+Future<List<dynamic>> _fetchCafeOrders({String? afterId}) async {
+  final response = await LaneChatApiClient.request(
+    'GET',
+    '/customer/orders',
+    queryParameters: {if (afterId != null) 'afterId': afterId},
+  );
+  final raw = response.data;
+  if (raw is List) return raw;
+  if (raw is Map && raw['items'] is List) return raw['items'] as List;
+  return const [];
+}
+
+final recentCafeOrdersProvider =
+    FutureProvider.autoDispose<({List<Map<String, dynamic>> orders, bool hasMore})>((ref) async {
+      final user = ref.watch(sessionControllerProvider).value?.user;
+      if (user == null) {
+        return (orders: const <Map<String, dynamic>>[], hasMore: false);
+      }
+      final page = await _fetchCafeOrders();
+      return (
+        orders: _newCafeOrders(page, <String>{}),
+        hasMore: page.length >= _cafeOrdersPageSize,
+      );
+    });
+
 final cafeOrdersProvider =
     FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
-      final user = ref.watch(sessionControllerProvider).value?.user;
-      if (user == null) return const [];
-      final res = await LaneChatApiClient.request('GET', '/customer/orders');
-      final raw = res.data;
-      final list = raw is List
-          ? raw
-          : (raw is Map && raw['items'] is List ? raw['items'] as List : const []);
-      return list.whereType<Map>().map((e) {
-        final m = Map<String, dynamic>.from(e);
-        final items = (m['items'] is List) ? (m['items'] as List) : const [];
-        final summary = items
-            .whereType<Map>()
-            .take(3)
-            .map((it) => '${it['qty'] ?? 1}× ${it['name'] ?? 'Item'}')
-            .join(', ');
-        final createdAt = (m['createdAt'] ?? '').toString();
-        final dt = DateTime.tryParse(createdAt)?.toLocal();
-        final dateStr = dt != null
-            ? '${dt.day}/${dt.month}/${dt.year}'
-            : createdAt.split('T').first;
-        final timeStr = dt != null
-            ? '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}'
-            : '';
-        return <String, dynamic>{
-          ...m,
-          'id': (m['id'] ?? '').toString(),
-          'type': 'cafe',
-          'businessName': (m['businessName'] ?? 'Café / Restaurant').toString(),
-          'serviceName': summary.isNotEmpty ? summary : 'Order #${m['orderNumber'] ?? ''}',
-          'date': dateStr,
-          'timeSlot': timeStr,
-          'rawStatus': (m['status'] ?? '').toString(),
-          'status': _normalizeBookingStatus(m['status']),
-          'amount': _parseDouble(m['grandTotal']),
-          'createdAt': createdAt,
-        };
-      }).toList();
+      var disposed = false;
+      ref.onDispose(() => disposed = true);
+      final firstPage = await ref.watch(recentCafeOrdersProvider.future);
+      var fresh = firstPage.orders;
+      var hasMore = firstPage.hasMore;
+      final orders = [...fresh];
+      final ids = orders.map((order) => order['id'] as String).toSet();
+
+      while (!disposed && hasMore && fresh.isNotEmpty) {
+        final page = await _fetchCafeOrders(afterId: fresh.last['id'] as String);
+        fresh = _newCafeOrders(page, ids);
+        orders.addAll(fresh);
+        hasMore = page.length >= _cafeOrdersPageSize;
+      }
+      return orders;
     });
+
+List<Map<String, dynamic>> _newCafeOrders(List<dynamic> page, Set<String> ids) {
+  return [
+    for (final entry in page.whereType<Map>())
+      if (entry['id'] != null &&
+          entry['id'].toString().isNotEmpty &&
+          ids.add(entry['id'].toString()))
+        _normalizeCafeOrder(Map<String, dynamic>.from(entry)),
+  ];
+}
+
+Map<String, dynamic> _normalizeCafeOrder(Map<String, dynamic> m) {
+  final items = (m['items'] is List) ? (m['items'] as List) : const [];
+  final itemCount = items.whereType<Map>().fold<num>(0, (count, item) => count + (_parseDouble(item['qty'] ?? item['quantity']) ?? 1));
+  final summary = items
+      .whereType<Map>()
+      .take(3)
+      .map((it) => '${it['qty'] ?? 1}× ${it['name'] ?? 'Item'}')
+      .join(', ');
+  final createdAt = (m['createdAt'] ?? '').toString();
+  final dt = DateTime.tryParse(createdAt)?.toLocal();
+  final dateStr = dt != null
+      ? '${dt.day}/${dt.month}/${dt.year}'
+      : createdAt.split('T').first;
+  final timeStr = dt != null
+      ? '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}'
+      : '';
+  return <String, dynamic>{
+    ...m,
+    'id': (m['id'] ?? '').toString(),
+    'type': 'cafe',
+    'businessName': (m['businessName'] ?? 'Café / Restaurant').toString(),
+    'serviceName': summary.isNotEmpty ? summary : 'Order #${m['orderNumber'] ?? ''}',
+    'itemCount': itemCount,
+    'date': dateStr,
+    'timeSlot': timeStr,
+    'rawStatus': (m['status'] ?? '').toString(),
+    'status': _normalizeBookingStatus(m['status']),
+    'amount': _parseDouble(m['grandTotal']),
+    'createdAt': createdAt,
+  };
+}
 
 final salonBookingsProvider =
     FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
@@ -248,57 +298,105 @@ List<Map<String, dynamic>> bookingCardsForThreads(
 }
 
 final bookingsStreamProvider = Provider.autoDispose
-    .family<AsyncValue<List<Map<String, dynamic>>>, List<String>>((
-      ref,
-      statuses,
-    ) {
-      final chatAsync = ref.watch(chatListStreamProvider);
-      final hotelAsync = ref.watch(hotelBookingsProvider);
-      final cafeAsync = ref.watch(cafeOrdersProvider);
-      final salonAsync = ref.watch(salonBookingsProvider);
+    .family<AsyncValue<List<Map<String, dynamic>>>, List<String>>(
+      (ref, statuses) => _watchBookings(ref, statuses, ref.watch(cafeOrdersProvider)),
+    );
 
-      final hasAnyData =
-          chatAsync.hasValue ||
-          hotelAsync.hasValue ||
-          cafeAsync.hasValue ||
-          salonAsync.hasValue;
+final recentBookingsStreamProvider = Provider.autoDispose(
+  (ref) => _watchBookings(
+    ref,
+    const [],
+    ref.watch(recentCafeOrdersProvider).whenData((page) => page.orders),
+    waitForActivity: true,
+  ),
+);
 
-      if (!hasAnyData &&
-          (hotelAsync.isLoading ||
-              cafeAsync.isLoading ||
-              salonAsync.isLoading ||
-              chatAsync.isLoading)) {
-        return const AsyncLoading();
-      }
+AsyncValue<List<Map<String, dynamic>>> _watchBookings(
+  Ref ref,
+  List<String> statuses,
+  AsyncValue<List<Map<String, dynamic>>> cafeAsync, {
+  bool waitForActivity = false,
+}) {
+  final chatAsync = ref.watch(chatListStreamProvider);
+  final hotelAsync = ref.watch(hotelBookingsProvider);
+  final salonAsync = ref.watch(salonBookingsProvider);
 
-      if (!hotelAsync.hasValue && !cafeAsync.hasValue && !salonAsync.hasValue) {
-        final firstError = hotelAsync.asError ?? cafeAsync.asError ?? salonAsync.asError;
-        if (firstError != null) {
-          return AsyncError(firstError.error, firstError.stackTrace);
-        }
-      }
+  final hasAnyData =
+      chatAsync.hasValue ||
+      hotelAsync.hasValue ||
+      cafeAsync.hasValue ||
+      salonAsync.hasValue;
 
-      final combined = <String, Map<String, dynamic>>{};
-      for (final b in bookingCardsForThreads(chatAsync.value ?? const [])) {
-        combined['chat_${b['id']}'] = b;
-      }
-      for (final b in hotelAsync.value ?? const <Map<String, dynamic>>[]) {
-        combined['hotel_${b['id']}'] = b;
-      }
-      for (final b in cafeAsync.value ?? const <Map<String, dynamic>>[]) {
-        combined['cafe_${b['id']}'] = b;
-      }
-      for (final b in salonAsync.value ?? const <Map<String, dynamic>>[]) {
-        combined['salon_${b['id']}'] = b;
-      }
+  final isLoading = hotelAsync.isLoading ||
+      cafeAsync.isLoading ||
+      salonAsync.isLoading ||
+      chatAsync.isLoading;
+  if (!hasAnyData && isLoading) {
+    return const AsyncLoading();
+  }
 
-      final merged = combined.values
-          .where((b) => statuses.contains(b['status']))
-          .toList();
-      merged.sort(
-        (a, b) => (b['createdAt']?.toString() ?? '').compareTo(
-          a['createdAt']?.toString() ?? '',
-        ),
-      );
-      return AsyncData(merged);
-    });
+  if (!hotelAsync.hasValue && !cafeAsync.hasValue && !salonAsync.hasValue) {
+    final firstError = hotelAsync.asError ?? cafeAsync.asError ?? salonAsync.asError;
+    if (firstError != null) {
+      return AsyncError(firstError.error, firstError.stackTrace);
+    }
+  }
+
+  final combined = <String, Map<String, dynamic>>{};
+  for (final b in bookingCardsForThreads(chatAsync.value ?? const [])) {
+    combined['chat_${b['id']}'] = b;
+  }
+  for (final b in hotelAsync.value ?? const <Map<String, dynamic>>[]) {
+    combined['hotel_${b['id']}'] = b;
+  }
+  for (final b in cafeAsync.value ?? const <Map<String, dynamic>>[]) {
+    combined['cafe_${b['id']}'] = b;
+  }
+  for (final b in salonAsync.value ?? const <Map<String, dynamic>>[]) {
+    combined['salon_${b['id']}'] = b;
+  }
+
+  final persistedIds = <Object?>{
+    for (final booking in combined.entries)
+      if (!booking.key.startsWith('chat_')) booking.value['id'],
+  };
+  final merged = combined.entries
+      .where((entry) => !entry.key.startsWith('chat_') || !persistedIds.contains(entry.value['id']))
+      .map((entry) => entry.value)
+      .where((b) => statuses.isEmpty || statuses.contains(b['status']))
+      .toList();
+  merged.sort(
+    (a, b) => (b['createdAt']?.toString() ?? '').compareTo(
+      a['createdAt']?.toString() ?? '',
+    ),
+  );
+  if (waitForActivity && merged.isEmpty && isLoading) {
+    return const AsyncLoading();
+  }
+  return AsyncData(merged);
+}
+
+List<Map<String, dynamic>> mergeCustomerActivity(
+  List<Map<String, dynamic>> bookings,
+  List<RecentVisit> visits,
+) {
+  final bookingIds = bookings.map((item) => item['id']).toSet();
+  final activity = [
+    ...bookings,
+    for (final visit in visits)
+      if (!bookingIds.contains(visit.id))
+        <String, dynamic>{
+          'id': visit.id,
+          'type': 'visit',
+          'status': 'completed',
+          'businessId': visit.businessId,
+          'businessName': visit.businessName,
+          'amount': visit.amount,
+          'serviceName': visit.summary,
+          'createdAt': visit.occurredAt.toIso8601String(),
+        },
+  ];
+  DateTime occurredAt(Map<String, dynamic> item) =>
+      DateTime.tryParse(item['createdAt']?.toString() ?? '') ?? DateTime.fromMillisecondsSinceEpoch(0);
+  return activity..sort((a, b) => occurredAt(b).compareTo(occurredAt(a)));
+}

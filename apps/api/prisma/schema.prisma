@@ -2013,6 +2013,7 @@ model HotelRoom {
   assignments        HotelRoomAssignment[]
   housekeepingTasks  HotelHousekeepingTask[]
   mediaAssets        PropertyMediaAsset[]
+  hourlyHolds        HotelHourlyHoldRoom[]
 
   @@unique([propertyId, number])
   @@index([propertyId, roomTypeId, status])
@@ -2237,10 +2238,24 @@ model HotelBookingHold {
   business       Business         @relation(fields: [businessId], references: [id], onDelete: Cascade)
   property       HotelProperty    @relation(fields: [propertyId], references: [id], onDelete: Cascade)
   nights         HotelHoldNight[]
+  hourlyRooms    HotelHourlyHoldRoom[]
 
   @@index([businessId, propertyId, status, expiresAt])
   @@index([customerUserId, createdAt])
   @@map("hotel_booking_holds")
+}
+
+model HotelHourlyHoldRoom {
+  holdId     String           @map("hold_id") @db.Uuid
+  roomId     String           @map("room_id") @db.Uuid
+  startsAt   DateTime         @map("starts_at") @db.Timestamptz(3)
+  blocksUntil DateTime        @map("blocks_until") @db.Timestamptz(3)
+  hold       HotelBookingHold @relation(fields: [holdId], references: [id], onDelete: Cascade)
+  room       HotelRoom        @relation(fields: [roomId], references: [id], onDelete: Restrict)
+
+  @@id([holdId, roomId])
+  @@index([roomId, startsAt, blocksUntil])
+  @@map("hotel_hourly_hold_rooms")
 }
 
 model HotelHoldNight {
@@ -2273,6 +2288,11 @@ model HotelBooking {
   checkIn          DateTime              @map("check_in") @db.Date
   checkOut         DateTime              @map("check_out") @db.Date
   nightsCount      Int                   @map("nights_count")
+  stayMode         String                @default("NIGHTLY") @map("stay_mode") @db.VarChar(8)
+  scheduledCheckIn  DateTime?            @map("scheduled_check_in") @db.Timestamptz(3)
+  scheduledCheckOut DateTime?            @map("scheduled_check_out") @db.Timestamptz(3)
+  hourlyPackHours   Int?                 @map("hourly_pack_hours")
+  hourlyBufferMinutes Int?               @map("hourly_buffer_minutes")
   guestName        String                @map("guest_name") @db.VarChar(160)
   guestEmail       String?               @map("guest_email") @db.VarChar(320)
   guestPhone       String                @map("guest_phone") @db.VarChar(20)
@@ -2443,6 +2463,7 @@ model HotelRoomAssignment {
   roomId        String                    @map("room_id") @db.Uuid
   checkIn       DateTime                  @map("check_in") @db.Date
   checkOut      DateTime                  @map("check_out") @db.Date
+  hourly        Boolean                   @default(false)
   status        HotelRoomAssignmentStatus @default(ACTIVE)
   assignedBy    String                    @map("assigned_by") @db.Uuid
   assignedAt    DateTime                  @default(now()) @map("assigned_at") @db.Timestamptz(3)
@@ -3716,6 +3737,7 @@ model SupportTicket {
   createdAt        DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt        DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
   messages         SupportTicketMessage[]
+  photos           SupportTicketPhoto[]
 
   @@index([team, status, createdAt(sort: Desc)])
   @@index([assignedUserId, status])
@@ -3736,6 +3758,17 @@ model SupportTicketMessage {
 
   @@index([ticketId, createdAt])
   @@map("hl_support_ticket_messages")
+}
+
+model SupportTicketPhoto {
+  id       String        @id @db.Uuid
+  ticketId String        @map("ticket_id") @db.Uuid
+  mimeType String        @map("mime_type") @db.VarChar(32)
+  bytes    Bytes
+  ticket   SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId])
+  @@map("hl_support_ticket_photos")
 }
 
 model SupportShiftHandover {

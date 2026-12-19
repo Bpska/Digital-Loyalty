@@ -3,15 +3,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scanloyal_customer/screens/place/cafe_place_front_view.dart';
+import 'package:scanloyal_customer/theme/heylane_theme.dart';
 
 void main() {
   testWidgets('CafePlaceFrontView caps amenities at 6 + popup, places time under Today, removes Menu Highlights, and shows 4 highlights + View all -> Photos', (tester) async {
+    tester.view.physicalSize = const Size(360, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     final controller = PageController();
     addTearDown(controller.dispose);
+    var saves = 0;
+    var shares = 0;
 
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(
+          builder: (context, child) => HeyLaneTheme.readableText(context, child!),
           home: Scaffold(
             body: CafePlaceFrontView(
               businessId: '',
@@ -75,8 +83,8 @@ void main() {
               currentPhotoIndex: 0,
               onPhotoPageChanged: (_) {},
               onBack: () {},
-              onToggleSave: () {},
-              onShare: () {},
+              onToggleSave: () => saves++,
+              onShare: () => shares++,
               onCall: () {},
               onDirections: () {},
               onOpenChat: () {},
@@ -94,19 +102,44 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('sibus Caffe'), findsOneWidget);
-    expect(find.text('5 photos'), findsNWidgets(2));
+    expect(tester.widget<Text>(find.text('sibus Caffe')).style?.fontSize, 26);
+    expect(tester.widget<Text>(find.text('View Menu')).style?.fontSize, 15);
+    expect(find.text('Scan QR'), findsOneWidget);
+    expect(find.text('5 photos'), findsOneWidget);
+    expect(find.text('Photos (5)'), findsOneWidget);
     expect(find.text('Hours & Days'), findsNothing);
     expect(find.text('Menu Highlights'), findsNothing);
     expect(find.text('Today'), findsOneWidget);
     expect(find.text('7:00 AM – 11:00 PM'), findsWidgets);
 
+    expect(find.byIcon(Icons.bookmark_border_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.share_outlined), findsOneWidget);
+    await tester.ensureVisible(find.text('Save'));
+    await tester.tap(find.text('Save'));
+    await tester.tap(find.text('Share'));
+    expect(saves, 1);
+    expect(shares, 1);
+
     // Facilities strip shows up to 6 items; 7th/8th stay inside popup until View all is tapped
     expect(find.text('Wi-Fi'), findsOneWidget);
     expect(find.text('Pet Friendly'), findsNothing);
 
-    await tester.ensureVisible(find.text('View all').first);
+    final facilitiesList = find.byKey(const ValueKey('profile-amenities'));
+    final facilitiesAction = find.descendant(
+      of: facilitiesList,
+      matching: find.text('View all'),
+    );
+    await tester.ensureVisible(find.text('Wi-Fi'));
+    await tester.scrollUntilVisible(
+      facilitiesAction,
+      150,
+      scrollable: find.descendant(
+        of: facilitiesList,
+        matching: find.byType(Scrollable),
+      ),
+    );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('View all').first);
+    await tester.tap(facilitiesAction);
     await tester.pumpAndSettle();
     expect(find.text('Facilities & Amenities (8)'), findsOneWidget);
     expect(find.text('Pet Friendly'), findsOneWidget);
@@ -118,10 +151,12 @@ void main() {
 
     // Highlights section displays 4 + View all -> switches to Photos tab
     expect(find.text('Highlights'), findsOneWidget);
-    await tester.ensureVisible(find.text('View all').last);
+    final highlightsAction = find.widgetWithText(TextButton, 'View all');
+    await tester.ensureVisible(highlightsAction);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('View all').last);
+    await tester.tap(highlightsAction);
     await tester.pumpAndSettle();
     expect(find.byType(GridView), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

@@ -69,7 +69,7 @@ class HeyLaneApp extends ConsumerWidget {
                 systemNavigationBarIconBrightness:
                     dark ? Brightness.light : Brightness.dark,
               ),
-          child: child!,
+          child: HeyLaneTheme.readableText(context, child!),
         );
       },
       home: const _AuthGate(),

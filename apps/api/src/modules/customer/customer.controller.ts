@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/explicit-function-return-type, @typescript-eslint/no-unused-vars */
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, MessageEvent, Param, Patch, Post, Query, Sse } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, MessageEvent, Param, ParseUUIDPipe, Patch, Post, Query, Sse } from '@nestjs/common';
 import { Observable } from 'rxjs';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentPrincipal, OptionalPrincipal } from '../../common/auth/current-principal.decorator';
@@ -165,7 +165,13 @@ export class CustomerController {
     }
     return this.customer.getNotifications(phone);
   }
-  @Get('orders') listOrders(@CurrentPrincipal() p: AuthPrincipal) { return this.customer.listOrders(p.userId); }
+  @Get('orders')
+  listOrders(
+    @CurrentPrincipal() p: AuthPrincipal,
+    @Query('afterId', new ParseUUIDPipe({ optional: true })) afterId?: string,
+  ) {
+    return this.customer.listOrders(p.userId, afterId);
+  }
   @Get('loyalty/terms') loyaltyTerms(@CurrentPrincipal() p: AuthPrincipal) { return this.customer.getLoyaltyTerms(p.userId); }
   @Get('orders/:id') order(@CurrentPrincipal() p: AuthPrincipal, @Param('id') id: string) { return this.customer.order(p.userId, id); }
   @Post('orders/:id/cancel') cancelOrder(@CurrentPrincipal() p: AuthPrincipal, @Param('id') id: string, @Body() body?: { reason?: string }) { return this.customer.cancelOrder(p.userId, id, body?.reason); }

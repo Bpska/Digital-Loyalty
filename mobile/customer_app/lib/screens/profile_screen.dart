@@ -17,6 +17,7 @@ import 'package:scanloyal_customer/features/auth/presentation/session_controller
 import 'package:scanloyal_customer/features/dashboard/presentation/dashboard_controller.dart';
 import 'package:scanloyal_customer/features/profile/data/nest_profile_repository.dart';
 import 'package:scanloyal_customer/features/profile/presentation/profile_controller.dart';
+import 'package:scanloyal_customer/features/support/presentation/feedback_screen.dart';
 import 'package:scanloyal_customer/screens/my_bookings_screen.dart';
 import 'package:scanloyal_customer/screens/onboarding/opening_animation_screen.dart';
 import 'package:scanloyal_customer/screens/profile/saved_places_screen.dart';
@@ -1192,6 +1193,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           dividerColor: borderColor,
           iconBg: iconBg,
           onTap: () => _showSupportSheet(context, isDark),
+        ),
+        _ProfileRow(
+          icon: HeyLaneIconName.tabChat,
+          iconColor: HeyLaneColors.emerald,
+          title: context.tr('Feedback & Suggestions'),
+          value: '',
+          textColor: textColor,
+          mutedColor: mutedColor,
+          dividerColor: borderColor,
+          iconBg: iconBg,
+          onTap: () => Navigator.of(context, rootNavigator: true).push<void>(
+            MaterialPageRoute(builder: (_) => const FeedbackScreen()),
+          ),
         ),
         _ProfileRow(
           icon: HeyLaneIconName.uiDocument,

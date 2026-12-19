@@ -89,7 +89,7 @@ export const navigation = [
   // 6. Internal Panels
   { name: 'CEO Panel', path: '/ceo/leads', icon: BarChart3, group: 'Internal Panels', permission: 'leads:overview' },
   { name: 'CTO Panel', path: '/panels/cto', icon: HeartPulse, group: 'Internal Panels', permission: 'health:read' },
-  { name: 'Common Support Panel', path: '/panels/support', icon: Users, group: 'Internal Panels', permission: 'users:read' },
+  { name: 'Common Support Panel', path: '/panels/support', icon: Users, group: 'Internal Panels', permission: 'support:read' },
   { name: 'Technical Support Panel', path: '/panels/tech-support', icon: Activity, group: 'Internal Panels', permission: 'health:read' },
   { name: 'Payment Support Panel', path: '/panels/payment-support', icon: CreditCard, group: 'Internal Panels', permission: 'billing:read' },
   { name: 'Marketing · Lead Management', path: '/marketing/leads', icon: Users, group: 'Internal Panels', permission: 'leads:read' },

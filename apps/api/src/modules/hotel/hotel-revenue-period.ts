@@ -3,7 +3,7 @@ import { hotelDateKey, hotelLocalMidnight, shiftHotelDateKey } from './hotel-loc
 
 type Money = unknown;
 interface BookingRoom { roomTypeId: string; nightlyBreakdown?: unknown; assignment?: { room?: { number: string } | null } | null }
-interface Booking { id: string; bookingNumber: string; guestName: string; guestPhone?: string | null; status: string; channel?: string; createdAt: Date; checkIn: Date; checkOut: Date; grandTotal: Money; roomTotal?: Money; discountTotal?: Money; rooms: BookingRoom[] }
+interface Booking { id: string; bookingNumber: string; guestName: string; guestPhone?: string | null; status: string; channel?: string; stayMode?: string; scheduledCheckIn?: Date | null; scheduledCheckOut?: Date | null; createdAt: Date; checkIn: Date; checkOut: Date; grandTotal: Money; roomTotal?: Money; discountTotal?: Money; rooms: BookingRoom[] }
 interface Payment { id: string; folioId: string; createdAt: Date; amount: Money; method: string; reference?: string | null }
 interface Charge { folioId: string; createdAt: Date; total: Money; taxableValue?: Money; taxAmount: Money; type: string; voidedAt?: Date | null }
 interface RoomType { id: string; name: string; totalRooms: number; maxOccupancy: number; baseOccupancy: number }
@@ -76,8 +76,18 @@ export function hotelRevenuePeriod(input: Input, startDate: string, endDate: str
     const otherRevenue = charges.filter(charge => charge.type !== 'ACCOMMODATION').reduce((sum, charge) => sum + allocated(charge.total, folioBooking.get(charge.folioId)), 0);
     const taxRevenue = charges.reduce((sum, charge) => sum + allocated(charge.taxAmount, folioBooking.get(charge.folioId)), 0);
     let occupiedNights = 0; let roomNightTariff = 0;
+    let hourlyBookings = 0; let hourlyRoomHours = 0;
+    const hourlyRoomRevenue = charges.filter(charge => charge.type === 'ACCOMMODATION' && folioBooking.get(charge.folioId)?.stayMode === 'HOURLY').reduce((sum, charge) => sum + allocated(charge.total, folioBooking.get(charge.folioId)), 0);
     for (const booking of input.bookings) {
-      if (!['CONFIRMED', 'CHECKED_IN', 'CHECKED_OUT'].includes(booking.status) || !matches(booking)) continue;
+      if (!['CONFIRMED', 'CHECKED_IN', 'CHECKED_OUT', 'CLOSED'].includes(booking.status) || !matches(booking)) continue;
+      if (booking.stayMode === 'HOURLY') {
+        if (booking.scheduledCheckIn && booking.scheduledCheckOut) {
+          const overlap = Math.max(0, Math.min(until.getTime(), booking.scheduledCheckOut.getTime()) - Math.max(from.getTime(), booking.scheduledCheckIn.getTime()));
+          if (overlap > 0) hourlyRoomHours += overlap / 3_600_000 * booking.rooms.filter(room => !roomTypeId || room.roomTypeId === roomTypeId).length;
+        }
+        if (inRange(booking.scheduledCheckIn ?? booking.createdAt, from, until)) hourlyBookings += 1;
+        continue;
+      }
       // Booking dates are SQL DATE values, so read their UTC date key rather than
       // converting them as event timestamps in the property's timezone.
       const checkInKey = dateOnlyKey(booking.checkIn); const checkOutKey = dateOnlyKey(booking.checkOut);
@@ -97,7 +107,7 @@ export function hotelRevenuePeriod(input: Input, startDate: string, endDate: str
     }
     const availableNights = totalRooms * dateKeyDistance(fromKey, shiftHotelDateKey(untilKey, -1));
     const expenses = roomTypeId ? 0 : input.expenses.filter(expense => dateOnlyKey(expense.expenseDate) >= fromKey && dateOnlyKey(expense.expenseDate) < untilKey).reduce((sum, expense) => sum + money(expense.amount), 0);
-    return { collected: round(collected), roomRevenue: round(roomRevenue), otherRevenue: round(otherRevenue), taxRevenue: round(taxRevenue), expenses: round(expenses), occupiedNights, availableNights, adr: occupiedNights ? round(roomNightTariff / occupiedNights) : 0, revpar: availableNights ? round(roomNightTariff / availableNights) : 0, occupancyRate: availableNights ? round(occupiedNights / availableNights * 100) : 0 };
+    return { collected: round(collected), roomRevenue: round(roomRevenue), otherRevenue: round(otherRevenue), taxRevenue: round(taxRevenue), expenses: round(expenses), hourlyBookings, hourlyRoomHours: round(hourlyRoomHours), hourlyRoomRevenue: round(hourlyRoomRevenue), occupiedNights, availableNights, adr: occupiedNights ? round(roomNightTariff / occupiedNights) : 0, revpar: availableNights ? round(roomNightTariff / availableNights) : 0, occupancyRate: availableNights ? round(occupiedNights / availableNights * 100) : 0 };
   };
   const current = metrics(start, endExclusive);
   const previousStartKey = shiftHotelDateKey(startKey, -dayCount);
@@ -133,5 +143,5 @@ export function hotelRevenuePeriod(input: Input, startDate: string, endDate: str
   const hourlyTrend = dayCount === 1 ? Array.from({ length: 24 }, (_, hour) => ({ label: `${hour % 12 || 12} ${hour < 12 ? 'AM' : 'PM'}`, revenue: round(selectedPayments.filter(payment => localHour(payment.createdAt, timeZone) === hour).reduce((sum, payment) => sum + allocated(payment.amount, folioBooking.get(payment.folioId)), 0)) })) : [];
   const months = [...new Set(dailyTrend.map(day => day.date.slice(0, 7)))];
   const monthlyTrend = months.map(month => { const rows = dailyTrend.filter(day => day.date.startsWith(month)); const revenue = round(rows.reduce((sum, day) => sum + day.revenue, 0)); const expenses = round(rows.reduce((sum, day) => sum + day.expenses, 0)); return { month, monthLabel: month, shortMonth: month, revenue, expenses, netProfit: round(revenue - expenses) }; });
-  return { period: { startDate, endDate, dayCount, previousStartDate: previousStartKey, previousEndDate: shiftHotelDateKey(startKey, -1) }, summary: { selectedRevenue: current.collected, previousRevenue: previous.collected, totalRoomRevenue: current.roomRevenue, totalOtherRevenue: current.otherRevenue, totalTaxRevenue: current.taxRevenue, totalDiscounts: round(selectedBookings.reduce((sum, booking) => sum + allocated(booking.discountTotal, booking), 0)), totalExpenses: current.expenses, netOperatingResult: round(current.collected - current.expenses), occupancyRate: current.occupancyRate, occupiedRooms: round(current.occupiedNights / dayCount), occupiedNights: current.occupiedNights, availableNights: current.availableNights, totalRooms, totalBookingsCount: selectedBookings.length, adr: current.adr, revpar: current.revpar, revGrowthPct: growth(current.collected, previous.collected), adrGrowthPct: growth(current.adr, previous.adr), revparGrowthPct: growth(current.revpar, previous.revpar), occupancyGrowthPct: growth(current.occupancyRate, previous.occupancyRate) }, bookingSources, roomTypeBreakdown, recentTransactions, dailyTrend, hourlyTrend, monthlyTrend };
+  return { period: { startDate, endDate, dayCount, previousStartDate: previousStartKey, previousEndDate: shiftHotelDateKey(startKey, -1) }, summary: { selectedRevenue: current.collected, previousRevenue: previous.collected, totalRoomRevenue: current.roomRevenue, totalOtherRevenue: current.otherRevenue, totalTaxRevenue: current.taxRevenue, totalDiscounts: round(selectedBookings.reduce((sum, booking) => sum + allocated(booking.discountTotal, booking), 0)), totalExpenses: current.expenses, netOperatingResult: round(current.collected - current.expenses), occupancyRate: current.occupancyRate, occupiedRooms: round(current.occupiedNights / dayCount), occupiedNights: current.occupiedNights, availableNights: current.availableNights, totalRooms, totalBookingsCount: selectedBookings.length, hourlyBookings: current.hourlyBookings, hourlyRoomHours: current.hourlyRoomHours, hourlyRoomRevenue: current.hourlyRoomRevenue, adr: current.adr, revpar: current.revpar, revGrowthPct: growth(current.collected, previous.collected), adrGrowthPct: growth(current.adr, previous.adr), revparGrowthPct: growth(current.revpar, previous.revpar), occupancyGrowthPct: growth(current.occupancyRate, previous.occupancyRate) }, bookingSources, roomTypeBreakdown, recentTransactions, dailyTrend, hourlyTrend, monthlyTrend };
 }

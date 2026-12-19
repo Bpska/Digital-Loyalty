@@ -19,10 +19,12 @@ const starterUrl = '/api/v1/app/category-banner-images/';
 const uploadedUrl = /^\/uploads\/category-banners\/[a-f\d-]{36}\.(jpg|png|webp)$/;
 
 type Category = keyof typeof starterImages;
+type BannerPlacement = Category | 'home';
 type Slide = {
   imageUrl: string;
   alt: string;
   headline?: string;
+  subtitle?: string;
   ctaLabel?: string;
   ctaDestination?: string;
   status?: 'DRAFT' | 'PUBLISHED' | 'DISABLED';
@@ -45,7 +47,44 @@ function isSlideActiveNow(slide: Slide, now = new Date()): boolean {
   return true;
 }
 
-function starterSlides(category: Category): Slide[] {
+function starterSlides(category: BannerPlacement): Slide[] {
+  if (category === 'home') {
+    return [
+      {
+        imageUrl: `${starterUrl}cafe-1.jpg`,
+        alt: 'Coffee and a croissant in a café',
+        headline: 'Discover great cafés around you',
+        subtitle: 'Coffee, desserts and local favourites',
+        ctaLabel: 'Explore Cafés',
+        ctaDestination: 'cafe',
+        status: 'PUBLISHED',
+      },
+      {
+        imageUrl: `${starterUrl}restaurant-1.jpg`,
+        alt: 'An Indian thali at a restaurant',
+        headline: 'Find your next favourite restaurant',
+        ctaLabel: 'Explore Restaurants',
+        ctaDestination: 'restaurant',
+        status: 'PUBLISHED',
+      },
+      {
+        imageUrl: `${starterUrl}stay-1.jpg`,
+        alt: 'A sunlit hotel room',
+        headline: 'Discover stays near you',
+        ctaLabel: 'Find a Stay',
+        ctaDestination: 'stay',
+        status: 'PUBLISHED',
+      },
+      {
+        imageUrl: `${starterUrl}salon-1.jpg`,
+        alt: 'A salon chair and mirror',
+        headline: 'Find a salon near you',
+        ctaLabel: 'Explore Salons',
+        ctaDestination: 'salon',
+        status: 'PUBLISHED',
+      },
+    ];
+  }
   const headlines: Record<Category, string> = {
     cafe: 'Craft Coffee & Neighborhood Cafés',
     restaurant: 'Local Dining & Chef Specials',
@@ -64,7 +103,8 @@ function starterSlides(category: Category): Slide[] {
   }));
 }
 
-function readCategory(category: string): Category {
+function readCategory(category: string): BannerPlacement {
+  if (category === 'home') return category;
   if (!Object.hasOwn(starterImages, category)) throw new NotFoundException('Unknown app category');
   return category as Category;
 }

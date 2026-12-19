@@ -10,6 +10,48 @@ final class NestSupportRepository implements SupportRepository {
   final ApiClient _api;
 
   @override
+  Future<String> sendFeedback({
+    required String submissionId,
+    required FeedbackCategory category,
+    required String message,
+    required List<String> photos,
+  }) async {
+    final response = await _api.dio.post<Map<String, dynamic>>(
+      '/customer/support/feedback',
+      data: {
+        'submissionId': submissionId,
+        'category': category.name.toUpperCase(),
+        'message': message,
+        if (photos.isNotEmpty) 'photos': photos,
+      },
+      options: Options(
+        sendTimeout: const Duration(seconds: 45),
+        receiveTimeout: const Duration(seconds: 30),
+      ),
+    );
+    final payload = response.data?['data'] ?? response.data;
+    if (payload is Map &&
+        payload['accepted'] == true &&
+        payload['ticketId'] is String) {
+      return payload['ticketId'] as String;
+    }
+    throw const FormatException('No feedback reference returned');
+  }
+
+  @override
+  Future<List<FeedbackThread>> getFeedback() async {
+    final response = await _api.dio.get<dynamic>('/customer/support/feedback');
+    final data = response.data;
+    final payload = data is Map ? data['data'] : data;
+    if (payload is! List)
+      throw const FormatException('Invalid feedback response');
+    return [
+      for (final item in payload)
+        FeedbackThread.fromJson(Map<String, dynamic>.from(item as Map)),
+    ];
+  }
+
+  @override
   Future<SupportTicketResult> submitMessage({
     required String message,
     String? category,
@@ -32,10 +74,13 @@ final class NestSupportRepository implements SupportRepository {
       data: {'message': formattedMessage.toString()},
     );
 
-    final accepted = response.data?['accepted'] == true || response.statusCode == 202;
-    final ticketId = (response.data?['ticketId'] as String?) ??
+    final accepted =
+        response.data?['accepted'] == true || response.statusCode == 202;
+    final ticketId =
+        (response.data?['ticketId'] as String?) ??
         'HL-${const Uuid().v4().substring(0, 5).toUpperCase()}';
-    final msg = (response.data?['message'] as String?) ??
+    final msg =
+        (response.data?['message'] as String?) ??
         'Support request registered successfully. Our concierge will reach you shortly.';
 
     return SupportTicketResult(
@@ -70,31 +115,36 @@ final class NestSupportRepository implements SupportRepository {
       SupportFaqItem(
         id: 'faq-1',
         question: 'How do I redeem my HeyLane points at checkout?',
-        answer: 'You can apply HeyLane Points directly on the checkout/payment screen by enabling the "Use Points" toggle. Points can be exchanged for member passes or bill discounts across verified dining and hotel merchants.',
+        answer:
+            'You can apply HeyLane Points directly on the checkout/payment screen by enabling the "Use Points" toggle. Points can be exchanged for member passes or bill discounts across verified dining and hotel merchants.',
         category: 'Points & Passes',
       ),
       SupportFaqItem(
         id: 'faq-2',
         question: "My recent restaurant order points haven't reflected yet.",
-        answer: 'Points usually credit instantaneously when the bill is settled via QR or UPI. In rare cases, merchant POS reconciliation takes up to 30 minutes. If points are missing after 30 mins, submit a ticket with your bill photo.',
+        answer:
+            'Points usually credit instantaneously when the bill is settled via QR or UPI. In rare cases, merchant POS reconciliation takes up to 30 minutes. If points are missing after 30 mins, submit a ticket with your bill photo.',
         category: 'Orders & Bills',
       ),
       SupportFaqItem(
         id: 'faq-3',
         question: 'Can I reschedule or cancel my hotel booking?',
-        answer: 'Free cancellations are supported up to 24 hours prior to standard check-in time (12:00 PM) for all verified partner stays. Go to Trips > Hotel Booking > Manage Booking to initiate a date change or full refund.',
+        answer:
+            'Free cancellations are supported up to 24 hours prior to standard check-in time (12:00 PM) for all verified partner stays. Go to Trips > Hotel Booking > Manage Booking to initiate a date change or full refund.',
         category: 'Hotel Stays',
       ),
       SupportFaqItem(
         id: 'faq-4',
         question: 'How does the Digital Stamp Pass work?',
-        answer: 'Every qualifying order above ₹150 at participating cafés and dining outlets automatically stamps 1 slot on your digital card. When you collect 5 or 10 stamps, the mystery milestone voucher unlocks instantly in your wallet.',
+        answer:
+            'Every qualifying order above ₹150 at participating cafés and dining outlets automatically stamps 1 slot on your digital card. When you collect 5 or 10 stamps, the mystery milestone voucher unlocks instantly in your wallet.',
         category: 'Coins & Rewards',
       ),
       SupportFaqItem(
         id: 'faq-5',
         question: 'What if the merchant QR scan fails at counter?',
-        answer: 'If the physical QR standee does not scan, tap "Enter Merchant Code" at the bottom of the scanner screen, or request the cashier for their 4-digit terminal number to verify your visit manually.',
+        answer:
+            'If the physical QR standee does not scan, tap "Enter Merchant Code" at the bottom of the scanner screen, or request the cashier for their 4-digit terminal number to verify your visit manually.',
         category: 'Account & Security',
       ),
     ];

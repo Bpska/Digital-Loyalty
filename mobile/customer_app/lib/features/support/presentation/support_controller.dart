@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
 import 'package:scanloyal_customer/features/support/domain/support_models.dart';
 import 'package:scanloyal_customer/features/support/domain/support_repository.dart';
 
@@ -6,10 +7,21 @@ final supportRepositoryProvider = Provider<SupportRepository>((ref) {
   throw UnimplementedError('Overridden in bootstrap.');
 });
 
-final supportFaqsProvider = FutureProvider.autoDispose<List<SupportFaqItem>>((ref) async {
+final supportFaqsProvider = FutureProvider.autoDispose<List<SupportFaqItem>>((
+  ref,
+) async {
   final repo = ref.watch(supportRepositoryProvider);
   return repo.getFaqs();
 });
+
+final feedbackHistoryProvider =
+    FutureProvider.autoDispose<List<FeedbackThread>>((ref) {
+      final customerId = ref.watch(
+        sessionControllerProvider.select((session) => session.value?.user.id),
+      );
+      if (customerId == null) return const [];
+      return ref.watch(supportRepositoryProvider).getFeedback();
+    });
 
 final class SupportState {
   const SupportState({
@@ -68,6 +80,4 @@ final class SupportController extends Notifier<SupportState> {
 }
 
 final supportControllerProvider =
-    NotifierProvider<SupportController, SupportState>(
-  SupportController.new,
-);
+    NotifierProvider<SupportController, SupportState>(SupportController.new);

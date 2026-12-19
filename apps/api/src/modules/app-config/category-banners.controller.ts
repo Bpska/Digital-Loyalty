@@ -22,6 +22,11 @@ class BannerSlideDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(100)
+  subtitle?: string;
+
+  @IsOptional()
+  @IsString()
   @MaxLength(40)
   ctaLabel?: string;
 

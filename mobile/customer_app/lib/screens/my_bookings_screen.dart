@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:scanloyal_customer/features/bookings/bookings_providers.dart';
 import 'package:scanloyal_customer/features/chat/chat_providers.dart';
+import 'package:scanloyal_customer/features/dashboard/domain/dashboard_models.dart';
 import 'package:scanloyal_customer/features/hotel/presentation/hotel_booking_controller.dart';
 import 'package:scanloyal_customer/screens/chat_thread_screen.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/dining_order_details_screen.dart';
@@ -13,14 +14,27 @@ import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_spacing.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
 import 'package:scanloyal_customer/widgets/heylane_icon.dart';
+import 'package:scanloyal_customer/widgets/heylane_image.dart';
 
 class MyBookingsScreen extends StatelessWidget {
-  const MyBookingsScreen({super.key});
+  const MyBookingsScreen({
+    super.key,
+    this.showAllFirst = false,
+    this.visits = const [],
+    this.focusedActivityId,
+    this.stayFinder,
+  });
+
+  final bool showAllFirst;
+  final List<RecentVisit> visits;
+  final String? focusedActivityId;
+  final WidgetBuilder? stayFinder;
 
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 3,
+      length: 4,
+      initialIndex: showAllFirst ? 0 : 1,
       child: Scaffold(
         backgroundColor: context.heyLane.background,
         appBar: AppBar(
@@ -28,13 +42,24 @@ class MyBookingsScreen extends StatelessWidget {
           surfaceTintColor: Colors.transparent,
           elevation: 0,
           leading: IconButton(
+            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
             icon: HeyLaneIcon(HeyLaneIconName.uiBack, size: 22, color: context.heyLane.text),
             onPressed: () => Navigator.of(context).maybePop(),
           ),
           title: Text(
             context.tr('Bookings & Orders'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: HeyLaneType.title2(color: context.heyLane.text),
           ),
+          actions: [
+            if (stayFinder != null)
+              TextButton.icon(
+                icon: const Icon(Icons.add_rounded, size: 16),
+                label: Text(context.tr('Find a Stay')),
+                onPressed: () => Navigator.of(context).push<void>(MaterialPageRoute(builder: stayFinder!)),
+              ),
+          ],
           bottom: TabBar(
             indicatorColor: HeyLaneColors.emerald,
             indicatorWeight: 2.5,
@@ -43,17 +68,19 @@ class MyBookingsScreen extends StatelessWidget {
             labelStyle: const TextStyle(fontFamily: 'Geist', fontSize: 14, fontWeight: FontWeight.w600),
             unselectedLabelStyle: const TextStyle(fontFamily: 'Geist', fontSize: 14, fontWeight: FontWeight.w500),
             tabs: [
+              Tab(text: context.tr('All')),
               Tab(text: context.tr('Upcoming')),
               Tab(text: context.tr('Past')),
               Tab(text: context.tr('Cancelled')),
             ],
           ),
         ),
-        body: const TabBarView(
+        body: TabBarView(
           children: [
-            _BookingList(statuses: ['pending', 'confirmed']),
-            _BookingList(statuses: ['completed']),
-            _BookingList(statuses: ['cancelled']),
+            _BookingList(statuses: const [], visits: visits, focusedActivityId: focusedActivityId),
+            const _BookingList(statuses: ['pending', 'confirmed']),
+            _BookingList(statuses: const ['completed'], visits: visits),
+            const _BookingList(statuses: ['cancelled']),
           ],
         ),
       ),
@@ -63,12 +90,14 @@ class MyBookingsScreen extends StatelessWidget {
 
 class _BookingList extends ConsumerWidget {
   final List<String> statuses;
+  final List<RecentVisit> visits;
+  final String? focusedActivityId;
 
-  const _BookingList({required this.statuses});
+  const _BookingList({required this.statuses, this.visits = const [], this.focusedActivityId});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final bookingsAsync = ref.watch(bookingsStreamProvider(statuses));
+    final bookingsAsync = ref.watch(bookingsStreamProvider(const []));
 
     return bookingsAsync.when(
       loading: () => _buildSkeletons(),
@@ -84,7 +113,7 @@ class _BookingList extends ConsumerWidget {
               onPressed: () {
                 ref.invalidate(chatFeedStreamProvider);
                 ref.invalidate(hotelBookingsProvider);
-                ref.invalidate(cafeOrdersProvider);
+                ref.invalidate(recentCafeOrdersProvider);
                 ref.invalidate(salonBookingsProvider);
               },
               child: Text(context.tr('Retry')),
@@ -92,14 +121,18 @@ class _BookingList extends ConsumerWidget {
           ],
         ),
       ),
-      data: (docs) {
+      data: (bookings) {
+        final activity = mergeCustomerActivity(bookings, visits);
+        final docs = activity.where((entry) => statuses.isEmpty || statuses.contains(entry['status'])).toList();
+        final focused = docs.indexWhere((entry) => focusedActivityId != null && entry['id'] == focusedActivityId);
+        if (focused > 0) docs.insert(0, docs.removeAt(focused));
         if (docs.isEmpty) return _buildEmpty(context);
         return RefreshIndicator(
           color: HeyLaneColors.emerald,
           onRefresh: () async {
             ref.invalidate(chatFeedStreamProvider);
             ref.invalidate(hotelBookingsProvider);
-            ref.invalidate(cafeOrdersProvider);
+            ref.invalidate(recentCafeOrdersProvider);
             ref.invalidate(salonBookingsProvider);
             await Future.wait<void>([
               ref.read(hotelBookingsProvider.future).then((_) {}, onError: (_) {}),
@@ -224,7 +257,7 @@ class _BookingCardState extends ConsumerState<_BookingCard> {
         await cancelBookingOrOrder(type: type, id: id, reason: reasonCtrl.text);
       }
       ref.invalidate(hotelBookingsProvider);
-      ref.invalidate(cafeOrdersProvider);
+      ref.invalidate(recentCafeOrdersProvider);
       ref.invalidate(salonBookingsProvider);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -303,7 +336,9 @@ class _BookingCardState extends ConsumerState<_BookingCard> {
     final businessName = data['businessName'] as String? ?? context.tr('Unknown');
     final status = data['status'] as String? ?? 'pending';
     final rawStatus = (data['rawStatus'] ?? status).toString();
-    final date = data['date'] as String? ?? '';
+    final createdAt = DateTime.tryParse(data['createdAt']?.toString() ?? '')?.toLocal();
+    final date = data['date'] as String? ??
+        (createdAt == null ? '' : MaterialLocalizations.of(context).formatShortDate(createdAt));
     final timeSlot = data['timeSlot'] as String? ?? '';
     final guests = (data['guestCount'] as num? ?? data['guests'] as num?)?.toInt() ?? 1;
     final serviceName = (data['serviceName'] ?? '').toString().trim();
@@ -319,6 +354,7 @@ class _BookingCardState extends ConsumerState<_BookingCard> {
       'hotel' => context.tr('Hotel'),
       'cafe' => context.tr('Café Order'),
       'salon' => context.tr('Salon'),
+      'visit' => context.tr('Visit'),
       _ => context.tr('Booking'),
     };
 
@@ -355,6 +391,15 @@ class _BookingCardState extends ConsumerState<_BookingCard> {
           children: [
             Row(
               children: [
+                if (data['imageUrl']?.toString().trim().isNotEmpty == true) ...[
+                  HeyLaneNetworkImage(
+                    url: data['imageUrl'].toString(),
+                    width: 38,
+                    height: 34,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  const SizedBox(width: 8),
+                ],
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(

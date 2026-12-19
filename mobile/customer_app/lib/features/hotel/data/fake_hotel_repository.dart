@@ -3,6 +3,14 @@ import 'package:scanloyal_customer/features/hotel/domain/hotel_repository.dart';
 import 'package:uuid/uuid.dart';
 
 final class FakeHotelRepository implements HotelRepository {
+  @override
+  Future<List<String>> getHourlyStartTimes({
+    required String propertyId,
+    required String roomTypeId,
+    required String checkIn,
+    required int roomCount,
+  }) async => const [];
+
   final List<HotelProperty> _properties = [
     const HotelProperty(
       id: 'prop-001',

@@ -456,6 +456,7 @@ final class HotelQuote {
     required this.balanceAtHotel,
     this.propertyId,
     this.propertyName,
+    this.hourlyCheckOutLocal,
   });
 
   final String quoteId;
@@ -472,10 +473,12 @@ final class HotelQuote {
   final double balanceAtHotel;
   final String? propertyId;
   final String? propertyName;
+  final String? hourlyCheckOutLocal;
 
   factory HotelQuote.fromJson(Map<String, dynamic> json) {
     final payment = json['payment'] as Map<String, dynamic>? ?? {};
     final prop = json['property'] as Map<String, dynamic>? ?? {};
+    final hourlySchedule = json['hourlySchedule'] as Map<String, dynamic>?;
     return HotelQuote(
       quoteId: json['quoteId'] as String? ?? '',
       signature: json['signature'] as String? ?? '',
@@ -492,6 +495,7 @@ final class HotelQuote {
       balanceAtHotel: double.tryParse(payment['balanceAtHotel']?.toString() ?? '0') ?? 0.0,
       propertyId: prop['id'] as String?,
       propertyName: prop['name'] as String?,
+      hourlyCheckOutLocal: hourlySchedule?['checkOutLocal'] as String?,
     );
   }
 
@@ -511,6 +515,8 @@ final class HotelQuote {
       'balanceAtHotel': balanceAtHotel.toStringAsFixed(2),
     },
     if (propertyId != null) 'property': {'id': propertyId, 'name': propertyName},
+    if (hourlyCheckOutLocal != null)
+      'hourlySchedule': {'checkOutLocal': hourlyCheckOutLocal},
   };
 }
 

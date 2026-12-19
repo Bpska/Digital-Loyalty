@@ -2,7 +2,7 @@
 
 
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsDateString, IsIn, IsInt, IsNotEmpty, IsNumber, IsObject, IsOptional, IsString, IsUUID, Length, Max, MaxLength, Min, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsDateString, IsIn, IsInt, IsNotEmpty, IsNumber, IsObject, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class BulkHotelRoomRateItemDto {
@@ -86,11 +86,11 @@ export class UpdateExtraPaxConfigDto {
 
 export class UpdateHourlyStayConfigDto {
   @ApiProperty() @IsBoolean() enabled!: boolean;
-  @ApiPropertyOptional({ default: 3 }) @IsOptional() @IsInt() packHours?: number;
-  @ApiPropertyOptional({ default: '08:00' }) @IsOptional() @IsString() checkInWindowStart?: string;
-  @ApiPropertyOptional({ default: '20:00' }) @IsOptional() @IsString() checkInWindowEnd?: string;
-  @ApiPropertyOptional({ default: 30 }) @IsOptional() @IsInt() turnaroundBufferMin?: number;
-  @ApiPropertyOptional({ default: 999 }) @IsOptional() @IsNumber() tariffRate?: number;
+  @ApiPropertyOptional({ default: 3 }) @IsOptional() @IsIn([3, 6, 12]) packHours?: number;
+  @ApiPropertyOptional({ default: '08:00' }) @IsOptional() @Matches(/^(?:[01]\d|2[0-3]):[0-5]\d$/) checkInWindowStart?: string;
+  @ApiPropertyOptional({ default: '20:00' }) @IsOptional() @Matches(/^(?:[01]\d|2[0-3]):[0-5]\d$/) checkInWindowEnd?: string;
+  @ApiPropertyOptional({ default: 30 }) @IsOptional() @IsInt() @Min(0) @Max(1440) turnaroundBufferMin?: number;
+  @ApiPropertyOptional({ default: 999 }) @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0.01) @Max(99999999.99) tariffRate?: number;
 }
 
 export class UpdateStopSellDto {

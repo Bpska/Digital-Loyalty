@@ -23,6 +23,7 @@ const SKIP_AUTO_AUDIT_PATHS = [
   '/api/v1/auth/refresh',
   '/api/v1/auth/otp/',
   '/api/v1/health',
+  '/api/v1/customer/support/feedback',
 ];
 
 function inferActionAndEntity(method: string, rawUrl: string): { action: string; entityType: string } {

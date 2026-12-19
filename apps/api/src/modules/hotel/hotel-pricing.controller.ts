@@ -5,6 +5,8 @@ import { Public } from '../../common/auth/public.decorator';
 import { RequirePermission } from '../../common/auth/require-permission.decorator';
 import type { AuthPrincipal } from '../../common/http/request-context';
 import { CreateHotelQuoteDto, CreatePromotionDto, CreateTaxSlabDto, PublicBookHotelDto, VerifyHotelQuoteDto } from './dto/hotel-pricing.dto';
+import { PublicHourlyAvailabilityDto } from './dto/hotel-booking.dto';
+import { HotelBookingService } from './hotel-booking.service';
 import { HotelPricingService } from './hotel-pricing.service';
 
 @ApiTags('public-hotels') @Controller('public/hotels')
@@ -22,8 +24,16 @@ export class PublicHotelPricingController {
 
 @ApiTags('business-hotel-pricing') @ApiBearerAuth() @Controller('business/hotel/properties/:propertyId/pricing')
 export class BusinessHotelPricingController {
-  constructor(private readonly pricing: HotelPricingService) {}
+  constructor(private readonly pricing: HotelPricingService, private readonly bookings: HotelBookingService) {}
   @Get() @RequirePermission('catalogue:read') list(@CurrentPrincipal() p:AuthPrincipal,@Param('propertyId',ParseUUIDPipe) propertyId:string){return this.pricing.configuration(p.businessId!,propertyId);}
+  @Get('preview-hourly-availability') @RequirePermission('catalogue:read')
+  previewHourly(@CurrentPrincipal() p: AuthPrincipal, @Param('propertyId', ParseUUIDPipe) propertyId: string, @Query() query: PublicHourlyAvailabilityDto) {
+    return this.bookings.businessHourlyAvailability(p.businessId!, propertyId, query.roomTypeId, query.checkIn, undefined, 1, 0, query.roomCount);
+  }
+  @Post('preview-quote') @RequirePermission('catalogue:read')
+  previewQuote(@CurrentPrincipal() p: AuthPrincipal, @Param('propertyId', ParseUUIDPipe) propertyId: string, @Body() dto: CreateHotelQuoteDto) {
+    return this.pricing.quote(propertyId, dto, undefined, p.businessId!, false);
+  }
   @Post('promotions') @RequirePermission('catalogue:manage') @ApiHeader({name:'Idempotency-Key',required:true}) promotion(@CurrentPrincipal() p:AuthPrincipal,@Headers('idempotency-key') key:string,@Param('propertyId',ParseUUIDPipe) propertyId:string,@Body() dto:CreatePromotionDto){return this.pricing.createPromotion(p.businessId!,p.userId,key,propertyId,dto);}
   @Post('tax-slabs') @RequirePermission('settings:manage') @ApiHeader({name:'Idempotency-Key',required:true}) tax(@CurrentPrincipal() p:AuthPrincipal,@Headers('idempotency-key') key:string,@Param('propertyId',ParseUUIDPipe) propertyId:string,@Body() dto:CreateTaxSlabDto){return this.pricing.createTaxSlab(p.businessId!,p.userId,key,propertyId,dto);}
 }

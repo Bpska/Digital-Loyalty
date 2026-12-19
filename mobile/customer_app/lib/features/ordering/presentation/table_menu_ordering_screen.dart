@@ -1014,11 +1014,14 @@ class _TableMenuOrderingScreenState
   @override
   Widget build(BuildContext context) {
     final totalCart = _totalCartCount;
+    final scaler = MediaQuery.textScalerOf(context);
+    final headerHeight = 10 + scaler.scale(54);
+    final compactHeader = MediaQuery.sizeOf(context).width < scaler.scale(390);
 
     return Scaffold(
       backgroundColor: context.heyLane.background,
       appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(76),
+        preferredSize: Size.fromHeight(headerHeight + 18),
         child: SafeArea(
           bottom: false,
           child: Padding(
@@ -1071,7 +1074,7 @@ class _TableMenuOrderingScreenState
                         child: BackdropFilter(
                           filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
                           child: Container(
-                            height: 54,
+                            height: headerHeight,
                             padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
                             decoration: BoxDecoration(
                               color: glassColor,
@@ -1090,8 +1093,8 @@ class _TableMenuOrderingScreenState
                                         _displayBusinessName,
                                         style: HeyLaneType.title3(
                                           color: fg,
-                                        ).copyWith(fontWeight: FontWeight.w800, fontSize: 15.5),
-                                        maxLines: 1,
+                                        ).copyWith(fontWeight: FontWeight.w800, fontSize: 17),
+                                        maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                       const SizedBox(height: 1),
@@ -1113,7 +1116,7 @@ class _TableMenuOrderingScreenState
                                               overflow: TextOverflow.ellipsis,
                                               style: HeyLaneType.caption(
                                                 color: subFg,
-                                              ).copyWith(fontWeight: FontWeight.w600, fontSize: 11.5),
+                                              ).copyWith(fontWeight: FontWeight.w600, fontSize: 13),
                                             ),
                                           ),
                                         ],
@@ -1121,7 +1124,13 @@ class _TableMenuOrderingScreenState
                                     ],
                                   ),
                                 ),
-                                if (_activeTableId != null && widget.additionOrderId == null)
+                                if (_activeTableId != null && widget.additionOrderId == null && compactHeader)
+                                  IconButton(
+                                    tooltip: 'Change table',
+                                    onPressed: _rescanTable,
+                                    icon: Icon(Icons.table_restaurant_outlined, color: fg),
+                                  )
+                                else if (_activeTableId != null && widget.additionOrderId == null)
                                   ClipRRect(
                                     borderRadius: BorderRadius.circular(999),
                                     child: BackdropFilter(
@@ -1221,8 +1230,8 @@ class _TableMenuOrderingScreenState
                 child: GestureDetector(
                   onTap: _openCartSheet,
                   child: Container(
-                    height: 58,
-                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    constraints: const BoxConstraints(minHeight: 62),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     decoration: BoxDecoration(
                       color: HeyLaneColors.emerald,
                       borderRadius: BorderRadius.circular(18),
@@ -1236,42 +1245,34 @@ class _TableMenuOrderingScreenState
                     ),
                     child: Row(
                       children: [
-                        Flexible(child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: context.heyLane.surface.withValues(alpha: 0.2),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            '$totalCart ${totalCart == 1 ? 'ITEM' : 'ITEMS'}',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        )),
-                        const SizedBox(width: 12),
                         Expanded(
-                          child: Text(
-                            '₹${_cartSubtotal.toStringAsFixed(0)}',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 17,
-                              fontWeight: FontWeight.w900,
-                            ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '₹${_cartSubtotal.toStringAsFixed(0)}',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              Text(
+                                '$totalCart ${totalCart == 1 ? 'item' : 'items'}',
+                                style: const TextStyle(color: Colors.white, fontSize: 14),
+                              ),
+                            ],
                           ),
                         ),
+                        const SizedBox(width: 8),
                         const Flexible(
                           flex: 2,
                           child: Text(
                             'View Cart & Order',
                             style: TextStyle(
                               color: Colors.white,
-                              fontSize: 14,
+                              fontSize: 16,
                               fontWeight: FontWeight.w800,
                             ),
                           ),

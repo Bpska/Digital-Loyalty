@@ -1,3 +1,4 @@
+import { isHourlyStay, stayDateLabel, stayDurationLabel } from '../utils/staySchedule';
 import PageBreadcrumbTrail from '@/shared/components/layout/PageBreadcrumbTrail';
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
@@ -55,8 +56,10 @@ export default function BookingDetailPage() {
           roomType: firstRoom?.assignment?.room?.roomType?.name || '',
           nights: res.nightsCount || 0,
           adults: firstRoom?.adults || 0,
-          checkInDate: String(res.checkIn || '').slice(0, 10),
-          checkOutDate: String(res.checkOut || '').slice(0, 10),
+          checkInDate: stayDateLabel(res, 'checkIn', res.property?.timeZone),
+          durationLabel: stayDurationLabel(res),
+          isHourly: isHourlyStay(res),
+          checkOutDate: stayDateLabel(res, 'checkOut', res.property?.timeZone),
           source: res.channel || '',
           notes: res.specialRequests || '',
         });
@@ -173,7 +176,7 @@ export default function BookingDetailPage() {
           </div>
           <h1 className="text-2xl md:text-3xl font-black text-slate-900">{booking.guestName}</h1>
           <p className="text-xs text-slate-600">
-            Assigned Room #{booking.roomNumber} • {booking.roomType} • {booking.nights} Nights
+            Assigned Room #{booking.roomNumber} • {booking.roomType} • {booking.durationLabel}
           </p>
         </div>
 
@@ -285,15 +288,15 @@ export default function BookingDetailPage() {
             <div className="space-y-2.5 text-xs">
               <div className="flex items-center justify-between">
                 <span className="text-slate-400 font-bold">Check-in:</span>
-                <span className="font-bold text-slate-900">{booking.checkInDate} (14:00 PM)</span>
+                <span className="font-bold text-slate-900">{booking.checkInDate}</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-slate-400 font-bold">Check-out:</span>
-                <span className="font-bold text-slate-900">{booking.checkOutDate} (11:00 AM)</span>
+                <span className="font-bold text-slate-900">{booking.checkOutDate}</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-slate-400 font-bold">Length of Stay:</span>
-                <span className="font-extrabold text-teal-800">{booking.nights} Nights</span>
+                <span className="font-extrabold text-teal-800">{booking.durationLabel}</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-slate-400 font-bold">Guests Occupancy:</span>

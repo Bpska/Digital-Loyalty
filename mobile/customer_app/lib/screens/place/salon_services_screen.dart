@@ -36,6 +36,7 @@ class _SalonServicesScreenState extends State<SalonServicesScreen> {
   final TextEditingController _searchCtrl = TextEditingController();
   late List<Map<String, dynamic>> _services;
   bool _loading = false;
+  bool _loadFailed = false;
   String _query = '';
 
   @override
@@ -55,7 +56,10 @@ class _SalonServicesScreenState extends State<SalonServicesScreen> {
 
   Future<void> _loadServices() async {
     if (widget.businessId.isEmpty) return;
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _loadFailed = false;
+    });
     try {
       final res = await LaneChatApiClient.request(
         'GET',
@@ -65,19 +69,29 @@ class _SalonServicesScreenState extends State<SalonServicesScreen> {
       final raw = res.data;
       final list = raw is List
           ? raw
-          : (raw is Map && raw['services'] is List ? raw['services'] as List : const []);
+          : (raw is Map && raw['services'] is List
+                ? raw['services'] as List
+                : const []);
       if (mounted) {
         setState(() {
           _services = list
               .whereType<Map>()
               .map((e) => Map<String, dynamic>.from(e))
-              .where((s) => (s['status'] ?? 'AVAILABLE').toString().toUpperCase() != 'INACTIVE')
+              .where(
+                (s) =>
+                    (s['status'] ?? 'AVAILABLE').toString().toUpperCase() !=
+                    'INACTIVE',
+              )
               .toList();
           _loading = false;
         });
       }
     } catch (_) {
-      if (mounted) setState(() => _loading = false);
+      if (mounted)
+        setState(() {
+          _loading = false;
+          _loadFailed = true;
+        });
     }
   }
 
@@ -86,8 +100,9 @@ class _SalonServicesScreenState extends State<SalonServicesScreen> {
     final filtered = _query.isEmpty
         ? _services
         : _services.where((s) {
-            final text = '${s['name'] ?? ''} ${s['category'] ?? ''} ${s['description'] ?? ''}'
-                .toLowerCase();
+            final text =
+                '${s['name'] ?? ''} ${s['category'] ?? ''} ${s['description'] ?? ''}'
+                    .toLowerCase();
             return text.contains(_query);
           }).toList();
 
@@ -103,6 +118,7 @@ class _SalonServicesScreenState extends State<SalonServicesScreen> {
       appBar: AppBar(
         backgroundColor: context.heyLane.background,
         elevation: 0,
+        toolbarHeight: 18 + MediaQuery.textScalerOf(context).scale(43),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -112,7 +128,9 @@ class _SalonServicesScreenState extends State<SalonServicesScreen> {
             ),
             Text(
               widget.businessName,
-              style: HeyLaneType.caption(color: context.heyLane.muted),
+              style: HeyLaneType.bodyS(color: context.heyLane.muted),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ],
         ),
@@ -131,7 +149,10 @@ class _SalonServicesScreenState extends State<SalonServicesScreen> {
               onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
               decoration: InputDecoration(
                 hintText: context.tr('Search haircut, facial, spa...'),
-                prefixIcon: Icon(Icons.search_rounded, color: context.heyLane.muted),
+                prefixIcon: Icon(
+                  Icons.search_rounded,
+                  color: context.heyLane.muted,
+                ),
                 suffixIcon: _query.isNotEmpty
                     ? IconButton(
                         icon: const Icon(Icons.close_rounded, size: 18),
@@ -143,7 +164,10 @@ class _SalonServicesScreenState extends State<SalonServicesScreen> {
                     : null,
                 filled: true,
                 fillColor: context.heyLane.surface,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
                 border: OutlineInputBorder(
                   borderRadius: HeyLaneRadius.borderM,
                   borderSide: BorderSide(color: context.heyLane.border),
@@ -158,43 +182,74 @@ class _SalonServicesScreenState extends State<SalonServicesScreen> {
           Expanded(
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
+                : _loadFailed && _services.isEmpty
+                ? Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(context.tr('Could not load services.')),
+                        TextButton(
+                          onPressed: _loadServices,
+                          child: Text(context.tr('Retry')),
+                        ),
+                      ],
+                    ),
+                  )
                 : grouped.isEmpty
-                    ? Center(
-                        child: Text(
-                          context.tr('No matching services found'),
-                          style: HeyLaneType.body(color: context.heyLane.muted),
-                        ),
-                      )
-                    : ListView.builder(
-                        padding: const EdgeInsets.fromLTRB(
-                          HeyLaneSpacing.screenMargin,
-                          4,
-                          HeyLaneSpacing.screenMargin,
-                          32,
-                        ),
-                        itemCount: grouped.length,
-                        itemBuilder: (_, idx) {
-                          final entry = grouped.entries.elementAt(idx);
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Padding(
-                                padding: const EdgeInsets.only(top: 12, bottom: 10),
-                                child: Text(
-                                  entry.key.toUpperCase(),
-                                  style: HeyLaneType.overline(color: context.heyLane.muted),
-                                ),
+                ? Center(
+                    child: Text(
+                      context.tr('No matching services found'),
+                      style: HeyLaneType.body(color: context.heyLane.muted),
+                    ),
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(
+                      HeyLaneSpacing.screenMargin,
+                      4,
+                      HeyLaneSpacing.screenMargin,
+                      32,
+                    ),
+                    itemCount: grouped.length,
+                    itemBuilder: (_, idx) {
+                      final entry = grouped.entries.elementAt(idx);
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(top: 12, bottom: 10),
+                            child: Text(
+                              entry.key.toUpperCase(),
+                              style: HeyLaneType.overline(
+                                color: context.heyLane.muted,
                               ),
-                              GridView.builder(
+                            ),
+                          ),
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              final scaler = MediaQuery.textScalerOf(context);
+                              final maxColumns = constraints.maxWidth >= 650
+                                  ? 3
+                                  : 2;
+                              final columns =
+                                  ((constraints.maxWidth + 10) /
+                                          (scaler.scale(120) + 10))
+                                      .floor()
+                                      .clamp(1, maxColumns);
+                              final cardWidth =
+                                  (constraints.maxWidth - (columns - 1) * 10) /
+                                  columns;
+                              return GridView.builder(
                                 shrinkWrap: true,
                                 physics: const NeverScrollableScrollPhysics(),
                                 gridDelegate:
-                                    const SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: 2,
-                                  mainAxisSpacing: 10,
-                                  crossAxisSpacing: 10,
-                                  childAspectRatio: 0.72,
-                                ),
+                                    SliverGridDelegateWithFixedCrossAxisCount(
+                                      crossAxisCount: columns,
+                                      mainAxisSpacing: 10,
+                                      crossAxisSpacing: 10,
+                                      mainAxisExtent:
+                                          (cardWidth * .57).clamp(96.0, 175.0) +
+                                          scaler.scale(124),
+                                    ),
                                 itemCount: entry.value.length,
                                 itemBuilder: (_, sIdx) {
                                   final srv = entry.value[sIdx];
@@ -203,21 +258,25 @@ class _SalonServicesScreenState extends State<SalonServicesScreen> {
                                     onTap: () {
                                       Navigator.of(context).push(
                                         MaterialPageRoute<void>(
-                                          builder: (_) => _SalonServiceDetailScreen(
-                                            businessId: widget.businessId,
-                                            businessName: widget.businessName,
-                                            service: srv,
-                                          ),
+                                          builder: (_) =>
+                                              _SalonServiceDetailScreen(
+                                                businessId: widget.businessId,
+                                                businessName:
+                                                    widget.businessName,
+                                                service: srv,
+                                              ),
                                         ),
                                       );
                                     },
                                   );
                                 },
-                              ),
-                            ],
-                          );
-                        },
-                      ),
+                              );
+                            },
+                          ),
+                        ],
+                      );
+                    },
+                  ),
           ),
         ],
       ),
@@ -242,127 +301,151 @@ class SalonServiceRowCard extends StatelessWidget {
     final duration = (service['durationMinutes'] as num?)?.toInt() ?? 30;
     final basePrice = (service['price'] as num?)?.toDouble() ?? 0;
     final offerPrice = (service['offerPrice'] as num?)?.toDouble();
-    final effectivePrice = (offerPrice != null && offerPrice > 0 && offerPrice < basePrice)
+    final effectivePrice =
+        (offerPrice != null && offerPrice > 0 && offerPrice < basePrice)
         ? offerPrice
         : basePrice;
-    final hasDiscount = offerPrice != null && offerPrice > 0 && offerPrice < basePrice;
+    final hasDiscount =
+        offerPrice != null && offerPrice > 0 && offerPrice < basePrice;
     final description = (service['description'] ?? '').toString().trim();
     final badge = (service['popularityBadge'] ?? '').toString().trim();
-    String imageUrl = (service['imageUrl'] ?? service['image'] ?? service['photoUrl'] ?? '').toString().trim();
+    String imageUrl =
+        (service['imageUrl'] ?? service['image'] ?? service['photoUrl'] ?? '')
+            .toString()
+            .trim();
     if (imageUrl.isEmpty && service['media'] is List) {
       for (final m in service['media'] as List) {
-        if (m is Map && (m['kind'] ?? 'IMAGE') != 'VIDEO' && (m['url'] ?? '').toString().trim().isNotEmpty) {
+        if (m is Map &&
+            (m['kind'] ?? 'IMAGE') != 'VIDEO' &&
+            (m['url'] ?? '').toString().trim().isNotEmpty) {
           imageUrl = m['url'].toString().trim();
           break;
         }
       }
     }
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: context.heyLane.surface,
+    final appearance = context.heyLane;
+    final category = service['category']?.toString().trim() ?? '';
+    return Material(
+      color: appearance.surface,
+      shape: RoundedRectangleBorder(
         borderRadius: HeyLaneRadius.borderM,
-        border: Border.all(color: context.heyLane.border),
+        side: BorderSide(color: appearance.border),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          if (imageUrl.isNotEmpty) ...[
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: HeyLaneNetworkImage(
-                url: imageUrl,
-                width: 72,
-                height: 72,
-                fit: BoxFit.cover,
-              ),
-            ),
-            const SizedBox(width: 12),
-          ],
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        name,
-                        style: HeyLaneType.bodyL(color: context.heyLane.text)
-                            .copyWith(fontWeight: FontWeight.w600),
-                      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onBook,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: SizedBox.square(
+                      dimension: 72,
+                      child: imageUrl.isNotEmpty
+                          ? HeyLaneNetworkImage(
+                              url: imageUrl,
+                              fit: BoxFit.cover,
+                            )
+                          : ColoredBox(
+                              color: appearance.surfaceMuted,
+                              child: Icon(
+                                Icons.spa_outlined,
+                                color: appearance.accent,
+                              ),
+                            ),
                     ),
-                    if (badge.isNotEmpty) ...[
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: HeyLaneColors.gold.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(999),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name,
+                          style: HeyLaneType.bodyL(
+                            color: appearance.text,
+                          ).copyWith(fontSize: 18, fontWeight: FontWeight.w700),
                         ),
-                        child: Text(
-                          badge,
-                          style: HeyLaneType.caption(color: HeyLaneColors.emerald)
-                              .copyWith(fontSize: 10, fontWeight: FontWeight.w700),
+                        const SizedBox(height: 4),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          children: [
+                            Text(
+                              '$duration min',
+                              style: HeyLaneType.bodyS(
+                                color: appearance.secondaryText,
+                              ),
+                            ),
+                            if (category.isNotEmpty)
+                              Text(
+                                category,
+                                style: HeyLaneType.bodyS(
+                                  color: appearance.secondaryText,
+                                ),
+                              ),
+                            if (badge.isNotEmpty)
+                              Text(
+                                badge,
+                                style: HeyLaneType.bodyS(
+                                  color: appearance.accent,
+                                ),
+                              ),
+                          ],
                         ),
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Icon(Icons.schedule_rounded, size: 13, color: context.heyLane.muted),
-                    const SizedBox(width: 4),
-                    Text(
-                      '$duration min',
-                      style: HeyLaneType.caption(color: context.heyLane.muted),
+                      ],
                     ),
-                    const SizedBox(width: 10),
-                    Text(
-                      '₹${effectivePrice.toStringAsFixed(0)}',
-                      style: HeyLaneType.label(color: context.heyLane.text),
-                    ),
-                    if (hasDiscount) ...[
-                      const SizedBox(width: 6),
-                      Text(
-                        '₹${basePrice.toStringAsFixed(0)}',
-                        style: HeyLaneType.caption(color: context.heyLane.subtle).copyWith(
-                          decoration: TextDecoration.lineThrough,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                if (description.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    description,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: HeyLaneType.caption(color: context.heyLane.muted),
                   ),
                 ],
+              ),
+              if (description.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  description,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: HeyLaneType.bodyS(color: appearance.secondaryText),
+                ),
               ],
-            ),
+              const SizedBox(height: 8),
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 16,
+                runSpacing: 6,
+                children: [
+                  Wrap(
+                    spacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        '₹${effectivePrice.toStringAsFixed(0)}',
+                        style: HeyLaneType.title3(color: appearance.accent),
+                      ),
+                      if (hasDiscount)
+                        Text(
+                          '₹${basePrice.toStringAsFixed(0)}',
+                          style: HeyLaneType.bodyS(
+                            color: appearance.muted,
+                          ).copyWith(decoration: TextDecoration.lineThrough),
+                        ),
+                    ],
+                  ),
+                  FilledButton(
+                    onPressed: onBook,
+                    child: Text(context.tr('Book')),
+                  ),
+                ],
+              ),
+            ],
           ),
-          const SizedBox(width: 12),
-          FilledButton(
-            onPressed: onBook,
-            style: FilledButton.styleFrom(
-              backgroundColor: HeyLaneColors.emerald,
-              foregroundColor: HeyLaneColors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-            ),
-            child: Text(
-              context.tr('Book'),
-              style: HeyLaneType.caption(color: HeyLaneColors.white)
-                  .copyWith(fontWeight: FontWeight.w700),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -770,10 +853,7 @@ class _SalonServiceGridCard extends StatelessWidget {
   final Map<String, dynamic> service;
   final VoidCallback onTap;
 
-  const _SalonServiceGridCard({
-    required this.service,
-    required this.onTap,
-  });
+  const _SalonServiceGridCard({required this.service, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -783,12 +863,15 @@ class _SalonServiceGridCard extends StatelessWidget {
     final offerPrice = (service['offerPrice'] as num?)?.toDouble();
     final effectivePrice =
         (offerPrice != null && offerPrice > 0 && offerPrice < basePrice)
-            ? offerPrice
-            : basePrice;
-    final hasDiscount = offerPrice != null && offerPrice > 0 && offerPrice < basePrice;
+        ? offerPrice
+        : basePrice;
+    final hasDiscount =
+        offerPrice != null && offerPrice > 0 && offerPrice < basePrice;
 
     String imageUrl =
-        (service['imageUrl'] ?? service['image'] ?? service['photoUrl'] ?? '').toString().trim();
+        (service['imageUrl'] ?? service['image'] ?? service['photoUrl'] ?? '')
+            .toString()
+            .trim();
     if (imageUrl.isEmpty && service['media'] is List) {
       for (final m in service['media'] as List) {
         if (m is Map &&
@@ -837,31 +920,35 @@ class _SalonServiceGridCard extends StatelessWidget {
                 children: [
                   Text(
                     name,
-                    maxLines: 2,
+                    maxLines: 3,
                     overflow: TextOverflow.ellipsis,
-                    style: HeyLaneType.label(color: context.heyLane.text),
+                    style: HeyLaneType.bodyL(
+                      color: context.heyLane.text,
+                    ).copyWith(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     '$duration min',
-                    style: HeyLaneType.caption(color: context.heyLane.muted),
+                    style: HeyLaneType.bodyS(color: context.heyLane.muted),
                   ),
                   const SizedBox(height: 4),
-                  Row(
+                  Wrap(
+                    spacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
                         '₹${effectivePrice.toStringAsFixed(0)}',
-                        style: HeyLaneType.label(color: HeyLaneColors.emerald)
-                            .copyWith(fontWeight: FontWeight.w800),
+                        style: HeyLaneType.bodyL(
+                          color: context.heyLane.accent,
+                        ).copyWith(fontWeight: FontWeight.w800),
                       ),
-                      if (hasDiscount) ...[
-                        const SizedBox(width: 6),
+                      if (hasDiscount)
                         Text(
                           '₹${basePrice.toStringAsFixed(0)}',
-                          style: HeyLaneType.caption(color: context.heyLane.muted)
-                              .copyWith(decoration: TextDecoration.lineThrough),
+                          style: HeyLaneType.bodyS(
+                            color: context.heyLane.muted,
+                          ).copyWith(decoration: TextDecoration.lineThrough),
                         ),
-                      ],
                     ],
                   ),
                 ],

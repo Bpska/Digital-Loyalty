@@ -1,4 +1,4 @@
-import { ArrowDownRight, ArrowUpRight, BedDouble, Coins, Percent, TrendingUp } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, BedDouble, Clock, Coins, Percent, TrendingUp } from 'lucide-react';
 const currency = value => `₹${Number(value || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
 export default function HotelRevenueSummary({ data, loading, onInspect }) {
@@ -13,8 +13,12 @@ export default function HotelRevenueSummary({ data, loading, onInspect }) {
     { title: 'RevPAR', value: hasAvailableNights ? currency(summary.revpar) : 'Unavailable', growth: hasAvailableNights ? summary.revparGrowthPct : null, icon: BedDouble, tone: 'green', detail: hasAvailableNights ? 'Room tariff / available room nights' : 'Requires configured room inventory', description: 'Revenue per available room' },
     { title: 'Occupancy rate', value: `${Number(summary.occupancyRate || 0)}%`, growth: summary.occupancyGrowthPct, icon: Percent, tone: 'blue', detail: `${summary.occupiedNights || 0} occupied / ${summary.availableNights || 0} available room nights`, description: 'Booked nights in the selected period' },
   ];
-  return <div className="hotel-revenue-kpis">{items.map(item => { const Icon = item.icon; const down = Number(item.growth) < 0; const Arrow = down ? ArrowDownRight : ArrowUpRight; return <button type="button" className={`hotel-revenue-kpi tone-${item.tone}`} key={item.title} disabled={loading} onClick={() => onInspect(item.title)} title={item.description}>
+  return <><div className="hotel-revenue-kpis">{items.map(item => { const Icon = item.icon; const down = Number(item.growth) < 0; const Arrow = down ? ArrowDownRight : ArrowUpRight; return <button type="button" className={`hotel-revenue-kpi tone-${item.tone}`} key={item.title} disabled={loading} onClick={() => onInspect(item.title)} title={item.description}>
     <span className="hotel-revenue-kpi-icon"><Icon size={20} /></span><span className="hotel-revenue-kpi-main"><span>{item.title}</span><strong>{loading ? '—' : item.value}</strong></span>
     {comparisonAvailable && item.growth !== null && <span className={`hotel-revenue-growth ${down ? 'is-down' : ''}`}><Arrow size={13} />{Number(item.growth || 0) > 0 ? '+' : ''}{Number(item.growth || 0)}%</span>}<small>{item.detail}</small>
-  </button>; })}</div>;
+  </button>; })}</div>
+  {summary.hourlyBookings != null && <div className="hotel-revenue-kpi tone-blue" aria-busy={loading}>
+    <span className="hotel-revenue-kpi-icon"><Clock size={20} /></span><span className="hotel-revenue-kpi-main"><span>Hourly room revenue</span><strong>{loading ? '…' : currency(summary.hourlyRoomRevenue)}</strong></span>
+    <small>{summary.hourlyBookings} bookings · {summary.hourlyRoomHours} room hours</small>
+  </div>}</>;
 }

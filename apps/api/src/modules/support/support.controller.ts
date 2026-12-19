@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Header, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Query, StreamableFile, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentPrincipal } from '../../common/auth/current-principal.decorator';
 import { Public } from '../../common/auth/public.decorator';
@@ -6,6 +6,7 @@ import { RequirePlatformPermission } from '../../common/auth/require-platform-pe
 import { SuperAdminGuard } from '../../common/auth/super-admin.guard';
 import type { AuthPrincipal } from '../../common/http/request-context';
 import { SupportService, type SupportTeam } from './support.service';
+import { FeedbackDto } from './feedback.dto';
 
 @ApiTags('customer-support')
 @Controller('customer/support')
@@ -16,6 +17,18 @@ export class CustomerSupportController {
   @ApiBearerAuth()
   myTickets(@CurrentPrincipal() p: AuthPrincipal) {
     return this.support.getCustomerTickets(p.userId);
+  }
+
+  @Post('feedback')
+  @ApiBearerAuth()
+  submitFeedback(@CurrentPrincipal() p: AuthPrincipal, @Body() body: FeedbackDto) {
+    return this.support.submitFeedback(p.userId, body);
+  }
+
+  @Get('feedback')
+  @ApiBearerAuth()
+  feedbackHistory(@CurrentPrincipal() p: AuthPrincipal) {
+    return this.support.getCustomerFeedback(p.userId);
   }
 
   @Public()
@@ -34,8 +47,19 @@ export class AdminSupportController {
 
   @Get('overview')
   @RequirePlatformPermission('support:read')
-  overview(@Query('team') team?: string) {
-    return this.support.getSupervisorOverview(team);
+  overview(@Query('team') team?: string, @Query('feedbackOnly') feedbackOnly?: string) {
+    return this.support.getSupervisorOverview(team, undefined, feedbackOnly === 'true');
+  }
+
+  @Get('tickets/:id/photos/:photoId')
+  @RequirePlatformPermission('support:read')
+  @Header('Cache-Control', 'private, no-store')
+  async feedbackPhoto(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('photoId', ParseUUIDPipe) photoId: string,
+  ) {
+    const photo = await this.support.getFeedbackPhoto(id, photoId);
+    return new StreamableFile(photo.bytes, { type: photo.mimeType });
   }
 
   @Get('shifts')

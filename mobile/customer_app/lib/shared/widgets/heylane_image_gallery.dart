@@ -9,6 +9,10 @@ class HeyLaneImageGallery extends StatefulWidget {
   final double height;
   final IconData emptyIcon;
   final HeyLaneIconName fallbackIcon;
+  final bool showPhotoCount;
+  final ValueChanged<int>? onOpenPhoto;
+  final int initialIndex;
+  final BoxFit fit;
 
   const HeyLaneImageGallery({
     super.key,
@@ -16,6 +20,10 @@ class HeyLaneImageGallery extends StatefulWidget {
     this.height = 280,
     this.emptyIcon = Icons.image_outlined,
     this.fallbackIcon = HeyLaneIconName.catCafe,
+    this.showPhotoCount = false,
+    this.onOpenPhoto,
+    this.initialIndex = 0,
+    this.fit = BoxFit.cover,
   });
 
   @override
@@ -23,8 +31,8 @@ class HeyLaneImageGallery extends StatefulWidget {
 }
 
 class _HeyLaneImageGalleryState extends State<HeyLaneImageGallery> {
-  final PageController _controller = PageController();
-  int _index = 0;
+  late int _index = widget.images.isEmpty ? 0 : widget.initialIndex.clamp(0, widget.images.length - 1).toInt();
+  late final PageController _controller = PageController(initialPage: _index);
 
   @override
   void dispose() {
@@ -51,15 +59,40 @@ class _HeyLaneImageGalleryState extends State<HeyLaneImageGallery> {
             controller: _controller,
             itemCount: widget.images.length,
             onPageChanged: (i) => setState(() => _index = i),
-            itemBuilder: (_, i) => HeyLaneNetworkImage(
-              url: widget.images[i],
-              width: double.infinity,
-              height: widget.height,
-              fit: BoxFit.cover,
-              fallbackIcon: widget.fallbackIcon,
+            itemBuilder: (_, i) => GestureDetector(
+              onTap: widget.onOpenPhoto == null ? null : () => widget.onOpenPhoto!(i),
+              child: HeyLaneNetworkImage(
+                url: widget.images[i],
+                width: double.infinity,
+                height: widget.height,
+                fit: widget.fit,
+                fallbackIcon: widget.fallbackIcon,
+              ),
             ),
           ),
-          if (widget.images.length > 1)
+          if (widget.showPhotoCount)
+            PositionedDirectional(
+              bottom: 10,
+              end: 10,
+              child: GestureDetector(
+                onTap: widget.onOpenPhoto == null ? null : () => widget.onOpenPhoto!(_index),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(color: const Color(0xB8000000), borderRadius: BorderRadius.circular(10)),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.photo_library_outlined, color: Colors.white, size: 16),
+                        const SizedBox(width: 5),
+                        Text('${_index + 1} / ${widget.images.length}', style: const TextStyle(color: Colors.white, fontSize: 12)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            )
+          else if (widget.images.length > 1)
             Positioned(
               bottom: 14,
               left: 0,

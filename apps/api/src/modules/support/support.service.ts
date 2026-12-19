@@ -1,8 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { BadRequestException, HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
+import { decodeMediaImage } from '../../common/media-image';
+import { FEEDBACK_CATEGORIES, FeedbackDto, MAX_FEEDBACK_PHOTO_MB } from './feedback.dto';
 
 export const SUPPORT_TEAMS = ['COMMON', 'TECHNICAL', 'PAYMENT'] as const;
 export type SupportTeam = (typeof SUPPORT_TEAMS)[number];
@@ -231,6 +234,11 @@ export class SupportService {
     },
     customerUserId?: string,
     now = new Date(),
+    submission?: {
+      id: string;
+      category: FeedbackDto['category'];
+      photos: Prisma.SupportTicketPhotoCreateWithoutTicketInput[];
+    },
   ) {
     const team = routeCategoryToTeam(dto.category);
     const roster = await this.listShifts(team, now);
@@ -245,13 +253,13 @@ export class SupportService {
 
     const ticket = await this.prisma.supportTicket.create({
       data: {
-        id: randomUUID(),
+        id: submission?.id ?? randomUUID(),
         ticketNumber,
         customerUserId: customerUserId || null,
         customerName: dto.customerName?.slice(0, 160) ?? null,
         customerEmail: dto.customerEmail?.slice(0, 320) ?? null,
         customerPhone: dto.customerPhone?.slice(0, 30) ?? null,
-        category: String(dto.category || 'GENERAL').toUpperCase().slice(0, 24),
+        category: submission?.category ?? this.generalSupportCategory(dto.category),
         team,
         priority,
         status,
@@ -267,6 +275,7 @@ export class SupportService {
             body: dto.message,
           },
         },
+        ...(submission?.photos.length ? { photos: { create: submission.photos } } : {}),
       },
       include: { messages: { orderBy: { createdAt: 'asc' } } },
     });
@@ -284,6 +293,83 @@ export class SupportService {
         : `All ${team} Support agents are currently offline/on break. Your request is queued (${ticket.ticketNumber}) and a reply is pending.`,
       ticket,
     };
+  }
+
+  private generalSupportCategory(category?: string) {
+    const normalized = String(category || 'GENERAL').trim().toUpperCase().slice(0, 24);
+    return FEEDBACK_CATEGORIES.some((value) => value === normalized) ? 'GENERAL' : normalized;
+  }
+
+  async submitFeedback(customerUserId: string, dto: FeedbackDto) {
+    const existing = () => this.prisma.supportTicket.findFirst({
+      where: {
+        id: dto.submissionId,
+        customerUserId,
+        category: { in: [...FEEDBACK_CATEGORIES] },
+      },
+      select: { id: true, ticketNumber: true },
+    });
+    const previous = await existing();
+    if (previous) return { accepted: true, id: previous.id, ticketId: previous.ticketNumber };
+
+    const photos = (dto.photos ?? []).map((photo) => {
+      const { bytes, kind } = decodeMediaImage(photo, MAX_FEEDBACK_PHOTO_MB);
+      return { id: randomUUID(), bytes, mimeType: `image/${kind}` };
+    });
+    const customer = await this.prisma.user.findUnique({
+      where: { id: customerUserId },
+      select: { name: true },
+    });
+    try {
+      const result = await this.submitCustomerTicket(
+        {
+          category: dto.category,
+          message: dto.message,
+          ...(customer ? { customerName: customer.name } : {}),
+        },
+        customerUserId,
+        new Date(),
+        { id: dto.submissionId, category: dto.category, photos },
+      );
+      return { accepted: true, id: result.id, ticketId: result.ticketId };
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        const repeated = await existing();
+        if (repeated) return { accepted: true, id: repeated.id, ticketId: repeated.ticketNumber };
+      }
+      throw error;
+    }
+  }
+
+  getCustomerFeedback(customerUserId: string) {
+    return this.prisma.supportTicket.findMany({
+      where: { customerUserId, category: { in: [...FEEDBACK_CATEGORIES] } },
+      select: {
+        id: true,
+        ticketNumber: true,
+        category: true,
+        subject: true,
+        status: true,
+        createdAt: true,
+        _count: { select: { photos: true } },
+        messages: {
+          where: { isInternalNote: false, senderType: { in: ['CUSTOMER', 'STAFF'] } },
+          orderBy: { createdAt: 'asc' },
+          select: { id: true, senderType: true, body: true },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 30,
+    });
+  }
+
+  async getFeedbackPhoto(ticketId: string, photoId: string) {
+    const photo = await this.prisma.supportTicketPhoto.findFirst({
+      where: { id: photoId, ticketId, ticket: { category: { in: [...FEEDBACK_CATEGORIES] } } },
+      select: { bytes: true, mimeType: true },
+    });
+    if (!photo) throw new NotFoundException('Feedback photo not found');
+    return photo;
   }
 
   async getCustomerTickets(customerUserId: string) {
@@ -313,18 +399,25 @@ export class SupportService {
     if (!ticket) {
       throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Support ticket not found', HttpStatus.NOT_FOUND);
     }
-    if (ticket.customerUserId && customerUserId && ticket.customerUserId !== customerUserId) {
+    const isFeedback = FEEDBACK_CATEGORIES.some((category) => category === ticket.category);
+    if (ticket.customerUserId && ticket.customerUserId !== customerUserId && (isFeedback || customerUserId)) {
       throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Support ticket not found', HttpStatus.NOT_FOUND);
     }
     return ticket;
   }
 
-  async getSupervisorOverview(team?: string, now = new Date()) {
+  async getSupervisorOverview(team?: string, now = new Date(), feedbackOnly = false) {
     const [roster, tickets, handovers] = await Promise.all([
       this.listShifts(team, now),
       this.prisma.supportTicket.findMany({
-        where: { ...(team ? { team } : {}) },
-        include: { messages: { orderBy: { createdAt: 'asc' } } },
+        where: {
+          ...(team ? { team } : {}),
+          ...(feedbackOnly ? { category: { in: [...FEEDBACK_CATEGORIES] } } : {}),
+        },
+        include: {
+          messages: { orderBy: { createdAt: 'asc' } },
+          photos: { select: { id: true } },
+        },
         orderBy: [{ createdAt: 'desc' }],
         take: 100,
       }),

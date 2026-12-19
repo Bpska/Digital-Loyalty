@@ -1,5 +1,6 @@
 import { BadRequestException, HttpStatus, Injectable, NotImplementedException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
+import { invalidHourly, lockHotelSchedule, requireUncommittedHourlyRoom } from './hotel-hourly-stays';
 import { frontDeskRevenueDates, hotelRevenuePeriod } from './hotel-revenue-period';
 import { hotelDateKey, hotelDayWindow, hotelLocalMidnight, shiftHotelDateKey } from './hotel-local-dates';
 import { buildHotelWeeklyReport, hotelReportWeek } from './hotel-weekly-report';
@@ -441,30 +442,30 @@ export class HotelExtranetService {
   async updateHourlyStayConfig(businessId: string, propertyId: string | undefined, dto: UpdateHourlyStayConfigDto) {
     return this.db.forTenant(businessId, async (tx) => {
       const propId = await this.getActivePropertyId(tx, businessId, propertyId);
+      await lockHotelSchedule(tx, propId);
       const existing = await tx.hotelHourlyStayConfig.findFirst({ where: { propertyId: propId } });
+      const start = dto.checkInWindowStart ?? existing?.checkInWindowStart ?? '08:00';
+      const end = dto.checkInWindowEnd ?? existing?.checkInWindowEnd ?? '20:00';
+      if (start > end) invalidHourly('Latest check-in must be at or after earliest check-in.');
+      const settings = {
+        enabled: dto.enabled,
+        packHours: dto.packHours ?? existing?.packHours ?? 3,
+        checkInWindowStart: start,
+        checkInWindowEnd: end,
+        turnaroundBufferMin: dto.turnaroundBufferMin ?? existing?.turnaroundBufferMin ?? 30,
+        tariffRate: dto.tariffRate ?? existing?.tariffRate ?? 999,
+      };
       if (existing) {
         return tx.hotelHourlyStayConfig.update({
           where: { id: existing.id },
-          data: {
-            enabled: dto.enabled,
-            packHours: dto.packHours ?? 3,
-            checkInWindowStart: dto.checkInWindowStart ?? '08:00',
-            checkInWindowEnd: dto.checkInWindowEnd ?? '20:00',
-            turnaroundBufferMin: dto.turnaroundBufferMin ?? 30,
-            tariffRate: dto.tariffRate ?? 999,
-          },
+          data: settings,
         });
       }
       return tx.hotelHourlyStayConfig.create({
         data: {
           id: uuidv7(),
           propertyId: propId,
-          enabled: dto.enabled,
-          packHours: dto.packHours ?? 3,
-          checkInWindowStart: dto.checkInWindowStart ?? '08:00',
-          checkInWindowEnd: dto.checkInWindowEnd ?? '20:00',
-          turnaroundBufferMin: dto.turnaroundBufferMin ?? 30,
-          tariffRate: dto.tariffRate ?? 999,
+          ...settings,
         },
       });
     });
@@ -1120,22 +1121,25 @@ export class HotelExtranetService {
   async executeNightAudit(businessId: string, propertyId: string | undefined, dto: ExecuteNightAuditDto, userId: string) {
     return this.db.forTenant(businessId, async (tx) => {
       const propId = await this.getActivePropertyId(tx, businessId, propertyId);
-      const bDate = dto.businessDate ? new Date(dto.businessDate) : new Date();
-      const startOfDay = new Date(bDate.getFullYear(), bDate.getMonth(), bDate.getDate());
-      const endOfDay = new Date(bDate.getFullYear(), bDate.getMonth(), bDate.getDate(), 23, 59, 59, 999);
+      const { timeZone } = await tx.hotelProperty.findUniqueOrThrow({ where: { id: propId }, select: { timeZone: true } });
+      const businessDay = dto.businessDate?.slice(0, 10) || hotelDateKey(new Date(), timeZone);
+      const bDate = dateOnly(businessDay);
+      const startOfDay = hotelLocalMidnight(businessDay, timeZone);
+      const endOfDay = hotelLocalMidnight(shiftHotelDateKey(businessDay, 1), timeZone);
 
       const [charges, payments, bookings, expenses] = await Promise.all([
         tx.hotelFolioCharge.findMany({
-          where: { businessId, folio: { propertyId: propId }, createdAt: { gte: startOfDay, lte: endOfDay }, voidedAt: null },
+          where: { businessId, folio: { propertyId: propId }, createdAt: { gte: startOfDay, lt: endOfDay }, voidedAt: null },
+          include: { folio: { select: { booking: { select: { stayMode: true } } } } },
         }),
         tx.hotelFolioPayment.findMany({
-          where: { businessId, folio: { propertyId: propId }, createdAt: { gte: startOfDay, lte: endOfDay } },
+          where: { businessId, folio: { propertyId: propId }, createdAt: { gte: startOfDay, lt: endOfDay } },
         }),
         tx.hotelBooking.findMany({
           where: { businessId, propertyId: propId },
         }),
         tx.hotelPropertyExpense.findMany({
-          where: { propertyId: propId, expenseDate: { gte: new Date(`${bDate.toISOString().slice(0, 10)}T00:00:00.000Z`), lte: new Date(`${bDate.toISOString().slice(0, 10)}T00:00:00.000Z`) } },
+          where: { propertyId: propId, expenseDate: bDate },
         }),
       ]);
 
@@ -1146,11 +1150,16 @@ export class HotelExtranetService {
       const expenseTotal = expenses.reduce((s, ex) => s + Number(ex.amount || 0), 0);
       const cashExpenses = expenses.filter((ex) => ex.paymentMethod === 'CASH').reduce((s, ex) => s + Number(ex.amount || 0), 0);
 
-      const arrivalsProcessed = bookings.filter((b) => b.checkIn >= startOfDay && b.checkIn <= endOfDay && b.status === 'CHECKED_IN').length;
-      const departuresSettled = bookings.filter((b) => b.checkOut >= startOfDay && b.checkOut <= endOfDay && b.status === 'CHECKED_OUT').length;
-      const noShowsProcessed = bookings.filter((b) => b.status === 'CANCELLED' && b.checkIn >= startOfDay && b.checkIn <= endOfDay).length;
+      const onBusinessDay = (date: Date) => date.getTime() === bDate.getTime();
+      const arrivalsProcessed = bookings.filter(b => onBusinessDay(b.checkIn) && ['CHECKED_IN', 'CHECKED_OUT'].includes(b.status)).length;
+      const departuresSettled = bookings.filter(b => onBusinessDay(b.checkOut) && b.status === 'CHECKED_OUT').length;
+      const noShowsProcessed = bookings.filter(b => b.status === 'NO_SHOW' && onBusinessDay(b.checkIn)).length;
+      const hourlyBookings = bookings.filter(b => b.stayMode === 'HOURLY' && onBusinessDay(b.checkIn) && ['CONFIRMED', 'CHECKED_IN', 'CHECKED_OUT'].includes(b.status)).length;
+      const hourlyRoomRevenue = roomCharges.filter(charge => charge.folio.booking.stayMode === 'HOURLY').reduce((sum, charge) => sum + Number(charge.total), 0);
 
       const summaryJson = {
+        hourlyBookings,
+        hourlyRoomRevenue,
         totalCharges: charges.reduce((s, c) => s + Number(c.total || 0), 0),
         totalPayments: totalRevenue,
         cashPayments: payments.filter((p) => p.method === 'CASH').reduce((s, p) => s + Number(p.amount || 0), 0),
@@ -1163,11 +1172,11 @@ export class HotelExtranetService {
       };
 
       return tx.hotelNightAuditLog.upsert({
-        where: { propertyId_businessDate: { propertyId: propId, businessDate: startOfDay } },
+        where: { propertyId_businessDate: { propertyId: propId, businessDate: bDate } },
         create: {
           id: uuidv7(),
           propertyId: propId,
-          businessDate: startOfDay,
+          businessDate: bDate,
           totalRevenue,
           roomRevenue,
           taxCollected,
@@ -1348,8 +1357,11 @@ export class HotelExtranetService {
 
       return this.runIdempotent(tx, businessId, idempotencyKey, 'hotel.maintenance.created', { propId, ...dto }, async () => {
         const actorName = await this.resolveActorName(tx, userId);
+        if (dto.isOutOfOrder) await lockHotelSchedule(tx, propId);
         await tx.$queryRaw(Prisma.sql`SELECT id FROM hotel_rooms WHERE id=${room.id}::uuid FOR UPDATE`);
-        if (dto.isOutOfOrder && room.status !== 'OUT_OF_ORDER') {
+        const currentRoom = dto.isOutOfOrder ? await tx.hotelRoom.findUniqueOrThrow({ where: { id: room.id } }) : room;
+        if (dto.isOutOfOrder && currentRoom.status !== 'OUT_OF_ORDER') {
+          await requireUncommittedHourlyRoom(tx, room.id);
           const effectiveBusinessId = room.property?.businessId ?? property?.businessId ?? businessId;
           const todayKey = hotelDateKey(new Date(), property?.timeZone || 'Asia/Kolkata');
           const effectiveStart = startDate ?? dateOnly(todayKey);
@@ -1361,7 +1373,7 @@ export class HotelExtranetService {
             FROM hotel_inventory_days
             WHERE business_id = ${effectiveBusinessId}::uuid
               AND property_id = ${propId}::uuid
-              AND room_type_id = ${room.roomTypeId}::uuid
+              AND room_type_id = ${currentRoom.roomTypeId}::uuid
               AND date >= ${effectiveStart}::date
               ${endDate ? Prisma.sql`AND date <= ${endDate}::date` : Prisma.empty}
               AND total - sold - held - blocked - out_of_order < 1
@@ -1370,11 +1382,11 @@ export class HotelExtranetService {
             throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Room cannot be blocked because committed bookings use its remaining inventory during the selected period.', HttpStatus.CONFLICT);
           }
           await tx.hotelInventoryDay.updateMany({
-            where: { businessId: effectiveBusinessId, propertyId: propId, roomTypeId: room.roomTypeId, date: dateFilter },
+            where: { businessId: effectiveBusinessId, propertyId: propId, roomTypeId: currentRoom.roomTypeId, date: dateFilter },
             data: { outOfOrder: { increment: 1 }, version: { increment: 1 } },
           });
           await tx.hotelRoom.update({ where: { id: room.id }, data: { status: 'OUT_OF_ORDER' } });
-          await tx.outboxEvent.create({ data: { id: uuidv7(), businessId: effectiveBusinessId, eventType: 'inventory.changed', aggregateId: propId, payload: { propertyId: propId, roomTypeId: room.roomTypeId, reason: 'MAINTENANCE_BLOCK' } } });
+          await tx.outboxEvent.create({ data: { id: uuidv7(), businessId: effectiveBusinessId, eventType: 'inventory.changed', aggregateId: propId, payload: { propertyId: propId, roomTypeId: currentRoom.roomTypeId, reason: 'MAINTENANCE_BLOCK' } } });
         }
         const ticket = await tx.hotelRoomMaintenanceTicket.create({
           data: {

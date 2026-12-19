@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { HotelBookingChannel, HotelBookingStatus } from '@prisma/client';
-import { IsBoolean, IsEmail, IsEnum, IsNumber, IsOptional, IsPhoneNumber, IsString, IsUUID, Length, Matches, Min } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsBoolean, IsEmail, IsEnum, IsIn, IsInt, IsNumber, IsOptional, IsPhoneNumber, IsString, IsUUID, Length, Matches, Max, Min } from 'class-validator';
 
 export class CreateHotelHoldDto {
   @ApiProperty() @IsUUID() quoteId!: string;
@@ -31,6 +32,9 @@ export class ExtendHotelBookingDto extends HotelExtensionQuoteDto {
 }
 
 export class CreateBusinessHotelBookingDto {
+  @ApiPropertyOptional({ enum: ['NIGHTLY', 'HOURLY'] }) @IsOptional() @IsIn(['NIGHTLY', 'HOURLY']) stayMode?: 'NIGHTLY' | 'HOURLY';
+  @ApiPropertyOptional() @IsOptional() @IsString() @Matches(/^(?:[01]\d|2[0-3]):[0-5]\d$/) checkInTime?: string;
+  @ApiPropertyOptional() @IsOptional() @IsInt() @IsIn([3, 6, 12]) packHours?: number;
   @ApiProperty() @IsUUID() propertyId!: string;
   @ApiProperty() @IsUUID() roomTypeId!: string;
   @ApiPropertyOptional() @IsOptional() @IsUUID() roomId?: string;
@@ -48,6 +52,19 @@ export class CreateBusinessHotelBookingDto {
   @ApiPropertyOptional() @IsOptional() @IsString() specialRequests?: string;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() autoCheckIn?: boolean;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() identityVerified?: boolean;
+}
+
+export class PublicHourlyAvailabilityDto {
+  @IsUUID() roomTypeId!: string;
+  @Matches(/^\d{4}-\d{2}-\d{2}$/) checkIn!: string;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(5) roomCount?: number;
+}
+
+export class BusinessHourlyAvailabilityDto extends PublicHourlyAvailabilityDto {
+  @IsUUID() propertyId!: string;
+  @IsOptional() @Matches(/^(?:[01]\d|2[0-3]):[0-5]\d$/) checkInTime?: string;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(20) adults?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(20) children?: number;
 }
 
 export class UpdateHotelBookingGuestDto {

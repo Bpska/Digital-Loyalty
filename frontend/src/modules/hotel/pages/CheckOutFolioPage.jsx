@@ -1,3 +1,4 @@
+import { stayDateLabel } from '../utils/staySchedule';
 import PageBreadcrumbTrail from '@/shared/components/layout/PageBreadcrumbTrail';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
@@ -53,7 +54,8 @@ export default function CheckOutFolioPage() {
         setFolio(null);
         return;
       }
-      if (bkRes.propertyId) setProperty(await hotelApi.getProperty(bkRes.propertyId) || {});
+      const prop = bkRes.propertyId ? await hotelApi.getProperty(bkRes.propertyId) || {} : {};
+      setProperty(prop);
       const firstRoom = bkRes.rooms?.[0]?.assignment?.room;
       const resolvedBalance = Number(folioRes?.balance ?? bkRes.balanceAmount ?? bkRes.balanceDue ?? 0);
       setFolio(folioRes || null);
@@ -65,8 +67,8 @@ export default function CheckOutFolioPage() {
         email: bkRes.guestEmail || '',
         roomNumber: firstRoom?.number || bkRes.roomNumber || 'Unassigned',
         roomType: firstRoom?.roomType?.name || bkRes.roomType || '',
-        checkInDate: String(bkRes.checkIn || '').slice(0, 10),
-        checkOutDate: String(bkRes.checkOut || '').slice(0, 10),
+        checkInDate: stayDateLabel(bkRes, 'checkIn', prop.timeZone),
+        checkOutDate: stayDateLabel(bkRes, 'checkOut', prop.timeZone),
         balanceDue: resolvedBalance,
       });
       setIsSettled(folioRes?.status === 'CLOSED' || bkRes.status === 'CHECKED_OUT');

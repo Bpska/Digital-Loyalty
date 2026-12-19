@@ -501,191 +501,40 @@ class _MenuMotionBrowserState extends State<MenuMotionBrowser>
             color: context.heyLane.surface,
             child: Column(
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
+                _buildMenuFilters(),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                   child: Row(
                     children: [
-                      Expanded(
-                        child: Builder(
-                          builder: (context) {
-                            final isDark = context.heyLane.isDark;
-                            final glassColor = isDark
-                                ? const Color(0xCC1C2228)
-                                : Colors.white.withValues(alpha: 0.78);
-                            final glassBorder = isDark
-                                ? Colors.white.withValues(alpha: 0.14)
-                                : Colors.black.withValues(alpha: 0.08);
-                            return ClipRRect(
-                              borderRadius: BorderRadius.circular(999),
-                              child: BackdropFilter(
-                                filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-                                child: Container(
-                                  height: 44,
-                                  decoration: BoxDecoration(
-                                    color: glassColor,
-                                    borderRadius: BorderRadius.circular(999),
-                                    border: Border.all(color: glassBorder, width: 1),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Colors.black.withValues(alpha: isDark ? 0.24 : 0.06),
-                                        blurRadius: 16,
-                                        offset: const Offset(0, 6),
-                                      ),
-                                    ],
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: TextField(
-                                    controller: _search,
-                                    onChanged: (v) => _filter(() => _query = v),
-                                    style: TextStyle(
-                                      fontSize: 13.5,
-                                      color: isDark ? Colors.white : const Color(0xFF111827),
-                                    ),
-                                    decoration: InputDecoration(
-                                      hintText: 'Search dishes, coffee...',
-                                      hintStyle: TextStyle(
-                                        fontSize: 13.5,
-                                        color: isDark ? Colors.white54 : const Color(0xFF6B7280),
-                                      ),
-                                      prefixIcon: Icon(
-                                        Icons.search_rounded,
-                                        size: 19,
-                                        color: isDark ? Colors.white70 : const Color(0xFF4B5563),
-                                      ),
-                                      suffixIcon: _query.isNotEmpty
-                                          ? IconButton(
-                                              icon: Icon(
-                                                Icons.close_rounded,
-                                                size: 16,
-                                                color: isDark ? Colors.white70 : const Color(0xFF6B7280),
-                                              ),
-                                              onPressed: () {
-                                                _search.clear();
-                                                _filter(() => _query = '');
-                                              },
-                                            )
-                                          : null,
-                                      isDense: true,
-                                      contentPadding: const EdgeInsets.symmetric(vertical: 11),
-                                      border: InputBorder.none,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      _dietFilterChip(isVeg: true),
-                      const SizedBox(width: 6),
-                      _dietFilterChip(isVeg: false),
-                    ],
-                  ),
-                ),
-                SizedBox(
-                  height: 44,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    children: categories
-                        .map(
-                          (category) => Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: ChoiceChip(
-                              label: Text(category),
-                              selected: category == _category,
-                              onSelected: (_) =>
-                                  _filter(() => _category = category),
-                            ),
+                      for (final category in categories)
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(end: 8),
+                          child: ChoiceChip(
+                            label: Text(category),
+                            labelStyle: HeyLaneType.bodyS(color: context.heyLane.text),
+                            selected: category == _category,
+                            onSelected: (_) => _filter(() => _category = category),
                           ),
-                        )
-                        .toList(),
+                        ),
+                    ],
                   ),
                 ),
                 Expanded(
                   child: items.isEmpty
                       ? Center(
-                          child: Text(
-                            widget.items.isEmpty
-                                ? 'No menu items published yet.'
-                                : 'No dishes match your filters.',
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Text(
+                              widget.items.isEmpty
+                                  ? 'No menu items published yet.'
+                                  : 'No dishes match your filters.',
+                              textAlign: TextAlign.center,
+                              style: HeyLaneType.bodyL(color: context.heyLane.muted),
+                            ),
                           ),
                         )
-                      : RefreshIndicator(
-                          onRefresh: widget.onRefresh,
-                          child: ListView.builder(
-                            key: const PageStorageKey('menu-grid'),
-                            physics: const AlwaysScrollableScrollPhysics(),
-                            padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
-                            itemCount: grouped.length,
-                            itemBuilder: (_, catIdx) {
-                              final entry = grouped.entries.elementAt(catIdx);
-                              final catItems = entry.value;
-                              final rowCount = (catItems.length + 1) ~/ 2;
-                              return Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Padding(
-                                    padding: const EdgeInsets.fromLTRB(4, 10, 4, 10),
-                                    child: Row(
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            entry.key,
-                                            style: HeyLaneType.title3(
-                                              color: context.heyLane.text,
-                                            ),
-                                          ),
-                                        ),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 8,
-                                            vertical: 3,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: context.heyLane.surfaceMuted,
-                                            borderRadius: BorderRadius.circular(999),
-                                          ),
-                                          child: Text(
-                                            '${catItems.length}',
-                                            style: HeyLaneType.caption(
-                                              color: context.heyLane.muted,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  for (var row = 0; row < rowCount; row++)
-                                    Padding(
-                                      padding: const EdgeInsets.only(bottom: 18),
-                                      child: Row(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Expanded(
-                                            child: _gridTile(
-                                              catItems[row * 2].value,
-                                              catItems[row * 2].key,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 14),
-                                          Expanded(
-                                            child: row * 2 + 1 < catItems.length
-                                                ? _gridTile(
-                                                    catItems[row * 2 + 1].value,
-                                                    catItems[row * 2 + 1].key,
-                                                  )
-                                                : const SizedBox.shrink(),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                ],
-                              );
-                            },
-                          ),
-                        ),
+                      : _buildMenuGrid(grouped),
                 ),
               ],
             ),
@@ -924,7 +773,12 @@ class _MenuMotionBrowserState extends State<MenuMotionBrowser>
     );
   }
 
-  Widget _gridTile(Map<String, dynamic> item, int index) => _MenuProductCard(
+  Widget _gridTile(
+    Map<String, dynamic> item,
+    int index, {
+    required bool wideCard,
+  }) => _MenuProductCard(
+    wideCard: wideCard,
     key: _gridTileKeys.putIfAbsent(_id(item), () => GlobalKey()),
     item: item,
     onTap: () {
@@ -934,78 +788,172 @@ class _MenuMotionBrowserState extends State<MenuMotionBrowser>
     quantity: _quantity(item, compact: true),
   );
 
-  Widget _dietFilterChip({required bool isVeg}) {
-    final target = isVeg ? 'VEG' : 'NON_VEG';
-    final selected = _dietFilter == target;
-    final color = isVeg ? const Color(0xFF15803D) : const Color(0xFFB91C1C);
-    final isDark = context.heyLane.isDark;
-    final bg = selected
-        ? color.withValues(alpha: isDark ? 0.24 : 0.14)
-        : (isDark ? const Color(0xCC1C2228) : Colors.white.withValues(alpha: 0.78));
-    final border = selected
-        ? color.withValues(alpha: 0.75)
-        : (isDark ? Colors.white.withValues(alpha: 0.14) : Colors.black.withValues(alpha: 0.08));
-
-    return GestureDetector(
-      onTap: () => _filter(() => _dietFilter = selected ? 'ALL' : target),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(999),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            height: 44,
-            padding: const EdgeInsets.symmetric(horizontal: 11),
-            decoration: BoxDecoration(
-              color: bg,
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(
-                color: border,
-                width: selected ? 1.4 : 1.0,
+  Widget _buildMenuFilters() {
+    final appearance = context.heyLane;
+    final search = TextField(
+      controller: _search,
+      onChanged: (value) => _filter(() => _query = value),
+      style: HeyLaneType.input(color: appearance.text),
+      decoration: InputDecoration(
+        hintText: 'Search the menu',
+        hintStyle: HeyLaneType.body(color: appearance.muted),
+        prefixIcon: const Icon(Icons.search_rounded),
+        suffixIcon: _query.isEmpty
+            ? null
+            : IconButton(
+                tooltip: 'Clear search',
+                icon: const Icon(Icons.close_rounded),
+                onPressed: () {
+                  _search.clear();
+                  _filter(() => _query = '');
+                },
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.06),
-                  blurRadius: 14,
-                  offset: const Offset(0, 5),
-                ),
-              ],
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 14,
-                  height: 14,
-                  decoration: BoxDecoration(
-                    border: Border.all(color: color, width: 1.5),
-                    borderRadius: BorderRadius.circular(3.5),
-                  ),
-                  alignment: Alignment.center,
-                  child: Icon(
-                    isVeg ? Icons.circle : Icons.change_history_rounded,
-                    size: isVeg ? 7 : 9,
-                    color: color,
-                  ),
-                ),
-                const SizedBox(width: 5),
-                Text(
-                  isVeg ? 'Veg' : 'Non-Veg',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: selected
-                        ? color
-                        : (isDark ? Colors.white : const Color(0xFF1F2937)),
-                  ),
-                ),
-              ],
-            ),
-          ),
+        filled: true,
+        fillColor: appearance.surfaceMuted,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide.none,
+        ),
+      ),
+    );
+    final diet = Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      children: [_dietFilterChip(isVeg: true), _dietFilterChip(isVeg: false)],
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth <
+              MediaQuery.textScalerOf(context).scale(345)) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [search, const SizedBox(height: 4), diet],
+            );
+          }
+          return Row(
+            children: [
+              Expanded(child: search),
+              const SizedBox(width: 8),
+              diet,
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildMenuGrid(
+    Map<String, List<MapEntry<int, Map<String, dynamic>>>> grouped,
+  ) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 920),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            const gap = 14.0;
+            final minCardWidth = MediaQuery.textScalerOf(context).scale(120);
+            final maxColumns = constraints.maxWidth >= 660 ? 3 : 2;
+            final columns =
+                ((constraints.maxWidth - 24 + gap) / (minCardWidth + gap))
+                    .floor()
+                    .clamp(1, maxColumns);
+            return RefreshIndicator(
+              onRefresh: widget.onRefresh,
+              child: CustomScrollView(
+                key: const PageStorageKey('menu-grid'),
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  for (final entry in grouped.entries) ...[
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                entry.key,
+                                style: HeyLaneType.title3(
+                                  color: context.heyLane.text,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              '${entry.value.length}',
+                              style: HeyLaneType.bodyS(
+                                color: context.heyLane.muted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    SliverPadding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      sliver: SliverList.builder(
+                        itemCount:
+                            (entry.value.length + columns - 1) ~/ columns,
+                        itemBuilder: (context, row) => Padding(
+                          padding: const EdgeInsets.only(bottom: 18),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              for (
+                                var column = 0;
+                                column < columns;
+                                column++
+                              ) ...[
+                                if (column > 0) const SizedBox(width: gap),
+                                Expanded(
+                                  child:
+                                      row * columns + column <
+                                          entry.value.length
+                                      ? _gridTile(
+                                          entry
+                                              .value[row * columns + column]
+                                              .value,
+                                          entry
+                                              .value[row * columns + column]
+                                              .key,
+                                          wideCard: columns == 1,
+                                        )
+                                      : const SizedBox.shrink(),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SliverToBoxAdapter(child: SizedBox(height: 72)),
+                ],
+              ),
+            );
+          },
         ),
       ),
     );
   }
+
+  Widget _dietFilterChip({required bool isVeg}) {
+    final target = isVeg ? 'VEG' : 'NON_VEG';
+    final selected = _dietFilter == target;
+    return FilterChip(
+      showCheckmark: false,
+      selected: selected,
+      avatar: Icon(
+        isVeg ? Icons.circle : Icons.change_history_rounded,
+        size: 16,
+        color: isVeg ? const Color(0xFF15803D) : const Color(0xFFB91C1C),
+      ),
+      label: Text(isVeg ? 'Veg' : 'Non-Veg'),
+      labelStyle: HeyLaneType.bodyS(color: context.heyLane.text),
+      onSelected: (_) => _filter(() => _dietFilter = selected ? 'ALL' : target),
+    );
+  }
+
 }
 
 class _MenuProductCard extends StatelessWidget {
@@ -1013,11 +961,13 @@ class _MenuProductCard extends StatelessWidget {
     required this.item,
     required this.onTap,
     required this.quantity,
+    this.wideCard = false,
     super.key,
   });
   final Map<String, dynamic> item;
   final VoidCallback onTap;
   final Widget quantity;
+  final bool wideCard;
 
   @override
   Widget build(BuildContext context) {
@@ -1029,7 +979,7 @@ class _MenuProductCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             AspectRatio(
-              aspectRatio: 1,
+              aspectRatio: wideCard ? 1.55 : 1.05,
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
@@ -1045,11 +995,7 @@ class _MenuProductCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Positioned(
-                    bottom: 8,
-                    left: 8,
-                    child: _FoodSymbol(item: item),
-                  ),
+                  Positioned(top: 8, right: 8, child: _FoodSymbol(item: item)),
                   Positioned(bottom: -8, right: 0, child: quantity),
                   if (item['isSwitchEligible'] == true)
                     Positioned(
@@ -1070,7 +1016,7 @@ class _MenuProductCard extends StatelessWidget {
                         child: const Text(
                           'SWITCH',
                           style: TextStyle(
-                            fontSize: 9,
+                            fontSize: 11,
                             fontWeight: FontWeight.w800,
                             color: Colors.white,
                           ),
@@ -1083,14 +1029,14 @@ class _MenuProductCard extends StatelessWidget {
             const SizedBox(height: 14),
             Text(
               item['name']?.toString() ?? '',
-              maxLines: 1,
+              maxLines: 3,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 14,
+              style: TextStyle(
+                fontSize: 17,
                 fontWeight: FontWeight.w700,
                 letterSpacing: -0.2,
                 height: 1.3,
-                color: Color(0xFF293347),
+                color: context.heyLane.text,
               ),
             ),
             const SizedBox(height: 4),
@@ -1178,9 +1124,9 @@ class _CompactMenuPrice extends StatelessWidget {
         if (discounted) ...[
           Text(
             '${((original - price) / original * 100).round()}% OFF',
-            style: const TextStyle(
-              color: Color(0xFF007F5F),
-              fontSize: 12,
+            style: TextStyle(
+              color: context.heyLane.accent,
+              fontSize: 14,
               height: 1.3,
               fontWeight: FontWeight.w700,
             ),
@@ -1194,17 +1140,17 @@ class _CompactMenuPrice extends StatelessWidget {
             if (discounted)
               Text(
                 _money(original),
-                style: const TextStyle(
-                  color: Color(0xFF6B746F),
-                  fontSize: 12,
+                style: TextStyle(
+                  color: context.heyLane.muted,
+                  fontSize: 14,
                   decoration: TextDecoration.lineThrough,
                 ),
               ),
             Text(
               price == null ? 'Price unavailable' : _money(price),
-              style: const TextStyle(
-                color: Color(0xFF0D1714),
-                fontSize: 16,
+              style: TextStyle(
+                color: context.heyLane.text,
+                fontSize: 18,
                 height: 1.2,
                 fontWeight: FontWeight.w800,
               ),
@@ -1214,7 +1160,7 @@ class _CompactMenuPrice extends StatelessWidget {
         if (charged != null && price != null && (charged - price).abs() > .005)
           Text(
             '${_money(charged)} payable',
-            style: const TextStyle(fontSize: 11, color: Color(0xFF6B746F)),
+            style: TextStyle(fontSize: 13, color: context.heyLane.muted),
           ),
       ],
     );
@@ -1269,56 +1215,55 @@ class _MenuItemFacts extends StatelessWidget {
       required Color iconColor,
       required String label,
       required String value,
-    }) =>
-        Expanded(
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: boxBg,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: boxBorder),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(icon, size: 14, color: iconColor),
-                    const SizedBox(width: 5),
-                    Flexible(
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: labelColor,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                    color: valueColor,
-                  ),
-                ),
-              ],
-            ),
+    }) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: boxBg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: boxBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 16, color: iconColor),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(label, style: HeyLaneType.bodyS(color: labelColor)),
+              ),
+            ],
           ),
-        );
+          const SizedBox(height: 4),
+          Text(
+            value,
+            style: HeyLaneType.bodyL(
+              color: valueColor,
+            ).copyWith(fontWeight: FontWeight.w700),
+          ),
+        ],
+      ),
+    );
 
+    final servingTile = infoTile(
+      icon: Icons.scale_outlined,
+      iconColor: _blue,
+      label: 'Serving Size',
+      value: serving ?? 'Standard',
+    );
+    final dietaryTile = infoTile(
+      icon: item['isVeg'] == false
+          ? Icons.change_history_rounded
+          : Icons.circle,
+      iconColor: item['isVeg'] == false
+          ? const Color(0xFFB91C1C)
+          : const Color(0xFF15803D),
+      label: 'Dietary',
+      value: food,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Structured Price Card
         Container(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -1327,81 +1272,55 @@ class _MenuItemFacts extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: boxBorder),
           ),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      discounted ? 'Special Price' : 'Price',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: labelColor,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        Text(
-                          displayedPrice == null
-                              ? 'Not provided'
-                              : _money(displayedPrice),
-                          style: const TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w800,
-                            color: _blue,
-                          ),
-                        ),
-                        if (discounted) ...[
-                          const SizedBox(width: 8),
-                          Text(
-                            _money(original),
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: labelColor,
-                              decoration: TextDecoration.lineThrough,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                    if (unitRate.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        unitRate,
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: labelColor,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+              Text(
+                discounted ? 'Discount Price' : 'Price',
+                style: HeyLaneType.bodyS(color: labelColor),
               ),
-              if (discounted && offPct > 0)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    displayedPrice == null
+                        ? 'Not provided'
+                        : _money(displayedPrice),
+                    style: HeyLaneType.title2(
+                      color: context.heyLane.accent,
+                    ).copyWith(fontWeight: FontWeight.w800),
                   ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFDCFCE7),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    '$offPct% OFF',
-                    style: const TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF15803D),
+                  if (discounted) ...[
+                    Text(
+                      _money(original),
+                      style: HeyLaneType.bodyS(
+                        color: labelColor,
+                      ).copyWith(decoration: TextDecoration.lineThrough),
                     ),
-                  ),
-                ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: boxBorder,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        '$offPct% OFF',
+                        style: HeyLaneType.bodyS(color: context.heyLane.accent),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              if (unitRate.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(unitRate, style: HeyLaneType.bodyS(color: labelColor)),
+              ],
             ],
           ),
         ),
@@ -1411,35 +1330,28 @@ class _MenuItemFacts extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             'Payable: ${_money(charged)}',
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-              color: valueColor,
-            ),
+            style: HeyLaneType.body(color: valueColor),
           ),
         ],
         const SizedBox(height: 10),
-        // 2-column Serving Size & Food Preference grid
-        Row(
-          children: [
-            infoTile(
-              icon: Icons.scale_outlined,
-              iconColor: _blue,
-              label: 'Serving Size',
-              value: serving ?? 'Standard',
-            ),
-            const SizedBox(width: 10),
-            infoTile(
-              icon: item['isVeg'] == false
-                  ? Icons.change_history_rounded
-                  : Icons.circle,
-              iconColor: item['isVeg'] == false
-                  ? const Color(0xFFB91C1C)
-                  : const Color(0xFF15803D),
-              label: 'Dietary',
-              value: food,
-            ),
-          ],
+        LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxWidth <
+                MediaQuery.textScalerOf(context).scale(235)) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [servingTile, const SizedBox(height: 8), dietaryTile],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: servingTile),
+                const SizedBox(width: 8),
+                Expanded(child: dietaryTile),
+              ],
+            );
+          },
         ),
       ],
     );
@@ -1480,7 +1392,7 @@ String _unitRate(Map<String, dynamic> item) {
   return '${_money(price.toDouble() / baseAmount * 100)}/100 ${unit == 'ml' || unit == 'l' ? 'ml' : 'g'}';
 }
 
-List<Widget> _ownerInfo(Map<String, dynamic> item) {
+List<Widget> _ownerInfo(BuildContext context, Map<String, dynamic> item) {
   final rows = <String, String>{
     'Item type': item['itemType']?.toString() ?? '',
     'Brand': item['brand']?.toString() ?? '',
@@ -1498,19 +1410,19 @@ List<Widget> _ownerInfo(Map<String, dynamic> item) {
             children: [
               Text(
                 entry.key,
-                style: const TextStyle(
-                  fontSize: 12,
+                style: TextStyle(
+                  fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF293347),
+                  color: context.heyLane.text,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
                 entry.value,
-                style: const TextStyle(
-                  fontSize: 12,
+                style: TextStyle(
+                  fontSize: 15,
                   height: 1.5,
-                  color: Color(0xFF697181),
+                  color: context.heyLane.secondaryText,
                 ),
               ),
             ],
@@ -1785,7 +1697,7 @@ class _DishStoryState extends State<_DishStory> {
                                 Text(
                                   item['name']?.toString() ?? '',
                                   style: const TextStyle(
-                                    fontSize: 21,
+                                    fontSize: 23,
                                     fontWeight: FontWeight.w800,
                                     color: Color(0xFF17223B),
                                   ),
@@ -1884,7 +1796,7 @@ class _DishStoryState extends State<_DishStory> {
                                         Text(
                                           description,
                                           style: TextStyle(
-                                            fontSize: 13.5,
+                                            fontSize: 16,
                                             height: 1.5,
                                             color: context.heyLane.text,
                                           ),
@@ -1893,7 +1805,7 @@ class _DishStoryState extends State<_DishStory> {
                                     ),
                                   ),
                                 ],
-                                ..._ownerInfo(item),
+                                ..._ownerInfo(context, item),
                                 const SizedBox(height: 18),
                                 OutlinedButton.icon(
                                   onPressed: widget.onDetails,
@@ -2136,7 +2048,7 @@ class _ExpandedDishPageState extends State<_ExpandedDishPage> {
                       Text(
                         description,
                         style: const TextStyle(
-                          fontSize: 14,
+                          fontSize: 16,
                           height: 1.6,
                           color: Color(0xFF596174),
                         ),
@@ -2151,7 +2063,7 @@ class _ExpandedDishPageState extends State<_ExpandedDishPage> {
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        children: _ownerInfo(_item),
+                        children: _ownerInfo(context, _item),
                       ),
                     ),
                     if (_tags(_item).isNotEmpty) ...[

@@ -16,6 +16,7 @@ import { hotelRoomReadiness } from './hotel-room-readiness';
 
 const includeProperty = {
   amenities: { include: { amenity: true } },
+  hourlyStayConfigs: true,
   policies: { orderBy: { version: 'desc' as const } },
   rooms: {
     include: {

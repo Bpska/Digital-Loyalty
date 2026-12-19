@@ -92,4 +92,40 @@ describe('24/7 Customer Support Staffing, Routing & Handover (Integration)', () 
     expect(afterHandover.assignedUserId).toBe(agentB);
     expect(afterHandover.status).toBe('ASSIGNED');
   });
+
+  it('delivers feedback and its photo to Common Support and shows only public replies to its owner', async () => {
+    const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aO4cAAAAASUVORK5CYII=';
+    const submission = {
+      submissionId: randomUUID(),
+      category: 'SUGGESTION' as const,
+      message: 'Please remember my last nearby filter.',
+      photos: [`data:image/png;base64,${png}`],
+    };
+    createdTicketIds.push(submission.submissionId);
+
+    const receipt = await support.submitFeedback(customerId, submission);
+    expect(await support.submitFeedback(customerId, submission)).toEqual(receipt);
+    const queue = await support.getSupervisorOverview('COMMON', new Date(), true);
+    const ticket = queue.tickets.find((item) => item.id === receipt.id)!;
+    expect(ticket.category).toBe('SUGGESTION');
+    expect(ticket.messages[0]?.body).toBe(submission.message);
+    expect(ticket.photos).toHaveLength(1);
+    expect(Object.keys(ticket.photos[0]!)).toEqual(['id']);
+    const photo = await support.getFeedbackPhoto(ticket.id, ticket.photos[0]!.id);
+    expect(photo.mimeType).toBe('image/png');
+    expect(Buffer.from(photo.bytes).toString('base64')).toBe(png);
+    await expect(support.getFeedbackPhoto(randomUUID(), ticket.photos[0]!.id)).rejects.toThrow('not found');
+    await expect(support.getCustomerTicketByNumber(receipt.ticketId)).rejects.toThrow('not found');
+    expect(await support.getCustomerFeedback(randomUUID())).toEqual([]);
+
+    await support.replyTicket(agentA, 'Support agent', ticket.id, 'Internal review', true);
+    await support.replyTicket(agentA, 'Support agent', ticket.id, 'Thanks for the suggestion!');
+    const history = await support.getCustomerFeedback(customerId);
+    const thread = history.find((item) => item.id === ticket.id)!;
+    expect(thread._count.photos).toBe(1);
+    expect(thread.messages.map((message) => message.body)).toEqual([
+      submission.message,
+      'Thanks for the suggestion!',
+    ]);
+  });
 });

@@ -10,6 +10,8 @@ import 'package:scanloyal_customer/core/api/api_client.dart';
 import 'package:scanloyal_customer/core/auth/secure_session_store.dart';
 import 'package:scanloyal_customer/core/config/app_environment.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/ordering_providers.dart';
+import 'package:scanloyal_customer/features/hotel/data/nest_hotel_repository.dart';
+import 'package:scanloyal_customer/features/hotel/presentation/hotel_booking_controller.dart';
 import 'package:scanloyal_customer/core/preview/owner_preview_runtime.dart';
 import 'package:scanloyal_customer/features/auth/domain/auth_models.dart';
 import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
@@ -101,6 +103,7 @@ void main() {
     ProviderScope(
       overrides: [
         sessionControllerProvider.overrideWith(_PreviewSession.new),
+        hotelRepositoryProvider.overrideWith((ref) => NestHotelRepository(ref.watch(diningApiProvider))),
         diningApiProvider.overrideWith((ref) {
           final isolated = _runtime.createDio();
           final api = ApiClient(
@@ -152,6 +155,7 @@ class _OwnerPreviewAppState extends State<_OwnerPreviewApp> {
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
     theme: HeyLaneTheme.lightTheme,
+    builder: (context, child) => HeyLaneTheme.readableText(context, child!),
     home: AnimatedBuilder(
       animation: _runtime,
       builder: (context, _) {
@@ -161,36 +165,22 @@ class _OwnerPreviewAppState extends State<_OwnerPreviewApp> {
           );
         }
         final payload = _runtime.payload;
-        final profile = _runtime.profile;
-        final photos = (profile['heroMedia'] as List? ?? [])
-            .whereType<Map>()
-            .map((m) => m['url']?.toString() ?? '')
-            .where((url) => url.isNotEmpty)
-            .toList();
         return Stack(
           children: [
             NotificationListener<ScrollNotification>(
               onNotification: _scrollController.handleNotification,
-              child: PlacePageScreen(
+              child: Navigator(
                 key: ValueKey(
                   '${payload['businessId']}:${payload['branchId']}:${payload['category']}',
                 ),
-                businessId: payload['businessId']?.toString(),
-                branchId: payload['branchId']?.toString(),
-                businessType: payload['category']?.toString() ?? 'HOTEL',
-                category: payload['category']?.toString() ?? 'HOTEL',
-                categoryEyebrow: payload['eyebrow']?.toString() ?? '',
-                placeName: payload['name']?.toString() ?? '',
-                subtitle: profile['tagline']?.toString() ?? '',
-                heroImageUrl: photos.isEmpty ? '' : photos.first,
-                logoUrl: profile['logoUrl']?.toString(),
-                coverPhotos: photos,
-                description: profile['about']?.toString(),
-                address: profile['address']?.toString(),
-                phone: payload['phone']?.toString(),
-                openingHours: profile['openingHours']?.toString(),
-                openingHoursTimeFormat: profile['openingHoursTimeFormat']?.toString(),
-                previewProfile: profile,
+                onGenerateInitialRoutes: (_, _) => [
+                  MaterialPageRoute<void>(
+                    builder: (_) => AnimatedBuilder(
+                      animation: _runtime,
+                      builder: (_, _) => _buildProfile(),
+                    ),
+                  ),
+                ],
               ),
             ),
             ValueListenableBuilder<bool>(
@@ -215,4 +205,32 @@ class _OwnerPreviewAppState extends State<_OwnerPreviewApp> {
       },
     ),
   );
+
+  Widget _buildProfile() {
+    final payload = _runtime.payload;
+    final profile = _runtime.profile;
+    final photos = (profile['heroMedia'] as List? ?? [])
+        .whereType<Map>()
+        .map((m) => m['url']?.toString() ?? '')
+        .where((url) => url.isNotEmpty)
+        .toList();
+    return PlacePageScreen(
+      businessId: payload['businessId']?.toString(),
+      branchId: payload['branchId']?.toString(),
+      businessType: payload['category']?.toString() ?? 'HOTEL',
+      category: payload['category']?.toString() ?? 'HOTEL',
+      categoryEyebrow: payload['eyebrow']?.toString() ?? '',
+      placeName: payload['name']?.toString() ?? '',
+      subtitle: profile['tagline']?.toString() ?? '',
+      heroImageUrl: photos.isEmpty ? '' : photos.first,
+      logoUrl: profile['logoUrl']?.toString(),
+      coverPhotos: photos,
+      description: profile['about']?.toString(),
+      address: profile['address']?.toString(),
+      phone: payload['phone']?.toString(),
+      openingHours: profile['openingHours']?.toString(),
+      openingHoursTimeFormat: profile['openingHoursTimeFormat']?.toString(),
+      previewProfile: profile,
+    );
+  }
 }

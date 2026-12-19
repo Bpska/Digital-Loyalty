@@ -2,6 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { allocationPayload, needsAllocation, roomAllocationState } from './roomAllocation.js';
 
+test('hourly room allocation includes the cleaning buffer and permits its exact end', () => {
+  const room = { id: 'room-hourly', status: 'ACTIVE', housekeepingStatus: 'CLEAN' };
+  const hourly = {
+    id: 'first', status: 'CONFIRMED', stayMode: 'HOURLY', checkIn: '2026-12-20', checkOut: '2026-12-20',
+    scheduledCheckIn: '2026-12-20T04:30:00Z', scheduledCheckOut: '2026-12-20T07:30:00Z', hourlyBufferMinutes: 30,
+    rooms: [{ assignment: { roomId: room.id, status: 'ACTIVE' } }],
+  };
+  const next = { ...hourly, id: 'next', scheduledCheckIn: '2026-12-20T07:59:00Z', scheduledCheckOut: '2026-12-20T10:59:00Z' };
+  assert.equal(roomAllocationState(room, [hourly], next).assignable, false);
+  assert.equal(roomAllocationState(room, [hourly], { ...next, scheduledCheckIn: '2026-12-20T08:00:00Z' }).assignable, true);
+});
+
 const room = { id: '101', number: '101', status: 'ACTIVE', housekeepingStatus: 'CLEAN', roomTypeId: 'double' };
 const booking = { id: 'guest', status: 'CONFIRMED', checkIn: '2027-01-02', checkOut: '2027-01-04', rooms: [{ id: 'slot', roomTypeId: 'double', adults: 2, childAges: [] }] };
 const assigned = (status, assignmentStatus = 'ACTIVE', overrides = {}) => ({ ...booking, id: 'other', status, rooms: [{ ...booking.rooms[0], assignment: { roomId: '101', status: assignmentStatus } }], ...overrides });

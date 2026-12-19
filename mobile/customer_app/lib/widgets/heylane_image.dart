@@ -22,6 +22,7 @@ class HeyLaneNetworkImage extends StatefulWidget {
   final double? width;
   final double? height;
   final BoxFit fit;
+  final Alignment alignment;
   final BorderRadius? borderRadius;
   final HeyLaneIconName fallbackIcon;
   final Widget? fallback;
@@ -34,6 +35,7 @@ class HeyLaneNetworkImage extends StatefulWidget {
     this.width,
     this.height,
     this.fit = BoxFit.cover,
+    this.alignment = Alignment.center,
     this.borderRadius,
     this.fallbackIcon = HeyLaneIconName.uiPlace,
     this.fallback,
@@ -200,6 +202,7 @@ class _HeyLaneNetworkImageState extends State<HeyLaneNetworkImage> {
         width: widget.width,
         height: widget.height,
         fit: widget.fit,
+        alignment: widget.alignment,
         errorBuilder: (context, error, stackTrace) => _buildFallback(context),
       );
     } else if (_candidates.isEmpty || _candidateIndex >= _candidates.length) {
@@ -226,6 +229,7 @@ class _HeyLaneNetworkImageState extends State<HeyLaneNetworkImage> {
         width: widget.width,
         height: widget.height,
         fit: widget.fit,
+        alignment: widget.alignment,
         frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
           if (frame != null || wasSynchronouslyLoaded) {
             final uri = Uri.tryParse(currentUrl);

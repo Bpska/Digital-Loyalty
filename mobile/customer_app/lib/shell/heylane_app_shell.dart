@@ -39,20 +39,13 @@ class HeyLaneAppShell extends ConsumerStatefulWidget {
 
 class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
   late HeyLaneTab _currentTab;
-  bool _isTabBarVisible = true;
   late final TabBarScrollVisibilityController _tabBarScrollController;
 
   @override
   void initState() {
     super.initState();
     _currentTab = widget.initialTab;
-    _tabBarScrollController = TabBarScrollVisibilityController(
-      onVisibilityChanged: (next) {
-        if (mounted && _isTabBarVisible != next) {
-          setState(() => _isTabBarVisible = next);
-        }
-      },
-    );
+    _tabBarScrollController = TabBarScrollVisibilityController();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         PushNotificationService.instance.markNavigationReady();
@@ -83,12 +76,7 @@ class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
     }
     _tabBarScrollController.forceShow();
     if (_currentTab != tab) {
-      setState(() {
-        _currentTab = tab;
-        _isTabBarVisible = true;
-      });
-    } else if (!_isTabBarVisible) {
-      setState(() => _isTabBarVisible = true);
+      setState(() => _currentTab = tab);
     }
     if (tab == HeyLaneTab.laneMaps && focusLocation) {
       AppShellController.tabNavigatorKeys[tab]?.currentState?.popUntil(
@@ -123,10 +111,7 @@ class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
         navKey!.currentState!.popUntil((route) => route.isFirst);
       }
     } else {
-      setState(() {
-        _currentTab = tab;
-        _isTabBarVisible = true;
-      });
+      setState(() => _currentTab = tab);
       ref.read(customerActivityTrackerProvider).onScreenChanged('Tab:${tab.name}');
     }
   }
@@ -139,15 +124,12 @@ class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
         if (didPop) return;
         final currentNav = AppShellController.tabNavigatorKeys[_currentTab];
         if (currentNav?.currentState?.canPop() == true) {
-          currentNav!.currentState!.pop();
+          currentNav!.currentState!.maybePop();
           return;
         }
         if (_currentTab != HeyLaneTab.home) {
           _tabBarScrollController.forceShow();
-          setState(() {
-            _currentTab = HeyLaneTab.home;
-            _isTabBarVisible = true;
-          });
+          setState(() => _currentTab = HeyLaneTab.home);
           return;
         }
         // If at root of home tab, pop the shell
@@ -174,21 +156,32 @@ class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
               ),
             ),
 
-            // Floating Glass Tab Bar (sits above tab content)
-            HeyLaneFloatingTabBar(
-              activeTab: _currentTab,
-              visible: _isTabBarVisible,
-              onTabSelected: _onTabSelected,
-              unreadChatCount: ref
-                  .watch(chatListStreamProvider)
-                  .maybeWhen(
-                    data: (threads) => threads.fold<int>(
-                      0,
-                      (sum, t) =>
-                          sum + customerUnreadCount(t),
+            Consumer(
+              builder: (context, ref, _) {
+                final unread = ref.watch(
+                  chatListStreamProvider.select(
+                    (chats) => chats.maybeWhen(
+                      data: (threads) => threads.fold<int>(
+                        0,
+                        (sum, thread) => sum + customerUnreadCount(thread),
+                      ),
+                      orElse: () => 0,
                     ),
-                    orElse: () => 0,
                   ),
+                );
+                return ValueListenableBuilder<bool>(
+                  valueListenable: _tabBarScrollController.visibility,
+                  builder: (context, visible, _) => HeyLaneFloatingTabBar(
+                    activeTab: _currentTab,
+                    visible: visible,
+                    unreadChatCount: unread,
+                    onTabSelected: _onTabSelected,
+                    variant: _currentTab == HeyLaneTab.home
+                        ? TabBarGlassVariant.fallback
+                        : TabBarGlassVariant.day,
+                  ),
+                );
+              },
             ),
           ],
         ),

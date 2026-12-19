@@ -368,7 +368,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       _recentSearches.insert(0, trimmed);
       if (_recentSearches.length > 5) _recentSearches.removeLast();
     }
-    Navigator.of(context, rootNavigator: true).push(
+    final isHotel = const {'HOTEL', 'STAY', 'RESTRO_HOTEL'}.contains(item.businessType?.toUpperCase());
+    Navigator.of(context, rootNavigator: !isHotel).push(
       MaterialPageRoute(
         builder: (_) => PlacePageScreen(
           businessId: item.businessId.isNotEmpty ? item.businessId : null,

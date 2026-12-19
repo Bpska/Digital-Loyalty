@@ -40,7 +40,7 @@ export function mobilePreviewPayload({ data, businessId, branchId, vibeData, cat
   };
 }
 
-/** Submissions stay in memory. Only owned reads and calculation-only coupon quotes reach the API. */
+/** Preview submissions stay in memory. Owned reads and price calculations reach the API. */
 export function createBusinessPreviewBridge({ getContext, request, imageUrl = value => value, notify = () => {} }) {
   let propertyPromise; let propertyOwner; let sessionOwner; let menuSnapshot; let couponQuote; const messages = []; const reviews = [];
   const profile = () => {
@@ -63,7 +63,8 @@ export function createBusinessPreviewBridge({ getContext, request, imageUrl = va
       catch { detail = unwrap(await request(`/business/hotel/properties/${selected.id}`)); }
       const resolveMedia = rows => (rows || []).filter(row => row.url).map(row => ({ ...row, url: imageUrl(row.url) }));
       return { ...detail, id: selected.id, businessId: ctx.businessId, roomTypes: (detail?.roomTypes || []).map(type => ({
-        ...type, basePrice: type.basePrice ?? type.baseRate ?? 0,
+        ...type, basePrice: type.basePrice ?? type.baseRate ?? null,
+        ratePlans: (type.ratePlans || []).filter(link => link.ratePlan?.isActive !== false && link.ratePlan?.channelVisibility !== 'WALK_IN'),
         mediaAssets: resolveMedia(type.mediaAssets || type.media || type.rooms?.flatMap(room => room.mediaAssets || []) || []),
         rooms: (type.rooms || []).map(room => ({ ...room, mediaAssets: resolveMedia(room.mediaAssets) })),
       })) };
@@ -135,6 +136,20 @@ export function createBusinessPreviewBridge({ getContext, request, imageUrl = va
       return clone(owned);
     }
     if (method === 'GET' && path === '/public/hotels/properties') return [clone(await property())];
+    const stayPath = /^\/public\/hotels\/([^/]+)\/(hourly-availability|quotes)$/.exec(path);
+    if (stayPath && ((method === 'GET' && stayPath[2] === 'hourly-availability') || (method === 'POST' && stayPath[2] === 'quotes'))) {
+      const owned = await property(ctx.branchId ? { branchId: ctx.branchId } : {});
+      if (owned.id === 'preview-hotel' || stayPath[1] !== owned.id) throw new Error('This stay request is outside the current business.');
+      const roomExists = id => owned.roomTypes.some(room => room.id === id);
+      if (method === 'GET') {
+        const { roomTypeId, checkIn, roomCount } = message.query || {};
+        if (!roomExists(roomTypeId)) throw new Error('This room category is outside the current business.');
+        const result = unwrap(await request(`/business/hotel/properties/${encodeURIComponent(owned.id)}/pricing/preview-hourly-availability`, { params: { roomTypeId, checkIn, roomCount } }));
+        return { ...result, slots: (result.slots || []).map(({ checkInTime, endsAt }) => ({ checkInTime, endsAt })) };
+      }
+      if (!Array.isArray(body.rooms) || !body.rooms.length || body.rooms.some(room => !roomExists(room.roomTypeId))) throw new Error('This room category is outside the current business.');
+      return unwrap(await request(`/business/hotel/properties/${encodeURIComponent(owned.id)}/pricing/preview-quote`, { method, data: body }));
+    }
     if (method === 'POST' && /^\/public\/hotels\/[^/]+\/book$/.test(path)) {
       const owned = await property();
       if (path.split('/')[3] !== owned.id) throw new Error('This booking is outside the current business.');

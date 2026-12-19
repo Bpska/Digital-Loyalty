@@ -1315,9 +1315,22 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
     };
   }
 
-  async listOrders(userId: string) {
-    const orders = await this.ordersRepository.findOrdersForCustomer(userId, 50);
-    const names = await this.businessNames(orders.map((o) => o.businessId));
+  async listOrders(userId: string, afterId?: string) {
+    const orders = await this.ordersRepository.findOrdersForCustomer(userId, 50, afterId);
+    if (!orders.length) return [];
+    const [names, branches] = await Promise.all([
+      this.businessNames(orders.map((o) => o.businessId)),
+      this.prisma.branch.findMany({
+        where: { id: { in: [...new Set(orders.map((order) => order.branchId))] } },
+        select: { id: true, metadata: true },
+      }),
+    ]);
+    const branchPhotos = new Map(branches.map((branch) => {
+      const metadata = this.jsonObject(branch.metadata);
+      const photos = Array.isArray(metadata.coverPhotos) ? metadata.coverPhotos : [];
+      const url = [...photos, metadata.coverPhoto, metadata.coverUrl].find((value) => typeof value === 'string' && value.trim());
+      return [branch.id, url] as const;
+    }));
     return orders.map((order) => {
       const kitchenStatuses = order.lines.map((line) => line.kitchenStatus).filter(Boolean);
       const effectiveStatus = order.status === 'CANCELLED'
@@ -1333,6 +1346,8 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
         id: order.id,
         orderNumber: order.docNo ?? order.id,
         businessId: order.businessId,
+        branchId: order.branchId,
+        imageUrl: branchPhotos.get(order.branchId) ?? null,
         businessName: names.get(order.businessId) ?? 'Café / Restaurant',
         tableNumber: order.diningTableId ?? '',
         status: effectiveStatus,

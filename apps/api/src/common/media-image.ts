@@ -5,20 +5,27 @@ import { randomUUID } from 'node:crypto';
 
 export type MediaImageFolder = 'notifications' | 'chat' | 'category-banners' | 'vibes' | 'statuses' | 'branches';
 
-export async function saveMediaImage(
-  value: string,
-  folder: MediaImageFolder,
-  uploadsRoot = join(process.cwd(), 'uploads'),
-): Promise<string> {
+export function decodeMediaImage(value: string, maxMegabytes = 5) {
   const match = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=\r\n]+)$/.exec(value);
   if (!match) throw new BadRequestException('Choose a JPEG, PNG or WebP image');
   const bytes = Buffer.from(match[2]!, 'base64');
-  if (!bytes.length || bytes.length > 5 * 1024 * 1024) throw new BadRequestException('Image must be under 5 MB');
+  if (!bytes.length || bytes.length > maxMegabytes * 1024 * 1024) {
+    throw new BadRequestException(`Image must be under ${maxMegabytes} MB`);
+  }
   const kind = match[1]!;
   const valid = kind === 'jpeg' ? bytes[0] === 0xff && bytes[1] === 0xd8
     : kind === 'png' ? bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
     : bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP';
   if (!valid) throw new BadRequestException('Image contents do not match its file type');
+  return { bytes, kind };
+}
+
+export async function saveMediaImage(
+  value: string,
+  folder: MediaImageFolder,
+  uploadsRoot = join(process.cwd(), 'uploads'),
+): Promise<string> {
+  const { bytes, kind } = decodeMediaImage(value);
   const directory = join(uploadsRoot, folder);
   await mkdir(directory, { recursive: true });
   const name = `${randomUUID()}.${kind === 'jpeg' ? 'jpg' : kind}`;

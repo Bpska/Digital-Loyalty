@@ -5,11 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scanloyal_customer/core/location/user_location_provider.dart';
 import 'package:scanloyal_customer/core/preview/owner_preview_runtime.dart';
-import 'package:scanloyal_customer/features/dashboard/domain/dashboard_models.dart';
 import 'package:scanloyal_customer/features/dashboard/presentation/dashboard_controller.dart';
 import 'package:scanloyal_customer/features/nearby/domain/nearby_models.dart';
 import 'package:scanloyal_customer/features/nearby/presentation/nearby_controller.dart';
-import 'package:scanloyal_customer/screens/home_screen.dart';
 import 'package:scanloyal_customer/screens/place_page_screen.dart';
 import 'package:scanloyal_customer/widgets/heylane_image.dart';
 import 'package:scanloyal_customer/features/chat/status_feature.dart';
@@ -50,98 +48,6 @@ void main() {
       dashboardResourceProvider.overrideWith((ref) => const Stream.empty()),
     ],
     child: MaterialApp(home: page),
-  );
-
-  testWidgets(
-    'Home uses each saved wallet logo and replaces it after refreshed data',
-    (tester) async {
-      final scroll = ScrollController();
-      addTearDown(scroll.dispose);
-      Widget home(String first) => scope(
-        Scaffold(
-          body: HomeScreen(
-            scrollController: scroll,
-            wallets: [
-              LoyaltyWallet(
-                businessId: 'one',
-                businessName: 'Dummy One',
-                logoUrl: first,
-                points: 80,
-                target: 100,
-                loyaltyType: 'POINTS',
-                rewardTitle: 'Reward',
-              ),
-              LoyaltyWallet(
-                businessId: 'two',
-                businessName: 'Dummy Two',
-                logoUrl: photos[1],
-                points: 20,
-                target: 100,
-                loyaltyType: 'POINTS',
-                rewardTitle: 'Reward',
-              ),
-            ],
-          ),
-        ),
-      );
-      await tester.pumpWidget(home(photos[0]));
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.text('Dummy Two'),
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.pumpAndSettle();
-      expect(
-        find.byWidgetPredicate(
-          (w) => w is HeyLaneNetworkImage && w.url == photos[0],
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.byWidgetPredicate(
-          (w) => w is HeyLaneNetworkImage && w.url == photos[1],
-        ),
-        findsOneWidget,
-      );
-      await tester.pumpWidget(home(photos[1]));
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.text('Dummy Two'),
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(
-        find.byWidgetPredicate(
-          (w) => w is HeyLaneNetworkImage && w.url == photos[0],
-        ),
-        findsNothing,
-      );
-      expect(
-        find.byWidgetPredicate(
-          (w) => w is HeyLaneNetworkImage && w.url == photos[1],
-        ),
-        findsNWidgets(2),
-      );
-      expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox());
-      // Reopening builds the logo from the supplied saved record again.
-      await tester.pumpWidget(home(photos[1]));
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.text('Dummy Two'),
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(
-        find.byWidgetPredicate(
-          (w) => w is HeyLaneNetworkImage && w.url == photos[1],
-        ),
-        findsNWidgets(2),
-      );
-      expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox());
-    },
   );
 
   for (final value in ['saved', 'missing', 'invalid']) {

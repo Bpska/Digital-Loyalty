@@ -97,7 +97,7 @@ class _DiningOrderDetailsState extends ConsumerState<DiningOrderDetailsScreen> {
         _openingMenu = false;
         if (updated != null) _order = updated;
       });
-      ref.invalidate(cafeOrdersProvider);
+      ref.invalidate(recentCafeOrdersProvider);
       await _load();
     }
   }

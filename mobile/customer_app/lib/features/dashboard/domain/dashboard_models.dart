@@ -73,6 +73,8 @@ abstract class CustomerCoupon with _$CustomerCoupon {
 abstract class RecentVisit with _$RecentVisit {
   const factory RecentVisit({
     required String id,
+    String? businessId,
+    double? amount,
     required String businessName,
     required String branchName,
     required DateTime occurredAt,

@@ -11,6 +11,14 @@ import 'package:scanloyal_customer/theme/heylane_radius.dart';
 /// - Primary color is emerald (#007F5F)
 /// - No default Material 3 purple/blue colors leaking
 abstract class HeyLaneTheme {
+  static Widget readableText(BuildContext context, Widget child) {
+    final media = MediaQuery.of(context);
+    return MediaQuery(
+      data: media.copyWith(textScaler: _HeyLaneTextScaler(media.textScaler)),
+      child: child,
+    );
+  }
+
   static ThemeData get lightTheme {
     final baseColorScheme = ColorScheme.light(
       primary: HeyLaneColors.emerald,
@@ -222,4 +230,24 @@ abstract class HeyLaneTheme {
       ),
     );
   }
+}
+
+/// Increase the app's base text size while preserving the OS scaling curve.
+final class _HeyLaneTextScaler extends TextScaler {
+  const _HeyLaneTextScaler(this.system);
+
+  final TextScaler system;
+
+  @override
+  double scale(double fontSize) => system.scale(fontSize * 1.08);
+
+  @override
+  double get textScaleFactor => scale(14) / 14;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _HeyLaneTextScaler && other.system == system;
+
+  @override
+  int get hashCode => Object.hash(_HeyLaneTextScaler, system);
 }

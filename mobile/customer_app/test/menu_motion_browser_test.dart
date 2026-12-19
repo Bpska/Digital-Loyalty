@@ -5,6 +5,58 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/menu_motion_browser.dart';
 
 void main() {
+  for (final (width, textScale) in [(320.0, 1.5), (768.0, 1.0)]) {
+    testWidgets('menu stays readable at width $width and text scale $textScale', (
+      tester,
+    ) async {
+      tester.view.physicalSize = Size(width, 860);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final cart = <String, int>{};
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, update) => MenuMotionBrowser(
+                items: const [
+                  {'id': 'a', 'name': 'House special roasted coffee', 'categoryName': 'Drinks', 'price': 145},
+                  {'id': 'b', 'name': 'Cold chocolate with oat milk', 'categoryName': 'Drinks', 'price': 225},
+                ],
+                quantities: cart,
+                onAdd: (id) => update(() => cart[id] = 1),
+                onRemove: (id) => update(() => cart.remove(id)),
+                onDetails: (_) {},
+                onRefresh: () async {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final first = find.text('House special roasted coffee');
+      final second = find.text('Cold chocolate with oat milk');
+      expect(tester.widget<Text>(first).style?.fontSize, greaterThanOrEqualTo(17));
+      if (width == 320) {
+        expect(tester.getTopLeft(second).dx, tester.getTopLeft(first).dx);
+        expect(tester.getTopLeft(second).dy, greaterThan(tester.getTopLeft(first).dy));
+      } else {
+        expect(tester.getTopLeft(second).dx, greaterThan(tester.getTopLeft(first).dx));
+      }
+      final add = find.byTooltip('Add House special roasted coffee');
+      await tester.ensureVisible(add);
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+      expect(cart['a'], 1);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets(
     'scroll expands the card and pulling down at the top collapses it with cart intact',
     (tester) async {
@@ -57,7 +109,7 @@ void main() {
       await tester.tap(find.text('Coffee'));
       await tester.pumpAndSettle();
       await tester.drag(
-        find.byType(CustomScrollView).first,
+        find.byType(CustomScrollView).hitTestable().first,
         const Offset(0, -150),
       );
       await tester.pumpAndSettle();
@@ -328,7 +380,7 @@ void main() {
       expect(find.text('Unavailable'), findsWidgets);
       await tester.tap(find.bySemanticsLabel('Select Coffee'));
       await tester.pumpAndSettle();
-      final scroller = find.byType(CustomScrollView).first;
+      final scroller = find.byType(CustomScrollView).hitTestable().first;
       await tester.drag(scroller, const Offset(0, -350));
       await tester.pumpAndSettle();
       expect(find.text('1 / 2'), findsOneWidget);

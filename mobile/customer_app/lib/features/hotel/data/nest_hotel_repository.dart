@@ -157,6 +157,26 @@ final class NestHotelRepository implements HotelRepository {
   }
 
   @override
+  Future<List<String>> getHourlyStartTimes({
+    required String propertyId,
+    required String roomTypeId,
+    required String checkIn,
+    required int roomCount,
+  }) async {
+    final response = await _api.dio.get<Map<String, dynamic>>(
+      '/public/hotels/$propertyId/hourly-availability',
+      queryParameters: {
+        'roomTypeId': roomTypeId,
+        'checkIn': checkIn,
+        'roomCount': roomCount,
+      },
+      options: Options(extra: {'skipAuth': true}),
+    );
+    final slots = response.data?['slots'] as List? ?? const [];
+    return slots.whereType<Map>().map((slot) => slot['checkInTime']).whereType<String>().toList();
+  }
+
+  @override
   Future<HotelQuote> getQuote({
     required String propertyId,
     required String checkIn,

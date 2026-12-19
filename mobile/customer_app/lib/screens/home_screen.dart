@@ -1,7 +1,6 @@
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/screens/category/cafe_location_sheet.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/table_menu_ordering_screen.dart';
-import 'dart:ui' show ImageFilter;
 
 import 'package:scanloyal_customer/screens/my_bookings_screen.dart';
 import 'package:scanloyal_customer/features/bookings/bookings_providers.dart';
@@ -12,6 +11,7 @@ import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/core/location/user_location_provider.dart';
 import 'package:scanloyal_customer/features/dashboard/domain/dashboard_models.dart';
+import 'package:scanloyal_customer/features/nearby/domain/nearby_models.dart';
 import 'package:scanloyal_customer/features/nearby/presentation/nearby_controller.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
@@ -20,13 +20,16 @@ import 'package:scanloyal_customer/theme/heylane_radius.dart';
 import 'package:scanloyal_customer/theme/heylane_elevation.dart';
 import 'package:scanloyal_customer/widgets/heylane_icon.dart';
 import 'package:scanloyal_customer/widgets/heylane_button.dart';
-import 'package:scanloyal_customer/widgets/heylane_chip.dart';
 import 'package:scanloyal_customer/widgets/heylane_avatar.dart';
 import 'package:scanloyal_customer/widgets/heylane_image.dart';
-import 'package:scanloyal_customer/widgets/heylane_progress_and_badges.dart';
 import 'package:scanloyal_customer/widgets/heylane_states.dart';
 import 'package:scanloyal_customer/widgets/heylane_floating_tab_bar.dart';
 import 'package:scanloyal_customer/screens/category/category_directory_screen.dart';
+import 'package:scanloyal_customer/screens/category/category_directory_header.dart';
+import 'package:scanloyal_customer/screens/passes/coupons_and_rewards_screens.dart';
+import 'package:scanloyal_customer/screens/profile/saved_places_screen.dart';
+import 'package:scanloyal_customer/screens/home_activity_section.dart';
+import 'package:scanloyal_customer/screens/home_nearby_section.dart';
 import 'package:scanloyal_customer/features/notifications/presentation/notifications_controller.dart';
 import 'package:scanloyal_customer/screens/notifications_screen.dart';
 import 'package:scanloyal_customer/shell/app_shell_controller.dart';
@@ -36,11 +39,11 @@ import 'package:scanloyal_customer/shell/app_shell_controller.dart';
 /// 1. Header with back, location, and profile controls.
 /// 2. Greeting based on the current time and area.
 /// 3. Search Entry (fake field opening /search)
-/// 4. Category Tiles (2 rows × 4 columns, 64px white squares, Rides night+SOON)
-/// 5. Upcoming (CONDITIONAL — only when real booking exists, no placeholders)
-/// 6. Your Points & Passes ("Closest to a pass" + 2 compact rows)
-/// 7. Around You (small map preview 180px tall + tappable strip)
-/// 8. From Your Circle (horizontal scroll of photo vibe cards)
+/// 4. Category tiles, home banners and Quick Actions.
+/// 5. Recent bookings, orders, and visits.
+/// 6. Around You.
+/// 7. Lane Rewards.
+/// 8. From Your Circle.
 class HomeScreen extends ConsumerStatefulWidget {
   final ScrollController scrollController;
   final bool hasUpcomingBooking;
@@ -49,7 +52,9 @@ class HomeScreen extends ConsumerStatefulWidget {
   final String? errorMessage;
   final VoidCallback? onRetry;
   final String? customerName;
-  final List<LoyaltyWallet> wallets;
+  final List<CustomerCoupon> coupons;
+  final List<CustomerReward> rewards;
+  final List<RecentVisit> recentVisits;
 
   const HomeScreen({
     super.key,
@@ -60,7 +65,9 @@ class HomeScreen extends ConsumerStatefulWidget {
     this.errorMessage,
     this.onRetry,
     this.customerName,
-    this.wallets = const [],
+    this.coupons = const [],
+    this.rewards = const [],
+    this.recentVisits = const [],
   });
 
   @override
@@ -83,9 +90,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed &&
-        !ref.read(userLocationProvider).loading) {
-      ref.read(userLocationProvider.notifier).locate(requestPermission: false);
+    if (state == AppLifecycleState.resumed) {
+      ref.invalidate(categoryBannersProvider('home'));
+      if (!ref.read(userLocationProvider).loading) {
+        ref.read(userLocationProvider.notifier).locate(requestPermission: false);
+      }
     }
   }
 
@@ -103,11 +112,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   @override
   Widget build(BuildContext context) {
-    ref.watch(userLocationProvider);
-    if (widget.isLoading) {
-      return _buildLoadingSkeleton();
-    }
-
     return Scaffold(
       backgroundColor: context.heyLane.background,
       body: SafeArea(
@@ -141,59 +145,63 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 color: HeyLaneColors.emerald,
                 onRefresh: () async {
                   widget.onRetry?.call();
+                  ref.invalidate(categoryBannersProvider('home'));
                   ref.invalidate(hotelBookingsProvider);
-                  ref.invalidate(cafeOrdersProvider);
+                  ref.invalidate(recentCafeOrdersProvider);
                   ref.invalidate(salonBookingsProvider);
                 },
                 child: ListView(
+                  key: const PageStorageKey('home-feed'),
                   controller: widget.scrollController,
                   physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
                   padding: const EdgeInsets.symmetric(
                     horizontal: HeyLaneSpacing.screenMargin,
                   ),
                   children: [
-                  const SizedBox(height: 12),
+                    const SizedBox(height: 12),
 
-                  // 1. HEADER
-                  _buildHeader(context),
+                    // 1. HEADER
+                    Consumer(builder: (context, ref, _) => _buildHeader(context, ref)),
 
-                  const SizedBox(height: 20),
+                    const SizedBox(height: 20),
 
-                  // 2. GREETING
-                  _buildGreeting(),
+                    // 2. GREETING
+                    Consumer(builder: (_, ref, _) => _buildGreeting(ref)),
 
-                  const SizedBox(height: 16),
+                    const SizedBox(height: 16),
 
-                  // 3. SEARCH ENTRY
-                  _buildSearchEntry(context),
+                    // 3. SEARCH ENTRY
+                    _buildSearchEntry(context),
 
-                  const SizedBox(height: 24),
+                    const SizedBox(height: 24),
 
-                  // 4. CATEGORY TILES (2 rows × 4 columns)
-                  _buildCategoryGrid(context),
+                    // 4. CATEGORY TILES (2 rows × 4 columns)
+                    _buildCategoryGrid(context),
 
-                  // 5. UPCOMING / ACTIVE BOOKINGS & ORDERS (only shown when uncompleted bookings exist)
-                  _buildUpcomingSection(context),
+                    Consumer(builder: (_, ref, _) => _buildHomeBanners(ref)),
+                    const SizedBox(height: 16),
+                    _buildQuickActions(),
 
-                  const SizedBox(height: HeyLaneSpacing.sectionGap),
+                    const SizedBox(height: 16),
+                    Consumer(builder: (_, ref, _) => _buildActivitySection(ref)),
 
-                  // 6. YOUR POINTS & PASSES
-                  _buildPointsAndPassesSection(context),
+                    const SizedBox(height: 12),
+                    HomeNearbySection(
+                      onViewMap: () => ref.read(userLocationProvider).location == null
+                          ? _showAreaPicker(context)
+                          : AppShellController.selectTab(HeyLaneTab.laneMaps, focusLocation: true),
+                    ),
 
-                  const SizedBox(height: HeyLaneSpacing.sectionGap),
+                    const SizedBox(height: 16),
+                    Builder(builder: (_) => _buildLaneRewards()),
 
-                  // 7. AROUND YOU
-                  _buildAroundYouSection(context),
+                    const SizedBox(height: HeyLaneSpacing.sectionGap),
+                    Builder(builder: _buildFromYourCircleSection),
 
-                  const SizedBox(height: HeyLaneSpacing.sectionGap),
-
-                  // 8. FROM YOUR CIRCLE
-                  _buildFromYourCircleSection(context),
-
-                  // 128px content bottom padding so items clear floating tab bar
-                  const SizedBox(height: HeyLaneSpacing.contentBottomPadding),
-                ],
-              ),
+                    // 128px content bottom padding so items clear floating tab bar
+                    const SizedBox(height: HeyLaneSpacing.contentBottomPadding),
+                  ],
+                ),
               ),
             ),
           ],
@@ -213,11 +221,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     }
   }
 
-  Widget _buildHeader(BuildContext context) {
-    final location = ref.watch(userLocationProvider);
+  Widget _buildHeader(BuildContext context, WidgetRef ref) {
+    final (label, locating) = ref.watch(
+      userLocationProvider.select((state) => (state.location?.label, state.loading)),
+    );
     final locationLabel =
-        location.location?.label ??
-        (location.loading
+        label ??
+        (locating
             ? context.tr('Finding your area...')
             : context.tr('Choose your location'));
     final ink = context.heyLane.adaptive(const Color(0xFF062F2B), HeyLaneAppearance.darkText);
@@ -326,8 +336,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   }
 
   // 2. Greeting
-  Widget _buildGreeting() {
-    final area = ref.watch(userLocationProvider).location?.shortLabel ?? '';
+  Widget _buildGreeting(WidgetRef ref) {
+    final area = ref.watch(userLocationProvider.select((state) => state.location?.shortLabel)) ?? '';
     final name = widget.customerName != null && widget.customerName!.isNotEmpty
         ? _firstName(widget.customerName!)
         : '';
@@ -430,643 +440,344 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     );
   }
 
-  // 4. Category Tiles (2 rows × 4 columns, 64px white squares)
+  List<_CategoryItem> get _categories => [
+    _CategoryItem(
+      name: context.tr('Café'),
+      icon: HeyLaneIconName.catCafe,
+      categoryKey: 'cafe',
+      directoryTitle: context.tr('Cafés'),
+    ),
+    _CategoryItem(
+      name: context.tr('Restro'),
+      icon: HeyLaneIconName.catRestaurant,
+      categoryKey: 'restaurant',
+      directoryTitle: context.tr('Restaurants'),
+    ),
+    _CategoryItem(
+      name: context.tr('Stay'),
+      icon: HeyLaneIconName.catStay,
+      categoryKey: 'stay',
+      directoryTitle: context.tr('Stays'),
+    ),
+    _CategoryItem(
+      name: context.tr('Salon'),
+      icon: HeyLaneIconName.catSalon,
+      categoryKey: 'salon',
+      directoryTitle: context.tr('Salons'),
+    ),
+    _CategoryItem(
+      name: context.tr('Grocery'),
+      icon: HeyLaneIconName.catGrocery,
+      categoryKey: 'grocery',
+    ),
+    _CategoryItem(
+      name: context.tr('Pharmacies'),
+      icon: HeyLaneIconName.catPharmacy,
+      categoryKey: 'pharmacy',
+    ),
+    _CategoryItem(
+      name: context.tr('Clinics'),
+      icon: HeyLaneIconName.catClinic,
+      categoryKey: 'clinic',
+    ),
+    _CategoryItem(
+      name: context.tr('Rides'),
+      icon: HeyLaneIconName.catRide,
+      categoryKey: 'ride',
+    ),
+  ];
+
+  void _openCategory(_CategoryItem item) {
+    final title = item.directoryTitle;
+    if (title == null) return;
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => CategoryDirectoryScreen(
+          categoryTitle: title,
+          categoryIcon: item.icon,
+          categoryKey: item.categoryKey,
+        ),
+      ),
+    );
+  }
+
   Widget _buildCategoryGrid(BuildContext context) {
-    final categories = [
-      _CategoryItem(
-        name: context.tr('Cafés'),
-        icon: HeyLaneIconName.catCafe,
-        categoryKey: 'cafe',
+    final appearance = context.heyLane;
+    final categories = _categories;
+    return GridView.builder(
+      padding: EdgeInsets.zero,
+      physics: const NeverScrollableScrollPhysics(),
+      shrinkWrap: true,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 4,
+        mainAxisSpacing: 8,
+        crossAxisSpacing: 10,
+        mainAxisExtent: 60 + MediaQuery.textScalerOf(context).scale(36),
       ),
-      _CategoryItem(
-        name: context.tr('Restaurants'),
-        icon: HeyLaneIconName.catRestaurant,
-        categoryKey: 'restaurant',
-      ),
-      _CategoryItem(
-        name: context.tr('Stays'),
-        icon: HeyLaneIconName.catStay,
-        categoryKey: 'stay',
-      ),
-      _CategoryItem(
-        name: context.tr('Grocery'),
-        icon: HeyLaneIconName.catGrocery,
-        categoryKey: 'grocery',
-      ),
-      _CategoryItem(
-        name: context.tr('Pharmacies'),
-        icon: HeyLaneIconName.catPharmacy,
-        categoryKey: 'pharmacy',
-      ),
-      _CategoryItem(
-        name: context.tr('Clinics'),
-        icon: HeyLaneIconName.catClinic,
-        categoryKey: 'clinic',
-      ),
-      _CategoryItem(
-        name: context.tr('Salons'),
-        icon: HeyLaneIconName.catSalon,
-        categoryKey: 'salon',
-      ),
-      _CategoryItem(
-        name: context.tr('Rides'),
-        icon: HeyLaneIconName.catRide,
-        categoryKey: 'ride',
-        isRides: true,
-      ),
-    ];
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // Calculate item width across 4 columns with spacing
-        const int crossAxisCount = 4;
-        const double crossAxisSpacing = 10;
-        final double itemWidth =
-            (constraints.maxWidth - (crossAxisCount - 1) * crossAxisSpacing) /
-            crossAxisCount;
-        // Total expected height: 64 (tile) + 4 (spacing) + 24 (label) + 12 (flex safety margin for Android text scaling)
-        const double itemHeight = 104.0;
-        final double childAspectRatio = (itemWidth / itemHeight).clamp(
-          0.50,
-          0.90,
-        );
-
-        return GridView.builder(
-          physics: const NeverScrollableScrollPhysics(),
-          shrinkWrap: true,
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: crossAxisCount,
-            mainAxisSpacing: 14,
-            crossAxisSpacing: crossAxisSpacing,
-            childAspectRatio: childAspectRatio,
-          ),
-          itemCount: categories.length,
-          itemBuilder: (context, index) {
-            final item = categories[index];
-
-            return GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () {
-                if (item.isRides) {
-                  AppShellController.pushNamed(context, '/rides');
-                } else {
-                  // Push Category Directory Screen showing all registered businesses in this category
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => CategoryDirectoryScreen(
-                        categoryTitle: item.name,
-                        categoryIcon: item.icon,
-                        categoryKey: item.categoryKey,
-                      ),
-                    ),
-                  );
-                }
-              },
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Container(
-                        width: 64,
-                        height: 64,
-                        decoration: BoxDecoration(
-                          color: item.isRides
-                              ? HeyLaneColors.night
-                              : context.heyLane.surface,
-                          borderRadius: HeyLaneRadius.borderL,
-                          border: Border.all(
-                            color: item.isRides
-                                ? HeyLaneColors.night
-                                : context.heyLane.border,
-                          ),
-                        ),
-                        alignment: Alignment.center,
-                        child: HeyLaneIcon(
-                          item.icon,
-                          size: 28,
-                          color: item.isRides ? HeyLaneColors.white : null,
-                        ),
-                      ),
-                      if (item.isRides)
-                        const Positioned(
-                          top: -6,
-                          right: -6,
-                          child: HeyLaneSoonBadge(),
-                        ),
-                    ],
+      itemCount: categories.length,
+      itemBuilder: (context, index) {
+        final item = categories[index];
+        final enabled = item.directoryTitle != null;
+        return Semantics(
+          button: true,
+          enabled: enabled,
+          label: enabled ? item.name : '${item.name}, ${context.tr('Coming soon')}',
+          excludeSemantics: true,
+          child: InkWell(
+            borderRadius: HeyLaneRadius.borderL,
+            onTap: enabled ? () => _openCategory(item) : null,
+            child: Column(
+              children: [
+                Container(
+                  width: 64,
+                  height: 57,
+                  decoration: BoxDecoration(
+                    color: enabled ? appearance.surface : appearance.surfaceMuted,
+                    borderRadius: HeyLaneRadius.borderL,
+                    border: Border.all(color: appearance.border),
                   ),
-                  const SizedBox(height: 6),
+                  alignment: Alignment.center,
+                  child: HeyLaneIcon(
+                    item.icon,
+                    size: 26,
+                    color: enabled ? null : appearance.muted,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    item.name,
+                    maxLines: 1,
+                    style: HeyLaneType.label(
+                      color: enabled ? appearance.text : appearance.secondaryText,
+                    ),
+                  ),
+                ),
+                if (!enabled)
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(
-                      item.name,
-                      style: HeyLaneType.caption(color: context.heyLane.secondaryText),
+                      context.tr('Coming soon'),
                       maxLines: 1,
-                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: appearance.muted,
+                      ),
                     ),
                   ),
-                ],
-              ),
-            );
-          },
+              ],
+            ),
+          ),
         );
       },
     );
   }
 
-  // 5. Upcoming (Conditional booking card)
-  Widget _buildUpcomingSection(BuildContext context) {
-    final activeBookings =
-        ref.watch(bookingsStreamProvider(const ['pending', 'confirmed'])).asData?.value ??
-            const <Map<String, dynamic>>[];
-    if (activeBookings.isEmpty) {
-      return const SizedBox.shrink();
-    }
-    final shown = activeBookings.take(3).toList();
+  Widget _buildHomeBanners(WidgetRef ref) {
+    final slides = ref.watch(categoryBannersProvider('home')).value ?? const [];
+    if (slides.isEmpty) return const SizedBox.shrink();
 
     return Padding(
-      padding: const EdgeInsets.only(top: HeyLaneSpacing.sectionGap),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      padding: const EdgeInsets.only(top: 8),
+      child: CategoryBannerCarousel(
+        images: slides,
+        aspectRatio: 2.3,
+        pauseOutsideViewport: true,
+        slideBuilder: (context, slide) {
+          final destination = _categories
+              .where((item) => item.directoryTitle != null)
+              .where((item) => item.categoryKey == slide.ctaDestination)
+              .firstOrNull;
+          final label = slide.ctaLabel?.trim() ?? '';
+          return _HomeBannerSlide(
+            slide: slide,
+            onPressed: destination == null || label.isEmpty
+                ? null
+                : () => _openCategory(destination),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildQuickActions() {
+    final appearance = context.heyLane;
+    final actions = <(String, IconData, VoidCallback)>[
+      (
+        context.tr('Book a Stay'),
+        Icons.calendar_month_outlined,
+        _openBookingHistory,
+      ),
+      (
+        context.tr('My Rewards'),
+        Icons.card_giftcard_outlined,
+        () => Navigator.of(context, rootNavigator: true).push<void>(
+          MaterialPageRoute(
+            builder: (_) => MyRewardsScreen(
+              rewards: widget.rewards,
+              coupons: widget.coupons,
+            ),
+          ),
+        ),
+      ),
+      (
+        context.tr('Saved Places'),
+        Icons.bookmark_border_rounded,
+        () => Navigator.of(context).push<void>(
+          MaterialPageRoute(builder: (_) => const SavedPlacesScreen()),
+        ),
+      ),
+      (
+        context.tr('Offers & Events'),
+        Icons.local_offer_outlined,
+        () => Navigator.of(context).push<void>(
+          MaterialPageRoute(
+            builder: (_) => AllCouponsScreen(coupons: widget.coupons),
+          ),
+        ),
+      ),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          context.tr('Quick Actions'),
+          style: HeyLaneType.title2(color: appearance.text),
+        ),
+        const SizedBox(height: 8),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final labelSize = MediaQuery.textScalerOf(context).scale(14);
+            final columns = constraints.maxWidth >= labelSize * 18 ? 4 : 2;
+            return Column(
+              children: [
+                for (
+                  var start = 0;
+                  start < actions.length;
+                  start += columns
+                ) ...[
+                  if (start > 0) const SizedBox(height: 8),
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (
+                          var index = start;
+                          index < start + columns;
+                          index++
+                        ) ...[
+                          if (index > start) const SizedBox(width: 8),
+                          Expanded(
+                            child: _HomeQuickAction(
+                              label: actions[index].$1,
+                              icon: actions[index].$2,
+                              onTap: actions[index].$3,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  void _openBookingHistory({String? focusedActivityId}) {
+    final stay = _categories.firstWhere((item) => item.categoryKey == 'stay');
+    Navigator.of(context, rootNavigator: true).push<void>(CupertinoPageRoute(
+      builder: (_) => MyBookingsScreen(
+        showAllFirst: true,
+        visits: widget.recentVisits,
+        focusedActivityId: focusedActivityId,
+        stayFinder: (_) => CategoryDirectoryScreen(
+          categoryTitle: stay.directoryTitle!,
+          categoryIcon: stay.icon,
+          categoryKey: stay.categoryKey,
+        ),
+      ),
+    ));
+  }
+
+  Widget _buildActivitySection(WidgetRef ref) {
+    final bookings = ref.watch(recentBookingsStreamProvider);
+    final activity = mergeCustomerActivity(bookings.value ?? const [], widget.recentVisits);
+    final places = activity.isEmpty
+        ? const <NearbyBranch>[]
+        : ref.watch(nearbyControllerProvider.select((value) => value.value?.branches)) ?? const [];
+    return HomeActivitySection(
+      activity: activity,
+      places: places,
+      isLoading: widget.isLoading || bookings.isLoading,
+      onViewAll: _openBookingHistory,
+      onViewActivity: (item) => _openBookingHistory(focusedActivityId: item['id']?.toString()),
+    );
+  }
+
+  Widget _buildLaneRewards() {
+    final appearance = context.heyLane;
+    final radius = BorderRadius.circular(20);
+    return Material(
+      color: appearance.adaptive(
+        const Color(0xFFE7F3E9),
+        HeyLaneAppearance.darkRaised,
+      ),
+      borderRadius: radius,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => AppShellController.selectTab(HeyLaneTab.passes),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          child: Row(
             children: [
-              Text(
-                context.tr('Your Activity'),
-                style: HeyLaneType.title3(color: context.heyLane.text),
+              const CircleAvatar(
+                radius: 24,
+                backgroundColor: Color(0xFFFFE9B2),
+                child: Icon(
+                  Icons.emoji_events_outlined,
+                  color: Color(0xFF805510),
+                  size: 28,
+                ),
               ),
-              HeyLaneButton.text(
-                label: context.tr('All bookings'),
-                onPressed: () => Navigator.of(context, rootNavigator: true).push(
-                  CupertinoPageRoute<void>(builder: (_) => const MyBookingsScreen()),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.tr('Lane Rewards'),
+                      style: HeyLaneType.title3(color: appearance.text),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      context.tr(
+                        'Earn points at participating places and collect passes.',
+                      ),
+                      style: HeyLaneType.bodyS(color: appearance.secondaryText),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              CircleAvatar(
+                radius: 16,
+                backgroundColor: appearance.surface,
+                child: Icon(
+                  Icons.chevron_right_rounded,
+                  size: 22,
+                  color: appearance.accent,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          ...shown.map((latest) {
-            final type = (latest['type'] ?? 'booking').toString();
-            final businessName = (latest['businessName'] ?? 'Partner').toString();
-            final serviceName = (latest['serviceName'] ?? '').toString();
-            final date = (latest['date'] ?? '').toString();
-            final timeSlot = (latest['timeSlot'] ?? '').toString();
-            final rawStatus = (latest['rawStatus'] ?? latest['status'] ?? 'Confirmed').toString();
-            final typeLabel = switch (type) {
-              'hotel' => context.tr('Hotel Room'),
-              'cafe' => context.tr('Café Order'),
-              'salon' => context.tr('Salon Booking'),
-              _ => context.tr('Booking'),
-            };
-            final subtitleParts = [
-              if (serviceName.isNotEmpty) serviceName,
-              if (date.isNotEmpty) date,
-              if (timeSlot.isNotEmpty) timeSlot,
-            ].join(' · ');
-
-            return GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => Navigator.of(context, rootNavigator: true).push(
-                CupertinoPageRoute<void>(builder: (_) => const MyBookingsScreen()),
-              ),
-              child: Container(
-                margin: const EdgeInsets.only(bottom: 10),
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      Color(0xFF115E46),
-                      Color(0xFF0A3B2C),
-                      Color(0xFF07281E),
-                    ],
-                  ),
-                  borderRadius: HeyLaneRadius.borderL,
-                  border: Border.all(color: const Color(0x4D34D399), width: 1),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x2807281E),
-                      blurRadius: 16,
-                      offset: Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 46,
-                      height: 46,
-                      decoration: BoxDecoration(
-                        color: const Color(0x3334D399),
-                        borderRadius: HeyLaneRadius.borderM,
-                      ),
-                      alignment: Alignment.center,
-                      child: Icon(
-                        type == 'hotel'
-                            ? Icons.hotel_rounded
-                            : type == 'cafe'
-                                ? Icons.restaurant_rounded
-                                : Icons.spa_rounded,
-                        color: Colors.white,
-                        size: 22,
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '$typeLabel · ${rawStatus.toUpperCase()}',
-                            style: HeyLaneType.caption(color: HeyLaneColors.openGreen)
-                                .copyWith(fontWeight: FontWeight.w700),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            businessName,
-                            style: HeyLaneType.title3(color: HeyLaneColors.textOnDark),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          if (subtitleParts.isNotEmpty) ...[
-                            const SizedBox(height: 2),
-                            Text(
-                              subtitleParts,
-                              style: HeyLaneType.caption(color: HeyLaneColors.textMutedOnDark),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    const Icon(Icons.chevron_right_rounded, color: Colors.white70),
-                  ],
-                ),
-              ),
-            );
-          }),
-        ],
-      ),
-    );
-  }
-
-  // 6. Your Points & Passes Section
-  Widget _buildPointsAndPassesSection(BuildContext context) {
-    final wallets = widget.wallets;
-    if (wallets.isNotEmpty) {
-      return _buildLivePointsAndPasses(context, wallets);
-    }
-    // Empty state when no wallets loaded
-    return _buildEmptyPointsAndPasses(context);
-  }
-
-  Widget _buildEmptyPointsAndPasses(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(context.tr('Your points & passes'), style: HeyLaneType.title3(color: context.heyLane.text)),
-            Text(
-              context.tr('0 places'),
-              style: HeyLaneType.caption(color: context.heyLane.muted),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-          decoration: HeyLaneElevation.cardDecoration(context,
-            borderRadius: HeyLaneRadius.borderL,
-          ),
-          child: Center(
-            child: Column(
-              children: [
-                HeyLaneIcon(
-                  HeyLaneIconName.tabPasses,
-                  size: 36,
-                  color: context.heyLane.adaptive(HeyLaneColors.track, HeyLaneAppearance.darkMuted),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  context.tr('No loyalty passes yet'),
-                  style: HeyLaneType.label(color: context.heyLane.text),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  context.tr('Visit participating neighbourhood spots to start earning points.'),
-                  style: HeyLaneType.caption(color: context.heyLane.muted),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 16),
-                HeyLaneButton.secondary(
-                  label: context.tr('Find places on map'),
-                  onPressed: () =>
-                      AppShellController.selectTab(HeyLaneTab.laneMaps),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildLivePointsAndPasses(
-    BuildContext context,
-    List<LoyaltyWallet> wallets,
-  ) {
-    // Sort by progress descending so the user sees their closest-to-pass wallet first
-    final sorted = [...wallets]
-      ..sort((a, b) {
-        final pa = a.target > 0 ? a.points / a.target : 0.0;
-        final pb = b.target > 0 ? b.points / b.target : 0.0;
-        return pb.compareTo(pa);
-      });
-    final top = sorted.first;
-    final rest = sorted.skip(1).take(2).toList();
-    final progress = top.target > 0
-        ? (top.points / top.target).clamp(0.0, 1.0)
-        : 0.0;
-    final toGo = top.target > top.points ? top.target - top.points : 0;
-    final countLabel = wallets.length == 1
-        ? context.tr('at 1 place')
-        : context.tr("at {0} places", {'0': wallets.length});
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(context.tr('Your points & passes'), style: HeyLaneType.title3(color: context.heyLane.text)),
-            Text(
-              countLabel,
-              style: HeyLaneType.caption(color: context.heyLane.muted),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => AppShellController.selectTab(HeyLaneTab.passes),
-          child: Container(
-            padding: const EdgeInsets.all(18),
-            decoration: HeyLaneElevation.cardDecoration(context,
-              borderRadius: HeyLaneRadius.borderL,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(context.tr('CLOSEST TO A PASS'), style: HeyLaneType.overline(color: context.heyLane.muted)),
-                const SizedBox(height: 12),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: HeyLaneColors.night,
-                        borderRadius: HeyLaneRadius.borderM,
-                      ),
-                      alignment: Alignment.center,
-                      child: ClipRRect(
-                        borderRadius: HeyLaneRadius.borderM,
-                        child: HeyLaneNetworkImage(
-                          url: top.logoUrl,
-                          width: 48,
-                          height: 48,
-                          fit: BoxFit.contain,
-                          semanticLabel: '${top.businessName} logo',
-                          fallback: const HeyLaneIcon(HeyLaneIconName.catCafe,
-                            size: 24, color: HeyLaneColors.gold),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(top.businessName, style: HeyLaneType.label(color: context.heyLane.text)),
-                          Text(top.rewardTitle, style: HeyLaneType.caption(color: context.heyLane.muted)),
-                        ],
-                      ),
-                    ),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        Text(
-                          '${top.points}',
-                          style: HeyLaneType.title1(
-                            color: context.heyLane.accent,
-                          ),
-                        ),
-                        Text(
-                          '/${top.target}',
-                          style: HeyLaneType.caption(color: context.heyLane.subtle),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                HeyLaneProgressBar(value: progress),
-                const SizedBox(height: 8),
-                if (toGo > 0)
-                  RichText(
-                    text: TextSpan(
-                      style: HeyLaneType.caption(color: context.heyLane.muted),
-                      children: [
-                        TextSpan(
-                          text: context.tr("{0} points to go. ", {'0': toGo}),
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: context.heyLane.text,
-                          ),
-                        ),
-                         TextSpan(
-                          text: context.tr('Points build with every bill at this place.'),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-        if (rest.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Container(
-            decoration: HeyLaneElevation.cardDecoration(context,
-              borderRadius: HeyLaneRadius.borderL,
-            ),
-            child: Column(
-              children: [
-                for (int i = 0; i < rest.length; i++) ...[
-                  if (i > 0)
-                    Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 16),
-                      child: Divider(height: 1, color: context.heyLane.border),
-                    ),
-                  _buildCompactPassRow(
-                    context,
-                    place: rest[i].businessName,
-                    logoUrl: rest[i].logoUrl,
-                    sub: context.tr("{0} / {1} points", {'0': rest[i].points, '1': rest[i].target}),
-                    chip: rest[i].target > rest[i].points
-                        ? context.tr("{0} to go", {'0': rest[i].target - rest[i].points})
-                        : context.tr('Pass ready'),
-                    isMember: rest[i].points >= rest[i].target,
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-
-        const SizedBox(height: 8),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: HeyLaneButton.text(
-            label: context.tr('View all points & passes >'),
-            onPressed: () {
-              AppShellController.selectTab(HeyLaneTab.passes);
-            },
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildCompactPassRow(
-    BuildContext context, {
-    required String place,
-    required String sub,
-    required String chip,
-    required bool isMember,
-    String? logoUrl,
-  }) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => AppShellController.pushNamed(context, '/place'),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          children: [
-            HeyLaneAvatar(name: place, size: 36, imageUrl: logoUrl),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(place, style: HeyLaneType.label(color: context.heyLane.text)),
-                  Text(
-                    sub,
-                    style: HeyLaneType.caption(color: context.heyLane.muted),
-                  ),
-                ],
-              ),
-            ),
-            if (isMember)
-               HeyLaneStatusChip.member(label: context.tr('Member'))
-            else
-              HeyLaneStatusChip.preorder(label: chip),
-          ],
         ),
       ),
-    );
-  }
-
-  // 7. Around You
-  Widget _buildAroundYouSection(BuildContext context) {
-    final location = ref.watch(userLocationProvider);
-    final nearby = ref.watch(nearbyControllerProvider);
-    final count = nearby.maybeWhen(
-      data: (snapshot) => snapshot.branches.length,
-      orElse: () => 0,
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(context.tr('Around you'), style: HeyLaneType.title3(color: context.heyLane.text)),
-        const SizedBox(height: 12),
-        InkWell(
-          onTap: () => location.location == null
-              ? _showAreaPicker(context)
-              : AppShellController.selectTab(
-                  HeyLaneTab.laneMaps,
-                  focusLocation: true,
-                ),
-          borderRadius: BorderRadius.circular(24),
-          child: Container(
-            padding: const EdgeInsets.all(22),
-            decoration: BoxDecoration(
-              color: HeyLaneColors.night,
-              borderRadius: BorderRadius.circular(24),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.explore_outlined,
-                      color: HeyLaneColors.gold,
-                      size: 32,
-                    ),
-                    const Spacer(),
-                    const Icon(
-                      Icons.arrow_forward_rounded,
-                      color: HeyLaneColors.textOnDark,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-                Text(
-                  location.location?.label ?? context.tr('Find your neighbourhood'),
-                  style: HeyLaneType.title2(color: HeyLaneColors.textOnDark),
-                ),
-                const SizedBox(height: 7),
-                Text(
-                  location.location == null
-                      ? context.tr('Use your location to explore places around you.')
-                      : context.tr('Open Lane Maps to explore this area.'),
-                  style: HeyLaneType.body(color: HeyLaneColors.textSoftOnDark),
-                ),
-                if (location.location != null && !location.fresh)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Text(
-                      context.tr('Using your last known area'),
-                      style: HeyLaneType.caption(
-                        color: HeyLaneColors.textMutedOnDark,
-                      ),
-                    ),
-                  ),
-                if (location.location != null && nearby.hasValue) ...[
-                  const SizedBox(height: 18),
-                  Text(
-                    count == 0
-                        ? context.tr('No registered places found around this location yet.')
-                        : context.tr("{0} registered places to explore", {'0': count}),
-                    style: HeyLaneType.caption(
-                      color: HeyLaneColors.textSoftOnDark,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ],
     );
   }
 
@@ -1075,8 +786,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(context.tr('From your circle'), style: HeyLaneType.title3(color: context.heyLane.text)),
             HeyLaneButton.text(
@@ -1123,70 +835,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       ],
     );
   }
-
-  // Loading skeleton matching layout
-  Widget _buildLoadingSkeleton() {
-    return Scaffold(
-      backgroundColor: context.heyLane.background,
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            HeyLaneSpacing.screenMargin,
-            12,
-            HeyLaneSpacing.screenMargin,
-            HeyLaneSpacing.screenMargin,
-          ),
-          children: const [
-            Row(
-              children: [
-                HeyLaneSkeletonLoader(
-                  width: 48,
-                  height: 48,
-                  borderRadius: HeyLaneRadius.borderFull,
-                ),
-                SizedBox(width: 10),
-                Expanded(
-                  child: HeyLaneSkeletonLoader(
-                    width: double.infinity,
-                    height: 48,
-                    borderRadius: HeyLaneRadius.borderFull,
-                  ),
-                ),
-                SizedBox(width: 10),
-                HeyLaneSkeletonLoader(
-                  width: 48,
-                  height: 48,
-                  borderRadius: HeyLaneRadius.borderFull,
-                ),
-              ],
-            ),
-            SizedBox(height: 24),
-            HeyLaneSkeletonLoader(width: 220, height: 32),
-            SizedBox(height: 8),
-            HeyLaneSkeletonLoader(width: 180, height: 18),
-            SizedBox(height: 20),
-            HeyLaneSkeletonLoader(width: double.infinity, height: 52),
-            SizedBox(height: 24),
-            Row(
-              children: [
-                Expanded(child: HeyLaneSkeletonLoader(width: 64, height: 64)),
-                SizedBox(width: 8),
-                Expanded(child: HeyLaneSkeletonLoader(width: 64, height: 64)),
-                SizedBox(width: 8),
-                Expanded(child: HeyLaneSkeletonLoader(width: 64, height: 64)),
-                SizedBox(width: 8),
-                Expanded(child: HeyLaneSkeletonLoader(width: 64, height: 64)),
-              ],
-            ),
-            SizedBox(height: 32),
-            HeyLaneSkeletonLoader(width: double.infinity, height: 140),
-            SizedBox(height: 32),
-            HeyLaneSkeletonLoader(width: double.infinity, height: 180),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 class _HomeNavbarPill extends StatelessWidget {
@@ -1212,27 +860,24 @@ class _HomeNavbarPill extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: radius,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-          child: Material(
-            color: Colors.transparent,
-            shape: RoundedRectangleBorder(
+        child: Material(
+          color: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: radius,
+            side: BorderSide(color: context.heyLane.glassPillBorder, width: 1.2),
+          ),
+          child: Ink(
+            width: width,
+            height: 48,
+            decoration: BoxDecoration(
               borderRadius: radius,
-              side: BorderSide(color: context.heyLane.glassPillBorder, width: 1.2),
-            ),
-            child: Ink(
-              width: width,
-              height: 48,
-              decoration: BoxDecoration(
-                borderRadius: radius,
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: context.heyLane.glassPillColors,
-                ),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: context.heyLane.glassPillColors,
               ),
-              child: child,
             ),
+            child: child,
           ),
         ),
       ),
@@ -1241,15 +886,198 @@ class _HomeNavbarPill extends StatelessWidget {
 }
 
 class _CategoryItem {
+  const _CategoryItem({
+    required this.name,
+    required this.icon,
+    required this.categoryKey,
+    this.directoryTitle,
+  });
+
   final String name;
   final HeyLaneIconName icon;
   final String categoryKey;
-  final bool isRides;
+  final String? directoryTitle;
+}
 
-  _CategoryItem({
-    required this.name,
+class _HomeQuickAction extends StatelessWidget {
+  const _HomeQuickAction({
+    required this.label,
     required this.icon,
-    this.categoryKey = '',
-    this.isRides = false,
+    required this.onTap,
   });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final appearance = context.heyLane;
+    return Material(
+      color: appearance.adaptive(
+        const Color(0xFFE7F3E9),
+        HeyLaneAppearance.darkRaised,
+      ),
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 96),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 10),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 26, color: appearance.accent),
+                const SizedBox(height: 6),
+                Expanded(
+                  child: Center(
+                    child: Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 14,
+                        height: 1.15,
+                        fontWeight: FontWeight.w700,
+                        color: appearance.text,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HomeBannerSlide extends StatelessWidget {
+  const _HomeBannerSlide({required this.slide, required this.onPressed});
+
+  final CategoryBannerImage slide;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    const green = Color(0xFF064C37);
+    final headline = slide.headline?.trim() ?? '';
+    final subtitle = slide.subtitle?.trim() ?? '';
+    final hasText = headline.isNotEmpty || subtitle.isNotEmpty || onPressed != null;
+    final starterCafe = Uri.tryParse(slide.url)?.path.endsWith('/category-banner-images/cafe-1.jpg') == true;
+    final useCafeCrop = starterCafe && hasText;
+    final image = HeyLaneNetworkImage(
+      url: slide.url,
+      fit: BoxFit.cover,
+      alignment: useCafeCrop ? Alignment.centerRight : Alignment.center,
+      fallback: const ColoredBox(color: green),
+      semanticLabel: hasText ? null : slide.alt,
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return ColoredBox(
+          color: green,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (useCafeCrop)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: SizedBox(
+                    width: constraints.maxWidth * .62,
+                    height: constraints.maxHeight,
+                    child: image,
+                  ),
+                )
+              else
+                image,
+              if (hasText) ...[
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [green, green, Color(0x00064C37)],
+                      stops: [0, .42, .8],
+                    ),
+                  ),
+                ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: SizedBox(
+                    width: constraints.maxWidth * .58,
+                    height: constraints.maxHeight,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: SizedBox(
+                          width: (constraints.maxWidth * .58 - 24).clamp(0, double.infinity).toDouble(),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (headline.isNotEmpty)
+                                Text(
+                                  headline,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 19,
+                                    fontWeight: FontWeight.w800,
+                                    height: 1.06,
+                                  ),
+                                ),
+                              if (subtitle.isNotEmpty) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  subtitle,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(color: Colors.white, fontSize: 11, height: 1.14),
+                                ),
+                              ],
+                              if (onPressed != null) ...[
+                                const SizedBox(height: 6),
+                                FilledButton(
+                                  onPressed: onPressed,
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: Colors.white,
+                                    foregroundColor: green,
+                                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                                    minimumSize: const Size(0, 32),
+                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          slide.ctaLabel!.trim(),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 5),
+                                      const Icon(Icons.arrow_forward, size: 14),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
 }
