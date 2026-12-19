@@ -170,7 +170,7 @@ void main() {
     tester,
   ) async {
     await _pumpHome(tester, isLoading: true);
-    for (final category in ['Café', 'Restro', 'Stay', 'Salon']) {
+    for (final category in ['Café', 'Restaurant', 'Stay', 'Salon']) {
       expect(find.text(category).hitTestable(), findsOneWidget);
     }
     expect(find.text('Scan').hitTestable(), findsOneWidget);
@@ -244,11 +244,11 @@ void main() {
     expect(secondBanner, findsOneWidget);
   });
 
-  testWidgets('Restro opens the full restaurant directory on the first tap', (
+  testWidgets('Restaurant opens the full restaurant directory on the first tap', (
     tester,
   ) async {
     await _pumpHome(tester);
-    await tester.tap(find.text('Restro'));
+    await tester.tap(find.text('Restaurant'));
     await tester.pumpAndSettle();
 
     final screen = tester.widget<CategoryDirectoryScreen>(
@@ -280,7 +280,7 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.byType(CategoryDirectoryScreen), findsNothing);
-    expect(find.text('Restro'), findsOneWidget);
+    expect(find.text('Restaurant'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -298,7 +298,7 @@ void main() {
       ),
     ]);
 
-    final firstRow = ['Café', 'Restro', 'Stay', 'Salon'];
+    final firstRow = ['Café', 'Restaurant', 'Stay', 'Salon'];
     for (final label in firstRow) {
       expect(tester.getTopLeft(find.text(label)).dy, tester.getTopLeft(find.text('Café')).dy);
     }

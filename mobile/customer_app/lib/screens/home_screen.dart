@@ -448,7 +448,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       directoryTitle: context.tr('Cafés'),
     ),
     _CategoryItem(
-      name: context.tr('Restro'),
+      name: context.tr('Restaurant'),
       icon: HeyLaneIconName.catRestaurant,
       categoryKey: 'restaurant',
       directoryTitle: context.tr('Restaurants'),
@@ -504,6 +504,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   Widget _buildCategoryGrid(BuildContext context) {
     final appearance = context.heyLane;
     final categories = _categories;
+    final textScale = MediaQuery.textScalerOf(context);
     return GridView.builder(
       padding: EdgeInsets.zero,
       physics: const NeverScrollableScrollPhysics(),
@@ -511,8 +512,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 4,
         mainAxisSpacing: 8,
-        crossAxisSpacing: 10,
-        mainAxisExtent: 60 + MediaQuery.textScalerOf(context).scale(36),
+        crossAxisSpacing: 6,
+        mainAxisExtent: 60 + textScale.scale(36),
       ),
       itemCount: categories.length,
       itemBuilder: (context, index) {
@@ -527,6 +528,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             borderRadius: HeyLaneRadius.borderL,
             onTap: enabled ? () => _openCategory(item) : null,
             child: Column(
+              mainAxisAlignment: MainAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Container(
                   width: 64,
@@ -544,26 +547,41 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   ),
                 ),
                 const SizedBox(height: 3),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    item.name,
-                    maxLines: 1,
-                    style: HeyLaneType.label(
-                      color: enabled ? appearance.text : appearance.secondaryText,
+                SizedBox(
+                  width: double.infinity,
+                  height: textScale.scale(18),
+                  child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.center,
+                      child: Text(
+                        item.name,
+                        maxLines: 1,
+                        textAlign: TextAlign.center,
+                        style: HeyLaneType.label(
+                          color: enabled ? appearance.text : appearance.secondaryText,
+                        ).copyWith(fontSize: 12.5, letterSpacing: -0.15),
+                      ),
                     ),
                   ),
                 ),
                 if (!enabled)
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      context.tr('Coming soon'),
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: appearance.muted,
+                  SizedBox(
+                    width: double.infinity,
+                    child: Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.center,
+                        child: Text(
+                          context.tr('Coming soon'),
+                          maxLines: 1,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: appearance.muted,
+                          ),
+                        ),
                       ),
                     ),
                   ),

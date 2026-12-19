@@ -9,12 +9,14 @@ import 'package:scanloyal_customer/core/preview/owner_preview_runtime.dart';
 import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:scanloyal_customer/features/auth/domain/auth_models.dart';
 import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
+import 'package:scanloyal_customer/features/bookings/bookings_providers.dart';
 import 'package:scanloyal_customer/features/nearby/domain/nearby_models.dart';
 import 'package:scanloyal_customer/features/nearby/presentation/nearby_controller.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/ordering_providers.dart';
 import 'package:scanloyal_customer/screens/category/cafe_directory_screen.dart';
 import 'package:scanloyal_customer/screens/category/category_directory_header.dart';
 import 'package:scanloyal_customer/screens/category/category_directory_screen.dart';
+import 'package:scanloyal_customer/screens/home_screen.dart';
 import 'package:scanloyal_customer/screens/place/cafe_place_front_view.dart';
 import 'package:scanloyal_customer/screens/place_page_screen.dart';
 import 'package:scanloyal_customer/widgets/heylane_icon.dart';
@@ -227,5 +229,49 @@ void main() {
       tester.widget<CafePlaceFrontView>(find.byType(CafePlaceFrontView)).frontKind,
       PlaceFrontKind.hotel,
     );
+  });
+
+  testWidgets('Home category grid displays Restaurant instead of Restro and aligns the top row on phone width', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          userLocationProvider.overrideWith(_TestLocation.new),
+          nearbyControllerProvider.overrideWith(_PairedRestroHotelNearby.new),
+          categoryBannersProvider('home').overrideWith((ref) async => []),
+          bookingsStreamProvider(const []).overrideWith((ref) => const AsyncData([])),
+          recentBookingsStreamProvider.overrideWith((ref) => const AsyncData([])),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: HomeScreen(scrollController: scroll),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Restro'), findsNothing);
+    expect(find.text('Restaurant'), findsOneWidget);
+
+    final cafeBox = tester.getRect(find.text('Café'));
+    final restBox = tester.getRect(find.text('Restaurant'));
+    final stayBox = tester.getRect(find.text('Stay'));
+    final salonBox = tester.getRect(find.text('Salon'));
+
+    expect(restBox.center.dy, closeTo(cafeBox.center.dy, 1.0));
+    expect(stayBox.center.dy, closeTo(cafeBox.center.dy, 1.0));
+    expect(salonBox.center.dy, closeTo(cafeBox.center.dy, 1.0));
+    expect(cafeBox.center.dx, lessThan(restBox.center.dx));
+    expect(restBox.center.dx, lessThan(stayBox.center.dx));
+    expect(stayBox.center.dx, lessThan(salonBox.center.dx));
+    expect(tester.takeException(), isNull);
   });
 }
