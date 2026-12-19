@@ -1,5 +1,6 @@
 import { filterStaffMenus } from '@/shared/auth/staffAccess';
 import BranchImage from '@/shared/components/BranchImage';
+import SwitchAccountSection from '@/shared/components/layout/SwitchAccountSection';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/store/authStore';
@@ -13,6 +14,7 @@ import {
   isHotelStayCategory,
   isRestroCafeCategory,
   isRestroHotelCategory,
+  resolveBusinessPanelLogoUrl,
 } from '@/shared/utils/businessPanel';
 import httpClient, { getImageUrl } from '@/core/api/httpClient';
 import {
@@ -1242,23 +1244,42 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
 
   const [liveTenant, setLiveTenant] = useState(null);
   const [primaryBranch, setPrimaryBranch] = useState(null);
+  const [hotelStorefront, setHotelStorefront] = useState(null);
 
-  const loadLiveCafeIdentity = useCallback(async () => {
+  const loadLiveCafeIdentity = useCallback(async (forceFresh = false) => {
     const isPreview = typeof window !== 'undefined' && window.location.search.includes('themePreview=1');
     if (isPreview) return;
     const token =
       typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
     if (!token || token.startsWith('mock-')) return;
+    const requestBusinessId = useAuthStore.getState().user?.businessId || null;
     try {
       const cachedBranches = useMockSessionStore.getState().branches;
+      const cacheHasValidMeta =
+        !forceFresh &&
+        Array.isArray(cachedBranches) &&
+        cachedBranches.length > 0 &&
+        cachedBranches.every(
+          (b) =>
+            b?.metadata &&
+            (!requestBusinessId || !b?.business?.id || b.business.id === requestBusinessId),
+        );
+
       const [tenantRes, branchesRes] = await Promise.allSettled([
         httpClient.get('/tenancy/current'),
-        cachedBranches?.length > 0 ? Promise.resolve(cachedBranches) : httpClient.get('/branches'),
+        cacheHasValidMeta ? Promise.resolve(cachedBranches) : httpClient.get('/branches'),
       ]);
+
+      let resolvedTenant = null;
       if (tenantRes.status === 'fulfilled') {
         const t = tenantRes.value?.data || tenantRes.value;
-        if (t?.name) setLiveTenant(t);
+        if (t?.name) {
+          resolvedTenant = t;
+          setLiveTenant(t);
+        }
       }
+
+      let resolvedPrim = null;
       if (branchesRes.status === 'fulfilled') {
         const list = Array.isArray(branchesRes.value)
           ? branchesRes.value
@@ -1266,7 +1287,41 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
             ? branchesRes.value.data
             : [];
         const prim = list.find((b) => b.isPrimary) || list[0] || null;
-        if (prim) setPrimaryBranch(prim);
+        if (prim) {
+          resolvedPrim = prim;
+          setPrimaryBranch(prim);
+        }
+      }
+
+      const targetBusinessId =
+        resolvedTenant?.id || resolvedPrim?.business?.id || requestBusinessId || null;
+      const targetCat = String(
+        resolvedTenant?.category ||
+          resolvedPrim?.business?.category ||
+          useAuthStore.getState().user?.businessCategory ||
+          '',
+      ).toUpperCase();
+
+      if (isHotelStayCategory(targetCat)) {
+        const branchLogo = resolveBusinessPanelLogoUrl({
+          primaryBranch: resolvedPrim,
+          category: targetCat,
+        });
+        if (!branchLogo) {
+          try {
+            const sfRes = await httpClient.get('/business/hotel/storefront');
+            const sf = sfRes?.data ?? sfRes;
+            if (sf) {
+              setHotelStorefront({ businessId: targetBusinessId, data: sf });
+            }
+          } catch {
+            // Optional fallback when hotel storefront is not provisioned yet
+          }
+        } else {
+          setHotelStorefront(null);
+        }
+      } else {
+        setHotelStorefront(null);
       }
     } catch {
       // Fall back cleanly to authenticated user store state
@@ -1274,16 +1329,42 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
   }, []);
 
   useEffect(() => {
-    loadLiveCafeIdentity();
+    setLiveTenant((prev) => (prev && user?.businessId && prev.id !== user.businessId ? null : prev));
+    setPrimaryBranch((prev) => {
+      const prevBizId = prev?.businessId || prev?.business?.id;
+      return prev && user?.businessId && prevBizId && prevBizId !== user.businessId ? null : prev;
+    });
+    setHotelStorefront((prev) =>
+      prev && user?.businessId && prev.businessId && prev.businessId !== user.businessId ? null : prev,
+    );
+    loadLiveCafeIdentity(true);
   }, [loadLiveCafeIdentity, user?.id, user?.businessId]);
 
   useEffect(() => {
     const handleBusinessUpdated = (e) => {
+      const detailBizId = e?.detail?.businessId;
+      const currentBizId = useAuthStore.getState().user?.businessId;
       const nextName = e?.detail?.name;
-      if (nextName) {
-        setLiveTenant((prev) => ({ ...(prev || {}), name: nextName }));
+      const nextLogoUrl = e?.detail?.logoUrl;
+      if (!detailBizId || !currentBizId || detailBizId === currentBizId) {
+        if (nextName) {
+          setLiveTenant((prev) => ({ ...(prev || {}), name: nextName }));
+        }
+        if (typeof nextLogoUrl === 'string') {
+          setPrimaryBranch((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  metadata: {
+                    ...(prev.metadata || {}),
+                    logoUrl: nextLogoUrl,
+                  },
+                }
+              : prev,
+          );
+        }
       }
-      loadLiveCafeIdentity();
+      loadLiveCafeIdentity(true);
     };
     window.addEventListener('heylane_business_updated', handleBusinessUpdated);
     return () => window.removeEventListener('heylane_business_updated', handleBusinessUpdated);
@@ -1363,7 +1444,34 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
           ? 'My Hotel & Suites'
           : foodBrand.defaultBusinessName);
 
-  const cafeLogoUrl = primaryBranch?.metadata?.logoUrl || '';
+  const scopedPrimaryBranch = React.useMemo(() => {
+    if (!primaryBranch) return null;
+    const branchBizId = primaryBranch.businessId || primaryBranch.business?.id;
+    if (user?.businessId && branchBizId && branchBizId !== user.businessId) return null;
+    return primaryBranch;
+  }, [primaryBranch, user?.businessId]);
+
+  const scopedActiveBranch = React.useMemo(() => {
+    if (!activeBranch) return null;
+    const branchBizId = activeBranch.businessId || activeBranch.business?.id;
+    if (user?.businessId && branchBizId && branchBizId !== user.businessId) return null;
+    return activeBranch;
+  }, [activeBranch, user?.businessId]);
+
+  const scopedHotelStorefront = React.useMemo(() => {
+    if (!hotelStorefront?.data) return null;
+    if (user?.businessId && hotelStorefront.businessId && hotelStorefront.businessId !== user.businessId) {
+      return null;
+    }
+    return hotelStorefront.data;
+  }, [hotelStorefront, user?.businessId]);
+
+  const cafeLogoUrl = resolveBusinessPanelLogoUrl({
+    primaryBranch: scopedPrimaryBranch,
+    activeBranch: scopedActiveBranch,
+    hotelStorefront: scopedHotelStorefront,
+    category: liveCategory,
+  });
   const dashboardHomePath = isSalonPanel
     ? '/salon/dashboard'
     : isKiranaPanel
@@ -2053,6 +2161,12 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
                           <LogOut className="w-4 h-4 shrink-0" />
                           <span>{activeStaffPanel ? 'Logout' : 'Sign Out'}</span>
                         </button>
+
+                        <SwitchAccountSection
+                          variant="topbar"
+                          borderColor={cafeTheme?.borderColor}
+                          onBeforeSwitch={() => setSettingsMenuOpen(false)}
+                        />
                       </div>
                     )}
                   </>

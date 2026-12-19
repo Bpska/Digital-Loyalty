@@ -5,7 +5,12 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/shared/store/authStore';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 import { getCategoryLandingRoute } from '@/config/sidebarConfig';
-import { isRestroCafeCategory, isRestroHotelCategory, isHotelStayCategory } from '@/shared/utils/businessPanel';
+import {
+  isRestroCafeCategory,
+  isRestroHotelCategory,
+  isHotelStayCategory,
+  isPairedRestroHotelAccounts,
+} from '@/shared/utils/businessPanel';
 import HeyLaneAuthBrand from '../components/HeyLaneAuthBrand';
 import LoginOpeningIntro, { resolveIntroMode } from '../components/LoginOpeningIntro';
 import '../styles/heylane-auth.css';
@@ -127,7 +132,7 @@ export default function LoginPage() {
   const { t, lang, setLang } = useTranslation();
   const navigate = useNavigate();
   const { setRole, setBusinessCategory } = useMockSessionStore();
-  const { loginWithPassword, sendOtp, verifyOtp, sendForgotPasswordOtp, clearError } = useAuthStore();
+  const { loginWithPassword, sendOtp, verifyOtp, sendForgotPasswordOtp, switchBusiness, clearError } = useAuthStore();
 
   // Opening intro state
   const introMode = useMemo(() => resolveIntroMode(), []);
@@ -317,6 +322,21 @@ export default function LoginPage() {
           : [];
 
       if (list.length > 1) {
+        if (isPairedRestroHotelAccounts(list, authUser?.staffPanel)) {
+          const activePrimary =
+            list.find((b) => b.id === authUser?.businessId) || list[0];
+          const primaryCat =
+            activePrimary?.category ||
+            authUser?.businessCategory ||
+            'HOTEL';
+          enterDestination({
+            staffPanel: null,
+            businessName: activePrimary?.name || `${labelForCategory(primaryCat)} Business`,
+            category: primaryCat,
+          });
+          return;
+        }
+
         setBusinesses(list.map((b) => ({
           ...b,
           staffPanel: authUser?.staffPanel && authUser.staffPanel.businessId === b.id ? authUser.staffPanel : null,
@@ -889,13 +909,27 @@ export default function LoginPage() {
                     <li key={biz.id}>
                       <button
                         type="button"
-                        onClick={() =>
+                        onClick={async () => {
+                          const currentBusinessId = useAuthStore.getState().user?.businessId;
+                          if (!biz.staffPanel && biz.id && currentBusinessId && biz.id !== currentBusinessId) {
+                            const switched = await switchBusiness(biz.id);
+                            if (!switched?.ok) {
+                              showToast(switched?.error || 'Could not switch business account.');
+                              return;
+                            }
+                            enterDestination({
+                              staffPanel: null,
+                              businessName: switched.user?.business?.name || biz.name,
+                              category: switched.category || biz.category,
+                            });
+                            return;
+                          }
                           enterDestination({
                             staffPanel: biz.staffPanel || null,
                             businessName: biz.name,
                             category: biz.category,
-                          })
-                        }
+                          });
+                        }}
                       >
                         <span className="ic">
                           <img src={iconForCategory(biz.category)} alt="" />

@@ -500,6 +500,7 @@ model AuthSession {
   id                String         @id @db.Uuid
   userId            String         @map("user_id") @db.Uuid
   familyId          String         @map("family_id") @db.Uuid
+  activeBusinessId  String?        @map("active_business_id") @db.Uuid
   refreshTokenHash  String         @unique @map("refresh_token_hash") @db.Char(64)
   previousTokenHash String?        @unique @map("previous_token_hash") @db.Char(64)
   deviceId          String         @map("device_id") @db.VarChar(255)

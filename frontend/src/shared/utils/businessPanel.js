@@ -49,6 +49,69 @@ export function isHybridFoodDiningCategory(category = '') {
   return isRestroCafeCategory(norm) || isRestroHotelCategory(norm) || norm === 'RESTAURANT';
 }
 
+export function isPairedRestroHotelAccounts(businesses = [], staffPanel = null) {
+  if (staffPanel || !Array.isArray(businesses) || businesses.length !== 2) {
+    return false;
+  }
+  return (
+    businesses.some((b) => isHotelStayCategory(b?.category)) &&
+    businesses.some((b) => isFoodDiningCategory(b?.category))
+  );
+}
+
+const isUsableImageUrl = (value) => {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  return !/\.(mp4|mov|webm|avi)(\?|$)/i.test(trimmed);
+};
+
+/**
+ * Resolves the active panel's uploaded business logo / profile image.
+ * Prefers explicit Business Logo (`logoUrl`), then food/cafe profile image (`cafePhotoUrl`),
+ * then primary property/storefront cover image so switching panels always switches logos cleanly.
+ */
+export function resolveBusinessPanelLogoUrl({
+  primaryBranch = null,
+  activeBranch = null,
+  hotelStorefront = null,
+  category = '',
+} = {}) {
+  const primaryMeta =
+    primaryBranch?.metadata && typeof primaryBranch.metadata === 'object' ? primaryBranch.metadata : {};
+  const activeMeta =
+    activeBranch?.metadata && typeof activeBranch.metadata === 'object' ? activeBranch.metadata : {};
+
+  const firstBranchCover = [
+    ...(Array.isArray(primaryMeta.coverPhotos) ? primaryMeta.coverPhotos : []),
+    ...(Array.isArray(activeMeta.coverPhotos) ? activeMeta.coverPhotos : []),
+  ].find(isUsableImageUrl);
+
+  const storefrontMediaUrls = Array.isArray(hotelStorefront?.media)
+    ? hotelStorefront.media
+        .slice()
+        .sort((a, b) => Number(Boolean(b?.isCover)) - Number(Boolean(a?.isCover)))
+        .map((m) => m?.url)
+    : [];
+  const storefrontImage = [hotelStorefront?.profile?.coverImage, ...storefrontMediaUrls].find(isUsableImageUrl);
+
+  const candidates = [
+    primaryMeta.logoUrl,
+    activeMeta.logoUrl,
+    isFoodDiningCategory(category) ? primaryMeta.cafePhotoUrl : null,
+    isFoodDiningCategory(category) ? activeMeta.cafePhotoUrl : null,
+    firstBranchCover,
+    storefrontImage,
+    primaryMeta.coverPhoto,
+    primaryMeta.coverUrl,
+    activeMeta.coverPhoto,
+    activeMeta.coverUrl,
+  ];
+
+  const match = candidates.find(isUsableImageUrl);
+  return match ? match.trim() : '';
+}
+
 const PURE_CAFE_CATEGORY_PRESETS = [
   {
     name: 'Hot Coffees & Espresso',

@@ -24,6 +24,7 @@ import {
 import { useAuthStore } from '@/shared/store/authStore';
 import { settingsApi } from '@/modules/settings/api/settingsApi';
 import NavbarPositionCard from '@/modules/settings/components/NavbarPositionCard';
+import SwitchAccountSection from '@/shared/components/layout/SwitchAccountSection';
 import { getImageUrl, safeErrorMessage } from '@/core/api/httpClient';
 import { sanitizePersonNameInput, validatePersonName, validateBasicPhone } from '@/shared/utils/validation';
 
@@ -106,11 +107,26 @@ export default function AccountProfilePage() {
 
   useEffect(() => {
     load();
-  }, [load]);
+  }, [load, user?.businessId]);
 
-  useEffect(() => { setShowAllSessions(false); setShowPasswordForm(false); }, [user?.id]);
+  useEffect(() => { setShowAllSessions(false); setShowPasswordForm(false); }, [user?.id, user?.businessId]);
 
-  const membership = account?.memberships?.[0];
+  const activeBusinessId = user?.businessId || user?.business?.id || null;
+  const membership =
+    account?.memberships?.find((m) => m?.business?.id === activeBusinessId) ||
+    account?.memberships?.[0];
+  const accountBusinesses =
+    Array.isArray(account?.memberships) && account.memberships.length > 0
+      ? account.memberships
+          .filter((m) => m?.business?.id)
+          .map((m) => ({
+            id: m.business.id,
+            businessCode: m.business.businessCode || null,
+            name: m.business.name || 'My Business',
+            category: m.business.category || 'CAFE',
+            role: m.role || 'OWNER',
+          }))
+      : user?.businesses || [];
   const businessName = membership?.business?.name || user?.business?.name || 'Your Business';
   const role = membership?.role || user?.membershipRole || 'OWNER';
   const email = account?.email || user?.email || '';
@@ -421,6 +437,16 @@ export default function AccountProfilePage() {
           </>
         )}
       </Section>
+
+      {/* Switch Linked Account (e.g., Hotel <-> Restro Café) */}
+      {!isStaffPanel && (
+        <SwitchAccountSection
+          variant="card"
+          businesses={accountBusinesses}
+          activeBusinessId={activeBusinessId}
+          onError={(msg) => flash('error', msg)}
+        />
+      )}
 
       {/* Preferences */}
       {!isStaffPanel && <NavbarPositionCard />}

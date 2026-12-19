@@ -642,7 +642,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
 
     const getBusinessType = (cat?: string | null, packs: Array<{ pack: string }> = []): string => {
       const rawCat = String(cat ?? '');
-      if (/restro[_ -]?caf[eé]/i.test(rawCat)) return 'CAFE';
+      if (/restro[_ -]?caf[eé]/i.test(rawCat)) return 'RESTAURANT';
       if (/restro[_ -]?hotel/i.test(rawCat)) return 'RESTAURANT';
       if (packs.some(p => p.pack === 'CAFE') || /cafe|café|coffee|bakery|tea/i.test(rawCat)) return 'CAFE';
       if (packs.some(p => p.pack === 'RESTAURANT') || /restaurant|food|dining|eatery/i.test(rawCat)) return 'RESTAURANT';

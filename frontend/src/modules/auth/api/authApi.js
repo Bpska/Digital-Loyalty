@@ -40,6 +40,7 @@ export const authApi = {
     }),
 
   refreshToken: (refreshToken) => apiClient.post('/auth/refresh', { refreshToken }),
+  switchBusiness: (businessId) => apiClient.post('/auth/switch-business', { businessId }),
   getMe: () => apiClient.get('/auth/me'),
 
   logout: async () => {

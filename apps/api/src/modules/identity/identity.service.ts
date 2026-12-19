@@ -109,12 +109,36 @@ export class IdentityService {
 
     const passwordHash = await argon2.hash(dto.password, { type: argon2.argon2id });
     const userId = uuidv7();
-    const businessId = uuidv7();
     const businessName = dto.businessName.trim();
     const slugBase = businessName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-    const slug = `${slugBase || 'business'}-${businessId.slice(0, 8)}`;
+    const rawCategory = dto.category.trim();
+    const isRestroHotelBundle = /^restro[_ -]?hotel$/i.test(rawCategory);
+    const nowMs = Date.now();
+    const businessSpecs = isRestroHotelBundle
+      ? [
+          {
+            id: uuidv7(),
+            category: 'HOTEL',
+            slugSuffix: 'hotel',
+            membershipCreatedAt: new Date(nowMs),
+          },
+          {
+            id: uuidv7(),
+            category: 'RESTRO_CAFE',
+            slugSuffix: 'restro-cafe',
+            membershipCreatedAt: new Date(nowMs + 10),
+          },
+        ]
+      : [
+          {
+            id: uuidv7(),
+            category: rawCategory,
+            slugSuffix: '',
+            membershipCreatedAt: new Date(nowMs),
+          },
+        ];
 
-    const { user, businessCode } = await this.prisma.$transaction(async (transaction) => {
+    const { user, createdBusinesses } = await this.prisma.$transaction(async (transaction) => {
       const createdUser = await transaction.user.create({
         data: {
           id: userId,
@@ -124,69 +148,98 @@ export class IdentityService {
           passwordHash,
         },
       });
-      const allocatedCode = await allocateBusinessCode(transaction, businessId);
-      const auditContext = getAuditContext();
-      if (auditContext) {
-        auditContext.actorId = createdUser.id;
-        auditContext.actorRole = 'OWNER';
-        auditContext.businessId = businessId;
-        await auditContextQuery(transaction);
-      }
-      const categoryVal = dto.category.trim();
-      await transaction.business.create({
-        data: {
-          id: businessId,
-          businessCode: allocatedCode,
-          name: businessName,
-          slug,
-          category: categoryVal,
-          status: 'ACTIVE',
-        },
-      });
-      await transaction.membership.create({
-        data: { id: uuidv7(), userId, businessId, role: 'OWNER' },
-      });
-      await transaction.outboxEvent.create({
-        data: {
-          id: uuidv7(),
-          eventType: 'business.created',
-          businessId,
-          aggregateId: businessId,
-          payload: { businessId, businessCode: allocatedCode, ownerId: userId },
-        },
-      });
-      await this.audit?.record(
-        {
-          businessId,
-          businessCode: allocatedCode,
-          actorId: userId,
-          actorRole: 'OWNER',
-          sourcePanel: 'BUSINESS_PANEL',
-          action: 'BUSINESS_REGISTERED',
-          entityType: 'Business',
-          entityId: businessId,
-          recordId: businessId,
-          outcome: 'SUCCESS',
-          after: {
+      const results: Array<{
+        id: string;
+        businessCode: string;
+        name: string;
+        role: MembershipRole;
+        category: string;
+      }> = [];
+
+      for (const spec of businessSpecs) {
+        const allocatedCode = await allocateBusinessCode(transaction, spec.id);
+        const slug = `${slugBase || 'business'}${spec.slugSuffix ? `-${spec.slugSuffix}` : ''}-${spec.id.slice(0, 8)}`;
+        const auditContext = getAuditContext();
+        if (auditContext) {
+          auditContext.actorId = createdUser.id;
+          auditContext.actorRole = 'OWNER';
+          auditContext.businessId = spec.id;
+          await auditContextQuery(transaction);
+        }
+        await transaction.business.create({
+          data: {
+            id: spec.id,
             businessCode: allocatedCode,
             name: businessName,
-            category: categoryVal,
+            slug,
+            category: spec.category,
             status: 'ACTIVE',
-            ownerEmail: email,
-            ownerPhone: normalizedPhone,
           },
-          ipAddress: network.ipAddress,
-        },
-        transaction,
-      );
-      return { user: createdUser, businessCode: allocatedCode };
-    });
-    this.audit?.primeBusinessCode(businessId, businessCode);
-    // Branch, stock location, billing terminal and industry pack; address and GST come from the setup wizard.
-    await this.setup.provisionDefaults(businessId, dto.address);
+        });
+        await transaction.membership.create({
+          data: {
+            id: uuidv7(),
+            userId,
+            businessId: spec.id,
+            role: 'OWNER',
+            createdAt: spec.membershipCreatedAt,
+          },
+        });
+        await transaction.outboxEvent.create({
+          data: {
+            id: uuidv7(),
+            eventType: 'business.created',
+            businessId: spec.id,
+            aggregateId: spec.id,
+            payload: { businessId: spec.id, businessCode: allocatedCode, ownerId: userId, category: spec.category },
+          },
+        });
+        await this.audit?.record(
+          {
+            businessId: spec.id,
+            businessCode: allocatedCode,
+            actorId: userId,
+            actorRole: 'OWNER',
+            sourcePanel: 'BUSINESS_PANEL',
+            action: 'BUSINESS_REGISTERED',
+            entityType: 'Business',
+            entityId: spec.id,
+            recordId: spec.id,
+            outcome: 'SUCCESS',
+            after: {
+              businessCode: allocatedCode,
+              name: businessName,
+              category: spec.category,
+              status: 'ACTIVE',
+              ownerEmail: email,
+              ownerPhone: normalizedPhone,
+              bundleSourceCategory: isRestroHotelBundle ? rawCategory : undefined,
+            },
+            ipAddress: network.ipAddress,
+          },
+          transaction,
+        );
+        results.push({
+          id: spec.id,
+          businessCode: allocatedCode,
+          name: businessName,
+          role: 'OWNER',
+          category: spec.category ? spec.category.toUpperCase() : 'CAFE',
+        });
+      }
 
+      return { user: createdUser, createdBusinesses: results };
+    });
+
+    for (const biz of createdBusinesses) {
+      this.audit?.primeBusinessCode(biz.id, biz.businessCode);
+      // Branch, stock location, billing terminal and industry pack; hotel property is provisioned for HOTEL accounts.
+      await this.setup.provisionDefaults(biz.id, dto.address);
+    }
+
+    const primaryBusiness = createdBusinesses[0]!;
     const client = this.clientMetadata(dto, network);
-    const tokens = await this.createSession(user.id, businessId, 'OWNER', user.platformRole, client);
+    const tokens = await this.createSession(user.id, primaryBusiness.id, 'OWNER', user.platformRole, client);
     return {
       user: {
         id: user.id,
@@ -194,13 +247,8 @@ export class IdentityService {
         email: user.email,
         phone: user.phone,
         platformRole: user.platformRole,
-        business: {
-          id: businessId,
-          businessCode,
-          name: businessName,
-          role: 'OWNER',
-          category: dto.category ? dto.category.toUpperCase() : 'CAFE',
-        },
+        business: primaryBusiness,
+        businesses: createdBusinesses,
       },
       tokens,
     };
@@ -439,7 +487,6 @@ export class IdentityService {
             memberships: {
               where: { isActive: true, deletedAt: null, business: { status: 'ACTIVE', deletedAt: null } },
               orderBy: { createdAt: 'asc' },
-              take: 1,
             },
           },
         },
@@ -460,7 +507,10 @@ export class IdentityService {
       );
     }
 
-    const membership = session.user.memberships[0];
+    const membership =
+      (session.activeBusinessId
+        ? session.user.memberships.find((m) => m.businessId === session.activeBusinessId)
+        : undefined) ?? session.user.memberships[0];
     const refreshToken = this.newRefreshToken();
     const accessToken = await this.signAccessToken(
       session.userId,
@@ -561,6 +611,113 @@ export class IdentityService {
       platformRole: effectivePlatformRole,
       avatarUrl: user.avatarKey ?? null,
       staffPanel: membership?.role === 'STAFF' ? await getStaffPanelAccess(this.prisma, userId, membership.businessId) : null,
+    };
+  }
+
+  async switchBusiness(
+    userId: string,
+    sessionId: string,
+    targetBusinessId: string,
+    network: Pick<ClientMetadata, 'ipAddress' | 'userAgent'>,
+  ): Promise<AuthenticationResult> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        phone: true,
+        isActive: true,
+        deletedAt: true,
+        platformRole: true,
+        avatarKey: true,
+        platformStaff: {
+          select: { role: true, isActive: true },
+        },
+        memberships: {
+          where: { deletedAt: null, isActive: true, business: { status: 'ACTIVE', deletedAt: null } },
+          include: { business: true },
+          orderBy: { createdAt: 'asc' },
+        },
+      },
+    });
+    if (!user || !user.isActive || user.deletedAt) {
+      throw new DomainException(ErrorCode.AUTH_SESSION_REVOKED, 'User is inactive or deleted', HttpStatus.UNAUTHORIZED);
+    }
+
+    const targetMembership = user.memberships.find((m) => m.businessId === targetBusinessId);
+    if (!targetMembership) {
+      throw new DomainException(
+        ErrorCode.AUTH_FORBIDDEN,
+        'You do not have access to the selected business account',
+        HttpStatus.FORBIDDEN,
+      );
+    }
+
+    const session = await this.prisma.authSession.findFirst({
+      where: { id: sessionId, userId, revokedAt: null, expiresAt: { gt: new Date() } },
+    });
+    if (!session) {
+      throw new DomainException(ErrorCode.AUTH_SESSION_REVOKED, 'Session is invalid or expired', HttpStatus.UNAUTHORIZED);
+    }
+
+    const effectivePlatformRole = user.platformStaff
+      ? user.platformStaff.isActive && user.platformStaff.role === 'SUPER_ADMIN'
+        ? 'SUPER_ADMIN'
+        : user.platformRole
+      : user.platformRole;
+
+    const refreshToken = this.newRefreshToken();
+    const expiresAt = this.refreshExpiry(session.platform);
+    const accessToken = await this.signAccessToken(
+      userId,
+      sessionId,
+      targetMembership.businessId,
+      targetMembership.role,
+      effectivePlatformRole,
+    );
+
+    await this.prisma.authSession.update({
+      where: { id: sessionId },
+      data: {
+        activeBusinessId: targetMembership.businessId,
+        previousTokenHash: session.refreshTokenHash,
+        refreshTokenHash: this.hashToken(refreshToken),
+        expiresAt,
+        lastUsedAt: new Date(),
+      },
+    });
+
+    await this.audit?.record({
+      businessId: targetMembership.businessId,
+      businessCode: targetMembership.business.businessCode,
+      actorId: userId,
+      actorRole: targetMembership.role,
+      action: 'AUTH_BUSINESS_SWITCHED',
+      entityType: 'AuthSession',
+      recordId: sessionId,
+      outcome: 'SUCCESS',
+      after: {
+        businessId: targetMembership.businessId,
+        businessCode: targetMembership.business.businessCode,
+        category: targetMembership.business.category,
+      },
+      ipAddress: network.ipAddress,
+    });
+
+    return {
+      user: {
+        ...this.toAuthenticatedUser(
+          { ...user, platformRole: effectivePlatformRole },
+          targetMembership,
+          user.memberships,
+        ),
+        staffPanel:
+          targetMembership.role === 'STAFF'
+            ? await getStaffPanelAccess(this.prisma, userId, targetMembership.businessId)
+            : null,
+      },
+      tokens: this.tokenPair(accessToken, refreshToken, expiresAt),
     };
   }
 
@@ -747,6 +904,7 @@ export class IdentityService {
         id: sessionId,
         familyId: uuidv7(),
         userId,
+        activeBusinessId: businessId ?? null,
         refreshTokenHash: this.hashToken(refreshToken),
         deviceId: client.deviceId,
         platform: client.platform,

@@ -15,6 +15,7 @@ import 'package:scanloyal_customer/theme/heylane_elevation.dart';
 import 'package:scanloyal_customer/widgets/heylane_icon.dart';
 import 'package:scanloyal_customer/widgets/heylane_avatar.dart';
 import 'package:scanloyal_customer/widgets/heylane_states.dart';
+import 'package:scanloyal_customer/features/nearby/domain/directory_category.dart';
 import 'package:scanloyal_customer/features/nearby/presentation/nearby_controller.dart';
 import 'package:scanloyal_customer/features/nearby/domain/nearby_models.dart';
 import 'package:scanloyal_customer/features/bookings/bookings_providers.dart';
@@ -112,6 +113,21 @@ class _CategoryDirectoryScreenState
   }
 
   bool _matchesCategory(NearbyBranch branch) {
+    final dirCat = directoryCategoryFor(branch.category);
+    if (dirCat != null) {
+      return switch (widget.categoryKey) {
+        'cafe' => dirCat == 'cafe',
+        'restaurant' => dirCat == 'restaurant',
+        'stay' || 'hotel' || 'stays' => dirCat == 'stay',
+        'grocery' => dirCat == 'grocery',
+        'pharmacy' => dirCat == 'pharmacy',
+        'clinic' => dirCat == 'clinic',
+        'salon' => dirCat == 'salon',
+        'ride' => dirCat == 'ride',
+        _ => true,
+      };
+    }
+
     final cat = (branch.category ?? '').toLowerCase();
     final name = branch.businessName.toLowerCase();
     final branchName = branch.branchName.toLowerCase();

@@ -42,7 +42,7 @@ const RESTAURANT_SUB_TYPES = [
   {
     id: 'restro_hotel',
     label: 'Restro Hotel',
-    desc: 'Dining hall, table & kitchen panel',
+    desc: 'Creates both Hotel & Restro Café panels on one login',
     icon: '/assets/icons/duotone/cat-restaurant.svg',
     canonical: 'RESTRO_HOTEL',
   },
@@ -316,8 +316,12 @@ export default function RegisterBusinessPage() {
         );
 
         if (result && result.ok) {
+          const activeCategory =
+            result.user?.business?.category ||
+            result.user?.businessCategory ||
+            canonicalCategory;
           if (typeof window !== 'undefined') {
-            localStorage.setItem('klyro_business_category', canonicalCategory);
+            localStorage.setItem('klyro_business_category', activeCategory);
             try {
               localStorage.setItem('hl_biz_intro_seen', '1');
             } catch (_) { }
@@ -326,7 +330,7 @@ export default function RegisterBusinessPage() {
             user: result.user,
             accessToken: result.accessToken,
             refreshToken: result.refreshToken,
-            category: canonicalCategory,
+            category: activeCategory,
           });
           showStep(5, false);
         } else if (result && result.requiresVerification) {
@@ -412,7 +416,11 @@ export default function RegisterBusinessPage() {
   };
 
   const handleOpenCounter = () => {
-    const targetCategory = pendingSession?.category || canonicalCategory;
+    const activeBusiness = pendingSession?.user?.business || pendingSession?.user?.businesses?.[0];
+    const targetCategory =
+      activeBusiness?.category ||
+      pendingSession?.category ||
+      canonicalCategory;
     if (typeof window !== 'undefined') {
       localStorage.setItem('klyro_business_category', targetCategory);
       localStorage.removeItem('heylane_active_staff_panel');
@@ -931,24 +939,55 @@ export default function RegisterBusinessPage() {
                 </div>
                 <h2 className="title" id="t5">
                   <span id="bname">{businessName.trim() || t("Your business")}</span>{' '}{t("is ready")}</h2>
-                <p className="lede">{t("Three quick things will get your counter set up. You can do them in any order.")}</p>
-                <ul className="sum">
-                  <li>
-                    <img src="/assets/icons/duotone/ui-list.svg" alt="" />
-                    <span>{t("Add your menu or items")}</span>
-                  </li>
-                  <li>
-                    <img src="/assets/icons/duotone/ui-document.svg" alt="" />
-                    <span>{t("Add your GSTIN to issue tax invoices")}</span>
-                  </li>
-                  <li>
-                    <img src="/assets/icons/duotone/ui-place.svg" alt="" />
-                    <span>{t("Check how your place looks on Lane Map")}</span>
-                  </li>
-                </ul>
-                <button type="button" className="btn" onClick={handleOpenCounter}>
-                  <span>{t("Open your counter")}</span>
-                </button>
+                {pendingSession?.user?.businesses?.length > 1 ? (
+                  <>
+                    <p className="lede">
+                      {t("Both your Hotel and Restro Café panels are created under this single login. Switch anytime from Profile -> Switch Account.")}
+                    </p>
+                    <ul className="sum">
+                      {pendingSession.user.businesses.map((biz) => (
+                        <li key={biz.id}>
+                          <img
+                            src={
+                              String(biz.category || '').toUpperCase().includes('HOTEL')
+                                ? '/assets/icons/duotone/cat-stay.svg'
+                                : '/assets/icons/duotone/cat-cafe.svg'
+                            }
+                            alt=""
+                          />
+                          <span>
+                            <strong>{biz.name}</strong>
+                            {biz.businessCode ? ` · ID ${biz.businessCode}` : ''}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    <button type="button" className="btn" onClick={handleOpenCounter}>
+                      <span>{t("Open Hotel & Restro Panel")}</span>
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <p className="lede">{t("Three quick things will get your counter set up. You can do them in any order.")}</p>
+                    <ul className="sum">
+                      <li>
+                        <img src="/assets/icons/duotone/ui-list.svg" alt="" />
+                        <span>{t("Add your menu or items")}</span>
+                      </li>
+                      <li>
+                        <img src="/assets/icons/duotone/ui-document.svg" alt="" />
+                        <span>{t("Add your GSTIN to issue tax invoices")}</span>
+                      </li>
+                      <li>
+                        <img src="/assets/icons/duotone/ui-place.svg" alt="" />
+                        <span>{t("Check how your place looks on Lane Map")}</span>
+                      </li>
+                    </ul>
+                    <button type="button" className="btn" onClick={handleOpenCounter}>
+                      <span>{t("Open your counter")}</span>
+                    </button>
+                  </>
+                )}
               </section>
             </div>
           </div>

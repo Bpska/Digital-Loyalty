@@ -29,7 +29,9 @@ export class PublicDirectoryService {
   }
 
   private resolveBusinessType(cat?: string | null, packs: Array<{ pack: string }> = []): string {
-    if (packs.some((p) => p.pack === 'HOTEL') || /hotel|resort|lodge|homestay|stay/i.test(cat ?? '')) return 'HOTEL';
+    const rawCat = String(cat ?? '');
+    if (/restro[_ -]?(caf[eé]|hotel)/i.test(rawCat)) return 'RESTAURANT';
+    if (packs.some((p) => p.pack === 'HOTEL') || /hotel|resort|lodge|homestay|stay/i.test(rawCat)) return 'HOTEL';
     if (packs.some((p) => p.pack === 'SALON') || /salon|spa|beauty|hair|grooming/i.test(cat ?? '')) return 'SALON';
     if (packs.some((p) => p.pack === 'CAFE') || /cafe|café|coffee|bakery|tea/i.test(cat ?? '')) return 'CAFE';
     if (packs.some((p) => p.pack === 'RESTAURANT') || /restaurant|food|dining|eatery/i.test(cat ?? '')) return 'RESTAURANT';

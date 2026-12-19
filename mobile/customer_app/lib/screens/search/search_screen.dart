@@ -4,6 +4,7 @@ import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:scanloyal_customer/core/utils/smart_place_search.dart';
+import 'package:scanloyal_customer/features/nearby/domain/directory_category.dart';
 import 'package:scanloyal_customer/features/nearby/presentation/nearby_controller.dart';
 import 'package:scanloyal_customer/screens/place_page_screen.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
@@ -368,7 +369,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       _recentSearches.insert(0, trimmed);
       if (_recentSearches.length > 5) _recentSearches.removeLast();
     }
-    final isHotel = const {'HOTEL', 'STAY', 'RESTRO_HOTEL'}.contains(item.businessType?.toUpperCase());
+    final isHotel = directoryCategoryFor(item.category) == 'stay' ||
+        const {'HOTEL', 'STAY'}.contains(item.businessType?.toUpperCase());
     Navigator.of(context, rootNavigator: !isHotel).push(
       MaterialPageRoute(
         builder: (_) => PlacePageScreen(

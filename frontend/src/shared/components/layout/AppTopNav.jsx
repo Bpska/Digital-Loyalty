@@ -6,6 +6,9 @@ import { useMockSessionStore, ROLES } from '@/store/mockSessionStore';
 import { useAuthStore } from '@/store/authStore';
 import { getSidebarGroupsForCategory, INDUSTRY_PANELS } from '@/config/sidebarConfig';
 import { useNavbarPosition } from '@/shared/hooks/useNavbarPosition';
+import BranchImage from '@/shared/components/BranchImage';
+import { resolveBusinessPanelLogoUrl } from '@/shared/utils/businessPanel';
+import SwitchAccountSection from '@/shared/components/layout/SwitchAccountSection';
 import {
   Menu,
   ChevronDown,
@@ -212,8 +215,17 @@ export default function AppTopNav({ onOpenMobile, onOpenCommand, onOpenNotificat
             onClick={() => navigate('/dashboard')}
             className="flex items-center gap-2.5 min-w-0 text-left rounded-lg focus:outline-none"
           >
-            <div className="h-9 w-9 rounded-xl bg-emerald-900/80 border border-emerald-400/25 flex items-center justify-center p-1.5 shrink-0">
-              <img src="/brand/01-SVG/HeyLane-Symbol.svg" alt="HeyLane" className="w-full h-full object-contain" />
+            <div className="h-9 w-9 rounded-xl bg-emerald-900/80 border border-emerald-400/25 flex items-center justify-center overflow-hidden shrink-0">
+              <BranchImage
+                src={resolveBusinessPanelLogoUrl({ activeBranch, category: activeCategory })}
+                alt={businessName}
+                className="w-full h-full object-cover"
+                fallback={
+                  <span className="w-full h-full p-1.5 flex items-center justify-center">
+                    <img src="/brand/01-SVG/HeyLane-Symbol.svg" alt="HeyLane" className="w-full h-full object-contain" />
+                  </span>
+                }
+              />
             </div>
             <div className="hidden sm:flex flex-col leading-tight min-w-0">
               <span className="text-[15px] font-extrabold tracking-tight text-white">HeyLane</span>
@@ -409,6 +421,11 @@ export default function AppTopNav({ onOpenMobile, onOpenCommand, onOpenNotificat
                   <LogOut className="w-4 h-4" />
                   <span>{activeStaffPanel ? 'Logout' : 'Sign Out'}</span>
                 </button>
+
+                <SwitchAccountSection
+                  variant="topnav"
+                  onBeforeSwitch={() => setProfileDropdownOpen(false)}
+                />
               </div>
             )}
           </div>

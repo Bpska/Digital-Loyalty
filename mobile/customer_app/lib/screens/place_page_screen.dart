@@ -1,5 +1,6 @@
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/features/vibes/vibe_photo.dart';
+import 'package:scanloyal_customer/features/nearby/domain/directory_category.dart';
 import 'package:scanloyal_customer/features/nearby/presentation/circle_picks_provider.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:scanloyal_customer/core/location/user_location_provider.dart';
@@ -102,59 +103,61 @@ class PlacePageScreen extends ConsumerStatefulWidget {
 }
 
 class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
+  String? get _resolvedDirCategory =>
+      directoryCategoryFor(_profileData?['category']?.toString()) ??
+      directoryCategoryFor(widget.category) ??
+      directoryCategoryFor(widget.businessType) ??
+      directoryCategoryFor(widget.categoryEyebrow);
+
   bool get isHotelOrStay {
-    final bType = (widget.businessType ?? '').toUpperCase();
-    final cat = '${widget.categoryEyebrow} ${widget.category ?? ''} ${widget.placeName}'.toLowerCase();
-    return bType == 'HOTEL' ||
-        bType == 'STAY' ||
-        cat.contains('hotel') ||
-        cat.contains('stay') ||
-        cat.contains('resort') ||
-        cat.contains('lodge') ||
-        cat.contains('inn') ||
-        cat.contains('suites');
+    final resolved = _resolvedDirCategory;
+    if (resolved != null) return resolved == 'stay';
+    final name = widget.placeName.toLowerCase();
+    return name.contains('hotel') ||
+        name.contains('stay') ||
+        name.contains('resort') ||
+        name.contains('lodge') ||
+        name.contains('inn') ||
+        name.contains('suites');
   }
 
   bool get isCafeOrDining {
     if (isHotelOrStay) return false;
-    final bType = (widget.businessType ?? '').toUpperCase();
-    final cat = '${widget.categoryEyebrow} ${widget.category ?? ''} ${widget.placeName}'.toLowerCase();
-    return bType == 'CAFE' ||
-        bType == 'RESTAURANT' ||
-        cat.contains('caf') ||
-        cat.contains('coffee') ||
-        cat.contains('restaurant') ||
-        cat.contains('food') ||
-        cat.contains('dining') ||
-        cat.contains('bakery') ||
-        cat.contains('eatery') ||
-        cat.contains('roastery');
+    final resolved = _resolvedDirCategory;
+    if (resolved != null) return resolved == 'cafe' || resolved == 'restaurant';
+    final name = widget.placeName.toLowerCase();
+    return name.contains('caf') ||
+        name.contains('coffee') ||
+        name.contains('restaurant') ||
+        name.contains('food') ||
+        name.contains('dining') ||
+        name.contains('bakery') ||
+        name.contains('eatery') ||
+        name.contains('roastery');
   }
 
   bool get isSalon {
     if (isHotelOrStay || isCafeOrDining) return false;
-    final bType = (widget.businessType ?? '').toUpperCase();
-    final cat = '${widget.categoryEyebrow} ${widget.category ?? ''} ${widget.placeName}'.toLowerCase();
-    return bType == 'SALON' ||
-        bType == 'SPA' ||
-        cat.contains('salon') ||
-        cat.contains('spa') ||
-        cat.contains('parlour') ||
-        cat.contains('beauty') ||
-        cat.contains('hair');
+    final resolved = _resolvedDirCategory;
+    if (resolved != null) return resolved == 'salon';
+    final name = widget.placeName.toLowerCase();
+    return name.contains('salon') ||
+        name.contains('spa') ||
+        name.contains('parlour') ||
+        name.contains('beauty') ||
+        name.contains('hair');
   }
 
   bool get isGrocery {
     if (isHotelOrStay || isCafeOrDining || isSalon) return false;
-    final bType = (widget.businessType ?? '').toUpperCase();
-    final cat = '${widget.categoryEyebrow} ${widget.category ?? ''} ${widget.placeName}'.toLowerCase();
-    return bType == 'KIRANA' ||
-        bType == 'GROCERY' ||
-        cat.contains('kirana') ||
-        cat.contains('grocery') ||
-        cat.contains('mart') ||
-        cat.contains('store') ||
-        cat.contains('super');
+    final resolved = _resolvedDirCategory;
+    if (resolved != null) return resolved == 'grocery';
+    final name = widget.placeName.toLowerCase();
+    return name.contains('kirana') ||
+        name.contains('grocery') ||
+        name.contains('mart') ||
+        name.contains('store') ||
+        name.contains('super');
   }
   Future<void> _openDirectChat() async {
     final bizId = (widget.businessId != null && widget.businessId!.isNotEmpty)

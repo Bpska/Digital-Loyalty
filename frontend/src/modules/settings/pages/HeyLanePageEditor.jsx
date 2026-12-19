@@ -901,7 +901,18 @@ export default function HeyLanePageEditor() {
           await useAuthStore.getState().fetchCurrentUser?.();
         } catch (_) {}
       }
-      window.dispatchEvent(new CustomEvent('heylane_business_updated', { detail: { name: cleanCafeName } }));
+      try {
+        await useMockSessionStore.getState().loadBranches(true);
+      } catch (_) {}
+      window.dispatchEvent(
+        new CustomEvent('heylane_business_updated', {
+          detail: {
+            name: cleanCafeName,
+            businessId: user?.businessId || user?.business?.id || null,
+            logoUrl: form.logoUrl || resolvedCovers[0] || '',
+          },
+        }),
+      );
       showToast('success', 'Your HeyLane page has been updated! Changes will appear in the app.');
     } catch (err) {
       const status = err?.statusCode || err?.response?.status || err?.status;

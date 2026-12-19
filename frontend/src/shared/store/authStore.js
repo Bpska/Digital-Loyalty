@@ -612,6 +612,64 @@ export const useAuthStore = create((set, get) => {
       }
     },
 
+    switchBusiness: async (businessId) => {
+      if (!businessId) {
+        return { ok: false, error: "Target business account is missing" };
+      }
+      set({ loading: true, error: null });
+      try {
+        const response = await api.post("/auth/switch-business", { businessId });
+        const userData = response.user || response.data?.user;
+        const tokens = response.tokens || response.data?.tokens;
+        if (!userData || !tokens?.accessToken) {
+          throw new Error("Could not switch business account");
+        }
+
+        const user = normalizeNestUser(userData);
+        const accessToken = tokens.accessToken;
+
+        setAuthAccessToken(accessToken);
+        if (typeof window !== "undefined") {
+          localStorage.setItem("user", JSON.stringify(user));
+          localStorage.setItem("accessToken", accessToken);
+          if (tokens.refreshToken) {
+            localStorage.setItem("refreshToken", tokens.refreshToken);
+          }
+          localStorage.removeItem("heylane_active_staff_panel");
+        }
+
+        set({ user, accessToken, loading: false, error: null, initialized: true });
+
+        try {
+          const { useMockSessionStore } = await import("./mockSessionStore");
+          useMockSessionStore.setState({ branches: [], activeBranchId: null });
+          useMockSessionStore.getState().setRole(user.staffPanel ? "STAFF" : (user.membershipRole || "OWNER"));
+          if (user.businessCategory) {
+            useMockSessionStore.getState().setBusinessCategory(user.businessCategory);
+          }
+          await useMockSessionStore.getState().loadBranches(true);
+        } catch (_) {}
+
+        let route = "/restaurant/dashboard";
+        try {
+          const { getCategoryLandingRoute } = await import("@/config/sidebarConfig");
+          route = getCategoryLandingRoute(user.businessCategory);
+        } catch (_) {}
+
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new Event("heylane_tenancy_updated"));
+          window.dispatchEvent(new Event("heylane_business_updated"));
+          window.dispatchEvent(new Event("heylane_staff_panel_changed"));
+        }
+
+        return { ok: true, user, category: user.businessCategory, route };
+      } catch (err) {
+        const msg = getErrorMessage(err, "Failed to switch account");
+        set({ error: msg, loading: false });
+        return { ok: false, error: msg };
+      }
+    },
+
     logout: async () => {
       set({ loading: true });
       try {

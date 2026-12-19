@@ -7,6 +7,7 @@ import 'package:scanloyal_customer/screens/category/category_directory_header.da
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scanloyal_customer/features/nearby/domain/directory_category.dart';
 import 'package:scanloyal_customer/features/nearby/domain/nearby_models.dart';
 import 'package:scanloyal_customer/features/nearby/presentation/nearby_controller.dart';
 import 'package:scanloyal_customer/shell/app_shell_controller.dart';
@@ -29,10 +30,14 @@ class _CafeDirectoryScreenState extends ConsumerState<CafeDirectoryScreen> {
   String _query = '';
   DirectoryFilterState _filterState = const DirectoryFilterState();
 
-  bool _isCafe(NearbyBranch b) => RegExp(
-    r'cafe|café|coffee|bakery|roastery|\btea\b',
-    caseSensitive: false,
-  ).hasMatch('${b.category ?? ''} ${b.businessName} ${b.branchName}');
+  bool _isCafe(NearbyBranch b) {
+    final dirCat = directoryCategoryFor(b.category);
+    if (dirCat != null) return dirCat == 'cafe';
+    return RegExp(
+      r'cafe|café|coffee|bakery|roastery|\btea\b',
+      caseSensitive: false,
+    ).hasMatch('${b.category ?? ''} ${b.businessName} ${b.branchName}');
+  }
 
   void _open(NearbyBranch b) => AppShellController.pushNamed(
     context,

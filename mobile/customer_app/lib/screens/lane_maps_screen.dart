@@ -16,6 +16,7 @@ import 'package:scanloyal_customer/features/nearby/presentation/circle_picks_pro
 import 'package:scanloyal_customer/screens/auth/contacts_permission_screen.dart';
 import 'package:scanloyal_customer/shell/app_shell_controller.dart';
 import 'package:scanloyal_customer/widgets/heylane_floating_tab_bar.dart';
+import 'package:scanloyal_customer/features/nearby/domain/directory_category.dart';
 import 'package:scanloyal_customer/features/nearby/domain/nearby_models.dart';
 import 'package:scanloyal_customer/features/nearby/presentation/nearby_controller.dart';
 import 'package:scanloyal_customer/screens/chat_thread_screen.dart';
@@ -394,6 +395,17 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
   }
 
   static String _categoryKeyFor(String? category) {
+    final dirCat = directoryCategoryFor(category);
+    if (dirCat != null) {
+      return switch (dirCat) {
+        'cafe' => 'cafe',
+        'restaurant' => 'restaurant',
+        'stay' => 'hotel',
+        'salon' => 'salon',
+        'grocery' => 'kirana',
+        _ => 'food',
+      };
+    }
     final c = (category ?? '').toLowerCase();
     if (c.contains('cafe') || c.contains('café')) return 'cafe';
     if (c.contains('salon') || c.contains('groom')) return 'salon';
@@ -477,9 +489,11 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
     return switch (filter.toLowerCase()) {
       'cafés' || 'cafes' => place.categoryKey == 'cafe',
       'salons' => place.categoryKey == 'salon',
-      'restaurants' => RegExp(
-        r'restaurant|food|dining|kitchen|bistro|eatery',
-      ).hasMatch(category),
+      'restaurants' => place.categoryKey == 'restaurant' ||
+          place.categoryKey == 'food' ||
+          RegExp(
+            r'restro|restaurant|food|dining|kitchen|bistro|eatery',
+          ).hasMatch(category),
       'stays' || 'hotels' => place.categoryKey == 'hotel',
       'grocery' => place.categoryKey == 'kirana',
       'pharmacies' => RegExp(

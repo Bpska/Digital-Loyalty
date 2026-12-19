@@ -275,6 +275,9 @@ export const useMockSessionStore = create((set, get) => ({
             longitude: b.longitude !== null && b.longitude !== undefined && b.longitude !== '' ? Number(b.longitude) : null,
             gstin: b.gstin || '',
             type: b.type || '',
+            isPrimary: Boolean(b.isPrimary),
+            metadata: b.metadata && typeof b.metadata === 'object' ? b.metadata : {},
+            business: b.business || null,
             activeRegisters: b.activeRegisters || 0
           }));
           set({ branches: formatted });

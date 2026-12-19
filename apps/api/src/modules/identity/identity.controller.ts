@@ -14,6 +14,7 @@ import { RefreshDto } from './dto/refresh.dto';
 import { RegisterBusinessDto } from './dto/register-business.dto';
 import { RegisterCustomerDto } from './dto/register-customer.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { SwitchBusinessDto } from './dto/switch-business.dto';
 import { IdentityService } from './identity.service';
 import { UploadProfilePhotoDto } from './dto/upload-profile-photo.dto';
 
@@ -125,6 +126,20 @@ export class IdentityController {
   @ApiOperation({ summary: 'Change password while authenticated (requires current password)' })
   changePassword(@CurrentPrincipal() principal: AuthPrincipal, @Body() dto: ChangePasswordDto) {
     return this.identity.changePassword(principal.userId, dto);
+  }
+
+  @Post('switch-business')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Switch active business panel for the current authenticated session' })
+  switchBusiness(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Body() dto: SwitchBusinessDto,
+    @Req() request: FastifyRequest,
+  ) {
+    return this.identity.switchBusiness(principal.userId, principal.sessionId, dto.businessId, {
+      ...(request.ip === undefined ? {} : { ipAddress: request.ip }),
+      ...(request.headers['user-agent'] === undefined ? {} : { userAgent: request.headers['user-agent'] }),
+    });
   }
 
   @Delete('me')

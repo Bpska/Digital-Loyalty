@@ -6,7 +6,9 @@ import { useMockSessionStore, ROLES } from '@/store/mockSessionStore';
 import { useAuthStore } from '@/store/authStore';
 import { getImageUrl } from '@/core/api/httpClient';
 import { getSidebarGroupsForCategory, INDUSTRY_PANELS, SIDEBAR_GROUPS, getStaffPrimaryRoute } from '@/config/sidebarConfig';
-import { isFoodDiningCategory, isRestroCafeCategory, isRestroHotelCategory, normalizeBusinessCategory } from '@/shared/utils/businessPanel';
+import { isFoodDiningCategory, isRestroCafeCategory, isRestroHotelCategory, normalizeBusinessCategory, resolveBusinessPanelLogoUrl } from '@/shared/utils/businessPanel';
+import BranchImage from '@/shared/components/BranchImage';
+import SwitchAccountSection from '@/shared/components/layout/SwitchAccountSection';
 import {
   ChevronDown,
   ChevronRight,
@@ -252,11 +254,20 @@ export default function AppSidebar({
           }}
           title={activeStaffPanel ? `${activeStaffPanel.panelName} (${activeStaffPanel.staffName})` : "HeyLane Business Dashboard"}
         >
-          <div className="h-9 w-9 rounded-xl bg-white border border-emerald-500/40 p-1 flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105 shadow-sm">
-            <img
-              src="/brand/01-SVG/HeyLane-Symbol.svg"
-              alt="HeyLane"
-              className="w-full h-full object-contain"
+          <div className="h-9 w-9 rounded-xl bg-white border border-emerald-500/40 overflow-hidden flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105 shadow-sm">
+            <BranchImage
+              src={resolveBusinessPanelLogoUrl({ activeBranch, category: activeCategory })}
+              alt={businessName}
+              className="w-full h-full object-cover"
+              fallback={
+                <span className="w-full h-full p-1 flex items-center justify-center">
+                  <img
+                    src="/brand/01-SVG/HeyLane-Symbol.svg"
+                    alt="HeyLane"
+                    className="w-full h-full object-contain"
+                  />
+                </span>
+              }
             />
           </div>
           {isExpanded && (
@@ -658,6 +669,11 @@ export default function AppSidebar({
               <LogOut className="w-3.5 h-3.5" />
               <span>{activeStaffPanel ? 'Logout' : 'Sign Out'}</span>
             </button>
+
+            <SwitchAccountSection
+              variant="sidebar"
+              onBeforeSwitch={() => setProfileDropdownOpen(false)}
+            />
           </div>
         )}
 
