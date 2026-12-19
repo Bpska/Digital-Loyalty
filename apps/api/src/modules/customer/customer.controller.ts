@@ -9,7 +9,7 @@ import type { AuthPrincipal } from '../../common/http/request-context';
 import { ChangeCustomerPasswordDto, CouponQueryDto, ValidateCouponDto, CustomerPageDto, GenerateReviewDto, LoyaltyFrequencyQueryDto, NearbyBranchesQueryDto, RegisterPushDeviceDto, SubmitCheckInDto, SubmitVibeReviewDto, SupportMessageDto, TrackReviewDto, UpdateCustomerProfileDto, VibeOverviewQueryDto } from './customer.dto';
 import { CustomerService } from './customer.service';
 import { saveMediaImage } from '../../common/media-image';
-import { CircleFollowingDto, CirclePicksDto } from './customer.dto';
+import { CircleFollowingDto, CirclePicksDto, CreateVibeCommentDto, SetVibeReactionDto } from './customer.dto';
 
 @ApiTags('customer')
 @ApiBearerAuth()
@@ -46,6 +46,22 @@ export class CustomerController {
   @Post('vibe/reviews') submitVibe(@Body() dto: SubmitVibeReviewDto, @OptionalPrincipal() p?: AuthPrincipal) { return this.customer.submitVibeReview(dto, p?.userId); }
   @Post('vibe/my-reviews') submitMyVibe(@Body() dto: SubmitVibeReviewDto, @CurrentPrincipal() p: AuthPrincipal) { return this.customer.submitVibeReview(dto, p.userId); }
   @Get('vibe/my-reviews') myVibeReviews(@CurrentPrincipal() p: AuthPrincipal) { return this.customer.getMyVibeReviews(p.userId); }
+  @Get('vibe/reactions') vibeReactions(@CurrentPrincipal() p: AuthPrincipal) {
+    return this.customer.getVibeReactions(p.userId);
+  }
+  @Patch('vibe/reviews/:id/reaction')
+  setVibeReaction(@CurrentPrincipal() p: AuthPrincipal, @Param('id') id: string, @Body() dto: SetVibeReactionDto) {
+    return this.customer.setVibeReaction(p.userId, id, dto);
+  }
+  @Public()
+  @Get('vibe/reviews/:id/comments')
+  vibeComments(@Param('id') id: string) {
+    return this.customer.getVibeComments(id);
+  }
+  @Post('vibe/reviews/:id/comments')
+  addVibeComment(@CurrentPrincipal() p: AuthPrincipal, @Param('id') id: string, @Body() dto: CreateVibeCommentDto) {
+    return this.customer.addVibeComment(p.userId, id, dto.body);
+  }
   @Get('circle/following') circleFollowing(@CurrentPrincipal() p: AuthPrincipal) { return this.customer.circleFollowing(p.userId); }
   @Post('circle/following') followCircleUsers(@Body() dto: CircleFollowingDto, @CurrentPrincipal() p: AuthPrincipal) { return this.customer.followCircleUsers(p.userId, dto.userIds); }
   @Post('circle/picks') circlePicks(@Body() dto: CirclePicksDto, @CurrentPrincipal() p: AuthPrincipal) { return this.customer.circlePicks(p.userId, dto.branchIds); }

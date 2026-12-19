@@ -391,6 +391,7 @@ List<Map<String, dynamic>> mergeCustomerActivity(
           'status': 'completed',
           'businessId': visit.businessId,
           'businessName': visit.businessName,
+          'branchName': visit.branchName,
           'amount': visit.amount,
           'serviceName': visit.summary,
           'createdAt': visit.occurredAt.toIso8601String(),

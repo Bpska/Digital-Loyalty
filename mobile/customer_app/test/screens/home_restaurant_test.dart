@@ -14,10 +14,12 @@ import 'package:scanloyal_customer/screens/category/category_directory_screen.da
 import 'package:scanloyal_customer/screens/category/directory_business_card.dart';
 import 'package:scanloyal_customer/screens/home_screen.dart';
 import 'package:scanloyal_customer/screens/home_nearby_section.dart';
+import 'package:scanloyal_customer/screens/home_lane_rewards.dart';
 import 'package:scanloyal_customer/screens/my_bookings_screen.dart';
 import 'package:scanloyal_customer/shell/app_shell_controller.dart';
 import 'package:scanloyal_customer/theme/heylane_theme.dart';
 import 'package:scanloyal_customer/widgets/heylane_floating_tab_bar.dart';
+import 'package:scanloyal_customer/widgets/heylane_avatar.dart';
 import 'package:scanloyal_customer/widgets/heylane_icon.dart';
 import 'package:scanloyal_customer/widgets/heylane_image.dart';
 
@@ -131,6 +133,27 @@ Future<void> _pumpHome(
 }
 
 void main() {
+  for (final size in [const Size(320, 568), const Size(800, 1280), const Size(740, 370)]) {
+    testWidgets('home content scrolls at ${size.width} × ${size.height} with large text', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = size;
+      tester.view.viewPadding = const FakeViewPadding(top: 24, bottom: 24);
+      tester.view.padding = tester.view.viewPadding;
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetViewPadding);
+      addTearDown(tester.view.resetPadding);
+      await _pumpHome(tester, systemTextScale: 2);
+      final feed = find.byKey(const PageStorageKey('home-feed'));
+      final scrollable = find.descendant(of: feed, matching: find.byType(Scrollable)).first;
+      await tester.scrollUntilVisible(find.text('Quick Actions'), 150, scrollable: scrollable);
+      expect(find.text('Scan').hitTestable(), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Lane Rewards'), 150, scrollable: scrollable);
+      expect(find.text('Lane Rewards'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   test('order history reads pages beyond the first 50 orders', () async {
     final preview = OwnerPreviewRuntime();
     final previousPreview = OwnerPreviewRuntime.current;
@@ -186,29 +209,49 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       await _pumpHome(tester, systemTextScale: systemScale);
 
+      final quickActions = find.byKey(const ValueKey('home-quick-actions'));
+      final avatar = find.descendant(
+        of: find.byTooltip('Profile'),
+        matching: find.byType(CurrentUserAvatar),
+      );
+      expect(tester.getSize(avatar), const Size(48, 48));
+      final feed = find.byKey(const PageStorageKey('home-feed'));
+      final pageScroll = find.descendant(of: feed, matching: find.byType(Scrollable)).first;
+      await tester.scrollUntilVisible(quickActions, 120, scrollable: pageScroll);
+      await Scrollable.ensureVisible(tester.element(quickActions), alignment: .55);
+      await tester.pumpAndSettle();
       const actions = {
         'Book a Stay': Icons.calendar_month_outlined,
         'My Rewards': Icons.card_giftcard_outlined,
         'Saved Places': Icons.bookmark_border_rounded,
-        'Offers & Events': Icons.local_offer_outlined,
+        'Offers': Icons.local_offer_outlined,
       };
-      final iconRows = <double>{};
+      final cardRows = <double>{};
       for (final action in actions.entries) {
-        final icon = tester.getCenter(find.byIcon(action.value));
-        final label = find.text(action.key);
+        final iconFinder = find.descendant(of: quickActions, matching: find.byIcon(action.value));
+        final icon = tester.getCenter(iconFinder);
+        final label = find.descendant(of: quickActions, matching: find.text(action.key));
         expect(tester.getCenter(label).dx, closeTo(icon.dx, 0.1));
         expect(tester.getTopLeft(label).dy, greaterThan(icon.dy));
-        iconRows.add(icon.dy);
+        expect(tester.getTopLeft(label).dy - tester.getRect(iconFinder).bottom, lessThanOrEqualTo(4));
+        final card = find.ancestor(of: iconFinder, matching: find.byType(InkWell)).first;
+        final pairCenter = (tester.getRect(iconFinder).top + tester.getRect(label).bottom) / 2;
+        expect(pairCenter, closeTo(tester.getCenter(card).dy, 1));
+        cardRows.add(tester.getRect(card).top);
       }
-      expect(iconRows, hasLength(systemScale == 1.0 ? 1 : 2));
+      expect(cardRows, hasLength(systemScale == 1.0 ? 1 : 2));
       final laneRewards = find.text('Lane Rewards');
-      final feed = find.byKey(const PageStorageKey('home-feed'));
       await tester.scrollUntilVisible(
         laneRewards,
         200,
-        scrollable: find.descendant(of: feed, matching: find.byType(Scrollable)).first,
+        scrollable: pageScroll,
       );
       expect(tester.widget<Text>(laneRewards).style?.fontSize, greaterThanOrEqualTo(20));
+      expect(find.descendant(
+        of: find.byType(HomeLaneRewards),
+        matching: find.byIcon(Icons.arrow_forward_rounded),
+      ), findsOneWidget);
+      expect(find.text('Offers & Events'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }
@@ -310,9 +353,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(CategoryDirectoryScreen), findsNothing);
 
-    for (final label in ['Discover cafés near you', 'Quick Actions', 'Book a Stay', 'My Rewards', 'Saved Places', 'Offers & Events']) {
+    for (final label in ['Discover cafés near you', 'Quick Actions', 'Book a Stay', 'My Rewards', 'Saved Places']) {
       expect(find.text(label), findsOneWidget);
     }
+    expect(find.descendant(
+      of: find.byKey(const ValueKey('home-quick-actions')),
+      matching: find.text('Offers'),
+    ), findsOneWidget);
     await tester.ensureVisible(find.text('Explore Cafés'));
     await tester.tap(find.text('Explore Cafés'));
     await tester.pumpAndSettle();
@@ -342,10 +389,13 @@ void main() {
         {
           'id': 'cafe-order', 'type': 'cafe', 'businessName': 'Cafe result',
           'status': 'completed', 'amount': 264.0, 'itemCount': 2, 'createdAt': '2026-12-19T08:10:00Z',
+          'orderNumber': 'ORDER-264', 'serviceName': 'Two iced coffees',
         },
         {
           'id': 'hotel-booking', 'type': 'hotel', 'businessName': 'Hotel result',
           'status': 'confirmed', 'amount': 999.0, 'createdAt': '2026-12-19T08:00:00Z',
+          'serviceName': 'Courtyard Queen', 'stayMode': 'HOURLY', 'hourlyPackHours': 3,
+          'bookingNumber': 'HTL-999', 'checkIn': '2026-12-19', 'arrivalTime': '15:00',
         },
       ],
       coupons: const [
@@ -363,17 +413,38 @@ void main() {
     expect(find.textContaining('₹264'), findsOneWidget);
     expect(find.textContaining('₹999'), findsOneWidget);
     expect(find.textContaining('₹180'), findsOneWidget);
+    expect(find.text('Two iced coffees'), findsOneWidget);
+    expect(find.text('Order ORDER-264'), findsOneWidget);
+    expect(find.text('Courtyard Queen'), findsOneWidget);
+    expect(find.text('3 hr stay'), findsOneWidget);
+    expect(find.text('Booking HTL-999'), findsOneWidget);
+    expect(find.text('Main branch'), findsWidgets);
+    final feed = find.byKey(const PageStorageKey('home-feed'));
+    final pageScroll = find.descendant(of: feed, matching: find.byType(Scrollable)).first;
+    final scrollPosition = tester.state<ScrollableState>(pageScroll).position;
+    final activityTop = tester.getTopLeft(find.text('Your Activity')).dy;
+    final searchLabel = find.text('Try "filter coffee" or a place');
+    final allActivity = find.text('All activity');
+    final nearbyHeading = find.text('Around You');
+    await tester.scrollUntilVisible(nearbyHeading, 180, scrollable: pageScroll);
     expect(
-      tester.getTopLeft(find.text('Around You')).dy,
-      greaterThan(tester.getTopLeft(find.text('Your Activity')).dy),
+      tester.getTopLeft(nearbyHeading).dy + scrollPosition.pixels,
+      greaterThan(activityTop),
     );
-    await tester.tap(find.text('All activity'));
+    expect(searchLabel.hitTestable(), findsOneWidget);
+    expect(find.text('Scan').hitTestable(), findsOneWidget);
+    await Scrollable.ensureVisible(tester.element(allActivity), alignment: .55);
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(allActivity).dy, lessThan(tester.getTopLeft(nearbyHeading).dy));
+    await tester.tap(allActivity);
     await tester.pumpAndSettle();
     expect(find.text('Bookings & Orders'), findsOneWidget);
     expect(find.text('Cafe result'), findsOneWidget);
     expect(find.text('Hotel result'), findsOneWidget);
     expect(find.text('Visit place'), findsOneWidget);
     await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    tester.state<ScrollableState>(pageScroll).position.jumpTo(0);
     await tester.pumpAndSettle();
     await tester.tap(find.text('My Rewards'));
     await tester.pumpAndSettle();
@@ -383,8 +454,6 @@ void main() {
     await tester.pumpAndSettle();
 
     final stayFilter = find.widgetWithText(ChoiceChip, 'Stays');
-    final feed = find.byKey(const PageStorageKey('home-feed'));
-    final pageScroll = find.descendant(of: feed, matching: find.byType(Scrollable)).first;
     await tester.scrollUntilVisible(stayFilter, 220, scrollable: pageScroll);
     await Scrollable.ensureVisible(tester.element(stayFilter), alignment: .5);
     await tester.pumpAndSettle();
@@ -395,16 +464,22 @@ void main() {
     final nearby = find.byType(HomeNearbySection);
     expect(find.descendant(of: nearby, matching: find.text('Hotel result')), findsOneWidget);
     expect(find.descendant(of: nearby, matching: find.byTooltip('Add to favorites')), findsOneWidget);
+    final previous = AppShellController.onSelectTab;
+    addTearDown(() => AppShellController.onSelectTab = previous);
+    HeyLaneTab? selectedTab;
+    AppShellController.onSelectTab = (tab, {categoryFilter, required focusLocation}) => selectedTab = tab;
+    final viewMap = find.text('View on Map');
+    await Scrollable.ensureVisible(tester.element(viewMap), alignment: .45);
+    await tester.pumpAndSettle();
+    await tester.tap(viewMap);
+    expect(selectedTab, HeyLaneTab.laneMaps);
+
     final rewards = find.text('Lane Rewards');
     await tester.scrollUntilVisible(rewards, 160, scrollable: pageScroll);
     await Scrollable.ensureVisible(tester.element(rewards), alignment: .5);
     await tester.pumpAndSettle();
     expect(find.text('Your points & passes'), findsNothing);
     expect(find.text('Earn points at participating places and collect passes.'), findsOneWidget);
-    final previous = AppShellController.onSelectTab;
-    addTearDown(() => AppShellController.onSelectTab = previous);
-    HeyLaneTab? selectedTab;
-    AppShellController.onSelectTab = (tab, {categoryFilter, required focusLocation}) => selectedTab = tab;
     await tester.tap(rewards);
     expect(selectedTab, HeyLaneTab.passes);
     expect(tester.takeException(), isNull);

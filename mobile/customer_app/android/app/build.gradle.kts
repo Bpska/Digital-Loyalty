@@ -1,4 +1,5 @@
 import java.util.Properties
+import java.util.Base64
 
 plugins {
     id("com.android.application")
@@ -25,7 +26,21 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        manifestPlaceholders["GOOGLE_MAPS_KEY"] = System.getenv("GOOGLE_MAPS_KEY") ?: ""
+        val mapsDefine = (project.findProperty("dart-defines") as? String)
+            ?.split(",")
+            ?.mapNotNull { runCatching { String(Base64.getDecoder().decode(it), Charsets.UTF_8) }.getOrNull() }
+            ?.firstOrNull { it.startsWith("GOOGLE_MAPS_KEY=") }
+            ?.substringAfter("=")
+        val localProperties = Properties()
+        val localPropertiesFile = rootProject.file("local.properties")
+        if (localPropertiesFile.isFile) {
+            localPropertiesFile.inputStream().use { localProperties.load(it) }
+        }
+        manifestPlaceholders["GOOGLE_MAPS_KEY"] = listOf(
+            mapsDefine,
+            System.getenv("GOOGLE_MAPS_KEY"),
+            localProperties.getProperty("GOOGLE_MAPS_KEY"),
+        ).firstOrNull { !it.isNullOrBlank() }?.trim() ?: ""
         manifestPlaceholders["usesCleartextTraffic"] = "true"
     }
 

@@ -55,118 +55,120 @@ class DirectoryBusinessCard extends StatelessWidget {
             onTap: onTap,
             child: Padding(
               padding: const EdgeInsets.all(8),
-              child: Row(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: SizedBox(
-                      width: MediaQuery.sizeOf(context).width < 360 ? 100 : 124,
-                      height: 116,
-                      child: photos.length > 1
-                          ? _BusinessPhotoCarousel(
-                              key: ValueKey(photos.join('\n')),
-                              photos: photos,
-                              categoryIcon: categoryIcon,
-                            )
-                          : HeyLaneNetworkImage(
-                              url: photos.firstOrNull ?? branch.logoUrl,
-                              category: ImageCategory.merchantCard,
-                              fallbackIcon: categoryIcon,
-                            ),
+              child: LayoutBuilder(
+                builder: (context, bounds) => Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: SizedBox(
+                        width: (bounds.maxWidth * .34).clamp(62.0, 124.0),
+                        height: 116,
+                        child: photos.length > 1
+                            ? _BusinessPhotoCarousel(
+                                key: ValueKey(photos.join('\n')),
+                                photos: photos,
+                                categoryIcon: categoryIcon,
+                              )
+                            : HeyLaneNetworkImage(
+                                url: photos.firstOrNull ?? branch.logoUrl,
+                                category: ImageCategory.merchantCard,
+                                fallbackIcon: categoryIcon,
+                              ),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          branch.businessName,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                            color: context.heyLane.adaptive(
-                              _ink,
-                              HeyLaneAppearance.darkText,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(
-                              Icons.location_on_outlined,
-                              size: 16,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            branch.businessName,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
                               color: context.heyLane.adaptive(
                                 _ink,
                                 HeyLaneAppearance.darkText,
                               ),
                             ),
-                            const SizedBox(width: 3),
-                            Expanded(
-                              child: Text(
-                                location.trim().isEmpty
-                                    ? context.tr('Address not provided')
-                                    : location,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: context.heyLane.adaptive(
-                                    const Color(0xFF59605D),
-                                    HeyLaneAppearance.darkMuted,
+                          ),
+                          const SizedBox(height: 6),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                Icons.location_on_outlined,
+                                size: 16,
+                                color: context.heyLane.adaptive(
+                                  _ink,
+                                  HeyLaneAppearance.darkText,
+                                ),
+                              ),
+                              const SizedBox(width: 3),
+                              Expanded(
+                                child: Text(
+                                  location.trim().isEmpty
+                                      ? context.tr('Address not provided')
+                                      : location,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: context.heyLane.adaptive(
+                                      const Color(0xFF59605D),
+                                      HeyLaneAppearance.darkMuted,
+                                    ),
                                   ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (branch.openingHours?.isNotEmpty ?? false) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              branch.openingHours!,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: context.heyLane.adaptive(
+                                  _green,
+                                  HeyLaneAppearance.darkAccent,
                                 ),
                               ),
                             ),
                           ],
-                        ),
-                        if (branch.openingHours?.isNotEmpty ?? false) ...[
-                          const SizedBox(height: 6),
-                          Text(
-                            branch.openingHours!,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: context.heyLane.adaptive(
-                                _green,
-                                HeyLaneAppearance.darkAccent,
+                          if (branch.distanceKm != null) ...[
+                            const SizedBox(height: 7),
+                            Text(
+                              context.tr('{0} km away', {
+                                '0': branch.distanceKm!.toStringAsFixed(1),
+                              }),
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: context.heyLane.adaptive(
+                                  _ink,
+                                  HeyLaneAppearance.darkText,
+                                ),
                               ),
                             ),
-                          ),
+                          ],
                         ],
-                        if (branch.distanceKm != null) ...[
-                          const SizedBox(height: 7),
-                          Text(
-                            context.tr('{0} km away', {
-                              '0': branch.distanceKm!.toStringAsFixed(1),
-                            }),
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: context.heyLane.adaptive(
-                                _ink,
-                                HeyLaneAppearance.darkText,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
+                      ),
                     ),
-                  ),
-                  Icon(
-                    Icons.chevron_right,
-                    color: context.heyLane.adaptive(
-                      _ink,
-                      HeyLaneAppearance.darkText,
+                    Icon(
+                      Icons.chevron_right,
+                      color: context.heyLane.adaptive(
+                        _ink,
+                        HeyLaneAppearance.darkText,
+                      ),
+                      size: 22,
                     ),
-                    size: 22,
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

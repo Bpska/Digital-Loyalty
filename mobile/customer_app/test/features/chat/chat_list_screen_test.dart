@@ -2,26 +2,7 @@ import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scanloyal_customer/features/chat/chat_providers.dart';
-import 'package:scanloyal_customer/features/notifications/domain/notification_models.dart';
-import 'package:scanloyal_customer/features/notifications/presentation/notifications_controller.dart';
 import 'package:scanloyal_customer/screens/chat_list_screen.dart';
-
-class _Inbox extends NotificationsController {
-  @override
-  Future<NotificationSnapshot> build() async => NotificationSnapshot(
-    items: List.generate(
-      35,
-      (i) => AppNotification(
-        id: '$i',
-        title: 'Notification $i',
-        body: 'An update from your neighborhood',
-        type: NotificationType.system,
-        createdAt: DateTime(2026),
-      ),
-    ),
-    updatedAt: DateTime(2026),
-  );
-}
 
 void main() {
   Future<void> open(WidgetTester tester) async {
@@ -34,7 +15,6 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          notificationsControllerProvider.overrideWith(_Inbox.new),
           chatFeedStreamProvider.overrideWith(
             (ref) => Stream.value({
               'threads': [
@@ -66,21 +46,20 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('search and All, Unread, Bookings controls remain usable', (
+  testWidgets('search and All, Status, Bookings controls remain usable', (
     tester,
   ) async {
     await open(tester);
     expect(find.text('Pine Cafe').hitTestable(), findsOneWidget);
+    await tester.tap(find.byTooltip('Search conversations'));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('chat-search')), 'Lake');
     await tester.pumpAndSettle();
     expect(find.text('Pine Cafe').hitTestable(), findsNothing);
     expect(find.text('Lake Hotel').hitTestable(), findsOneWidget);
-    await tester.tap(find.text('Unread').hitTestable());
+    await tester.tap(find.text('Status').hitTestable());
     await tester.pumpAndSettle();
-    expect(
-      find.text('No matching conversations').hitTestable(),
-      findsOneWidget,
-    );
+    expect(find.text('No business statuses yet').hitTestable(), findsOneWidget);
     await tester.tap(find.text('Bookings').hitTestable());
     await tester.pumpAndSettle();
     expect(find.text('Lake Hotel').hitTestable(), findsOneWidget);
@@ -127,17 +106,23 @@ void main() {
     expect(find.text('View my bookings').hitTestable(), findsNothing);
     expect(tester.takeException(), isNull);
   });
-  testWidgets('Lane Chat opens a populated, scrollable Notifications list', (
-    tester,
-  ) async {
-    await open(tester);
-    expect(find.text('Lane Chat'), findsOneWidget);
-    await tester.tap(find.byTooltip('Notifications'));
-    await tester.pumpAndSettle();
-    expect(find.text('Notification 0').hitTestable(), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Notification 20'), 330);
-    expect(find.text('Notification 20').hitTestable(), findsOneWidget);
-    expect(find.byTooltip('Notification options'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'Chat header keeps Profile and Search and supports swiping filters',
+    (tester) async {
+      await open(tester);
+      expect(find.text('Chat'), findsOneWidget);
+      expect(find.byTooltip('Notifications'), findsNothing);
+      expect(find.byTooltip('Profile'), findsOneWidget);
+      expect(find.byTooltip('Search conversations'), findsOneWidget);
+      final top = tester.getTopLeft(find.byType(TabBar));
+      await tester.fling(find.byType(TabBarView), const Offset(-350, 0), 700);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('No business statuses yet').hitTestable(),
+        findsOneWidget,
+      );
+      expect(tester.getTopLeft(find.byType(TabBar)), top);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

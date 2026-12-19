@@ -2,6 +2,7 @@ import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:scanloyal_customer/core/theme/app_colors.dart';
 import 'package:scanloyal_customer/core/theme/app_radius.dart';
 import 'package:scanloyal_customer/core/theme/app_spacing.dart';
+import 'package:scanloyal_customer/core/layout/responsive_layout.dart';
 
 class AppBottomSheet extends StatelessWidget {
   const AppBottomSheet({
@@ -27,65 +28,69 @@ class AppBottomSheet extends StatelessWidget {
     return showModalBottomSheet<T>(
       context: context,
       isScrollControlled: isScrollControlled,
+      useSafeArea: true,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: AppRadius.modalTopBorder,
       ),
-      builder: (context) => AppBottomSheet(
-        title: title,
-        subtitle: subtitle,
-        child: child,
-      ),
+      builder: (context) =>
+          AppBottomSheet(title: title, subtitle: subtitle, child: child),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     return SafeArea(
+      top: false,
       child: Padding(
-        padding: padding,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                      if (subtitle != null) ...[
-                        const SizedBox(height: 2),
+        padding: EdgeInsets.only(
+          bottom: ResponsiveLayout.keyboardInset(context),
+        ),
+        child: SingleChildScrollView(
+          padding: padding,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Text(
-                          subtitle!,
+                          title,
                           style: const TextStyle(
-                            fontSize: 13,
-                            color: AppColors.textMuted,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textPrimary,
                           ),
                         ),
+                        if (subtitle != null) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            subtitle!,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: AppColors.textMuted,
+                            ),
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.close_rounded),
-                  onPressed: () => Navigator.of(context).pop(),
-                  color: AppColors.textMuted,
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.md),
-            child,
-          ],
+                  IconButton(
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: () => Navigator.of(context).pop(),
+                    color: AppColors.textMuted,
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              child,
+            ],
+          ),
         ),
       ),
     );

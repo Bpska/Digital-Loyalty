@@ -1,4 +1,5 @@
 import 'package:scanloyal_customer/core/theme/flutter_material.dart';
+import 'package:scanloyal_customer/core/layout/responsive_layout.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:scanloyal_customer/features/chat/chat_providers.dart';
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
@@ -83,8 +84,9 @@ class _GroceryProductsScreenState extends State<GroceryProductsScreen> {
         if (cat != _selectedCategory) return false;
       }
       if (_query.isNotEmpty) {
-        final text = '${p['name'] ?? ''} ${p['brand'] ?? ''} ${p['category'] ?? ''}'
-            .toLowerCase();
+        final text =
+            '${p['name'] ?? ''} ${p['brand'] ?? ''} ${p['category'] ?? ''}'
+                .toLowerCase();
         if (!text.contains(_query)) return false;
       }
       return true;
@@ -123,7 +125,10 @@ class _GroceryProductsScreenState extends State<GroceryProductsScreen> {
               onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
               decoration: InputDecoration(
                 hintText: context.tr('Search groceries, staples, snacks...'),
-                prefixIcon: Icon(Icons.search_rounded, color: context.heyLane.muted),
+                prefixIcon: Icon(
+                  Icons.search_rounded,
+                  color: context.heyLane.muted,
+                ),
                 suffixIcon: _query.isNotEmpty
                     ? IconButton(
                         icon: const Icon(Icons.close_rounded, size: 18),
@@ -135,7 +140,10 @@ class _GroceryProductsScreenState extends State<GroceryProductsScreen> {
                     : null,
                 filled: true,
                 fillColor: context.heyLane.surface,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
                 border: OutlineInputBorder(
                   borderRadius: HeyLaneRadius.borderM,
                   borderSide: BorderSide(color: context.heyLane.border),
@@ -151,7 +159,9 @@ class _GroceryProductsScreenState extends State<GroceryProductsScreen> {
             SizedBox(
               height: 40,
               child: ListView.separated(
-                padding: const EdgeInsets.symmetric(horizontal: HeyLaneSpacing.screenMargin),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: HeyLaneSpacing.screenMargin,
+                ),
                 scrollDirection: Axis.horizontal,
                 itemCount: categories.length,
                 separatorBuilder: (_, _) => const SizedBox(width: 8),
@@ -171,28 +181,45 @@ class _GroceryProductsScreenState extends State<GroceryProductsScreen> {
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
                 : filtered.isEmpty
-                    ? Center(
-                        child: Text(
-                          context.tr('No matching products found'),
-                          style: HeyLaneType.body(color: context.heyLane.muted),
-                        ),
-                      )
-                    : GridView.builder(
-                        padding: const EdgeInsets.fromLTRB(
-                          HeyLaneSpacing.screenMargin,
-                          8,
-                          HeyLaneSpacing.screenMargin,
-                          32,
-                        ),
-                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          mainAxisSpacing: 12,
-                          crossAxisSpacing: 12,
-                          childAspectRatio: 0.80,
-                        ),
-                        itemCount: filtered.length,
-                        itemBuilder: (_, idx) => GroceryProductCard(product: filtered[idx]),
-                      ),
+                ? Center(
+                    child: Text(
+                      context.tr('No matching products found'),
+                      style: HeyLaneType.body(color: context.heyLane.muted),
+                    ),
+                  )
+                : ResponsiveContent(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final scaler = MediaQuery.textScalerOf(context);
+                        final columns = ResponsiveLayout.columns(
+                          constraints.deflate(
+                            const EdgeInsets.symmetric(horizontal: 20),
+                          ),
+                          minItemWidth: scaler.scale(14) > 21 ? 175 : 126,
+                          gap: 12,
+                          maxColumns: 4,
+                        );
+                        return GridView.builder(
+                          padding: const EdgeInsets.fromLTRB(
+                            HeyLaneSpacing.screenMargin,
+                            8,
+                            HeyLaneSpacing.screenMargin,
+                            32,
+                          ),
+                          gridDelegate:
+                              SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: columns,
+                                mainAxisSpacing: 12,
+                                crossAxisSpacing: 12,
+                                mainAxisExtent: 108 + scaler.scale(92),
+                              ),
+                          itemCount: filtered.length,
+                          itemBuilder: (_, idx) =>
+                              GroceryProductCard(product: filtered[idx]),
+                        );
+                      },
+                    ),
+                  ),
           ),
         ],
       ),
@@ -210,16 +237,22 @@ class GroceryProductCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final name = (product['name'] ?? '').toString().trim();
     final category = (product['category'] ?? '').toString().trim();
-    final packSize = (product['packSize'] ?? product['unit'] ?? '').toString().trim();
-    final sellingPrice = (product['sellingPrice'] as num?)?.toDouble() ??
+    final packSize = (product['packSize'] ?? product['unit'] ?? '')
+        .toString()
+        .trim();
+    final sellingPrice =
+        (product['sellingPrice'] as num?)?.toDouble() ??
         (product['mrp'] as num?)?.toDouble() ??
         0;
     final mrp = (product['mrp'] as num?)?.toDouble() ?? sellingPrice;
     final stockVal = product['stock'];
-    final inStock = product['inStock'] == true ||
+    final inStock =
+        product['inStock'] == true ||
         (product['inStock'] == null &&
             (stockVal == null || ((stockVal as num?)?.toDouble() ?? 1) > 0));
-    final imageUrl = (product['imageUrl'] ?? product['image'] ?? '').toString().trim();
+    final imageUrl = (product['imageUrl'] ?? product['image'] ?? '')
+        .toString()
+        .trim();
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -266,7 +299,9 @@ class GroceryProductCard extends StatelessWidget {
               style: TextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.w700,
-                color: inStock ? const Color(0xFF137333) : const Color(0xFFC5221F),
+                color: inStock
+                    ? const Color(0xFF137333)
+                    : const Color(0xFFC5221F),
               ),
             ),
           ),
@@ -275,8 +310,9 @@ class GroceryProductCard extends StatelessWidget {
             name,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: HeyLaneType.bodyS(color: context.heyLane.text)
-                .copyWith(fontWeight: FontWeight.w600),
+            style: HeyLaneType.bodyS(
+              color: context.heyLane.text,
+            ).copyWith(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 2),
           Text(
@@ -286,19 +322,20 @@ class GroceryProductCard extends StatelessWidget {
             style: HeyLaneType.caption(color: context.heyLane.muted),
           ),
           const SizedBox(height: 4),
-          Row(
+          Wrap(
+            spacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
                 '₹${sellingPrice.toStringAsFixed(0)}',
                 style: HeyLaneType.label(color: context.heyLane.text),
               ),
               if (mrp > sellingPrice) ...[
-                const SizedBox(width: 6),
                 Text(
                   '₹${mrp.toStringAsFixed(0)}',
-                  style: HeyLaneType.caption(color: context.heyLane.subtle).copyWith(
-                    decoration: TextDecoration.lineThrough,
-                  ),
+                  style: HeyLaneType.caption(
+                    color: context.heyLane.subtle,
+                  ).copyWith(decoration: TextDecoration.lineThrough),
                 ),
               ],
             ],

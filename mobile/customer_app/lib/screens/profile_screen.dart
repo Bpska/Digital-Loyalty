@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/core/layout/responsive_layout.dart';
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/screens/vibes_screen.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
@@ -25,7 +26,6 @@ import 'package:scanloyal_customer/screens/visiting_history_screen.dart';
 import 'package:scanloyal_customer/shell/app_shell_controller.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_radius.dart';
-import 'package:scanloyal_customer/theme/heylane_spacing.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
 import 'package:scanloyal_customer/theme/theme_mode_provider.dart';
 import 'package:scanloyal_customer/widgets/heylane_floating_tab_bar.dart';
@@ -165,6 +165,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final text = context.heyLane.text;
     showModalBottomSheet<void>(
       context: context,
+      useSafeArea: true,
       useRootNavigator: true,
       backgroundColor: bg,
       shape: const RoundedRectangleBorder(borderRadius: HeyLaneRadius.sheetTop),
@@ -225,6 +226,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
     showModalBottomSheet<void>(
       context: context,
+      useSafeArea: true,
       useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: bg,
@@ -434,6 +436,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
     showModalBottomSheet<void>(
       context: context,
+      useSafeArea: true,
       useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: bg,
@@ -513,6 +516,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
     showModalBottomSheet<void>(
       context: context,
+      useSafeArea: true,
       useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: bg,
@@ -766,7 +770,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           20,
           topPadding > 0 ? topPadding + 8 : 59,
           20,
-          HeyLaneSpacing.contentBottomPadding,
+          TabContentViewport.bottomGap(context, 24),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

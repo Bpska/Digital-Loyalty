@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/core/layout/responsive_layout.dart';
 import 'dart:async';
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
@@ -20,10 +21,12 @@ class ContactsPermissionScreen extends ConsumerStatefulWidget {
   const ContactsPermissionScreen({super.key, this.isOnboarding = true});
 
   @override
-  ConsumerState<ContactsPermissionScreen> createState() => _ContactsPermissionScreenState();
+  ConsumerState<ContactsPermissionScreen> createState() =>
+      _ContactsPermissionScreenState();
 }
 
-class _ContactsPermissionScreenState extends ConsumerState<ContactsPermissionScreen> {
+class _ContactsPermissionScreenState
+    extends ConsumerState<ContactsPermissionScreen> {
   bool _isLoading = false;
 
   Future<void> _onAllow() async {
@@ -35,11 +38,24 @@ class _ContactsPermissionScreenState extends ConsumerState<ContactsPermissionScr
       await showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
-          title:  Text(context.tr('Permission Required')),
-          content:  Text(context.tr('Contacts permission was permanently denied. Please enable it in app settings.')),
+          title: Text(context.tr('Permission Required')),
+          content: Text(
+            context.tr(
+              'Contacts permission was permanently denied. Please enable it in app settings.',
+            ),
+          ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child:  Text(context.tr('Cancel'))),
-            TextButton(onPressed: () { Navigator.pop(ctx); openAppSettings(); }, child:  Text(context.tr('Open Settings'))),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(context.tr('Cancel')),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                openAppSettings();
+              },
+              child: Text(context.tr('Open Settings')),
+            ),
           ],
         ),
       );
@@ -137,47 +153,83 @@ class _ContactsPermissionScreenState extends ConsumerState<ContactsPermissionScr
     return Scaffold(
       backgroundColor: context.heyLane.background,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: HeyLaneSpacing.screenMargin, vertical: 24),
+        child: ResponsiveFormScroll(
+          padding: const EdgeInsets.symmetric(
+            horizontal: HeyLaneSpacing.screenMargin,
+            vertical: 24,
+          ),
           child: Column(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              const Spacer(),
               Container(
-                width: 120, height: 120,
+                width: 120,
+                height: 120,
                 decoration: BoxDecoration(
                   color: HeyLaneColors.gold.withValues(alpha: 0.15),
                   shape: BoxShape.circle,
                 ),
                 child: const Center(
-                  child: HeyLaneIcon(HeyLaneIconName.uiStar, size: 48, color: HeyLaneColors.gold),
+                  child: HeyLaneIcon(
+                    HeyLaneIconName.uiStar,
+                    size: 48,
+                    color: HeyLaneColors.gold,
+                  ),
                 ),
               ),
               const SizedBox(height: 32),
-               Text(
+              Text(
                 context.tr('Find your friends'),
                 textAlign: TextAlign.center,
-                style: TextStyle(fontFamily: 'Bricolage Grotesque', fontSize: 24, fontWeight: FontWeight.w700, color: context.heyLane.text),
+                style: TextStyle(
+                  fontFamily: 'Bricolage Grotesque',
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
+                  color: context.heyLane.text,
+                ),
               ),
               const SizedBox(height: 12),
               Text(
-                context.tr('See which of your contacts are already on HeyLane. Follow them to see their Lane Vibes — reviews and tips about places in Bhubaneswar.'),
+                context.tr(
+                  'See which of your contacts are already on HeyLane. Follow them to see their Lane Vibes — reviews and tips about places in Bhubaneswar.',
+                ),
                 textAlign: TextAlign.center,
-                style: TextStyle(fontFamily: 'Geist', fontSize: 15, height: 1.5, color: context.heyLane.text.withValues(alpha: 0.6)),
+                style: TextStyle(
+                  fontFamily: 'Geist',
+                  fontSize: 15,
+                  height: 1.5,
+                  color: context.heyLane.text.withValues(alpha: 0.6),
+                ),
               ),
-              const Spacer(),
+              const SizedBox(height: 24),
               SizedBox(
-                width: double.infinity, height: 52,
+                width: double.infinity,
                 child: ElevatedButton(
                   onPressed: _isLoading ? null : _onAllow,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: HeyLaneColors.emerald,
                     foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
                     elevation: 0,
                   ),
                   child: _isLoading
-                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                      :  Text(context.tr('Allow Contacts'), style: TextStyle(fontFamily: 'Geist', fontSize: 16, fontWeight: FontWeight.w600)),
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Text(
+                          context.tr('Allow Contacts'),
+                          style: TextStyle(
+                            fontFamily: 'Geist',
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                 ),
               ),
               const SizedBox(height: 12),
@@ -185,7 +237,11 @@ class _ContactsPermissionScreenState extends ConsumerState<ContactsPermissionScr
                 onPressed: _isLoading ? null : _onSkip,
                 child: Text(
                   context.tr('Skip for now'),
-                  style: TextStyle(fontFamily: 'Geist', fontSize: 15, color: context.heyLane.text.withValues(alpha: 0.5)),
+                  style: TextStyle(
+                    fontFamily: 'Geist',
+                    fontSize: 15,
+                    color: context.heyLane.text.withValues(alpha: 0.5),
+                  ),
                 ),
               ),
               const SizedBox(height: 16),

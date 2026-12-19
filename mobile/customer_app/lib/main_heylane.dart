@@ -1,4 +1,5 @@
-import 'package:flutter/foundation.dart' show kReleaseMode;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb, kReleaseMode;
 import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -23,6 +24,9 @@ import 'package:scanloyal_customer/shell/app_shell_controller.dart';
 /// shell with no backend data.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  }
   // Reduce raster jank: cache images more aggressively and avoid unnecessary
   // platform view composition overhead.
   PaintingBinding.instance.imageCache.maximumSize = 150;
@@ -49,30 +53,42 @@ class HeyLaneApp extends ConsumerWidget {
         navigatorKey: AppShellController.shellNavigatorKey,
         navigatorObservers: [tracker.navigatorObserver],
         title: 'HeyLane',
-      debugShowCheckedModeBanner: false,
-      theme: HeyLaneTheme.lightTheme,
-      darkTheme: HeyLaneTheme.darkTheme,
-      themeMode: themeMode,
-      locale: locale,
-      supportedLocales: supportedAppLocales,
-      // These delegates match the SDK Material widgets used by our dependencies.
-      // ignore: deprecated_member_use
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      scrollBehavior: const _SmoothScrollBehavior(),
-      builder: (context, child) {
-        final dark = Theme.of(context).brightness == Brightness.dark;
-        return AnnotatedRegion<SystemUiOverlayStyle>(
-          value: (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
-              .copyWith(
-                statusBarColor: Colors.transparent,
-                systemNavigationBarColor: Theme.of(context).scaffoldBackgroundColor,
-                systemNavigationBarIconBrightness:
-                    dark ? Brightness.light : Brightness.dark,
+        debugShowCheckedModeBanner: false,
+        theme: HeyLaneTheme.lightTheme,
+        darkTheme: HeyLaneTheme.darkTheme,
+        themeMode: themeMode,
+        locale: locale,
+        supportedLocales: supportedAppLocales,
+        // These delegates match the SDK Material widgets used by our dependencies.
+        // ignore: deprecated_member_use
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        scrollBehavior: const _SmoothScrollBehavior(),
+        builder: (context, child) {
+          final dark = Theme.of(context).brightness == Brightness.dark;
+          final theme = Theme.of(context);
+          return ColoredBox(
+            color: theme.scaffoldBackgroundColor,
+            child: AnnotatedRegion<SystemUiOverlayStyle>(
+              value:
+                  (dark
+                          ? SystemUiOverlayStyle.light
+                          : SystemUiOverlayStyle.dark)
+                      .copyWith(
+                        statusBarColor: Colors.transparent,
+                        systemNavigationBarColor: Colors.transparent,
+                        systemNavigationBarIconBrightness: dark
+                            ? Brightness.light
+                            : Brightness.dark,
+                      ),
+              child: SafeArea(
+                top: false,
+                bottom: false,
+                child: HeyLaneTheme.readableText(context, child!),
               ),
-          child: HeyLaneTheme.readableText(context, child!),
-        );
-      },
-      home: const _AuthGate(),
+            ),
+          );
+        },
+        home: const _AuthGate(),
       ),
     );
   }
@@ -124,4 +140,3 @@ class _SmoothScrollBehavior extends ScrollBehavior {
     }
   }
 }
-

@@ -43,8 +43,9 @@ final class NestSupportRepository implements SupportRepository {
     final response = await _api.dio.get<dynamic>('/customer/support/feedback');
     final data = response.data;
     final payload = data is Map ? data['data'] : data;
-    if (payload is! List)
+    if (payload is! List) {
       throw const FormatException('Invalid feedback response');
+    }
     return [
       for (final item in payload)
         FeedbackThread.fromJson(Map<String, dynamic>.from(item as Map)),

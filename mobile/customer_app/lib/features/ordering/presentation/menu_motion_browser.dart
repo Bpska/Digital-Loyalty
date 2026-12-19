@@ -350,6 +350,7 @@ class _MenuMotionBrowserState extends State<MenuMotionBrowser>
     }
     await showModalBottomSheet<void>(
       context: context,
+      useSafeArea: true,
       isScrollControlled: true,
       backgroundColor: context.heyLane.surface,
       shape: const RoundedRectangleBorder(

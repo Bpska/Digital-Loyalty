@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/core/layout/responsive_layout.dart';
 import 'dart:math' as math;
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
@@ -638,7 +639,7 @@ class _PassesScreenState extends State<PassesScreen> {
                 ),
 
                 // 128px content bottom padding so items clear floating tab bar
-                const SizedBox(height: HeyLaneSpacing.contentBottomPadding),
+                SizedBox(height: TabContentViewport.bottomGap(context, 24)),
               ],
             ),
       ),
@@ -648,6 +649,7 @@ class _PassesScreenState extends State<PassesScreen> {
   Future<void> _showPassTermsSheet(BuildContext context) async {
     showModalBottomSheet<void>(
       context: context,
+      useSafeArea: true,
       useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: context.heyLane.surface,

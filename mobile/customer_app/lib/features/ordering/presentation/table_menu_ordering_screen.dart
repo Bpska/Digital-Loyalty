@@ -300,6 +300,7 @@ class _TableMenuOrderingScreenState
 
     final placedOrder = await showModalBottomSheet<Map<String, dynamic>>(
       context: context,
+      useSafeArea: true,
       isScrollControlled: true,
       useRootNavigator: true,
       backgroundColor: Colors.transparent,

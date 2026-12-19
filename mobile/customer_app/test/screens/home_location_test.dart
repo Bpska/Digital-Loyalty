@@ -59,6 +59,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(selectedTab, HeyLaneTab.laneMaps);
       expect(focusedLocation, isTrue);
+      location.detect(approximate: true);
+      await tester.pumpAndSettle();
+      expect(find.text('Bengaluru'), findsOneWidget);
+      expect(find.text('Approximate location'), findsOneWidget);
+      expect(find.text('Indiranagar, Bengaluru'), findsNothing);
       location.revoke();
       await tester.pumpAndSettle();
       expect(find.text('Indiranagar, Bengaluru'), findsNothing);
@@ -72,7 +77,7 @@ void main() {
 class _Location extends UserLocationController {
   @override
   UserLocationState build() => const UserLocationState();
-  void detect() => state = UserLocationState(
+  void detect({bool approximate = false}) => state = UserLocationState(
     fresh: true,
     location: SavedUserLocation(
       latitude: 12.9716,
@@ -80,6 +85,8 @@ class _Location extends UserLocationController {
       area: 'Indiranagar',
       city: 'Bengaluru',
       updatedAt: DateTime.now(),
+      accuracy: approximate ? 1500 : 15,
+      reducedAccuracy: approximate,
     ),
   );
   void revoke() =>

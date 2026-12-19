@@ -1,3 +1,8 @@
+import 'package:scanloyal_customer/core/layout/responsive_layout.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:scanloyal_customer/screens/place_page_screen.dart';
+import 'package:scanloyal_customer/widgets/heylane_avatar.dart';
+import 'package:scanloyal_customer/widgets/heylane_image.dart';
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/features/vibes/vibe_photo.dart';
 import 'package:scanloyal_customer/features/nearby/presentation/circle_picks_provider.dart';
@@ -7,17 +12,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
 import 'package:scanloyal_customer/features/chat/chat_providers.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
-import 'package:scanloyal_customer/theme/heylane_spacing.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
-import 'package:scanloyal_customer/widgets/heylane_button.dart';
-import 'package:scanloyal_customer/widgets/heylane_icon.dart';
 
 /// VibesScreen: "Lane Vibes" connected live to /customer/vibe & Business Admin LaneVibePage.
 class VibesScreen extends ConsumerStatefulWidget {
   final ScrollController? scrollController;
   final bool myReviewsOnly;
 
-  const VibesScreen({super.key, this.scrollController, this.myReviewsOnly = false});
+  const VibesScreen({
+    super.key,
+    this.scrollController,
+    this.myReviewsOnly = false,
+  });
 
   @override
   ConsumerState<VibesScreen> createState() => _VibesScreenState();
@@ -37,6 +43,11 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
   bool _loadError = false;
   int _loadRevision = 0;
   String _searchQuery = '';
+  bool _showSearch = false;
+  String _category = 'For You';
+  String? _city;
+  final _reactions = <String, Map<String, dynamic>>{};
+  final _changingReactions = <String>{};
   List<Map<String, dynamic>> _reviews = [];
   List<Map<String, dynamic>> _places = [];
   Map<String, String> _businessNameMap = {};
@@ -51,27 +62,53 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
     final revision = ++_loadRevision;
     final userId = ref.read(sessionControllerProvider).value?.user.id;
     if (widget.myReviewsOnly && userId == null) {
-      if (mounted) setState(() { _reviews = []; _places = []; _loading = false; _loadError = false; });
+      if (mounted)
+        setState(() {
+          _reviews = [];
+          _places = [];
+          _loading = false;
+          _loadError = false;
+        });
       return;
     }
-    if (mounted) setState(() { _loading = true; _loadError = false; if (widget.myReviewsOnly) _reviews = []; });
+    if (mounted)
+      setState(() {
+        _loading = true;
+        _loadError = false;
+        if (widget.myReviewsOnly) _reviews = [];
+      });
     try {
+      final reactions = userId == null || widget.myReviewsOnly
+          ? Future<dynamic>.value(const [])
+          : LaneChatApiClient.request('GET', '/customer/vibe/reactions')
+                .then((response) => response.data)
+                .catchError((Object _) => const <dynamic>[]);
       final results = await Future.wait<dynamic>([
-        LaneChatApiClient.request('GET', widget.myReviewsOnly ? '/customer/vibe/my-reviews' : '/customer/vibe').then((response) => response.data),
-        LaneChatApiClient.request('GET', '/customer/nearby-branches').then((response) => response.data)
+        LaneChatApiClient.request(
+          'GET',
+          widget.myReviewsOnly ? '/customer/vibe/my-reviews' : '/customer/vibe',
+        ).then((response) => response.data),
+        LaneChatApiClient.request('GET', '/customer/nearby-branches')
+            .then((response) => response.data)
             .catchError((Object _) => <String, dynamic>{'items': []}),
+        reactions,
       ]);
 
-      if (results[0] is! Map || (results[0] as Map)['reviews'] is! List) throw const FormatException();
+      if (results[0] is! Map || (results[0] as Map)['reviews'] is! List)
+        throw const FormatException();
       final vibeData = Map<String, dynamic>.from(results[0] as Map);
-      final rawReviews = (vibeData['reviews'] as List?)
+      final rawReviews =
+          (vibeData['reviews'] as List?)
               ?.whereType<Map>()
               .map((e) => Map<String, dynamic>.from(e))
               .toList() ??
           [];
 
-      final nearbyData = results[1] is Map ? Map<String, dynamic>.from(results[1] as Map) : <String, dynamic>{};
-      final rawPlaces = (nearbyData['items'] as List?)
+      final nearbyData = results[1] is Map
+          ? Map<String, dynamic>.from(results[1] as Map)
+          : <String, dynamic>{};
+      final rawPlaces =
+          (nearbyData['items'] as List?)
               ?.whereType<Map>()
               .map((e) => Map<String, dynamic>.from(e))
               .toList() ??
@@ -80,24 +117,38 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
       final nameMap = <String, String>{};
       for (final p in rawPlaces) {
         final bid = p['businessId']?.toString() ?? '';
-        final bname = p['businessName']?.toString() ?? p['branchName']?.toString() ?? '';
+        final bname =
+            p['businessName']?.toString() ?? p['branchName']?.toString() ?? '';
         if (bid.isNotEmpty && bname.isNotEmpty) {
           nameMap[bid] = bname;
         }
       }
 
-      if (!mounted || revision != _loadRevision ||
-          (widget.myReviewsOnly && ref.read(sessionControllerProvider).value?.user.id != userId)) {
+      if (!mounted ||
+          revision != _loadRevision ||
+          ref.read(sessionControllerProvider).value?.user.id != userId) {
         return;
       }
       setState(() {
         _reviews = rawReviews;
         _places = rawPlaces;
         _businessNameMap = nameMap;
+        final rows = results[2];
+        _reactions.clear();
+        if (rows is List) {
+          for (final row in rows.whereType<Map>()) {
+            final id = row['reviewId']?.toString();
+            if (id != null) _reactions[id] = Map<String, dynamic>.from(row);
+          }
+        }
         _loading = false;
       });
     } catch (_) {
-      if (mounted && revision == _loadRevision) setState(() { _loading = false; _loadError = true; });
+      if (mounted && revision == _loadRevision)
+        setState(() {
+          _loading = false;
+          _loadError = true;
+        });
     }
   }
 
@@ -106,7 +157,9 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
     final text = context.heyLane.text;
     final muted = context.heyLane.muted;
 
-    Map<String, dynamic>? selectedPlace = _places.isNotEmpty ? _places.first : null;
+    Map<String, dynamic>? selectedPlace = _places.isNotEmpty
+        ? _places.first
+        : null;
     String placeSearch = '';
     int selectedRating = 5;
     final Set<String> selectedTags = {'Cozy Aesthetics'};
@@ -118,6 +171,7 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
 
     showModalBottomSheet<void>(
       context: context,
+      useSafeArea: true,
       isScrollControlled: true,
       useRootNavigator: true,
       backgroundColor: bg,
@@ -126,7 +180,12 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
       ),
       builder: (ctx) => StatefulBuilder(
         builder: (modalCtx, setModalState) => Padding(
-          padding: EdgeInsets.fromLTRB(20, 16, 20, MediaQuery.of(modalCtx).viewInsets.bottom + 24),
+          padding: EdgeInsets.fromLTRB(
+            20,
+            16,
+            20,
+            MediaQuery.of(modalCtx).viewInsets.bottom + 24,
+          ),
           child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -143,29 +202,44 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                Text(context.tr('Share a Lane Vibe'), style: HeyLaneType.title2(color: text)),
+                Text(
+                  context.tr('Share a Lane Vibe'),
+                  style: HeyLaneType.title2(color: text),
+                ),
                 const SizedBox(height: 4),
                 Text(
-                  context.tr('Your vibe is sent directly to the business owner in real time.'),
+                  context.tr(
+                    'Your vibe is sent directly to the business owner in real time.',
+                  ),
                   style: HeyLaneType.caption(color: muted),
                 ),
                 const SizedBox(height: 16),
 
                 // Search & Select Place
-                Text(context.tr('Search Business'), style: HeyLaneType.label(color: text)),
+                Text(
+                  context.tr('Search Business'),
+                  style: HeyLaneType.label(color: text),
+                ),
                 const SizedBox(height: 6),
                 if (_places.isEmpty)
-                  Text(context.tr('No nearby places found yet.'), style: HeyLaneType.caption(color: muted))
+                  Text(
+                    context.tr('No nearby places found yet.'),
+                    style: HeyLaneType.caption(color: muted),
+                  )
                 else ...[
                   TextField(
-                    onChanged: (val) => setModalState(() => placeSearch = val.trim()),
+                    onChanged: (val) =>
+                        setModalState(() => placeSearch = val.trim()),
                     style: HeyLaneType.body(color: text),
                     decoration: InputDecoration(
                       hintText: context.tr('Search a café, hotel, or salon...'),
                       prefixIcon: const Icon(Icons.search_rounded, size: 20),
                       filled: true,
                       fillColor: context.heyLane.background,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide(color: context.heyLane.border),
@@ -180,32 +254,53 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
                         final matches = placeSearch.isEmpty
                             ? _places.take(6).toList()
                             : _places.where((p) {
-                                final n = (p['businessName'] ?? p['branchName'] ?? '').toString().toLowerCase();
+                                final n =
+                                    (p['businessName'] ?? p['branchName'] ?? '')
+                                        .toString()
+                                        .toLowerCase();
                                 return n.contains(placeSearch.toLowerCase());
                               }).toList();
                         if (matches.isEmpty) {
                           return Padding(
                             padding: const EdgeInsets.symmetric(vertical: 8),
-                            child: Text(context.tr('No matching businesses'), style: HeyLaneType.caption(color: muted)),
+                            child: Text(
+                              context.tr('No matching businesses'),
+                              style: HeyLaneType.caption(color: muted),
+                            ),
                           );
                         }
                         return ListView.separated(
                           shrinkWrap: true,
                           itemCount: matches.length,
-                          separatorBuilder: (_, __) => const SizedBox(height: 6),
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(height: 6),
                           itemBuilder: (_, idx) {
                             final p = matches[idx];
-                            final name = p['businessName']?.toString() ?? p['branchName']?.toString() ?? context.tr('Place');
-                            final selected = selectedPlace?['businessId'] == p['businessId'] && selectedPlace?['branchId'] == p['branchId'];
+                            final name =
+                                p['businessName']?.toString() ??
+                                p['branchName']?.toString() ??
+                                context.tr('Place');
+                            final selected =
+                                selectedPlace?['businessId'] ==
+                                    p['businessId'] &&
+                                selectedPlace?['branchId'] == p['branchId'];
                             return GestureDetector(
-                              onTap: () => setModalState(() => selectedPlace = p),
+                              onTap: () =>
+                                  setModalState(() => selectedPlace = p),
                               child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 10,
+                                ),
                                 decoration: BoxDecoration(
-                                  color: selected ? context.heyLane.selection : context.heyLane.background,
+                                  color: selected
+                                      ? context.heyLane.selection
+                                      : context.heyLane.background,
                                   borderRadius: BorderRadius.circular(12),
                                   border: Border.all(
-                                    color: selected ? HeyLaneColors.emerald : context.heyLane.border,
+                                    color: selected
+                                        ? HeyLaneColors.emerald
+                                        : context.heyLane.border,
                                   ),
                                 ),
                                 child: Row(
@@ -213,20 +308,29 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
                                     Icon(
                                       Icons.storefront_outlined,
                                       size: 18,
-                                      color: selected ? HeyLaneColors.emeraldDark : muted,
+                                      color: selected
+                                          ? HeyLaneColors.emeraldDark
+                                          : muted,
                                     ),
                                     const SizedBox(width: 8),
                                     Expanded(
                                       child: Text(
                                         name,
-                                        style: HeyLaneType.body(color: text).copyWith(
-                                          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                                        ),
+                                        style: HeyLaneType.body(color: text)
+                                            .copyWith(
+                                              fontWeight: selected
+                                                  ? FontWeight.w700
+                                                  : FontWeight.w500,
+                                            ),
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
                                     if (selected)
-                                      const Icon(Icons.check_circle_rounded, size: 18, color: HeyLaneColors.emerald),
+                                      const Icon(
+                                        Icons.check_circle_rounded,
+                                        size: 18,
+                                        color: HeyLaneColors.emerald,
+                                      ),
                                   ],
                                 ),
                               ),
@@ -240,7 +344,10 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
 
                 const SizedBox(height: 16),
                 // Rating stars
-                Text(context.tr('Your Rating'), style: HeyLaneType.label(color: text)),
+                Text(
+                  context.tr('Your Rating'),
+                  style: HeyLaneType.label(color: text),
+                ),
                 const SizedBox(height: 6),
                 Row(
                   children: List.generate(5, (idx) {
@@ -248,10 +355,16 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
                     final filled = star <= selectedRating;
                     return IconButton(
                       padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-                      onPressed: () => setModalState(() => selectedRating = star),
+                      constraints: const BoxConstraints(
+                        minWidth: 40,
+                        minHeight: 40,
+                      ),
+                      onPressed: () =>
+                          setModalState(() => selectedRating = star),
                       icon: Icon(
-                        filled ? Icons.star_rounded : Icons.star_outline_rounded,
+                        filled
+                            ? Icons.star_rounded
+                            : Icons.star_outline_rounded,
                         size: 34,
                         color: filled ? HeyLaneColors.gold : muted,
                       ),
@@ -261,7 +374,10 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
 
                 const SizedBox(height: 12),
                 // Vibe Tags
-                Text(context.tr('Vibe Tags'), style: HeyLaneType.label(color: text)),
+                Text(
+                  context.tr('Vibe Tags'),
+                  style: HeyLaneType.label(color: text),
+                ),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
@@ -281,22 +397,35 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
                         });
                       },
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 7,
+                        ),
                         decoration: BoxDecoration(
-                          color: active ? HeyLaneColors.emerald : (context.heyLane.background),
+                          color: active
+                              ? HeyLaneColors.emerald
+                              : (context.heyLane.background),
                           borderRadius: BorderRadius.circular(999),
                           border: Border.all(
-                            color: active ? HeyLaneColors.emerald : (context.heyLane.border),
+                            color: active
+                                ? HeyLaneColors.emerald
+                                : (context.heyLane.border),
                           ),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(icon, size: 15, color: active ? Colors.white : text),
+                            Icon(
+                              icon,
+                              size: 15,
+                              color: active ? Colors.white : text,
+                            ),
                             const SizedBox(width: 6),
                             Text(
                               context.tr(tag),
-                              style: HeyLaneType.caption(color: active ? Colors.white : text).copyWith(fontWeight: FontWeight.w600),
+                              style: HeyLaneType.caption(
+                                color: active ? Colors.white : text,
+                              ).copyWith(fontWeight: FontWeight.w600),
                             ),
                           ],
                         ),
@@ -310,8 +439,10 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
                   onChanged: (value) => comment = value,
                   maxLines: 3,
                   style: HeyLaneType.body(color: text),
-                  decoration:  InputDecoration(
-                    hintText: context.tr('Share what you loved about the ambience, food, or service...'),
+                  decoration: InputDecoration(
+                    hintText: context.tr(
+                      'Share what you loved about the ambience, food, or service...',
+                    ),
                   ),
                 ),
 
@@ -334,7 +465,9 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: HeyLaneColors.emerald,
                       foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
                     ),
                     onPressed: submitting || selectedPlace == null
                         ? null
@@ -345,25 +478,42 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
                               photoError = null;
                             });
                             try {
-                              final user = ref.read(sessionControllerProvider).asData?.value?.user;
-                              final bizId = selectedPlace?['businessId']?.toString() ?? '';
-                              final branchId = selectedPlace?['branchId']?.toString() ?? '';
+                              final user = ref
+                                  .read(sessionControllerProvider)
+                                  .asData
+                                  ?.value
+                                  ?.user;
+                              final bizId =
+                                  selectedPlace?['businessId']?.toString() ??
+                                  '';
+                              final branchId =
+                                  selectedPlace?['branchId']?.toString() ?? '';
                               await LaneChatApiClient.request(
                                 'POST',
-                                user == null ? '/customer/vibe/reviews' : '/customer/vibe/my-reviews',
-                                onSendProgress: photo == null ? null : (sent, total) {
-                                  if (modalCtx.mounted && total > 0) {
-                                    setModalState(() => photoProgress = sent / total);
-                                  }
-                                },
+                                user == null
+                                    ? '/customer/vibe/reviews'
+                                    : '/customer/vibe/my-reviews',
+                                onSendProgress: photo == null
+                                    ? null
+                                    : (sent, total) {
+                                        if (modalCtx.mounted && total > 0) {
+                                          setModalState(
+                                            () => photoProgress = sent / total,
+                                          );
+                                        }
+                                      },
                                 data: {
                                   if (photo != null) 'image': photo!.dataUrl,
                                   if (bizId.isNotEmpty) 'businessId': bizId,
                                   if (branchId.isNotEmpty) 'branchId': branchId,
-                                  if (user?.name != null && user!.name.isNotEmpty) 'guestName': user.name,
+                                  if (user?.name != null &&
+                                      user!.name.isNotEmpty)
+                                    'guestName': user.name,
                                   'rating': selectedRating,
-                                  if (selectedTags.isNotEmpty) 'vibeTags': selectedTags.toList(),
-                                  if (comment.trim().isNotEmpty) 'comment': comment.trim(),
+                                  if (selectedTags.isNotEmpty)
+                                    'vibeTags': selectedTags.toList(),
+                                  if (comment.trim().isNotEmpty)
+                                    'comment': comment.trim(),
                                 },
                               );
                               if (mounted) ref.invalidate(circlePicksProvider);
@@ -371,9 +521,13 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
                               await _loadVibesAndPlaces();
                               if (context.mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                   SnackBar(
+                                  SnackBar(
                                     backgroundColor: HeyLaneColors.emerald,
-                                    content: Text(context.tr('Your Lane Vibe has been shared!')),
+                                    content: Text(
+                                      context.tr(
+                                        'Your Lane Vibe has been shared!',
+                                      ),
+                                    ),
                                   ),
                                 );
                               }
@@ -382,18 +536,29 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
                                 setModalState(() {
                                   submitting = false;
                                   if (photo != null) {
-                                    photoError = 'Could not submit this photo. Try again or remove it.';
+                                    photoError =
+                                        'Could not submit this photo. Try again or remove it.';
                                   }
                                 });
                               }
                               if (context.mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                   SnackBar(content: Text(context.tr('Could not share vibe. Please try again.'))),
+                                  SnackBar(
+                                    content: Text(
+                                      context.tr(
+                                        'Could not share vibe. Please try again.',
+                                      ),
+                                    ),
+                                  ),
                                 );
                               }
                             }
                           },
-                    child: Text(submitting ? context.tr('Submitting...') : context.tr('Submit your vibe')),
+                    child: Text(
+                      submitting
+                          ? context.tr('Submitting...')
+                          : context.tr('Submit your vibe'),
+                    ),
                   ),
                 ),
               ],
@@ -404,290 +569,863 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final userId = ref.watch(sessionControllerProvider.select((state) => state.value?.user.id));
-    ref.listen(sessionControllerProvider.select((state) => state.value?.user.id), (previous, next) {
-      if (widget.myReviewsOnly && previous != next) _loadVibesAndPlaces();
-    });
-    final signedOut = widget.myReviewsOnly && userId == null;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = context.heyLane.background;
-    final cardColor = context.heyLane.surface;
-    final borderColor = context.heyLane.border;
-    final textColor = context.heyLane.text;
-    final mutedColor = context.heyLane.muted;
+  static const _filters = [
+    ('For You', Icons.home_outlined),
+    ('Stays', Icons.bed_outlined),
+    ('Food', Icons.restaurant_outlined),
+    ('Events', Icons.event_outlined),
+    ('Experiences', Icons.auto_awesome_outlined),
+  ];
 
-    return Scaffold(
-      backgroundColor: bgColor,
-      body: SafeArea(
-        bottom: false,
-        child: RefreshIndicator(
-          color: HeyLaneColors.emerald,
-          onRefresh: _loadVibesAndPlaces,
-          child: ListView(
-            controller: widget.scrollController,
-            physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-            padding: const EdgeInsets.fromLTRB(
-              HeyLaneSpacing.screenMargin,
-              14,
-              HeyLaneSpacing.screenMargin,
-              HeyLaneSpacing.contentBottomPadding,
-            ),
-            children: [
-              // Header
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  String _business(Map<String, dynamic> review) =>
+      (review['businessName'] ??
+              _businessNameMap[review['businessId']?.toString()] ??
+              '')
+          .toString();
+
+  Map<String, dynamic>? _place(Map<String, dynamic> review) {
+    final branchId = review['branchId']?.toString();
+    return _places
+            .where((place) => branchId != null && place['id'] == branchId)
+            .firstOrNull ??
+        _places
+            .where((place) => place['businessId'] == review['businessId'])
+            .firstOrNull;
+  }
+
+  String _categoryFor(Map<String, dynamic> review) {
+    final raw =
+        (review['businessCategory'] ?? _place(review)?['category'] ?? '')
+            .toString()
+            .toUpperCase();
+    if (raw.contains('HOTEL') || raw.contains('STAY') || raw.contains('RESORT'))
+      return 'Stays';
+    if (raw.contains('CAFE') ||
+        raw.contains('RESTAURANT') ||
+        raw.contains('FOOD') ||
+        raw.contains('DINING'))
+      return 'Food';
+    if (raw.contains('EVENT')) return 'Events';
+    return 'Experiences';
+  }
+
+  String _cityFor(Map<String, dynamic> review) =>
+      (review['city'] ?? _place(review)?['city'] ?? '').toString().trim();
+
+  List<String> _photos(Map<String, dynamic> review) {
+    final raw = review['photos'];
+    return raw is List
+        ? raw.whereType<String>().where((url) => url.trim().isNotEmpty).toList()
+        : const [];
+  }
+
+  String _dateLabel(Map<String, dynamic> review) {
+    final created = DateTime.tryParse(
+      review['createdAt']?.toString() ?? '',
+    )?.toLocal();
+    if (created == null)
+      return review['date']?.toString() ?? context.tr('Recently');
+    final elapsed = DateTime.now().difference(created);
+    if (elapsed.inMinutes < 1) return context.tr('Just now');
+    if (elapsed.inHours < 1) return '${elapsed.inMinutes}m ago';
+    if (elapsed.inDays < 1) return '${elapsed.inHours}h ago';
+    return MaterialLocalizations.of(context).formatMediumDate(created);
+  }
+
+  void _notice(String message) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(context.tr(message))));
+  }
+
+  Future<void> _toggleReaction(
+    Map<String, dynamic> review,
+    String action,
+  ) async {
+    final userId = ref.read(sessionControllerProvider).value?.user.id;
+    if (userId == null) {
+      _notice('Sign in to react to a vibe.');
+      return;
+    }
+    final id = review['id']?.toString() ?? '';
+    if (id.isEmpty || !_changingReactions.add(id)) return;
+    setState(() {});
+    final selected = _reactions[id]?[action] == true;
+    try {
+      final response = await LaneChatApiClient.request(
+        'PATCH',
+        '/customer/vibe/reviews/${Uri.encodeComponent(id)}/reaction',
+        data: {action: !selected},
+      );
+      if (response.data is! Map) throw const FormatException();
+      if (!mounted ||
+          ref.read(sessionControllerProvider).value?.user.id != userId)
+        return;
+      final result = response.data as Map;
+      setState(() {
+        _reactions[id] = {...?_reactions[id], action: result[action] == true};
+        final row = _reviews.where((item) => item['id'] == id).firstOrNull;
+        if (row != null && result['likeCount'] is num)
+          row['likeCount'] = result['likeCount'];
+      });
+    } catch (_) {
+      if (mounted) _notice('Could not update this vibe. Please try again.');
+    } finally {
+      if (mounted) setState(() => _changingReactions.remove(id));
+    }
+  }
+
+  void _showComments(Map<String, dynamic> review, bool signedIn) {
+    final id = review['id']?.toString() ?? '';
+    if (id.isEmpty) return;
+    showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (_) => _VibeComments(
+        id: id,
+        signedIn: signedIn,
+        onCountChanged: (count) {
+          if (!mounted) return;
+          final row = _reviews.where((item) => item['id'] == id).firstOrNull;
+          if (row != null) setState(() => row['commentCount'] = count);
+        },
+      ),
+    );
+  }
+
+  void _openPlace(Map<String, dynamic> review) {
+    final businessId = review['businessId']?.toString() ?? '';
+    if (businessId.isEmpty) return;
+    final place = _place(review);
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => PlacePageScreen(
+          businessId: businessId,
+          branchId: (review['branchId'] ?? place?['id'])?.toString(),
+          placeName: _business(review),
+          businessType: (review['businessCategory'] ?? place?['category'])
+              ?.toString(),
+          address: place?['address']?.toString(),
+        ),
+      ),
+    );
+  }
+
+  void _openPhotos(List<String> urls, String name, int index) {
+    Navigator.of(context, rootNavigator: true).push<void>(
+      MaterialPageRoute(
+        builder: (_) => PlaceMediaGalleryScreen(
+          placeName: name,
+          initialIndex: index,
+          media: [
+            for (final url in urls) {'url': url, 'type': 'IMAGE'},
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _photoCollage(List<String> urls, String name) {
+    if (urls.isEmpty) return const SizedBox.shrink();
+    Widget tile(int index, {bool showMore = false}) => GestureDetector(
+      onTap: () => _openPhotos(urls, name, index),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            HeyLaneNetworkImage(url: urls[index], fit: BoxFit.cover),
+            if (showMore)
+              Positioned(
+                bottom: 7,
+                right: 7,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.7),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    '+${urls.length - 3}',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: AspectRatio(
+        aspectRatio: urls.length == 1 ? 1.7 : 2.15,
+        child: urls.length == 1
+            ? tile(0)
+            : Row(
                 children: [
-                  if (widget.myReviewsOnly)
-                    IconButton(tooltip: context.tr('Back'), onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back)),
-                  Expanded(child: Column(
+                  Expanded(flex: 7, child: tile(0)),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    flex: 3,
+                    child: urls.length == 2
+                        ? tile(1)
+                        : Column(
+                            children: [
+                              Expanded(child: tile(1)),
+                              const SizedBox(height: 4),
+                              Expanded(
+                                child: tile(2, showMore: urls.length > 3),
+                              ),
+                            ],
+                          ),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+
+  Widget _reviewCard(Map<String, dynamic> review, bool signedIn) {
+    final appearance = context.heyLane;
+    final name = review['guestName']?.toString() ?? context.tr('Guest');
+    final business = _business(review);
+    final city = _cityFor(review);
+    final comment = review['comment']?.toString().trim() ?? '';
+    final reply = review['reply']?.toString().trim() ?? '';
+    final id = review['id']?.toString() ?? '';
+    final liked = _reactions[id]?['liked'] == true;
+    final saved = _reactions[id]?['saved'] == true;
+    final busy = _changingReactions.contains(id);
+    final photos = _photos(review);
+    final rating = review['rating'];
+    return Card(
+      color: appearance.surface,
+      margin: const EdgeInsets.only(bottom: 12),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(17),
+        side: BorderSide(color: appearance.border.withValues(alpha: .5)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(13),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                HeyLaneAvatar(
+                  name: name,
+                  imageUrl: review['guestAvatar']?.toString(),
+                  size: 43,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(context.tr(widget.myReviewsOnly ? 'My Reviews' : 'Lane Vibes'), style: HeyLaneType.title1(color: textColor)),
-                      const SizedBox(height: 2),
                       Text(
-                        context.tr(widget.myReviewsOnly ? 'Your submitted Lane Vibes' : 'Live community vibes synced with local businesses'),
-                        style: HeyLaneType.caption(color: mutedColor),
+                        name,
+                        style: HeyLaneType.bodyL(
+                          color: appearance.text,
+                        ).copyWith(fontWeight: FontWeight.w800),
+                      ),
+                      Text(
+                        [
+                          if (city.isNotEmpty) city,
+                          _dateLabel(review),
+                        ].join(' · '),
+                        style: HeyLaneType.bodyS(color: appearance.muted),
                       ),
                     ],
-                  )),
-                  if (!signedOut)
-                  GestureDetector(
-                    onTap: () => _openShareVibeSheet(context, isDark),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: HeyLaneColors.emerald,
-                        borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+                if (rating is num)
+                  Text(
+                    rating.toStringAsFixed(1),
+                    style: HeyLaneType.label(color: appearance.accent),
+                  ),
+              ],
+            ),
+            if (comment.isNotEmpty) ...[
+              const SizedBox(height: 9),
+              Text(comment, style: HeyLaneType.body(color: appearance.text)),
+            ],
+            if (widget.myReviewsOnly)
+              VibeReviewPhoto(photos: review['photos'])
+            else
+              _photoCollage(photos, business.isEmpty ? name : business),
+            if (business.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              ActionChip(
+                avatar: Icon(
+                  _categoryFor(review) == 'Stays'
+                      ? Icons.bed_outlined
+                      : Icons.place_outlined,
+                  size: 17,
+                ),
+                backgroundColor: appearance.selection,
+                label: Text(
+                  business,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                onPressed: review['businessId'] == null
+                    ? null
+                    : () => _openPlace(review),
+              ),
+            ],
+            if (reply.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                context.tr('Reply from {0}', {
+                  '0':
+                      review['repliedBy']?.toString() ??
+                      context.tr('Business Owner'),
+                }),
+                style: HeyLaneType.label(color: appearance.accent),
+              ),
+              Text(
+                reply,
+                style: HeyLaneType.bodyS(color: appearance.secondaryText),
+              ),
+            ],
+            if (!widget.myReviewsOnly && id.isNotEmpty)
+              Row(
+                children: [
+                  IconButton(
+                    tooltip: context.tr(liked ? 'Unlike' : 'Like'),
+                    onPressed: busy
+                        ? null
+                        : () => _toggleReaction(review, 'liked'),
+                    icon: Icon(
+                      liked ? Icons.favorite : Icons.favorite_border,
+                      color: liked ? appearance.accent : null,
+                    ),
+                  ),
+                  if (review['likeCount'] != null)
+                    Text('${review['likeCount']}'),
+                  IconButton(
+                    tooltip: context.tr('Comments'),
+                    onPressed: () => _showComments(review, signedIn),
+                    icon: const Icon(Icons.chat_bubble_outline, size: 21),
+                  ),
+                  if (review['commentCount'] != null)
+                    Text('${review['commentCount']}'),
+                  IconButton(
+                    tooltip: context.tr('Share vibe'),
+                    onPressed: () => SharePlus.instance.share(
+                      ShareParams(
+                        text: [
+                          name,
+                          comment,
+                          business,
+                        ].where((value) => value.isNotEmpty).join('\n'),
                       ),
-                      child:  Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.add_rounded, size: 16, color: Colors.white),
-                          SizedBox(width: 4),
-                          Text(
-                            context.tr('Share'),
-                            style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700),
-                          ),
-                        ],
-                      ),
+                    ),
+                    icon: const Icon(Icons.send_outlined, size: 21),
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    tooltip: context.tr(
+                      saved ? 'Remove saved vibe' : 'Save vibe',
+                    ),
+                    onPressed: busy
+                        ? null
+                        : () => _toggleReaction(review, 'saved'),
+                    icon: Icon(
+                      saved ? Icons.bookmark : Icons.bookmark_border,
+                      color: saved ? appearance.accent : null,
                     ),
                   ),
                 ],
               ),
+          ],
+        ),
+      ),
+    );
+  }
 
-              const SizedBox(height: 14),
-              TextField(
-                onChanged: (v) => setState(() => _searchQuery = v.trim().toLowerCase()),
-                style: HeyLaneType.body(color: textColor),
-                decoration: InputDecoration(
-                  hintText: context.tr('Search business to see Lane Vibe details...'),
-                  prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                  filled: true,
-                  fillColor: cardColor,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: borderColor),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: borderColor),
-                  ),
+  Widget _topicRail(bool isDark) {
+    final cities = <String, String?>{};
+    final categories = <String, String?>{};
+    for (final review in _reviews) {
+      final photo = _photos(review).firstOrNull;
+      final city = _cityFor(review);
+      if (city.isNotEmpty && (cities[city] == null)) cities[city] = photo;
+      final category = _categoryFor(review);
+      if (categories[category] == null) categories[category] = photo;
+    }
+    Widget circle(
+      String label,
+      String? photo,
+      IconData icon,
+      VoidCallback onTap, {
+      bool create = false,
+    }) {
+      return SizedBox(
+        width: 77,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(20),
+          child: Column(
+            children: [
+              Container(
+                width: 57,
+                height: 57,
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: context.heyLane.selection,
+                  border: create
+                      ? null
+                      : Border.all(color: context.heyLane.accent, width: 1.5),
+                ),
+                child: ClipOval(
+                  child: photo == null
+                      ? Icon(icon, size: 24, color: context.heyLane.accent)
+                      : HeyLaneNetworkImage(url: photo, fit: BoxFit.cover),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 5),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: HeyLaneType.label(color: context.heyLane.text),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
 
-              if (_loading)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 64),
-                  child: Center(child: CircularProgressIndicator(color: HeyLaneColors.emerald)),
-                )
-              else if (_loadError)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 48),
-                  child: Column(children: [
-                    Text(context.tr('Could not load reviews. Please try again.')),
-                    TextButton(onPressed: _loadVibesAndPlaces, child: Text(context.tr('Retry'))),
-                  ]),
-                )
-              else if (_reviews.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 48),
-                  child: Column(
-                    children: [
-                      Container(
-                        width: 64,
-                        height: 64,
-                        decoration: BoxDecoration(
-                          color: cardColor,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: borderColor),
-                        ),
-                        child: Center(
-                          child: HeyLaneIcon(HeyLaneIconName.uiCircle, size: 28, color: mutedColor),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(context.tr(signedOut ? 'Sign in to see your reviews.' : widget.myReviewsOnly ? 'No reviews yet' : 'No vibes yet'), style: HeyLaneType.title3(color: textColor)),
-                      const SizedBox(height: 8),
-                      Text(
-                        context.tr(widget.myReviewsOnly ? 'Your submitted reviews will appear here.' : 'Be the first to share an ambience note or rating about a place.'),
-                        style: HeyLaneType.body(color: mutedColor),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 20),
-                      if (!signedOut) HeyLaneButton.primary(
-                        label: context.tr('Share a vibe'),
-                        onPressed: () => _openShareVibeSheet(context, isDark),
-                      ),
-                    ],
-                  ),
-                )
-              else ...() {
-                final filteredReviews = _searchQuery.isEmpty
-                    ? _reviews
-                    : _reviews.where((rev) {
-                        final bizId = rev['businessId']?.toString() ?? '';
-                        final bizName = (rev['businessName']?.toString() ?? _businessNameMap[bizId] ?? '').toLowerCase();
-                        final comment = (rev['comment'] ?? '').toString().toLowerCase();
-                        final guest = (rev['guestName'] ?? '').toString().toLowerCase();
-                        return bizName.contains(_searchQuery) ||
-                            comment.contains(_searchQuery) ||
-                            guest.contains(_searchQuery);
-                      }).toList();
-                if (filteredReviews.isEmpty) {
-                  return [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 36),
-                      child: Center(
-                        child: Text(
-                          context.tr('No matching vibes found'),
-                          style: HeyLaneType.body(color: mutedColor),
-                        ),
-                      ),
-                    ),
-                  ];
-                }
-                return filteredReviews.map((rev) {
-                  final guestName = rev['guestName']?.toString() ?? context.tr('Verified Guest');
-                  final rating = (rev['rating'] as num?)?.toInt() ?? 5;
-                  final createdAt = DateTime.tryParse(rev['createdAt']?.toString() ?? '');
-                  final date = createdAt == null ? rev['date']?.toString() ?? context.tr('Recently')
-                      : MaterialLocalizations.of(context).formatMediumDate(createdAt.toLocal());
-                  final comment = rev['comment']?.toString() ?? '';
-                  final bizId = rev['businessId']?.toString() ?? '';
-                  final bizName = rev['businessName']?.toString() ?? _businessNameMap[bizId] ?? '';
-                  final tags = (rev['vibeTags'] as List?)?.map((e) => e.toString()).where((s) => s.isNotEmpty).toList() ?? [];
-                  final reply = rev['reply']?.toString();
-                  final repliedBy = rev['repliedBy']?.toString() ?? context.tr('Business Owner');
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(vertical: 9),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          circle(
+            context.tr('Create'),
+            null,
+            Icons.add,
+            () => _openShareVibeSheet(context, isDark),
+            create: true,
+          ),
+          for (final entry in cities.entries.take(3))
+            circle(
+              entry.key,
+              entry.value,
+              Icons.location_city,
+              () => setState(() {
+                _city = _city == entry.key ? null : entry.key;
+                _category = 'For You';
+              }),
+            ),
+          for (final (label, icon) in _filters)
+            if (categories.containsKey(label))
+              circle(
+                context.tr(label),
+                categories[label],
+                icon,
+                () => setState(() {
+                  _city = null;
+                  _category = label;
+                }),
+              ),
+        ],
+      ),
+    );
+  }
 
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 14),
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: cardColor,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: borderColor),
-                    ),
+  @override
+  Widget build(BuildContext context) {
+    final userId = ref.watch(
+      sessionControllerProvider.select((state) => state.value?.user.id),
+    );
+    ref.listen(
+      sessionControllerProvider.select((state) => state.value?.user.id),
+      (previous, next) {
+        if (previous != next) {
+          _reactions.clear();
+          _loadVibesAndPlaces();
+        }
+      },
+    );
+    final signedOut = widget.myReviewsOnly && userId == null;
+    final appearance = context.heyLane;
+    final filtered = _reviews.where((review) {
+      if (!widget.myReviewsOnly &&
+          _category != 'For You' &&
+          _categoryFor(review) != _category)
+        return false;
+      if (_city != null && _cityFor(review) != _city) return false;
+      return _searchQuery.isEmpty ||
+          '${_business(review)} ${review['comment'] ?? ''} ${review['guestName'] ?? ''} ${_cityFor(review)}'
+              .toLowerCase()
+              .contains(_searchQuery);
+    }).toList();
+    return Scaffold(
+      backgroundColor: appearance.background,
+      body: SafeArea(
+        child: ResponsiveContent(
+          child: RefreshIndicator(
+            color: appearance.accent,
+            onRefresh: _loadVibesAndPlaces,
+            child: CustomScrollView(
+              controller: widget.scrollController,
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: BouncingScrollPhysics(),
+              ),
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 5),
+                  sliver: SliverToBoxAdapter(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
+                            if (widget.myReviewsOnly)
+                              IconButton(
+                                tooltip: context.tr('Back'),
+                                onPressed: () =>
+                                    Navigator.of(context).maybePop(),
+                                icon: const Icon(Icons.arrow_back),
+                              ),
                             Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    guestName,
-                                    style: HeyLaneType.body(color: textColor).copyWith(fontWeight: FontWeight.w700),
-                                  ),
-                                  if (bizName.isNotEmpty)
-                                    Text(
-                                      '$bizName · $date',
-                                      style: HeyLaneType.caption(color: mutedColor),
-                                    )
-                                  else
-                                    Text(date, style: HeyLaneType.caption(color: mutedColor)),
-                                ],
+                              child: Text(
+                                'HeyLane',
+                                style: HeyLaneType.title2(
+                                  color: appearance.accent,
+                                ).copyWith(fontWeight: FontWeight.w800),
                               ),
                             ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: HeyLaneColors.emerald.withValues(alpha: 0.14),
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(Icons.star_rounded, size: 15, color: HeyLaneColors.emerald),
-                                  const SizedBox(width: 3),
-                                  Text(
-                                    '$rating.0',
-                                    style: HeyLaneType.caption(color: context.heyLane.accent).copyWith(fontWeight: FontWeight.w800),
-                                  ),
-                                ],
+                            IconButton.filledTonal(
+                              tooltip: context.tr('Search vibes'),
+                              onPressed: () => setState(() {
+                                _showSearch = !_showSearch;
+                                if (!_showSearch) _searchQuery = '';
+                              }),
+                              icon: Icon(
+                                _showSearch ? Icons.close : Icons.search,
                               ),
                             ),
+                            if (!signedOut) ...[
+                              const SizedBox(width: 7),
+                              if (widget.myReviewsOnly)
+                                TextButton(
+                                  onPressed: () => _openShareVibeSheet(
+                                    context,
+                                    appearance.isDark,
+                                  ),
+                                  child: Text(context.tr('Share')),
+                                )
+                              else
+                                IconButton.filledTonal(
+                                  tooltip: context.tr('Create a vibe'),
+                                  onPressed: () => _openShareVibeSheet(
+                                    context,
+                                    appearance.isDark,
+                                  ),
+                                  icon: const Icon(Icons.add),
+                                ),
+                            ],
                           ],
                         ),
-                        if (comment.isNotEmpty) ...[
-                          const SizedBox(height: 10),
-                          Text(comment, style: HeyLaneType.body(color: textColor)),
-                        ],
-                        VibeReviewPhoto(photos: rev['photos']),
-                        if (tags.isNotEmpty) ...[
-                          const SizedBox(height: 10),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            children: tags
-                                .map(
-                                  (t) => Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: context.heyLane.background,
-                                      borderRadius: BorderRadius.circular(999),
-                                      border: Border.all(color: borderColor),
-                                    ),
-                                    child: Text(t, style: HeyLaneType.caption(color: mutedColor)),
-                                  ),
-                                )
-                                .toList(),
+                        const SizedBox(height: 8),
+                        Text(
+                          context.tr(
+                            widget.myReviewsOnly ? 'My Reviews' : 'Lane Vibes',
+                          ),
+                          style: HeyLaneType.title1(color: appearance.text),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          context.tr(
+                            widget.myReviewsOnly
+                                ? 'Your submitted Lane Vibes'
+                                : 'Discover places, food, stays, events and real experiences on HeyLane',
+                          ),
+                          style: HeyLaneType.body(
+                            color: appearance.secondaryText,
+                          ),
+                        ),
+                        if (_showSearch) ...[
+                          const SizedBox(height: 8),
+                          TextField(
+                            autofocus: true,
+                            onChanged: (value) => setState(
+                              () => _searchQuery = value.trim().toLowerCase(),
+                            ),
+                            decoration: InputDecoration(
+                              prefixIcon: const Icon(Icons.search),
+                              hintText: context.tr('Search places or vibes'),
+                            ),
                           ),
                         ],
-                        if (reply != null && reply.trim().isNotEmpty) ...[
-                          const SizedBox(height: 12),
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: HeyLaneColors.emerald.withValues(alpha: 0.08),
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: HeyLaneColors.emerald.withValues(alpha: 0.25)),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                        if (!widget.myReviewsOnly) ...[
+                          const SizedBox(height: 8),
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
                               children: [
-                                Text(
-                                  context.tr("Reply from {0}", {'0': repliedBy}),
-                                  style: HeyLaneType.caption(color: context.heyLane.accent).copyWith(fontWeight: FontWeight.w700),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(reply, style: HeyLaneType.caption(color: textColor)),
+                                for (final (label, icon) in _filters)
+                                  Padding(
+                                    padding: const EdgeInsetsDirectional.only(
+                                      end: 6,
+                                    ),
+                                    child: ChoiceChip(
+                                      showCheckmark: false,
+                                      avatar: Icon(
+                                        icon,
+                                        size: 17,
+                                        color: _category == label
+                                            ? Colors.white
+                                            : appearance.accent,
+                                      ),
+                                      selected: _category == label,
+                                      selectedColor: const Color(0xFF07512F),
+                                      labelStyle: TextStyle(
+                                        color: _category == label
+                                            ? Colors.white
+                                            : appearance.text,
+                                      ),
+                                      label: Text(context.tr(label)),
+                                      onSelected: (_) => setState(() {
+                                        _category = label;
+                                        _city = null;
+                                      }),
+                                    ),
+                                  ),
                               ],
                             ),
                           ),
+                          _topicRail(appearance.isDark),
+                          if (_city != null)
+                            InputChip(
+                              label: Text(_city!),
+                              onDeleted: () => setState(() => _city = null),
+                            ),
                         ],
                       ],
                     ),
-                  );
-                }).toList();
-              }(),
+                  ),
+                ),
+                if (_loading)
+                  const SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.all(36),
+                      child: Center(child: CircularProgressIndicator()),
+                    ),
+                  )
+                else if (_loadError || filtered.isEmpty)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.all(28),
+                      child: Column(
+                        children: [
+                          Text(
+                            context.tr(
+                              _loadError
+                                  ? 'Could not load reviews. Please try again.'
+                                  : signedOut
+                                  ? 'Sign in to see your reviews.'
+                                  : _reviews.isEmpty
+                                  ? widget.myReviewsOnly
+                                        ? 'No reviews yet'
+                                        : 'No vibes yet'
+                                  : 'No matching vibes found',
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                          if (_loadError)
+                            TextButton(
+                              onPressed: _loadVibesAndPlaces,
+                              child: Text(context.tr('Retry')),
+                            ),
+                        ],
+                      ),
+                    ),
+                  )
+                else
+                  SliverPadding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    sliver: SliverList.builder(
+                      itemCount: filtered.length,
+                      itemBuilder: (context, index) =>
+                          _reviewCard(filtered[index], userId != null),
+                    ),
+                  ),
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: TabContentViewport.bottomGap(context, 24),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _VibeComments extends StatefulWidget {
+  const _VibeComments({
+    required this.id,
+    required this.signedIn,
+    required this.onCountChanged,
+  });
+
+  final String id;
+  final bool signedIn;
+  final ValueChanged<int> onCountChanged;
+
+  @override
+  State<_VibeComments> createState() => _VibeCommentsState();
+}
+
+class _VibeCommentsState extends State<_VibeComments> {
+  final _body = TextEditingController();
+  late Future<List<Map<String, dynamic>>> _comments = _load();
+  bool _sending = false;
+  bool _failed = false;
+
+  String get _path =>
+      '/customer/vibe/reviews/${Uri.encodeComponent(widget.id)}/comments';
+
+  Future<List<Map<String, dynamic>>> _load() async {
+    final response = await LaneChatApiClient.request('GET', _path);
+    final data = response.data;
+    if (data is! List) throw const FormatException();
+    return data
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+  }
+
+  Future<void> _send() async {
+    final text = _body.text.trim();
+    if (text.isEmpty || _sending) return;
+    setState(() {
+      _sending = true;
+      _failed = false;
+    });
+    try {
+      final response = await LaneChatApiClient.request(
+        'POST',
+        _path,
+        data: {'body': text},
+      );
+      if (!mounted) return;
+      final data = response.data;
+      if (data is Map && data['commentCount'] is num) {
+        widget.onCountChanged((data['commentCount'] as num).toInt());
+      }
+      _body.clear();
+      setState(() => _comments = _load());
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    _body.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final appearance = context.heyLane;
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: FractionallySizedBox(
+        heightFactor: .85,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                context.tr('Comments'),
+                style: HeyLaneType.title2(color: appearance.text),
+              ),
+              const SizedBox(height: 8),
+              Expanded(
+                child: FutureBuilder(
+                  future: _comments,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState != ConnectionState.done) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+                    if (snapshot.hasError) {
+                      return Center(
+                        child: TextButton(
+                          onPressed: () => setState(() => _comments = _load()),
+                          child: Text(context.tr('Retry comments')),
+                        ),
+                      );
+                    }
+                    final comments = snapshot.data ?? [];
+                    if (comments.isEmpty)
+                      return Center(child: Text(context.tr('No comments yet')));
+                    return ListView.builder(
+                      itemCount: comments.length,
+                      itemBuilder: (context, index) {
+                        final comment = comments[index];
+                        final name =
+                            comment['author']?.toString() ??
+                            context.tr('Guest');
+                        return ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: HeyLaneAvatar(
+                            name: name,
+                            size: 36,
+                            imageUrl: comment['avatarUrl']?.toString(),
+                          ),
+                          title: Text(name),
+                          subtitle: Text(comment['body']?.toString() ?? ''),
+                        );
+                      },
+                    );
+                  },
+                ),
+              ),
+              if (widget.signedIn)
+                TextField(
+                  controller: _body,
+                  enabled: !_sending,
+                  maxLength: 1000,
+                  decoration: InputDecoration(
+                    labelText: context.tr('Write a comment'),
+                    errorText: _failed
+                        ? context.tr('Could not send your comment. Try again.')
+                        : null,
+                    suffixIcon: IconButton(
+                      tooltip: context.tr('Send comment'),
+                      onPressed: _sending ? null : _send,
+                      icon: const Icon(Icons.send_outlined),
+                    ),
+                  ),
+                )
+              else
+                Text(
+                  context.tr('Sign in to join the conversation.'),
+                  style: HeyLaneType.bodyS(color: appearance.muted),
+                ),
             ],
           ),
         ),

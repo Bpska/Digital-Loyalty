@@ -467,6 +467,8 @@ model User {
   privacyConsents       PrivacyConsent[]
   privacyConsentEvents  PrivacyConsentEvent[]
   privacyRequests       PrivacyRequest[]
+  vibeReactions         CustomerVibeReaction[]
+  vibeComments          CustomerVibeComment[]
 
   @@index([platformRole, isActive])
   @@index([personRole, isActive])
@@ -2972,6 +2974,31 @@ model HotelInboxMessage {
 
   @@index([threadId, createdAt])
   @@map("hotel_inbox_messages")
+}
+
+model CustomerVibeReaction {
+  reviewId String  @map("review_id") @db.VarChar(120)
+  userId   String  @map("user_id") @db.Uuid
+  liked    Boolean @default(false)
+  saved    Boolean @default(false)
+  user     User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([reviewId, userId])
+  @@index([userId])
+  @@map("hl_customer_vibe_reactions")
+}
+
+model CustomerVibeComment {
+  id        String   @id @db.Uuid
+  reviewId  String   @map("review_id") @db.VarChar(120)
+  userId    String   @map("user_id") @db.Uuid
+  body      String   @db.VarChar(1000)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([reviewId, createdAt])
+  @@index([userId])
+  @@map("hl_customer_vibe_comments")
 }
 
 model HotelPropertyReview {

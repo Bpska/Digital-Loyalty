@@ -1,6 +1,7 @@
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:scanloyal_customer/theme/heylane_radius.dart';
+import 'package:scanloyal_customer/core/layout/responsive_layout.dart';
 
 /// HeyLane Bottom Sheet:
 /// - Radius 28 top, 36×5 handle, padding 20.
@@ -24,6 +25,7 @@ class HeyLaneSheet extends StatelessWidget {
     return showModalBottomSheet<T>(
       context: context,
       isScrollControlled: isScrollControlled,
+      useSafeArea: true,
       useRootNavigator: useRootNavigator,
       backgroundColor: Colors.transparent,
       builder: (ctx) => HeyLaneSheet(child: builder(ctx)),
@@ -37,27 +39,32 @@ class HeyLaneSheet extends StatelessWidget {
         color: context.heyLane.surface,
         borderRadius: HeyLaneRadius.sheetTop,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SizedBox(height: 12),
-          // 36 × 5 Handle
-          Container(
-            width: 36,
-            height: 5,
-            decoration: BoxDecoration(
-              color: context.heyLane.track,
-              borderRadius: HeyLaneRadius.borderFull,
-            ),
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: ResponsiveLayout.keyboardInset(context),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 12),
+              // 36 × 5 Handle
+              Container(
+                width: 36,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: context.heyLane.track,
+                  borderRadius: HeyLaneRadius.borderFull,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Flexible(
+                child: Padding(padding: padding, child: child),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
-          Flexible(
-            child: Padding(
-              padding: padding,
-              child: child,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

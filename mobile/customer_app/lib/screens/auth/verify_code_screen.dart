@@ -2,6 +2,7 @@ import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'dart:async';
 import 'package:scanloyal_customer/core/theme/flutter_material.dart';
+import 'package:scanloyal_customer/core/layout/responsive_layout.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
 import 'package:scanloyal_customer/theme/heylane_spacing.dart';
@@ -81,7 +82,7 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
         backgroundColor: Colors.transparent,
       ),
       body: SafeArea(
-        child: Padding(
+        child: ResponsiveFormScroll(
           padding: const EdgeInsets.symmetric(
             horizontal: HeyLaneSpacing.screenMargin,
             vertical: HeyLaneSpacing.s4,
@@ -126,10 +127,10 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Text(
+                  Flexible(child: Text(
                     context.tr('Reading the code from SMS…'),
                     style: HeyLaneType.caption(color: context.heyLane.muted),
-                  ),
+                  )),
                 ],
               ),
 
@@ -147,7 +148,7 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
                   onPressed: _startTimer,
                 ),
 
-              const Spacer(),
+              const SizedBox(height: 24),
 
               HeyLaneButton.primary(
                 label: context.tr('Verify and proceed'),

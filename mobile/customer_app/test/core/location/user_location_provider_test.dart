@@ -6,6 +6,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:scanloyal_customer/core/location/user_location_provider.dart';
 
 void main() {
+  test('does not repeat an area that matches its city', () {
+    final place = SavedUserLocation(
+      latitude: 20.2961,
+      longitude: 85.8245,
+      area: ' Bhubaneshwar, ',
+      city: 'Bhubaneswar',
+      accuracy: 20,
+      updatedAt: DateTime(2026),
+    );
+    expect(place.label, 'Bhubaneswar');
+  });
   TestWidgetsFlutterBinding.ensureInitialized();
   late _LocationSource source;
   late ProviderContainer container;
@@ -94,6 +105,70 @@ void main() {
     expect(prefs.getBool('location_granted'), isNot(true));
   });
 
+  test(
+    'a native cached reading keeps its timestamp and is never reported as current',
+    () async {
+      await initialize();
+      source.access = LocationPermission.whileInUse;
+      final capturedAt = DateTime.now().subtract(const Duration(seconds: 40));
+      source.fix = UserLocationFix(
+        12.9716,
+        77.5946,
+        accuracy: 15,
+        capturedAt: capturedAt,
+        isCached: true,
+      );
+      expect(
+        await container.read(userLocationProvider.notifier).locate(),
+        isFalse,
+      );
+      final state = container.read(userLocationProvider);
+      expect(state.location?.updatedAt, capturedAt);
+      expect(state.fresh, isFalse);
+      expect(state.message, contains('last known location'));
+    },
+  );
+
+  test(
+    'reduced permissions prevent an approximate area from appearing as precise',
+    () async {
+      await initialize();
+      source.access = LocationPermission.whileInUse;
+      source.fix = const UserLocationFix(
+        12.9716,
+        77.5946,
+        accuracy: 250,
+        reducedAccuracy: true,
+      );
+      expect(
+        await container.read(userLocationProvider.notifier).locate(),
+        isTrue,
+      );
+      final state = container.read(userLocationProvider);
+      expect(state.location?.approximate, isTrue);
+      expect(state.location?.label, 'Bengaluru');
+      expect(state.message, contains('Enable precise location'));
+    },
+  );
+
+  test('an expired device fix does not replace the saved location', () async {
+    await initialize();
+    source.access = LocationPermission.whileInUse;
+    source.fix = UserLocationFix(
+      12.9716,
+      77.5946,
+      accuracy: 10,
+      capturedAt: DateTime.now().subtract(const Duration(minutes: 4)),
+    );
+    expect(
+      await container.read(userLocationProvider.notifier).locate(),
+      isFalse,
+    );
+    final state = container.read(userLocationProvider);
+    expect(state.location, isNull);
+    expect(state.issue, UserLocationIssue.unavailable);
+  });
+
   test('revoking access clears a previously detected area', () async {
     await initialize();
     source.access = LocationPermission.whileInUse;
@@ -156,6 +231,7 @@ class _LocationSource implements UserLocationSource {
   LocationPermission access = LocationPermission.denied;
   bool enabled = true, geocodingFails = false, positionFails = false;
   int positionCalls = 0;
+  UserLocationFix fix = const UserLocationFix(12.9716, 77.5946, accuracy: 15);
   final permissionRequests = <bool>[];
   @override
   Future<LocationPermission> permission({bool request = false}) async {
@@ -169,7 +245,7 @@ class _LocationSource implements UserLocationSource {
   Future<UserLocationFix> currentPosition() async {
     positionCalls++;
     if (positionFails) throw StateError('GPS unavailable');
-    return const UserLocationFix(12.9716, 77.5946, accuracy: 15);
+    return fix;
   }
 
   @override

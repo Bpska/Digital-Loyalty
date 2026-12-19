@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/core/layout/responsive_layout.dart';
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:scanloyal_customer/core/theme/flutter_material.dart';
@@ -6,7 +7,6 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:scanloyal_customer/core/l10n/locale_provider.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
-import 'package:scanloyal_customer/theme/heylane_spacing.dart';
 import 'package:scanloyal_customer/theme/heylane_radius.dart';
 import 'package:scanloyal_customer/widgets/heylane_button.dart';
 import 'package:scanloyal_customer/widgets/heylane_icon.dart';
@@ -45,6 +45,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     final currentCode = ref.read(localeProvider).languageCode;
     showModalBottomSheet(
       context: context,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
         decoration: BoxDecoration(
@@ -67,30 +68,47 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
               ),
             ),
             const SizedBox(height: 18),
-            Text(context.tr('Choose Language / ଭାଷା ବାଛନ୍ତୁ'), style: HeyLaneType.title3(color: context.heyLane.text)),
+            Text(
+              context.tr('Choose Language / ଭାଷା ବାଛନ୍ତୁ'),
+              style: HeyLaneType.title3(color: context.heyLane.text),
+            ),
             const SizedBox(height: 14),
-            ..._languageOptions.map((opt) => Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (opt != _languageOptions.first)
-                  Divider(color: context.heyLane.border, height: 1),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const HeyLaneIcon(HeyLaneIconName.uiLanguage, size: 22, color: HeyLaneColors.emerald),
-                  title: Text(
-                    '${opt.native} (${opt.label})',
-                    style: HeyLaneType.body(color: context.heyLane.text).copyWith(fontWeight: FontWeight.w600),
+            ..._languageOptions.map(
+              (opt) => Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (opt != _languageOptions.first)
+                    Divider(color: context.heyLane.border, height: 1),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const HeyLaneIcon(
+                      HeyLaneIconName.uiLanguage,
+                      size: 22,
+                      color: HeyLaneColors.emerald,
+                    ),
+                    title: Text(
+                      '${opt.native} (${opt.label})',
+                      style: HeyLaneType.body(
+                        color: context.heyLane.text,
+                      ).copyWith(fontWeight: FontWeight.w600),
+                    ),
+                    trailing: currentCode == opt.code
+                        ? const Icon(
+                            Icons.check_circle,
+                            color: HeyLaneColors.emerald,
+                            size: 22,
+                          )
+                        : null,
+                    onTap: () {
+                      ref
+                          .read(localeProvider.notifier)
+                          .setLocale(Locale(opt.code));
+                      Navigator.of(ctx).pop();
+                    },
                   ),
-                  trailing: currentCode == opt.code
-                      ? const Icon(Icons.check_circle, color: HeyLaneColors.emerald, size: 22)
-                      : null,
-                  onTap: () {
-                    ref.read(localeProvider.notifier).setLocale(Locale(opt.code));
-                    Navigator.of(ctx).pop();
-                  },
-                ),
-              ],
-            )),
+                ],
+              ),
+            ),
           ],
         ),
       ),
@@ -120,12 +138,9 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
           ),
 
           SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: HeyLaneSpacing.screenMargin,
-                vertical: HeyLaneSpacing.s4,
-              ),
+            child: ResponsiveFormScroll(
               child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   // Top Row: Interactive Language toggle "English · ଓଡ଼ିଆ"
@@ -135,7 +150,11 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                       behavior: HitTestBehavior.opaque,
                       onTap: _showLanguageDialog,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        constraints: const BoxConstraints(minHeight: 48),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0x1AF4F3EE),
                           borderRadius: BorderRadius.circular(999),
@@ -144,12 +163,19 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const HeyLaneIcon(HeyLaneIconName.uiLanguage, size: 14, color: HeyLaneColors.textOnDark),
+                            const HeyLaneIcon(
+                              HeyLaneIconName.uiLanguage,
+                              size: 14,
+                              color: HeyLaneColors.textOnDark,
+                            ),
                             const SizedBox(width: 6),
                             Text(
-                              _labelForCode(ref.watch(localeProvider).languageCode),
-                              style: HeyLaneType.caption(color: HeyLaneColors.textOnDark)
-                                  .copyWith(fontWeight: FontWeight.w600),
+                              _labelForCode(
+                                ref.watch(localeProvider).languageCode,
+                              ),
+                              style: HeyLaneType.caption(
+                                color: HeyLaneColors.textOnDark,
+                              ).copyWith(fontWeight: FontWeight.w600),
                             ),
                           ],
                         ),
@@ -157,7 +183,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                     ),
                   ),
 
-                  const Spacer(flex: 2),
+                  const SizedBox(height: 20),
 
                   // White HeyLane Ribbon Symbol — perfectly centered
                   Center(
@@ -175,19 +201,25 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                   Text(
                     context.tr('Your city\nremembers you.'),
                     textAlign: TextAlign.center,
-                    style: HeyLaneType.displayL(color: HeyLaneColors.textOnDark),
+                    style: HeyLaneType.displayL(
+                      color: HeyLaneColors.textOnDark,
+                    ),
                   ),
 
                   const SizedBox(height: 14),
 
                   // Value proposition
                   Text(
-                    context.tr('Perks, passes, and conversations at every neighborhood shop you love.'),
+                    context.tr(
+                      'Perks, passes, and conversations at every neighborhood shop you love.',
+                    ),
                     textAlign: TextAlign.center,
-                    style: HeyLaneType.body(color: HeyLaneColors.textSoftOnDark),
+                    style: HeyLaneType.body(
+                      color: HeyLaneColors.textSoftOnDark,
+                    ),
                   ),
 
-                  const Spacer(flex: 3),
+                  const SizedBox(height: 24),
 
                   // Primary CTA (Gold on dark)
                   HeyLaneButton.primaryDark(
@@ -195,7 +227,8 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                     onPressed: () {
                       Navigator.of(context).push(
                         MaterialPageRoute(
-                          builder: (_) => const AuthScreen(initialIsRegister: true),
+                          builder: (_) =>
+                              const AuthScreen(initialIsRegister: true),
                         ),
                       );
                     },
@@ -209,7 +242,8 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                     onPressed: () {
                       Navigator.of(context).push(
                         MaterialPageRoute(
-                          builder: (_) => const AuthScreen(initialIsRegister: false),
+                          builder: (_) =>
+                              const AuthScreen(initialIsRegister: false),
                         ),
                       );
                     },

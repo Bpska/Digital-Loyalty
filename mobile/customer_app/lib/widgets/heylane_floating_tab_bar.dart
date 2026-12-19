@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
+import 'package:scanloyal_customer/core/layout/responsive_layout.dart';
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 // ignore: deprecated_member_use
@@ -15,42 +17,31 @@ import 'package:scanloyal_customer/theme/heylane_glass.dart';
 import 'package:scanloyal_customer/widgets/heylane_icon.dart';
 
 enum HeyLaneTab {
-  home(
-    label: 'Home',
-    iconName: HeyLaneIconName.tabHome,
-  ),
-  laneMaps(
-    label: 'Lane Maps',
-    iconName: HeyLaneIconName.tabLaneMaps,
-  ),
-  chat(
-    label: 'Chat',
-    iconName: HeyLaneIconName.tabChat,
-  ),
-  passes(
-    label: 'Passes',
-    iconName: HeyLaneIconName.tabPasses,
-  );
+  home(label: 'Home', iconName: HeyLaneIconName.tabHome),
+  laneMaps(label: 'Lane Maps', iconName: HeyLaneIconName.tabLaneMaps),
+  chat(label: 'Chat', iconName: HeyLaneIconName.tabChat),
+  passes(label: 'Passes', iconName: HeyLaneIconName.tabPasses);
 
   final String label;
   final HeyLaneIconName iconName;
-  const HeyLaneTab({
-    required this.label,
-    required this.iconName,
-  });
+  const HeyLaneTab({required this.label, required this.iconName});
 }
 
-enum TabBarGlassVariant {
-  day,
-  night,
-  fallback,
+enum TabBarGlassVariant { day, night, fallback }
+
+double floatingTabBarHeight(BuildContext context) {
+  final lineHeight = MediaQuery.textScalerOf(context).scale(11) * (14 / 11);
+  return math.max(HeyLaneSpacing.tabBarHeight, 42 + lineHeight * 2);
 }
+
+double floatingTabBarBottom(BuildContext context) =>
+    ResponsiveLayout.navigationSafeBottom(context) + 8;
 
 /// Shared vertical scroll tracker for hiding [HeyLaneFloatingTabBar] to the left
 /// while scrolling down and smoothly restoring it when scrolling stops.
 class TabBarScrollVisibilityController {
   TabBarScrollVisibilityController({ValueChanged<bool>? onVisibilityChanged})
-      : _onVisibilityChanged = onVisibilityChanged;
+    : _onVisibilityChanged = onVisibilityChanged;
 
   final ValueChanged<bool>? _onVisibilityChanged;
   final ValueNotifier<bool> visibility = ValueNotifier<bool>(true);
@@ -141,7 +132,8 @@ class _HeyLaneFloatingTabBarState extends State<HeyLaneFloatingTabBar>
   late final AnimationController _visibilityController;
   Animation<double>? _expandAnimation;
 
-  Animation<double> get _resolvedExpandAnimation => _expandAnimation ??= CurvedAnimation(
+  Animation<double> get _resolvedExpandAnimation =>
+      _expandAnimation ??= CurvedAnimation(
         parent: _visibilityController,
         curve: Curves.easeOutCubic,
         reverseCurve: Curves.easeInOutCubic,
@@ -187,22 +179,26 @@ class _HeyLaneFloatingTabBarState extends State<HeyLaneFloatingTabBar>
 
   @override
   Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.of(context).padding.bottom;
-    final effectiveBottomInset = bottomInset > 0 ? bottomInset : 8.0;
+    final barHeight = floatingTabBarHeight(context);
+    final safe = MediaQuery.viewPaddingOf(context);
+    final side = MediaQuery.sizeOf(context).width < 360
+        ? 8.0
+        : HeyLaneSpacing.tabBarInsetSide;
 
     // Check system accessibility reduced transparency setting
     final bool reduceTransparency =
         MediaQuery.maybeOf(context)?.accessibleNavigation == true ||
         widget.variant == TabBarGlassVariant.fallback;
 
-    final isNight = widget.variant == TabBarGlassVariant.night || context.heyLane.isDark;
+    final isNight =
+        widget.variant == TabBarGlassVariant.night || context.heyLane.isDark;
 
     // Spec colors based on tokens & V4Nav spec
     final Color barBackground = reduceTransparency
         ? (isNight ? HeyLaneAppearance.darkSurface : const Color(0xF5FBF9F4))
         : isNight
-            ? const Color(0xE6222D28)
-            : const Color(0x9EFFFFFF); // white 62%
+        ? const Color(0xE6222D28)
+        : const Color(0x9EFFFFFF); // white 62%
 
     final double blurSigma = reduceTransparency ? 0.0 : 24.0;
     final double saturateMultiplier = reduceTransparency ? 1.0 : 1.8;
@@ -222,20 +218,25 @@ class _HeyLaneFloatingTabBarState extends State<HeyLaneFloatingTabBar>
     const double innerPadding = 6.0;
 
     return Positioned(
-      left: HeyLaneSpacing.tabBarInsetSide,
-      right: HeyLaneSpacing.tabBarInsetSide,
-      bottom: effectiveBottomInset + 8.0,
-      height: HeyLaneSpacing.tabBarHeight,
+      left: safe.left + side,
+      right: safe.right + side,
+      bottom: floatingTabBarBottom(context),
+      height: barHeight,
       child: LayoutBuilder(
         builder: (context, outerConstraints) {
-          final fullWidth = outerConstraints.maxWidth;
-          final fullInnerWidth = (fullWidth - innerPadding * 2).clamp(0.0, double.infinity);
+          final fullWidth = math.min(520.0, outerConstraints.maxWidth);
+          final fullInnerWidth = (fullWidth - innerPadding * 2).clamp(
+            0.0,
+            double.infinity,
+          );
           final itemWidth = fullInnerWidth / HeyLaneTab.values.length;
-          final collapsedWidth = HeyLaneSpacing.tabBarHeight.clamp(0.0, fullWidth);
+          final collapsedWidth = barHeight.clamp(0.0, fullWidth);
           // Account for 6px inner padding on both sides plus 1px borders on GlassContainer and inner Container
-          final collapsedInner = (collapsedWidth - innerPadding * 2 - 4.0).clamp(0.0, itemWidth);
+          final collapsedInner = (collapsedWidth - innerPadding * 2 - 4.0)
+              .clamp(0.0, itemWidth);
           final activeIndex = HeyLaneTab.values.indexOf(widget.activeTab);
-          final bool disableAnimations = MediaQuery.maybeOf(context)?.disableAnimations == true;
+          final bool disableAnimations =
+              MediaQuery.maybeOf(context)?.disableAnimations == true;
 
           final expandAnimation = _resolvedExpandAnimation;
           return AnimatedBuilder(
@@ -244,165 +245,235 @@ class _HeyLaneFloatingTabBarState extends State<HeyLaneFloatingTabBar>
               final t = expandAnimation.value.clamp(0.0, 1.0);
               final currentWidth = lerpDouble(collapsedWidth, fullWidth, t)!;
 
-              return Align(
-                alignment: Alignment.centerLeft,
-                child: SizedBox(
-                  width: currentWidth,
-                  height: HeyLaneSpacing.tabBarHeight,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: HeyLaneRadius.borderFull,
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x330B3328), // 0 14px 34px rgba(11, 51, 40, 0.20)
-                          offset: Offset(0, 14),
-                          blurRadius: 34,
-                          spreadRadius: 0,
-                        ),
-                      ],
-                    ),
-                    child: ClipRRect(
-                      borderRadius: HeyLaneRadius.borderFull,
-                      child: GlassContainer(
-                        width: currentWidth,
-                        height: HeyLaneSpacing.tabBarHeight,
-                        forceFallback: reduceTransparency,
-                        spec: HeyLaneGlassSpec(
-                          fill: barBackground,
-                          blur: blurSigma,
-                          saturate: saturateMultiplier,
-                          borderColor: innerEdge,
-                          borderWidth: 1.0,
-                        ),
+              return Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: (outerConstraints.maxWidth - fullWidth) / 2,
+                ),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: SizedBox(
+                    width: currentWidth,
+                    height: barHeight,
+                    child: Container(
+                      decoration: BoxDecoration(
                         borderRadius: HeyLaneRadius.borderFull,
-                        child: Container(
-                          width: currentWidth,
-                          height: HeyLaneSpacing.tabBarHeight,
-                          padding: const EdgeInsets.all(innerPadding),
-                          decoration: BoxDecoration(
-                            borderRadius: HeyLaneRadius.borderFull,
-                            border: Border.all(color: outerHairline, width: 1.0),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(
+                              0x330B3328,
+                            ), // 0 14px 34px rgba(11, 51, 40, 0.20)
+                            offset: Offset(0, 14),
+                            blurRadius: 34,
+                            spreadRadius: 0,
                           ),
-                          child: ClipRRect(
-                            borderRadius: HeyLaneRadius.borderFull,
-                            child: Stack(
-                              clipBehavior: Clip.hardEdge,
-                              children: [
-                                Positioned(
-                                  left: 0,
-                                  top: 0,
-                                  bottom: 0,
-                                  width: fullInnerWidth,
-                                  child: Stack(
-                                    children: [
-                                      // Sliding lens pill behind active tab (morphs into circular Home pill on collapse)
-                                      AnimatedPositioned(
-                                        duration: disableAnimations
-                                            ? Duration.zero
-                                            : const Duration(milliseconds: 420),
-                                        curve: Curves.easeOutCubic,
-                                        left: activeIndex * itemWidth,
-                                        top: 0,
-                                        bottom: 0,
-                                        width: itemWidth,
-                                        child: Transform.translate(
-                                          offset: Offset(
-                                            activeIndex == 0
-                                                ? 0.0
-                                                : -activeIndex * itemWidth * (1.0 - t),
-                                            0.0,
-                                          ),
-                                          child: Opacity(
-                                            opacity: activeIndex == 0 ? 1.0 : t,
-                                            child: Align(
-                                              alignment: Alignment.centerLeft,
-                                              child: SizedBox(
-                                                width: lerpDouble(collapsedInner, itemWidth, t)!,
-                                                height: double.infinity,
-                                                child: Container(
-                                                  decoration: BoxDecoration(
-                                                    color: lensColor,
-                                                    borderRadius: HeyLaneRadius.borderFull,
-                                                    border: Border.all(
-                                                      color: Colors.white.withValues(alpha: isNight ? .15 : .7),
-                                                    ),
-                                                    gradient: LinearGradient(
-                                                      begin: Alignment.topLeft,
-                                                      end: Alignment.bottomRight,
-                                                      colors: [lensColor.withValues(alpha: .25), lensColor],
-                                                    ),
-                                                    boxShadow: [
-                                                      BoxShadow(
-                                                        color: Colors.black.withValues(alpha: .04),
-                                                        blurRadius: 8,
-                                                        offset: const Offset(0, 3),
+                        ],
+                      ),
+                      child: ClipRRect(
+                        borderRadius: HeyLaneRadius.borderFull,
+                        child: GlassContainer(
+                          width: currentWidth,
+                          height: barHeight,
+                          forceFallback: reduceTransparency,
+                          spec: HeyLaneGlassSpec(
+                            fill: barBackground,
+                            blur: blurSigma,
+                            saturate: saturateMultiplier,
+                            borderColor: innerEdge,
+                            borderWidth: 1.0,
+                          ),
+                          borderRadius: HeyLaneRadius.borderFull,
+                          child: Container(
+                            width: currentWidth,
+                            height: barHeight,
+                            padding: const EdgeInsets.all(innerPadding),
+                            decoration: BoxDecoration(
+                              borderRadius: HeyLaneRadius.borderFull,
+                              border: Border.all(
+                                color: outerHairline,
+                                width: 1.0,
+                              ),
+                            ),
+                            child: ClipRRect(
+                              borderRadius: HeyLaneRadius.borderFull,
+                              child: Stack(
+                                clipBehavior: Clip.hardEdge,
+                                children: [
+                                  Positioned(
+                                    left: 0,
+                                    top: 0,
+                                    bottom: 0,
+                                    width: fullInnerWidth,
+                                    child: Stack(
+                                      children: [
+                                        // Sliding lens pill behind active tab (morphs into circular Home pill on collapse)
+                                        AnimatedPositioned(
+                                          duration: disableAnimations
+                                              ? Duration.zero
+                                              : const Duration(
+                                                  milliseconds: 420,
+                                                ),
+                                          curve: Curves.easeOutCubic,
+                                          left: activeIndex * itemWidth,
+                                          top: 0,
+                                          bottom: 0,
+                                          width: itemWidth,
+                                          child: Transform.translate(
+                                            offset: Offset(
+                                              activeIndex == 0
+                                                  ? 0.0
+                                                  : -activeIndex *
+                                                        itemWidth *
+                                                        (1.0 - t),
+                                              0.0,
+                                            ),
+                                            child: Opacity(
+                                              opacity: activeIndex == 0
+                                                  ? 1.0
+                                                  : t,
+                                              child: Align(
+                                                alignment: Alignment.centerLeft,
+                                                child: SizedBox(
+                                                  width: lerpDouble(
+                                                    collapsedInner,
+                                                    itemWidth,
+                                                    t,
+                                                  )!,
+                                                  height: double.infinity,
+                                                  child: Container(
+                                                    decoration: BoxDecoration(
+                                                      color: lensColor,
+                                                      borderRadius:
+                                                          HeyLaneRadius
+                                                              .borderFull,
+                                                      border: Border.all(
+                                                        color: Colors.white
+                                                            .withValues(
+                                                              alpha: isNight
+                                                                  ? .15
+                                                                  : .7,
+                                                            ),
                                                       ),
-                                                    ],
+                                                      gradient: LinearGradient(
+                                                        begin:
+                                                            Alignment.topLeft,
+                                                        end: Alignment
+                                                            .bottomRight,
+                                                        colors: [
+                                                          lensColor.withValues(
+                                                            alpha: .25,
+                                                          ),
+                                                          lensColor,
+                                                        ],
+                                                      ),
+                                                      boxShadow: [
+                                                        BoxShadow(
+                                                          color: Colors.black
+                                                              .withValues(
+                                                                alpha: .04,
+                                                              ),
+                                                          blurRadius: 8,
+                                                          offset: const Offset(
+                                                            0,
+                                                            3,
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
                                                   ),
                                                 ),
                                               ),
                                             ),
                                           ),
                                         ),
-                                      ),
-                                      Row(
-                                        children: HeyLaneTab.values.asMap().entries.map((entry) {
-                                          final i = entry.key;
-                                          final tab = entry.value;
-                                          final isActive = tab == widget.activeTab;
-                                          final badgeCount =
-                                              tab == HeyLaneTab.chat ? widget.unreadChatCount : 0;
+                                        Row(
+                                          children: HeyLaneTab.values
+                                              .asMap()
+                                              .entries
+                                              .map((entry) {
+                                                final i = entry.key;
+                                                final tab = entry.value;
+                                                final isActive =
+                                                    tab == widget.activeTab;
+                                                final badgeCount =
+                                                    tab == HeyLaneTab.chat
+                                                    ? widget.unreadChatCount
+                                                    : 0;
 
-                                          final Widget item = _TabBarItem(
-                                            tab: tab,
-                                            isActive: isActive,
-                                            isNight: isNight,
-                                            badgeCount: badgeCount,
-                                            onTap: () {
-                                              HapticFeedback.lightImpact();
-                                              widget.onTabSelected(tab);
-                                            },
-                                          );
+                                                final Widget item = _TabBarItem(
+                                                  tab: tab,
+                                                  isActive: isActive,
+                                                  isNight: isNight,
+                                                  badgeCount: badgeCount,
+                                                  onTap: () {
+                                                    HapticFeedback.lightImpact();
+                                                    widget.onTabSelected(tab);
+                                                  },
+                                                );
 
-                                          if (i == 0) {
-                                            // Home stays anchored & smoothly centers inside the 64x64 circular pill
-                                            final homeShiftX = ((collapsedInner - itemWidth) / 2.0) * (1.0 - t);
-                                            return Expanded(
-                                              child: Transform.translate(
-                                                offset: Offset(homeShiftX, 0.0),
-                                                child: item,
-                                              ),
-                                            );
-                                          }
+                                                if (i == 0) {
+                                                  // Home stays anchored & smoothly centers inside the 64x64 circular pill
+                                                  final homeShiftX =
+                                                      ((collapsedInner -
+                                                              itemWidth) /
+                                                          2.0) *
+                                                      (1.0 - t);
+                                                  return Expanded(
+                                                    child: Transform.translate(
+                                                      offset: Offset(
+                                                        homeShiftX,
+                                                        0.0,
+                                                      ),
+                                                      child: item,
+                                                    ),
+                                                  );
+                                                }
 
-                                          // Lane Maps, Chat & Passes slide smoothly left into Home pill
-                                          final staggerStart = 0.06 * (i - 1);
-                                          final progress = ((t - staggerStart) / (1.0 - staggerStart))
-                                              .clamp(0.0, 1.0);
-                                          final eased = Curves.easeOut.transform(progress);
-                                          final shiftX = -i * itemWidth * 0.62 * (1.0 - t);
+                                                // Lane Maps, Chat & Passes slide smoothly left into Home pill
+                                                final staggerStart =
+                                                    0.06 * (i - 1);
+                                                final progress =
+                                                    ((t - staggerStart) /
+                                                            (1.0 -
+                                                                staggerStart))
+                                                        .clamp(0.0, 1.0);
+                                                final eased = Curves.easeOut
+                                                    .transform(progress);
+                                                final shiftX =
+                                                    -i *
+                                                    itemWidth *
+                                                    0.62 *
+                                                    (1.0 - t);
 
-                                          return Expanded(
-                                            child: IgnorePointer(
-                                              ignoring: t < 0.75,
-                                              child: Transform.translate(
-                                                offset: Offset(shiftX, 0.0),
-                                                child: Transform.scale(
-                                                  scale: lerpDouble(0.86, 1.0, eased)!,
-                                                  child: Opacity(
-                                                    opacity: eased,
-                                                    child: item,
+                                                return Expanded(
+                                                  child: IgnorePointer(
+                                                    ignoring: t < 0.75,
+                                                    child: Transform.translate(
+                                                      offset: Offset(
+                                                        shiftX,
+                                                        0.0,
+                                                      ),
+                                                      child: Transform.scale(
+                                                        scale: lerpDouble(
+                                                          0.86,
+                                                          1.0,
+                                                          eased,
+                                                        )!,
+                                                        child: Opacity(
+                                                          opacity: eased,
+                                                          child: item,
+                                                        ),
+                                                      ),
+                                                    ),
                                                   ),
-                                                ),
-                                              ),
-                                            ),
-                                          );
-                                        }).toList(),
-                                      ),
-                                    ],
+                                                );
+                                              })
+                                              .toList(),
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -437,9 +508,12 @@ class _TabBarItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Colors for active and inactive states
-    final activeColor = isNight ? const Color(0xFF2CC896) : HeyLaneColors.emerald;
-    final inactiveColor =
-        isNight ? const Color(0xFFC9DCD3) : HeyLaneColors.ink2; // #3E4A45
+    final activeColor = isNight
+        ? const Color(0xFF2CC896)
+        : HeyLaneColors.emerald;
+    final inactiveColor = isNight
+        ? const Color(0xFFC9DCD3)
+        : HeyLaneColors.ink2; // #3E4A45
 
     final textColor = isActive ? activeColor : inactiveColor;
     final fontWeight = isActive ? FontWeight.w600 : FontWeight.w500;
@@ -476,10 +550,7 @@ class _TabBarItem extends StatelessWidget {
                               size: 24,
                               color: activeColor,
                             )
-                          : HeyLaneIcon(
-                              tab.iconName,
-                              size: 24,
-                            ),
+                          : HeyLaneIcon(tab.iconName, size: 24),
                       secondChild: HeyLaneIcon.outline(
                         tab.iconName,
                         size: 24,
@@ -494,7 +565,6 @@ class _TabBarItem extends StatelessWidget {
                       top: -4,
                       right: -10,
                       child: Container(
-                        height: 16,
                         constraints: const BoxConstraints(minWidth: 16),
                         padding: const EdgeInsets.symmetric(horizontal: 4),
                         decoration: BoxDecoration(
@@ -504,6 +574,7 @@ class _TabBarItem extends StatelessWidget {
                         alignment: Alignment.center,
                         child: Text(
                           badgeCount > 99 ? '99+' : badgeCount.toString(),
+                          textScaler: TextScaler.noScaling,
                           style: const TextStyle(
                             fontFamily: 'Geist',
                             fontSize: 10,
@@ -519,11 +590,12 @@ class _TabBarItem extends StatelessWidget {
               const SizedBox(height: 2.0),
               Text(
                 context.tr(tab.label),
+                textAlign: TextAlign.center,
                 style: HeyLaneType.tab(
                   color: textColor,
                   active: isActive,
                 ).copyWith(fontWeight: fontWeight),
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
             ],

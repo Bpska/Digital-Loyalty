@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/core/layout/responsive_layout.dart';
 import 'dart:async';
 import 'package:intl/intl.dart';
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
@@ -887,7 +888,7 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
             : null,
       ),
     );
-    if (!widget.reserveTabBarSpace) return page;
+    if (!widget.reserveTabBarSpace || TabContentViewport.contains(context)) return page;
 
     final safeBottom = MediaQuery.viewPaddingOf(context).bottom;
     return ColoredBox(
@@ -1531,6 +1532,7 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
     var rooms = _roomsCount;
     final selected = await showModalBottomSheet<(int, int)>(
       context: context,
+      useSafeArea: true,
       backgroundColor: context.heyLane.surface,
       builder: (context) => SafeArea(
         child: StatefulBuilder(

@@ -103,6 +103,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
   void _attach() {
     showModalBottomSheet<void>(
       context: context,
+      useSafeArea: true,
       backgroundColor: context.heyLane.adaptive(const Color(0xFFF0F6F2), HeyLaneAppearance.darkSurface),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),

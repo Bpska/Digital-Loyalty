@@ -3,7 +3,7 @@ import { nearbyOpeningHours, formatWeeklyOpeningHours } from './nearby-opening-h
 import type { AuthPrincipal } from '../../common/http/request-context';
 /* eslint-disable @typescript-eslint/explicit-function-return-type */
 import { createHash } from 'node:crypto';
-import { HttpStatus, Injectable, OnModuleDestroy, OnModuleInit, Optional, BadRequestException } from '@nestjs/common';
+import { HttpStatus, Injectable, OnModuleDestroy, OnModuleInit, Optional, BadRequestException, NotFoundException } from '@nestjs/common';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ClientPlatform, Prisma } from '@prisma/client';
@@ -785,16 +785,29 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
     let persistedReviews: any[] = [];
     try {
       const branches = await this.prisma.branch.findMany({
-        where: businessId ? { businessId, deletedAt: null } : { deletedAt: null },
-        select: { id: true, businessId: true, metadata: true },
+        where: {
+          ...(businessId ? { businessId } : {}),
+          deletedAt: null,
+          business: { deletedAt: null, status: 'ACTIVE' },
+          metadata: { path: ['vibeReviews'], not: Prisma.AnyNull },
+        },
+        select: { id: true, businessId: true, name: true, city: true, metadata: true, business: { select: { name: true, category: true } } },
         orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
-        take: businessId ? 5 : 20,
+        take: businessId ? 5 : 80,
       });
       for (const b of branches) {
         const meta = b.metadata && typeof b.metadata === 'object' ? (b.metadata as Record<string, any>) : {};
         if (Array.isArray(meta.vibeReviews)) {
           for (const rev of meta.vibeReviews) {
-            persistedReviews.push({ ...rev, businessId: rev.businessId || b.businessId });
+            persistedReviews.push({
+              ...rev,
+              businessId: b.businessId,
+              branchId: b.id,
+              branchName: b.name,
+              businessName: b.business?.name,
+              businessCategory: b.business?.category,
+              city: b.city,
+            });
           }
         }
       }
@@ -811,7 +824,10 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
       }
     }
 
-    const reviewTime = (review: { id?: string }) => Number(review.id?.match(/^vibe-(\d+)/)?.[1] ?? 0);
+    const reviewTime = (review: { id?: string; createdAt?: string }) => {
+      const date = Date.parse(review.createdAt ?? '');
+      return Number.isFinite(date) ? date : Number(review.id?.match(/^vibe-(\d+)/)?.[1] ?? 0);
+    };
     const allReviews = persistedReviews.sort((a, b) => reviewTime(b) - reviewTime(a));
     const totalReviews = allReviews.length;
     const positiveCount = allReviews.filter((r) => Number(r.rating) >= 4).length;
@@ -841,6 +857,9 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
       .sort((a, b) => b[1] - a[1])
       .map(([tag, count]) => ({ tag, count }));
 
+    const visibleReviews = businessId ? allReviews : allReviews.slice(0, 80);
+    const reviewIds = visibleReviews.map((review) => review.id).filter((id): id is string => typeof id === 'string');
+    const counts = reviewIds.length ? await this.countVibeInteractions(reviewIds) : null;
     return {
       overallScore,
       totalReviews,
@@ -855,8 +874,89 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
         musicNoise: totalReviews > 0 ? avg('musicNoise') : 0,
       },
       popularVibeTags,
-      reviews: allReviews,
+      reviews: visibleReviews.map((review) => {
+        const { userId: _authorId, ...publicReview } = review;
+        return counts ? {
+          ...publicReview,
+          likeCount: counts.likes.get(review.id) ?? 0,
+          commentCount: counts.comments.get(review.id) ?? 0,
+        } : publicReview;
+      }),
     };
+  }
+
+  private async countVibeInteractions(ids: string[]) {
+    const [likes, comments] = await Promise.all([
+      this.prisma.customerVibeReaction.groupBy({
+        by: ['reviewId'], where: { reviewId: { in: ids }, liked: true, user: { deletedAt: null } },
+        _count: { _all: true },
+      }),
+      this.prisma.customerVibeComment.groupBy({
+        by: ['reviewId'], where: { reviewId: { in: ids }, user: { deletedAt: null } },
+        _count: { _all: true },
+      }),
+    ]);
+    return {
+      likes: new Map(likes.map((row) => [row.reviewId, row._count._all])),
+      comments: new Map(comments.map((row) => [row.reviewId, row._count._all])),
+    };
+  }
+
+  private async requireVibeReview(reviewId: string) {
+    if (reviewId.length > 120 || !reviewId.trim()) throw new NotFoundException('Vibe not found');
+    const branch = await this.prisma.branch.findFirst({
+      where: {
+        deletedAt: null,
+        business: { deletedAt: null, status: 'ACTIVE' },
+        metadata: { path: ['vibeReviews'], array_contains: [{ id: reviewId }] },
+      },
+      select: { id: true },
+    });
+    if (!branch) throw new NotFoundException('Vibe not found');
+  }
+
+  getVibeReactions(userId: string) {
+    return this.prisma.customerVibeReaction.findMany({
+      where: { userId, OR: [{ liked: true }, { saved: true }] },
+      select: { reviewId: true, liked: true, saved: true },
+    });
+  }
+
+  async setVibeReaction(userId: string, reviewId: string, dto: { liked?: boolean; saved?: boolean }) {
+    await this.requireVibeReview(reviewId);
+    const update = {
+      ...(typeof dto.liked === 'boolean' ? { liked: dto.liked } : {}),
+      ...(typeof dto.saved === 'boolean' ? { saved: dto.saved } : {}),
+    };
+    await this.prisma.customerVibeReaction.upsert({
+      where: { reviewId_userId: { reviewId, userId } },
+      create: { reviewId, userId, ...update },
+      update,
+    });
+    return { ...update, likeCount: await this.prisma.customerVibeReaction.count({
+      where: { reviewId, liked: true, user: { deletedAt: null } },
+    }) };
+  }
+
+  async getVibeComments(reviewId: string) {
+    await this.requireVibeReview(reviewId);
+    const rows = await this.prisma.customerVibeComment.findMany({
+      where: { reviewId, user: { deletedAt: null } },
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+      select: { id: true, body: true, createdAt: true, user: { select: { name: true, avatarKey: true } } },
+    });
+    return rows.map(({ user, ...row }) => ({ ...row, author: user.name, avatarUrl: user.avatarKey }));
+  }
+
+  async addVibeComment(userId: string, reviewId: string, body: string) {
+    await this.requireVibeReview(reviewId);
+    const { user, ...row } = await this.prisma.customerVibeComment.create({
+      data: { id: uuidv7(), reviewId, userId, body },
+      select: { id: true, body: true, createdAt: true, user: { select: { name: true, avatarKey: true } } },
+    });
+    const commentCount = await this.prisma.customerVibeComment.count({ where: { reviewId, user: { deletedAt: null } } });
+    return { ...row, author: user.name, avatarUrl: user.avatarKey, commentCount };
   }
 
   async getMyVibeReviews(userId: string) {
@@ -907,11 +1007,10 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
   }
 
   async submitVibeReview(dto: SubmitVibeReviewDto, userId?: string) {
-    let guestName = dto.guestName?.trim();
-    if (!guestName && userId) {
-      const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { name: true } }).catch(() => null);
-      guestName = u?.name || undefined;
-    }
+    const author = userId
+      ? await this.prisma.user.findUnique({ where: { id: userId }, select: { name: true, avatarKey: true } })
+      : null;
+    const guestName = dto.guestName?.trim() || author?.name;
 
     let branch: { id: string; businessId: string } | null = null;
     try {
@@ -941,7 +1040,8 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
       ...(userId ? { userId } : {}),
       businessId: resolvedBusinessId,
       guestName: guestName || 'Verified Guest',
-      guestAvatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80',
+      guestAvatar: author?.avatarKey ?? '',
+      createdAt: new Date().toISOString(),
       rating: dto.rating,
       vibeScore: Number(dto.rating.toFixed(1)),
       date: 'Just now',
@@ -955,7 +1055,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
         cleanliness: dto.dimensionRatings?.cleanliness ?? dto.rating,
         value: dto.dimensionRatings?.value ?? dto.rating,
       },
-      comment: dto.comment?.trim() || 'Wonderful ambience and high quality experience!',
+      comment: dto.comment?.trim() ?? '',
       photos: dto.image ? [await saveMediaImage(dto.image, 'vibes')] : [],
       reply: null,
       repliedAt: null,
@@ -2863,6 +2963,10 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
         const laneChat = meta.laneChat;
         if (!laneChat || typeof laneChat !== 'object') continue;
         const bizName = b.business?.name || 'Business';
+        const businessLogo = typeof meta.logoUrl === 'string' ? meta.logoUrl : null;
+        const photos = Array.isArray(meta.coverPhotos) ? meta.coverPhotos : [];
+        const businessImageUrl = [businessLogo, ...photos, meta.coverUrl, meta.coverPhoto]
+          .find((value) => typeof value === 'string' && value.trim()) ?? null;
 
         if (Array.isArray(laneChat.statuses)) {
           const activeBranchStatuses: any[] = [];
@@ -2876,6 +2980,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
                 ...st,
                 businessId: st.businessId || b.businessId,
                 businessName: st.businessName || bizName,
+                businessLogo: st.businessLogo || businessLogo,
               });
             }
           }
@@ -2919,6 +3024,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
                 ...t,
                 businessId: t.businessId || b.businessId,
                 businessName: t.businessName || bizName,
+                businessImageUrl,
                 unreadCount_user: (t.messages || []).filter((m: any) => m.sender === 'BUSINESS' && !m.seen).length,
                 type: t.type || ((t.messages || []).some((m: any) => m.type === 'booking_card') ? 'booking' : 'chat'),
               });

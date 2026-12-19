@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:scanloyal_customer/core/location/user_location_provider.dart';
 
 const _green = Color(0xFF006B57);
@@ -77,16 +78,19 @@ class _LocationSheetState extends ConsumerState<_LocationSheet> {
   Future<void> _locate() async {
     final location = ref.read(userLocationProvider);
     final source = ref.read(userLocationSourceProvider);
-    if (location.issue == UserLocationIssue.permanentlyDenied) {
-      await source.openAppSettings();
-      return;
-    }
     if (location.issue == UserLocationIssue.servicesDisabled) {
       await source.openLocationSettings();
       return;
     }
+    if (location.issue == UserLocationIssue.permanentlyDenied ||
+        location.location?.reducedAccuracy == true) {
+      await source.openAppSettings();
+      return;
+    }
     final found = await ref.read(userLocationProvider.notifier).locate();
-    if (found && mounted) Navigator.of(context).pop(true);
+    if (found && mounted && ref.read(userLocationProvider).location?.approximate != true) {
+      Navigator.of(context).pop(true);
+    }
   }
 
   @override
@@ -192,13 +196,15 @@ class _LocationSheetState extends ConsumerState<_LocationSheet> {
                       )
                     : Icon(Icons.my_location_rounded, color: context.heyLane.adaptive(_green, HeyLaneAppearance.darkAccent)),
                 title: Text(
-                  location.loading
+                  context.tr(location.loading
                       ? 'Finding your location…'
                       : location.issue == UserLocationIssue.permanentlyDenied
                       ? 'Open app settings'
                       : location.issue == UserLocationIssue.servicesDisabled
                       ? 'Turn on location'
-                      : 'Use my current location',
+                      : location.location?.reducedAccuracy == true
+                      ? 'Enable precise location'
+                      : 'Use my current location'),
                   style: TextStyle(
                     color: context.heyLane.adaptive(_green, HeyLaneAppearance.darkAccent),
                     fontWeight: FontWeight.w700,
@@ -211,22 +217,29 @@ class _LocationSheetState extends ConsumerState<_LocationSheet> {
             if (location.message != null)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
-                child: Text(location.message!),
+                child: Text(context.tr(location.message!)),
               ),
             if (location.location != null) ...[
               const SizedBox(height: 20),
               Text(
-                location.location!.isManual
+                context.tr(location.location!.isManual
                     ? 'Selected location'
-                    : location.fresh
-                    ? 'Your current location'
-                    : 'Last used location',
+                    : !location.fresh
+                    ? 'Last used location'
+                    : location.location!.approximate
+                    ? 'Approximate location'
+                    : 'Your current location'),
                 style: TextStyle(fontWeight: FontWeight.w600, color: context.heyLane.adaptive(_green, HeyLaneAppearance.darkAccent)),
               ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: Icon(Icons.location_on_outlined, color: context.heyLane.adaptive(_green, HeyLaneAppearance.darkAccent)),
                 title: Text(location.location!.label),
+                subtitle: !location.location!.isManual && location.location!.accuracy > 0
+                    ? Text(context.tr('Estimated accuracy: {0} m', {
+                        '0': location.location!.accuracy.round().toString(),
+                      }))
+                    : null,
                 trailing: Icon(Icons.check_circle, color: context.heyLane.adaptive(_green, HeyLaneAppearance.darkAccent)),
                 onTap: widget.openInLaneMaps && !_selecting
                     ? () => Navigator.of(context).pop(true)

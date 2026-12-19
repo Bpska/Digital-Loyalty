@@ -123,7 +123,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Share').first);
+    await tester.tap(find.byTooltip('Create a vibe'));
     await tester.pumpAndSettle();
     final comment = find.byWidgetPredicate(
       (widget) => widget is TextField && widget.maxLines == 3,

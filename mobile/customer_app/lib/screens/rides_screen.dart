@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/core/layout/responsive_layout.dart';
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:scanloyal_customer/core/theme/flutter_material.dart';
@@ -5,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:scanloyal_customer/screens/category/category_directory_header.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
-import 'package:scanloyal_customer/theme/heylane_spacing.dart';
 import 'package:scanloyal_customer/widgets/heylane_icon.dart';
 import 'package:scanloyal_customer/widgets/heylane_button.dart';
 
@@ -54,8 +54,8 @@ class _RidesScreenState extends State<RidesScreen> {
           SingleChildScrollView(
             controller: widget.scrollController,
             physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.only(
-              bottom: HeyLaneSpacing.contentBottomPadding,
+            padding: EdgeInsets.only(
+              bottom: TabContentViewport.bottomGap(context, 24),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.center,

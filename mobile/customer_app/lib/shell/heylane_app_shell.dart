@@ -3,6 +3,7 @@ import 'package:scanloyal_customer/services/widget_service.dart';
 import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/core/analytics/customer_activity_tracker.dart';
+import 'package:scanloyal_customer/core/layout/responsive_layout.dart';
 import 'package:scanloyal_customer/features/chat/chat_providers.dart';
 import 'package:scanloyal_customer/widgets/heylane_floating_tab_bar.dart';
 import 'package:scanloyal_customer/shell/app_shell_controller.dart';
@@ -87,7 +88,9 @@ class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
           laneMapsKey.currentState?.focusOnSavedLocation();
         }
       });
-      ref.read(customerActivityTrackerProvider).onScreenChanged('Tab:${tab.name}');
+      ref
+          .read(customerActivityTrackerProvider)
+          .onScreenChanged('Tab:${tab.name}');
     }
   }
 
@@ -112,12 +115,18 @@ class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
       }
     } else {
       setState(() => _currentTab = tab);
-      ref.read(customerActivityTrackerProvider).onScreenChanged('Tab:${tab.name}');
+      ref
+          .read(customerActivityTrackerProvider)
+          .onScreenChanged('Tab:${tab.name}');
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final keyboardOpen = ResponsiveLayout.keyboardInset(context) > 0;
+    final navigationSpace = keyboardOpen
+        ? 0.0
+        : floatingTabBarBottom(context) + floatingTabBarHeight(context) + 8;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
@@ -141,48 +150,59 @@ class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
           children: [
             // Build the initial tab only; keep later visits alive without ticking
             // the hidden map, shimmer, and other offscreen animations.
-            NotificationListener<ScrollNotification>(
-              onNotification: _tabBarScrollController.handleNotification,
-              child: LazyTabStack(
-                index: HeyLaneTab.values.indexOf(_currentTab),
-                children: HeyLaneTab.values.map((tab) {
-                  return _TabNavigator(
-                    tab: tab,
-                    navigatorKey: AppShellController.tabNavigatorKeys[tab]!,
-                    scrollController:
-                        AppShellController.tabScrollControllers[tab]!,
-                  );
-                }).toList(),
+            Positioned.fill(
+              bottom: navigationSpace,
+              child: MediaQuery.removePadding(
+                context: context,
+                removeBottom: !keyboardOpen,
+                child: TabContentViewport(
+                  child: NotificationListener<ScrollNotification>(
+                    onNotification: _tabBarScrollController.handleNotification,
+                    child: LazyTabStack(
+                      index: HeyLaneTab.values.indexOf(_currentTab),
+                      children: HeyLaneTab.values.map((tab) {
+                        return _TabNavigator(
+                          tab: tab,
+                          navigatorKey:
+                              AppShellController.tabNavigatorKeys[tab]!,
+                          scrollController:
+                              AppShellController.tabScrollControllers[tab]!,
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                ),
               ),
             ),
 
-            Consumer(
-              builder: (context, ref, _) {
-                final unread = ref.watch(
-                  chatListStreamProvider.select(
-                    (chats) => chats.maybeWhen(
-                      data: (threads) => threads.fold<int>(
-                        0,
-                        (sum, thread) => sum + customerUnreadCount(thread),
+            if (!keyboardOpen)
+              Consumer(
+                builder: (context, ref, _) {
+                  final unread = ref.watch(
+                    chatListStreamProvider.select(
+                      (chats) => chats.maybeWhen(
+                        data: (threads) => threads.fold<int>(
+                          0,
+                          (sum, thread) => sum + customerUnreadCount(thread),
+                        ),
+                        orElse: () => 0,
                       ),
-                      orElse: () => 0,
                     ),
-                  ),
-                );
-                return ValueListenableBuilder<bool>(
-                  valueListenable: _tabBarScrollController.visibility,
-                  builder: (context, visible, _) => HeyLaneFloatingTabBar(
-                    activeTab: _currentTab,
-                    visible: visible,
-                    unreadChatCount: unread,
-                    onTabSelected: _onTabSelected,
-                    variant: _currentTab == HeyLaneTab.home
-                        ? TabBarGlassVariant.fallback
-                        : TabBarGlassVariant.day,
-                  ),
-                );
-              },
-            ),
+                  );
+                  return ValueListenableBuilder<bool>(
+                    valueListenable: _tabBarScrollController.visibility,
+                    builder: (context, visible, _) => HeyLaneFloatingTabBar(
+                      activeTab: _currentTab,
+                      visible: visible,
+                      unreadChatCount: unread,
+                      onTabSelected: _onTabSelected,
+                      variant: _currentTab == HeyLaneTab.home
+                          ? TabBarGlassVariant.fallback
+                          : TabBarGlassVariant.day,
+                    ),
+                  );
+                },
+              ),
           ],
         ),
       ),

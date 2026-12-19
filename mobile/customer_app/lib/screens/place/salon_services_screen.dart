@@ -87,11 +87,12 @@ class _SalonServicesScreenState extends State<SalonServicesScreen> {
         });
       }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _loading = false;
           _loadFailed = true;
         });
+      }
     }
   }
 
@@ -462,6 +463,7 @@ Future<void> showSalonBookingSheet(
 }) async {
   await showModalBottomSheet<void>(
     context: context,
+    useSafeArea: true,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     builder: (ctx) => _SalonBookingSheet(

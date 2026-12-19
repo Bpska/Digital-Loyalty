@@ -424,11 +424,12 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
     _cancelToken?.cancel();
     final token = CancelToken();
     _cancelToken = token;
-    if (mounted)
+    if (mounted) {
       setState(() {
         _salonLoading = _salonServices.isEmpty;
         _salonLoadFailed = false;
       });
+    }
     try {
       final api = ref.read(diningApiProvider);
       final res = await api.dio.get<dynamic>(
@@ -456,11 +457,12 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
         _salonLoading = false;
       });
     } catch (_) {
-      if (mounted && !token.isCancelled)
+      if (mounted && !token.isCancelled) {
         setState(() {
           _salonLoading = false;
           _salonLoadFailed = true;
         });
+      }
     }
   }
 
@@ -496,11 +498,12 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
     _cancelToken?.cancel();
     final token = CancelToken();
     _cancelToken = token;
-    if (mounted)
+    if (mounted) {
       setState(() {
         _menuLoading = _menuItems.isEmpty;
         _menuLoadFailed = false;
       });
+    }
     try {
       final api = ref.read(diningApiProvider);
       final res = await api.dio.get<Map<String, dynamic>>(
@@ -523,11 +526,12 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
         _menuLoading = false;
       });
     } catch (_) {
-      if (mounted && !token.isCancelled)
+      if (mounted && !token.isCancelled) {
         setState(() {
           _menuLoading = false;
           _menuLoadFailed = true;
         });
+      }
     }
   }
 
@@ -583,6 +587,7 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
   void _showMoreActionsSheet() {
     showModalBottomSheet<void>(
       context: context,
+      useSafeArea: true,
       useRootNavigator: true,
       backgroundColor: context.heyLane.surface,
       shape: const RoundedRectangleBorder(
@@ -1573,6 +1578,7 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
 
     showModalBottomSheet<void>(
       context: context,
+      useSafeArea: true,
       useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: sheetBg,

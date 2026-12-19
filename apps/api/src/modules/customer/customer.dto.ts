@@ -1,5 +1,15 @@
-import { Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsEmail, IsInt, IsLatitude, IsLongitude, IsNotEmpty, IsObject, IsOptional, IsString, IsUUID, Length, MaxLength, Min, Max, Matches } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import { ArrayMaxSize, IsArray, IsBoolean, IsEmail, IsInt, IsLatitude, IsLongitude, IsNotEmpty, IsObject, IsOptional, IsString, IsUUID, Length, MaxLength, Min, Max, Matches } from 'class-validator';
+
+export class SetVibeReactionDto {
+  @IsOptional() @IsBoolean() liked?: boolean;
+  @IsOptional() @IsBoolean() saved?: boolean;
+}
+
+export class CreateVibeCommentDto {
+  @Transform(({ value }) => typeof value === 'string' ? value.trim() : value)
+  @IsString() @Length(1, 1000) body!: string;
+}
 
 export class CouponQueryDto {
   @IsOptional() @IsUUID() businessId?: string;

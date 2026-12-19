@@ -1828,6 +1828,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
 
     await showModalBottomSheet<void>(
       context: context,
+      useSafeArea: true,
       isScrollControlled: true,
       useRootNavigator: true,
       backgroundColor: context.heyLane.surface,
@@ -2030,6 +2031,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
   }) {
     showModalBottomSheet<void>(
       context: context,
+      useSafeArea: true,
       isScrollControlled: true,
       useRootNavigator: true,
       backgroundColor: context.heyLane.background,
@@ -2591,6 +2593,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
 
     showModalBottomSheet<void>(
       context: context,
+      useSafeArea: true,
       useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: context.heyLane.surface,

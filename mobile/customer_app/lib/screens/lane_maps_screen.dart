@@ -1,3 +1,8 @@
+import 'dart:math' as math;
+
+import 'package:scanloyal_customer/core/layout/responsive_layout.dart';
+import 'package:scanloyal_customer/core/config/app_environment.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'dart:async';
@@ -5,6 +10,8 @@ import 'dart:ui' show ImageFilter;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
+import 'package:flutter/services.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:share_plus/share_plus.dart';
@@ -30,6 +37,14 @@ import 'package:scanloyal_customer/widgets/heylane_image.dart';
 import 'package:scanloyal_customer/screens/search/search_screen.dart';
 import 'package:scanloyal_customer/screens/place/place_page_placeholder.dart';
 import 'package:scanloyal_customer/core/storage/saved_places_store.dart';
+
+final googleMapsConfiguredProvider = FutureProvider<bool>((ref) async {
+  if (kIsWeb) return kGoogleMapsKey.isNotEmpty;
+  if (defaultTargetPlatform == TargetPlatform.iOS) return true;
+  if (defaultTargetPlatform != TargetPlatform.android) return false;
+  const channel = MethodChannel('com.heylane.customer/maps');
+  return await channel.invokeMethod<bool>('isConfigured') ?? false;
+});
 
 /// Place data model for Lane Maps
 class MapPlaceItem {
@@ -86,7 +101,7 @@ class MapPlaceItem {
 
 /// LaneMapsScreen - The primary map exploration interface.
 /// Features:
-/// 1. Muted custom basemap with OpenFreeMap vector / raster tiles with Day / Night support.
+/// 1. Google basemap with day and night styles.
 /// 2. Custom native markers (Puck with heading cone, Category badge pins, Selected pill, Clusters).
 /// 3. Top glass search bar + profile avatar + horizontal scrollable filter chips.
 /// 4. Map controls (Layers, Locate).
@@ -109,7 +124,8 @@ class LaneMapsScreen extends ConsumerStatefulWidget {
 
 class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
     with TickerProviderStateMixin, WidgetsBindingObserver {
-  final Completer<GoogleMapController> _mapControllerCompleter = Completer();
+  LatLng? _pendingMapCenter;
+  double? _pendingMapZoom;
   GoogleMapController? _mapController;
   late final PageController _cardPageController;
   late final DraggableScrollableController _previewSheetController;
@@ -134,7 +150,9 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
   static const _nearest = 'Nearest first';
 
   double? _placeKm(MapPlaceItem p) {
-    final m = RegExp(r'([0-9]+(?:\.[0-9]+)?)\s*(km|m)\b').firstMatch(p.distance);
+    final m = RegExp(
+      r'([0-9]+(?:\.[0-9]+)?)\s*(km|m)\b',
+    ).firstMatch(p.distance);
     if (m == null) return null;
     final v = double.tryParse(m.group(1)!);
     if (v == null) return null;
@@ -145,7 +163,7 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
       _places.where((p) => (_placeKm(p) ?? double.infinity) <= km).toList();
   static const _circlePicks = "Circle's picks";
   static const _myPasses = 'My passes';
-  String? _selectedChip = _openNow;
+  String? _selectedChip;
   Timer? _hoursRefresh;
   bool _placesLoading = true;
   bool _placesFailed = false;
@@ -153,7 +171,9 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
   MapType _mapType = MapType.normal;
   bool? _nightMapOverride;
   Brightness? _lastAppBrightness;
-  final ValueNotifier<double> _exploreSheetFraction = ValueNotifier<double>(0.30);
+  final ValueNotifier<double> _exploreSheetFraction = ValueNotifier<double>(
+    0.30,
+  );
 
   @override
   void didChangeDependencies() {
@@ -164,6 +184,7 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
       _nightMapOverride = null;
     }
   }
+
   int _activeCardIndex = 0;
 
   @override
@@ -218,19 +239,41 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
     }
     try {
       final perm = await Geolocator.checkPermission();
-      if (perm == LocationPermission.always || perm == LocationPermission.whileInUse) {
+      if (perm == LocationPermission.always ||
+          perm == LocationPermission.whileInUse) {
         _positionSub?.cancel();
-        _positionSub = Geolocator.getPositionStream(
-          locationSettings: const LocationSettings(
-            accuracy: LocationAccuracy.high,
-            distanceFilter: 15,
-          ),
-        ).listen((pos) {
-          if (!mounted) return;
-          _applyLivePosition(pos.latitude, pos.longitude);
-        });
+        _positionSub =
+            Geolocator.getPositionStream(
+              locationSettings: const LocationSettings(
+                accuracy: LocationAccuracy.high,
+                distanceFilter: 15,
+              ),
+            ).listen((pos) {
+              if (!mounted ||
+                  ref.read(userLocationProvider).location?.isManual == true)
+                return;
+              _applyLivePosition(pos.latitude, pos.longitude);
+            }, onError: (Object _) {});
       }
     } catch (_) {}
+  }
+
+  void _moveMap(LatLng center, double zoom) {
+    if (_mapController != null) {
+      _mapController!.animateCamera(CameraUpdate.newLatLngZoom(center, zoom));
+    } else {
+      _pendingMapCenter = center;
+      _pendingMapZoom = zoom;
+    }
+  }
+
+  void _applyPendingCamera() {
+    final center = _pendingMapCenter;
+    final zoom = _pendingMapZoom;
+    if (center == null || zoom == null) return;
+    _pendingMapCenter = null;
+    _pendingMapZoom = null;
+    _moveMap(center, zoom);
   }
 
   void _applyLivePosition(double lat, double lng) {
@@ -239,7 +282,14 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
       _hasUserLocation = true;
       _userLocation = updatedCenter;
       _places = _places.map((p) {
-        final km = Geolocator.distanceBetween(lat, lng, p.point.latitude, p.point.longitude) / 1000.0;
+        final km =
+            Geolocator.distanceBetween(
+              lat,
+              lng,
+              p.point.latitude,
+              p.point.longitude,
+            ) /
+            1000.0;
         final label = km < 1
             ? context.tr("{0} m", {'0': (km * 1000).round()})
             : context.tr("{0} km", {'0': km.toStringAsFixed(1)});
@@ -270,23 +320,25 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
         );
       }).toList();
       if (_selectedPlace != null) {
-        final refreshed = _places.where((p) => p.id == _selectedPlace!.id).firstOrNull;
+        final refreshed = _places
+            .where((p) => p.id == _selectedPlace!.id)
+            .firstOrNull;
         if (refreshed != null) _selectedPlace = refreshed;
       }
     });
   }
 
   SavedPlaceRecord _toSavedRecord(MapPlaceItem place) => SavedPlaceRecord(
-        id: place.id,
-        businessId: place.businessId,
-        branchId: place.branchId,
-        name: place.name,
-        category: place.category,
-        address: place.address,
-        imageUrl: place.imageUrl,
-        phone: place.phone,
-        updatedAt: DateTime.now(),
-      );
+    id: place.id,
+    businessId: place.businessId,
+    branchId: place.branchId,
+    name: place.name,
+    category: place.category,
+    address: place.address,
+    imageUrl: place.imageUrl,
+    phone: place.phone,
+    updatedAt: DateTime.now(),
+  );
 
   Future<void> _toggleSavePlace(MapPlaceItem place) async {
     final next = await SavedPlacesStore.toggleSaved(_toSavedRecord(place));
@@ -345,9 +397,7 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
       }
     });
     if (location != null && _selectedPlace == null) {
-      _mapController?.animateCamera(
-        CameraUpdate.newLatLngZoom(_userLocation, _currentZoom),
-      );
+      _moveMap(_userLocation, _currentZoom);
     }
     _loadNearbyPlaces();
   }
@@ -371,6 +421,13 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
           );
       if (!mounted || revision != _placesRevision) return;
       final mapped = snapshot.branches
+          .where(
+            (branch) =>
+                !branch.isEstimatedLocation &&
+                branch.latitude.abs() <= 90 &&
+                branch.longitude.abs() <= 180 &&
+                (branch.latitude != 0 || branch.longitude != 0),
+          )
           .map(
             (branch) =>
                 _toMapPlaceItem(branch, hoursAreLive: !snapshot.fromCache),
@@ -381,7 +438,9 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
         _placesLoading = false;
         _placesFailed = snapshot.fromCache;
         if (_selectedPlace != null) {
-          final refreshed = mapped.where((p) => p.id == _selectedPlace!.id).firstOrNull;
+          final refreshed = mapped
+              .where((p) => p.id == _selectedPlace!.id)
+              .firstOrNull;
           if (refreshed != null) _selectedPlace = refreshed;
         }
       });
@@ -421,12 +480,12 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
   MapPlaceItem _toMapPlaceItem(NearbyBranch b, {required bool hoursAreLive}) {
     final computedKm = _hasUserLocation
         ? (Geolocator.distanceBetween(
-              _userLocation.latitude,
-              _userLocation.longitude,
-              b.latitude,
-              b.longitude,
-            ) /
-            1000.0)
+                _userLocation.latitude,
+                _userLocation.longitude,
+                b.latitude,
+                b.longitude,
+              ) /
+              1000.0)
         : b.distanceKm;
     final distance = computedKm == null
         ? context.tr('Distance unavailable')
@@ -439,8 +498,8 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
     final String img = (b.logoUrl != null && b.logoUrl!.isNotEmpty)
         ? b.logoUrl!
         : ((b.coverUrl != null && b.coverUrl!.isNotEmpty)
-            ? b.coverUrl!
-            : (b.coverPhotos.isNotEmpty ? b.coverPhotos.first : fallbackImg));
+              ? b.coverUrl!
+              : (b.coverPhotos.isNotEmpty ? b.coverPhotos.first : fallbackImg));
 
     return MapPlaceItem(
       id: b.id,
@@ -556,7 +615,6 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
     _placesRevision++;
     _hoursRefresh?.cancel();
     _positionSub?.cancel();
-    _mapController?.dispose();
     _cardPageController.dispose();
     _previewSheetController.dispose();
     _previewPhotoController.dispose();
@@ -566,10 +624,11 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
   }
 
   void _showMapTypeSheet(BuildContext context) {
-    final isNight = _nightMapOverride ??
-        (Theme.of(context).brightness == Brightness.dark);
+    final isNight =
+        _nightMapOverride ?? (Theme.of(context).brightness == Brightness.dark);
     showModalBottomSheet<void>(
       context: context,
+      useSafeArea: true,
       useRootNavigator: true,
       backgroundColor: context.heyLane.surface,
       shape: const RoundedRectangleBorder(
@@ -602,10 +661,26 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
                 Row(
                   children: [
                     for (final option in [
-                      (MapType.normal, context.tr('Default'), Icons.map_outlined),
-                      (MapType.satellite, context.tr('Satellite'), Icons.satellite_alt_rounded),
-                      (MapType.terrain, context.tr('Terrain'), Icons.terrain_rounded),
-                      (MapType.hybrid, context.tr('Hybrid'), Icons.layers_rounded),
+                      (
+                        MapType.normal,
+                        context.tr('Default'),
+                        Icons.map_outlined,
+                      ),
+                      (
+                        MapType.satellite,
+                        context.tr('Satellite'),
+                        Icons.satellite_alt_rounded,
+                      ),
+                      (
+                        MapType.terrain,
+                        context.tr('Terrain'),
+                        Icons.terrain_rounded,
+                      ),
+                      (
+                        MapType.hybrid,
+                        context.tr('Hybrid'),
+                        Icons.layers_rounded,
+                      ),
                     ])
                       Expanded(
                         child: GestureDetector(
@@ -685,7 +760,10 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
     _previewAutoTimer?.cancel();
     if (count <= 1) return;
     _previewAutoTimer = Timer.periodic(const Duration(seconds: 3), (_) {
-      if (!mounted || _selectedPlace == null || !_previewPhotoController.hasClients) return;
+      if (!mounted ||
+          _selectedPlace == null ||
+          !_previewPhotoController.hasClients)
+        return;
       final next = (_previewPhotoIndex + 1) % count;
       _previewPhotoController.animateToPage(
         next,
@@ -718,12 +796,7 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
     }
 
     // Ease camera so pin sits ~30% from the top
-    _mapController?.animateCamera(
-      CameraUpdate.newLatLngZoom(
-        LatLng(place.point.latitude + 0.0022, place.point.longitude),
-        16.0,
-      ),
-    );
+    _moveMap(LatLng(place.point.latitude + 0.0022, place.point.longitude), 16);
   }
 
   // ignore: unused_element
@@ -731,9 +804,7 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
     if (_selectedPlace == null && index >= 0 && index < visiblePlaces.length) {
       final place = visiblePlaces[index];
       setState(() => _activeCardIndex = index);
-      _mapController?.animateCamera(
-        CameraUpdate.newLatLngZoom(place.point, _currentZoom),
-      );
+      _moveMap(place.point, _currentZoom);
     }
   }
 
@@ -765,12 +836,7 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
     final location = ref.read(userLocationProvider).location;
     if (location == null) return;
     if (_selectedPlace != null) setState(() => _selectedPlace = null);
-    _mapController?.animateCamera(
-      CameraUpdate.newLatLngZoom(
-        LatLng(location.latitude, location.longitude),
-        15,
-      ),
-    );
+    _moveMap(LatLng(location.latitude, location.longitude), 15);
   }
 
   // ignore: unused_element
@@ -784,142 +850,176 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
 
     showModalBottomSheet<void>(
       context: context,
+      useSafeArea: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black26,
       builder: (sheetCtx) => StatefulBuilder(
-        builder: (ctx, setSheetState) => NotificationListener<DraggableScrollableNotification>(
-          onNotification: (notification) {
-            if (!expandedToProfile && notification.extent >= 0.80) {
-              expandedToProfile = true;
-              Navigator.of(sheetCtx).pop();
-              _openPlacePage(place);
-            }
-            return false;
-          },
-          child: DraggableScrollableSheet(
-            initialChildSize: 0.46,
-            minChildSize: 0.25,
-            maxChildSize: 0.90,
-            expand: false,
-            builder: (context, scrollController) => Container(
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-              ),
-              child: ListView(
-                controller: scrollController,
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
-                children: [
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      margin: const EdgeInsets.only(bottom: 12),
-                      decoration: BoxDecoration(
-                        color: Colors.black26,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
+        builder: (ctx, setSheetState) =>
+            NotificationListener<DraggableScrollableNotification>(
+              onNotification: (notification) {
+                if (!expandedToProfile && notification.extent >= 0.80) {
+                  expandedToProfile = true;
+                  Navigator.of(sheetCtx).pop();
+                  _openPlacePage(place);
+                }
+                return false;
+              },
+              child: DraggableScrollableSheet(
+                initialChildSize: 0.46,
+                minChildSize: 0.25,
+                maxChildSize: 0.90,
+                expand: false,
+                builder: (context, scrollController) => Container(
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(24),
                     ),
                   ),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: SizedBox(
-                      height: 180,
-                      child: photos.isEmpty
-                          ? Container(
-                              color: const Color(0xFFF0E9DF),
-                              alignment: Alignment.center,
-                              child: const Icon(Icons.storefront_outlined, size: 40, color: Colors.black38),
-                            )
-                          : Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                PageView.builder(
-                                  itemCount: photos.length,
-                                  physics: const PageScrollPhysics(),
-                                  onPageChanged: (idx) => setSheetState(() => photoIndex = idx),
-                                  itemBuilder: (_, idx) => HeyLaneNetworkImage(
-                                    url: photos[idx],
-                                    fit: BoxFit.cover,
-                                    fallback: Container(color: const Color(0xFFF0E9DF)),
+                  child: ListView(
+                    controller: scrollController,
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 40,
+                          height: 4,
+                          margin: const EdgeInsets.only(bottom: 12),
+                          decoration: BoxDecoration(
+                            color: Colors.black26,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: SizedBox(
+                          height: 180,
+                          child: photos.isEmpty
+                              ? Container(
+                                  color: const Color(0xFFF0E9DF),
+                                  alignment: Alignment.center,
+                                  child: const Icon(
+                                    Icons.storefront_outlined,
+                                    size: 40,
+                                    color: Colors.black38,
                                   ),
-                                ),
-                                if (photos.length > 1)
-                                  Positioned(
-                                    bottom: 10,
-                                    left: 0,
-                                    right: 0,
-                                    child: Row(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: List.generate(
-                                        photos.length,
-                                        (idx) => Container(
-                                          width: idx == photoIndex ? 16 : 6,
-                                          height: 6,
-                                          margin: const EdgeInsets.symmetric(horizontal: 3),
-                                          decoration: BoxDecoration(
-                                            color: idx == photoIndex ? Colors.white : Colors.white54,
-                                            borderRadius: BorderRadius.circular(3),
+                                )
+                              : Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    PageView.builder(
+                                      itemCount: photos.length,
+                                      physics: const PageScrollPhysics(),
+                                      onPageChanged: (idx) =>
+                                          setSheetState(() => photoIndex = idx),
+                                      itemBuilder: (_, idx) =>
+                                          HeyLaneNetworkImage(
+                                            url: photos[idx],
+                                            fit: BoxFit.cover,
+                                            fallback: Container(
+                                              color: const Color(0xFFF0E9DF),
+                                            ),
+                                          ),
+                                    ),
+                                    if (photos.length > 1)
+                                      Positioned(
+                                        bottom: 10,
+                                        left: 0,
+                                        right: 0,
+                                        child: Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: List.generate(
+                                            photos.length,
+                                            (idx) => Container(
+                                              width: idx == photoIndex ? 16 : 6,
+                                              height: 6,
+                                              margin:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 3,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: idx == photoIndex
+                                                    ? Colors.white
+                                                    : Colors.white54,
+                                                borderRadius:
+                                                    BorderRadius.circular(3),
+                                              ),
+                                            ),
                                           ),
                                         ),
                                       ),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          place.name,
-                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                                  ],
+                                ),
                         ),
                       ),
-                      if (place.isOpen != null)
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: place.isOpen! ? const Color(0xFFE6F4EA) : const Color(0xFFFCE8E6),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(
-                            place.isOpen! ? context.tr('Open') : context.tr('Closed'),
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: place.isOpen! ? const Color(0xFF137333) : const Color(0xFFC5221F),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              place.name,
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                           ),
+                          if (place.isOpen != null)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: place.isOpen!
+                                    ? const Color(0xFFE6F4EA)
+                                    : const Color(0xFFFCE8E6),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                place.isOpen!
+                                    ? context.tr('Open')
+                                    : context.tr('Closed'),
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: place.isOpen!
+                                      ? const Color(0xFF137333)
+                                      : const Color(0xFFC5221F),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${place.category} · ${place.distance}',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: Colors.black54,
                         ),
+                      ),
+                      const SizedBox(height: 14),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton(
+                          onPressed: () {
+                            if (expandedToProfile) return;
+                            expandedToProfile = true;
+                            Navigator.of(sheetCtx).pop();
+                            _openPlacePage(place);
+                          },
+                          child: Text(context.tr('View full profile')),
+                        ),
+                      ),
                     ],
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${place.category} · ${place.distance}',
-                    style: const TextStyle(fontSize: 13, color: Colors.black54),
-                  ),
-                  const SizedBox(height: 14),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: () {
-                        if (expandedToProfile) return;
-                        expandedToProfile = true;
-                        Navigator.of(sheetCtx).pop();
-                        _openPlacePage(place);
-                      },
-                      child: Text(context.tr('View full profile')),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
-          ),
-        ),
       ),
     );
   }
@@ -1011,10 +1111,13 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
 
   @override
   Widget build(BuildContext context) {
+    final mapConfiguration = ref.watch(googleMapsConfiguredProvider);
+    final mapsConfigured = mapConfiguration.value == true;
     final isNight = context.heyLane.isDark;
     final isNightMap = _nightMapOverride ?? isNight;
     final topPadding = MediaQuery.of(context).padding.top;
     final bottomPadding = MediaQuery.of(context).padding.bottom;
+    final tabClearance = TabContentViewport.bottomGap(context, 96);
 
     final userId = ref.watch(currentUserIdProvider);
     final dashboard = _selectedChip == _myPasses && userId != null
@@ -1039,8 +1142,9 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
       _near1 => _withinKm(1),
       _near3 => _withinKm(3),
       _near5 => _withinKm(5),
-      _nearest => (List<MapPlaceItem>.of(_places)
-        ..sort((a, b) => (_placeKm(a) ?? 1e9).compareTo(_placeKm(b) ?? 1e9))),
+      _nearest => (List<MapPlaceItem>.of(
+        _places,
+      )..sort((a, b) => (_placeKm(a) ?? 1e9).compareTo(_placeKm(b) ?? 1e9))),
       _circlePicks =>
         _places
             .where((place) => pickedBranches.contains(place.branchId))
@@ -1064,7 +1168,10 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
     final locationState = ref.watch(userLocationProvider);
     final savedLocation = locationState.location;
     final showDeviceDot =
-        savedLocation != null && !savedLocation.isManual && locationState.fresh;
+        savedLocation != null &&
+        !savedLocation.isManual &&
+        !savedLocation.approximate &&
+        locationState.fresh;
     final initialCamera = CameraPosition(
       target: _initialCenter,
       zoom: _initialZoom,
@@ -1076,7 +1183,9 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
         Marker(
           markerId: const MarkerId('user-location'),
           position: LatLng(savedLocation.latitude, savedLocation.longitude),
-          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueAzure),
+          icon: BitmapDescriptor.defaultMarkerWithHue(
+            BitmapDescriptor.hueAzure,
+          ),
           infoWindow: InfoWindow(title: savedLocation.label),
         ),
       ...visiblePlaces.map((place) {
@@ -1120,626 +1229,735 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
 
     return Scaffold(
       backgroundColor: context.heyLane.background,
-      body: Stack(
-        children: [
-          // 1. MAP LAYER
-          GoogleMap(
-            initialCameraPosition: initialCamera,
-            myLocationEnabled: showDeviceDot,
-            myLocationButtonEnabled: false,
-            zoomControlsEnabled: false,
-            mapToolbarEnabled: false,
-            mapType: _mapType,
-            style: isNightMap && _mapType == MapType.normal ? _nightMapStyle : null,
-            markers: googleMarkers,
-            polylines: googlePolylines,
-            onMapCreated: (controller) {
-              _mapController = controller;
-              if (!_mapControllerCompleter.isCompleted) {
-                _mapControllerCompleter.complete(controller);
-              }
-              if (_hasUserLocation && _userLocation != initialCamera.target) {
-                focusOnSavedLocation();
-              }
-            },
-            onCameraMove: (position) {
-              if ((position.zoom - _currentZoom).abs() > 0.4) {
-                setState(() => _currentZoom = position.zoom);
-              }
-            },
-            onTap: (_) {
-              if (_selectedPlace != null) {
-                _previewAutoTimer?.cancel();
-                setState(() => _selectedPlace = null);
-              }
-            },
-          ),
+      body: LayoutBuilder(
+        builder: (context, bounds) {
+          final compact = bounds.maxHeight < 430;
+          final minControlBottom = bottomPadding + tabClearance + 12;
+          final maxControlBottom = math.max(
+            0.0,
+            bounds.maxHeight - topPadding - (compact ? 195 : 255),
+          );
+          double controlBottom(double fraction) {
+            final activeFraction = selectedPlace != null
+                ? 0.68
+                : (visiblePlaces.isEmpty ? 0.14 : fraction);
+            return (bounds.maxHeight * activeFraction + 14).clamp(
+              math.min(minControlBottom, maxControlBottom),
+              maxControlBottom,
+            );
+          }
 
-          // 2. TOP SCRIM (Gradient for header readability)
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: topPadding + 140,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: isNight
-                        ? [
-                            HeyLaneColors.nightDeep.withValues(alpha: 0.92),
-                            HeyLaneColors.nightDeep.withValues(alpha: 0.0),
-                          ]
-                        : [
-                            HeyLaneColors.paper.withValues(alpha: 0.92),
-                            HeyLaneColors.paper.withValues(alpha: 0.0),
-                          ],
+          return Stack(
+            children: [
+              // 1. MAP LAYER
+              if (mapsConfigured)
+                GoogleMap(
+                  initialCameraPosition: initialCamera,
+                  myLocationEnabled: showDeviceDot,
+                  myLocationButtonEnabled: false,
+                  zoomControlsEnabled: false,
+                  mapToolbarEnabled: false,
+                  mapType: _mapType,
+                  style: isNightMap && _mapType == MapType.normal
+                      ? _nightMapStyle
+                      : null,
+                  markers: googleMarkers,
+                  polylines: googlePolylines,
+                  onMapCreated: (controller) {
+                    _mapController = controller;
+                    final hadPendingCamera = _pendingMapCenter != null;
+                    _applyPendingCamera();
+                    if (!hadPendingCamera &&
+                        _hasUserLocation &&
+                        _userLocation != initialCamera.target) {
+                      focusOnSavedLocation();
+                    }
+                  },
+                  onCameraMove: (position) {
+                    if ((position.zoom - _currentZoom).abs() > 0.4) {
+                      setState(() => _currentZoom = position.zoom);
+                    }
+                  },
+                  onTap: (_) {
+                    if (_selectedPlace != null) {
+                      _previewAutoTimer?.cancel();
+                      setState(() => _selectedPlace = null);
+                    }
+                  },
+                )
+              else if (!mapConfiguration.isLoading)
+                Align(
+                  alignment: const Alignment(0, -.05),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          context.tr(
+                            'Google Maps is unavailable in this build',
+                          ),
+                          textAlign: TextAlign.center,
+                          style: HeyLaneType.body(color: context.heyLane.text),
+                        ),
+                        const SizedBox(height: 8),
+                        OutlinedButton.icon(
+                          icon: const Icon(Icons.open_in_new),
+                          label: Text(context.tr('Open Google Maps')),
+                          onPressed: () => launchUrl(
+                            Uri.https('www.google.com', '/maps/@', {
+                              'api': '1',
+                              'map_action': 'map',
+                              if (_hasUserLocation)
+                                'center':
+                                    '${_userLocation.latitude},${_userLocation.longitude}',
+                            }),
+                            mode: LaunchMode.externalApplication,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              // 2. TOP SCRIM (Gradient for header readability)
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: topPadding + 140,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: isNight
+                            ? [
+                                HeyLaneColors.nightDeep.withValues(alpha: 0.92),
+                                HeyLaneColors.nightDeep.withValues(alpha: 0.0),
+                              ]
+                            : [
+                                HeyLaneColors.paper.withValues(alpha: 0.92),
+                                HeyLaneColors.paper.withValues(alpha: 0.0),
+                              ],
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
-          ),
 
-          // 3. TOP SEARCH BAR & HORIZONTAL FILTER CHIPS
-          Positioned(
-            top: topPadding + HeyLaneSpacing.s2,
-            left: HeyLaneSpacing.screenMargin,
-            right: HeyLaneSpacing.screenMargin,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Separate Liquid Glass Search Pill & Profile Avatar Pill
-                Row(
+              // 3. TOP SEARCH BAR & HORIZONTAL FILTER CHIPS
+              Positioned(
+                top: topPadding + HeyLaneSpacing.s2,
+                left: HeyLaneSpacing.screenMargin,
+                right: HeyLaneSpacing.screenMargin,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: GestureDetector(
-                        onTap: _openSearchScreen,
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(999),
-                          child: BackdropFilter(
-                            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-                            child: Container(
-                              height: 50,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: HeyLaneSpacing.s4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isNight
-                                    ? const Color(0xCC1C2228)
-                                    : Colors.white.withValues(alpha: 0.78),
-                                borderRadius: BorderRadius.circular(999),
-                                border: Border.all(
-                                  color: isNight
-                                      ? Colors.white.withValues(alpha: 0.14)
-                                      : Colors.black.withValues(alpha: 0.08),
+                    // Separate Liquid Glass Search Pill & Profile Avatar Pill
+                    Row(
+                      children: [
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: _openSearchScreen,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(999),
+                              child: BackdropFilter(
+                                filter: ImageFilter.blur(
+                                  sigmaX: 20,
+                                  sigmaY: 20,
                                 ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: isNight ? 0.28 : 0.08),
-                                    blurRadius: 18,
-                                    offset: const Offset(0, 6),
+                                child: Container(
+                                  height: 50,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: HeyLaneSpacing.s4,
                                   ),
-                                ],
-                              ),
-                              child: Row(
-                                children: [
-                                  HeyLaneIcon(
-                                    HeyLaneIconName.uiSearch,
-                                    size: 20,
-                                    color: isNight ? Colors.white70 : HeyLaneColors.ink2,
-                                  ),
-                                  const SizedBox(width: HeyLaneSpacing.s3),
-                                  Expanded(
-                                    child: Text(
-                                      context.tr('Search places nearby'),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: HeyLaneType.body(
-                                        color: isNight ? Colors.white60 : HeyLaneColors.ink2,
-                                      ),
+                                  decoration: BoxDecoration(
+                                    color: isNight
+                                        ? const Color(0xCC1C2228)
+                                        : Colors.white.withValues(alpha: 0.78),
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: Border.all(
+                                      color: isNight
+                                          ? Colors.white.withValues(alpha: 0.14)
+                                          : Colors.black.withValues(
+                                              alpha: 0.08,
+                                            ),
                                     ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withValues(
+                                          alpha: isNight ? 0.28 : 0.08,
+                                        ),
+                                        blurRadius: 18,
+                                        offset: const Offset(0, 6),
+                                      ),
+                                    ],
                                   ),
-                                ],
+                                  child: Row(
+                                    children: [
+                                      HeyLaneIcon(
+                                        HeyLaneIconName.uiSearch,
+                                        size: 20,
+                                        color: isNight
+                                            ? Colors.white70
+                                            : HeyLaneColors.ink2,
+                                      ),
+                                      const SizedBox(width: HeyLaneSpacing.s3),
+                                      Expanded(
+                                        child: Text(
+                                          context.tr('Search places nearby'),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: HeyLaneType.body(
+                                            color: isNight
+                                                ? Colors.white60
+                                                : HeyLaneColors.ink2,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    GestureDetector(
-                      onTap: () {
-                        Navigator.of(context).pushNamed('/profile');
-                      },
-                      child: ClipOval(
-                        child: BackdropFilter(
-                          filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-                          child: Container(
-                            width: 50,
-                            height: 50,
-                            padding: const EdgeInsets.all(4),
-                            decoration: BoxDecoration(
-                              color: isNight
-                                  ? const Color(0xCC1C2228)
-                                  : Colors.white.withValues(alpha: 0.78),
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: isNight
-                                    ? Colors.white.withValues(alpha: 0.14)
-                                    : Colors.black.withValues(alpha: 0.08),
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: isNight ? 0.28 : 0.08),
-                                  blurRadius: 18,
-                                  offset: const Offset(0, 6),
+                        const SizedBox(width: 8),
+                        GestureDetector(
+                          onTap: () {
+                            Navigator.of(context).pushNamed('/profile');
+                          },
+                          child: ClipOval(
+                            child: BackdropFilter(
+                              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+                              child: Container(
+                                width: 50,
+                                height: 50,
+                                padding: const EdgeInsets.all(4),
+                                decoration: BoxDecoration(
+                                  color: isNight
+                                      ? const Color(0xCC1C2228)
+                                      : Colors.white.withValues(alpha: 0.78),
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: isNight
+                                        ? Colors.white.withValues(alpha: 0.14)
+                                        : Colors.black.withValues(alpha: 0.08),
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(
+                                        alpha: isNight ? 0.28 : 0.08,
+                                      ),
+                                      blurRadius: 18,
+                                      offset: const Offset(0, 6),
+                                    ),
+                                  ],
                                 ),
-                              ],
-                            ),
-                            child: Center(
-                              child: CurrentUserAvatar(
-                                size: 38,
-                                fallbackName: context.tr('User'),
+                                child: Center(
+                                  child: CurrentUserAvatar(
+                                    size: 38,
+                                    fallbackName: context.tr('User'),
+                                  ),
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
+                      ],
                     ),
-                  ],
-                ),
 
-                const SizedBox(height: HeyLaneSpacing.s2),
+                    const SizedBox(height: HeyLaneSpacing.s2),
 
-                // Horizontal Filter Chips
-                SizedBox(
-                  height: 40,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: _filterChips.length,
-                    separatorBuilder: (_, __) =>
-                        const SizedBox(width: HeyLaneSpacing.s2),
-                    itemBuilder: (context, index) {
-                      final chip = _filterChips[index];
-                      final label = chip['label'] as String;
-                      final isSelected = label == _selectedChip;
+                    // Horizontal Filter Chips
+                    SizedBox(
+                      height: 40,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: _filterChips.length,
+                        separatorBuilder: (_, __) =>
+                            const SizedBox(width: HeyLaneSpacing.s2),
+                        itemBuilder: (context, index) {
+                          final chip = _filterChips[index];
+                          final label = chip['label'] as String;
+                          final isSelected = label == _selectedChip;
 
-                      return Semantics(
-                        button: true,
-                        selected: isSelected,
-                        child: GestureDetector(
-                          onTap: () => _selectFilter(isSelected ? null : label),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 180),
-                            height: 40,
-                            padding: const EdgeInsets.symmetric(horizontal: 14),
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? (isNight
-                                        ? HeyLaneColors.gold
-                                        : HeyLaneColors.night)
-                                  : (isNight
-                                        ? const Color(0xE01C2228)
-                                        : Colors.white.withValues(alpha: 0.88)),
-                              borderRadius: HeyLaneRadius.borderFull,
-                              border: Border.all(
-                                color: isSelected
-                                    ? Colors.transparent
-                                    : (isNight
-                                          ? Colors.white.withValues(alpha: 0.16)
-                                          : Colors.black.withValues(alpha: 0.08)),
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(
-                                    alpha: isNight ? 0.22 : 0.06,
-                                  ),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 4),
+                          return Semantics(
+                            button: true,
+                            selected: isSelected,
+                            child: GestureDetector(
+                              onTap: () =>
+                                  _selectFilter(isSelected ? null : label),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 180),
+                                height: 40,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
                                 ),
-                              ],
-                            ),
-                            child: Row(
-                              children: [
-                                HeyLaneIcon(
-                                  chip['icon'] as HeyLaneIconName,
-                                  size: 16,
+                                decoration: BoxDecoration(
                                   color: isSelected
                                       ? (isNight
-                                            ? HeyLaneColors.night
-                                            : HeyLaneColors.white)
+                                            ? HeyLaneColors.gold
+                                            : HeyLaneColors.night)
                                       : (isNight
-                                            ? HeyLaneColors.textOnDark
-                                            : HeyLaneColors.ink),
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  chip['label'] as String,
-                                  style: HeyLaneType.caption(
+                                            ? const Color(0xE01C2228)
+                                            : Colors.white.withValues(
+                                                alpha: 0.88,
+                                              )),
+                                  borderRadius: HeyLaneRadius.borderFull,
+                                  border: Border.all(
                                     color: isSelected
-                                        ? (isNight
-                                              ? HeyLaneColors.night
-                                              : HeyLaneColors.white)
+                                        ? Colors.transparent
                                         : (isNight
-                                              ? HeyLaneColors.textOnDark
-                                              : HeyLaneColors.ink),
-                                  ).copyWith(fontWeight: FontWeight.w600),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // 4. MAP CONTROLS & ATTRIBUTION (Auto-adjusting above bottom sheet)
-          ValueListenableBuilder<double>(
-            valueListenable: _exploreSheetFraction,
-            builder: (context, fraction, _) {
-              final screenH = MediaQuery.sizeOf(context).height;
-              final activeFraction = selectedPlace != null
-                  ? 0.68
-                  : (visiblePlaces.isEmpty ? 0.14 : fraction);
-              final maxBottom = (screenH - topPadding - 210).clamp(160.0, screenH);
-              final controlsBottom =
-                  (screenH * activeFraction + 14).clamp(bottomPadding + 108.0, maxBottom);
-              return Positioned(
-                right: HeyLaneSpacing.screenMargin,
-                bottom: controlsBottom,
-                child: Column(
-                  children: [
-                    // Map Type Selector (Default, Satellite, Terrain, Hybrid)
-                    _buildCircleMapControl(
-                      icon: HeyLaneIconName.uiLayers,
-                      onTap: () => _showMapTypeSheet(context),
-                    ),
-                    const SizedBox(height: HeyLaneSpacing.s2),
-                    // Recenter / Locate Button
-                    _buildCircleMapControl(
-                      icon: HeyLaneIconName.uiLocate,
-                      color: HeyLaneColors.gold,
-                      onTap: _recenterOnUser,
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-
-          // Google Maps attribution (tracks sheet height)
-          ValueListenableBuilder<double>(
-            valueListenable: _exploreSheetFraction,
-            builder: (context, fraction, _) {
-              final screenH = MediaQuery.sizeOf(context).height;
-              final activeFraction = selectedPlace != null
-                  ? 0.68
-                  : (visiblePlaces.isEmpty ? 0.14 : fraction);
-              final maxBottom = (screenH - topPadding - 210).clamp(160.0, screenH);
-              final attrBottom =
-                  (screenH * activeFraction + 14).clamp(bottomPadding + 108.0, maxBottom);
-              return Positioned(
-                left: HeyLaneSpacing.screenMargin,
-                bottom: attrBottom,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: (isNight ? HeyLaneColors.nightDeep : HeyLaneColors.paper)
-                        .withValues(alpha: 0.85),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    '© Google Maps',
-                    style: HeyLaneType.caption(
-                      color: context.heyLane.subtle,
-                    ).copyWith(fontSize: 10.5),
-                  ),
-                ),
-              );
-            },
-          ),
-
-          // 5. BOTTOM-TO-TOP DRAGGABLE BUSINESS CARDS SHEET (Explore mode)
-          if (selectedPlace == null && visiblePlaces.isNotEmpty)
-            NotificationListener<DraggableScrollableNotification>(
-              onNotification: (notification) {
-                _exploreSheetFraction.value = notification.extent;
-                return false;
-              },
-              child: DraggableScrollableSheet(
-                initialChildSize: 0.30,
-                minChildSize: 0.16,
-                maxChildSize: 0.78,
-                snap: true,
-                snapSizes: const [0.16, 0.30, 0.55, 0.78],
-                builder: (context, sheetScrollController) => Container(
-                  decoration: BoxDecoration(
-                    color: isNight
-                        ? HeyLaneColors.nightSurface
-                        : HeyLaneColors.white,
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(26),
-                    ),
-                    border: Border.all(
-                      color: isNight
-                          ? HeyLaneColors.hairlineOnDark
-                          : HeyLaneColors.hairline,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: HeyLaneColors.night.withValues(alpha: 0.18),
-                        blurRadius: 24,
-                        offset: const Offset(0, -6),
-                      ),
-                    ],
-                  ),
-                  child: ListView.builder(
-                    controller: sheetScrollController,
-                    padding: EdgeInsets.fromLTRB(
-                      16,
-                      10,
-                      16,
-                      bottomPadding + 96,
-                    ),
-                    itemCount: visiblePlaces.length + 1,
-                    itemBuilder: (context, idx) {
-                      if (idx == 0) {
-                        return Column(
-                          children: [
-                            Container(
-                              width: 40,
-                              height: 4,
-                              margin: const EdgeInsets.only(bottom: 10),
-                              decoration: BoxDecoration(
-                                color: context.heyLane.subtle.withValues(alpha: 0.4),
-                                borderRadius: BorderRadius.circular(99),
-                              ),
-                            ),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  context.tr('Nearby places ({0})', {'0': visiblePlaces.length}),
-                                  style: HeyLaneType.label(color: context.heyLane.text)
-                                      .copyWith(fontSize: 15, fontWeight: FontWeight.w700),
-                                ),
-                                Text(
-                                  context.tr('Drag up for more'),
-                                  style: HeyLaneType.caption(color: context.heyLane.muted),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                          ],
-                        );
-                      }
-                      final index = idx - 1;
-                      final place = visiblePlaces[index];
-                      final wallet = wallets[place.businessId];
-                      final isCardActive = _activeCardIndex == index;
-
-                      return GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () {
-                          _onPinTapped(place, visiblePlaces);
-                        },
-                        onDoubleTap: () => _openPlacePage(place),
-                        child: Container(
-                          height: 118,
-                          margin: const EdgeInsets.only(bottom: 12),
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: isNight
-                                ? HeyLaneColors.nightDeep
-                                : HeyLaneColors.paper,
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: isCardActive
-                                  ? HeyLaneColors.gold
-                                  : (isNight
-                                        ? HeyLaneColors.hairlineOnDark
-                                        : HeyLaneColors.hairline),
-                              width: isCardActive ? 2 : 1,
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              // Thumbnail with category badge
-                              Stack(
-                                clipBehavior: Clip.none,
-                                children: [
-                                  HeyLaneNetworkImage(
-                                    url: place.imageUrl,
-                                    width: 94,
-                                    height: 94,
-                                    fit: BoxFit.cover,
-                                    borderRadius: BorderRadius.circular(16),
-                                    fallbackIcon: HeyLaneIconName.catCafe,
+                                              ? Colors.white.withValues(
+                                                  alpha: 0.16,
+                                                )
+                                              : Colors.black.withValues(
+                                                  alpha: 0.08,
+                                                )),
                                   ),
-                                  Positioned(
-                                    left: 6,
-                                    bottom: 6,
-                                    child: Container(
-                                      width: 28,
-                                      height: 28,
-                                      decoration: BoxDecoration(
-                                        color: context.heyLane.surface,
-                                        borderRadius: BorderRadius.circular(9),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: Colors.black.withValues(
-                                              alpha: 0.2,
-                                            ),
-                                            blurRadius: 6,
-                                          ),
-                                        ],
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(
+                                        alpha: isNight ? 0.22 : 0.06,
                                       ),
-                                      child: Center(
-                                        child: HeyLaneIcon(
-                                          place.categoryKey == 'cafe'
-                                              ? HeyLaneIconName.catCafe
-                                              : HeyLaneIconName.catSalon,
-                                          size: 16,
-                                          color: HeyLaneColors.night,
-                                        ),
-                                      ),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 4),
                                     ),
-                                  ),
-                                ],
-                              ),
-
-                              const SizedBox(width: HeyLaneSpacing.s3),
-
-                              // Place details
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  ],
+                                ),
+                                child: Row(
                                   children: [
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            place.name,
-                                            style: HeyLaneType.title3(
-                                              color: isNight
-                                                  ? HeyLaneColors.textOnDark
-                                                  : HeyLaneColors.ink,
-                                            ),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        ),
-                                        HeyLaneIcon(
-                                          HeyLaneIconName.uiBookmark,
-                                          size: 18,
-                                          color: context.heyLane.muted,
-                                        ),
-                                      ],
+                                    HeyLaneIcon(
+                                      chip['icon'] as HeyLaneIconName,
+                                      size: 16,
+                                      color: isSelected
+                                          ? (isNight
+                                                ? HeyLaneColors.night
+                                                : HeyLaneColors.white)
+                                          : (isNight
+                                                ? HeyLaneColors.textOnDark
+                                                : HeyLaneColors.ink),
                                     ),
-                                    const SizedBox(height: 2),
+                                    const SizedBox(width: 6),
                                     Text(
-                                      '${place.category} · ${place.distance} · ${_statusLabel(place.isOpen)}',
+                                      chip['label'] as String,
                                       style: HeyLaneType.caption(
-                                        color: _statusColor(place.isOpen),
+                                        color: isSelected
+                                            ? (isNight
+                                                  ? HeyLaneColors.night
+                                                  : HeyLaneColors.white)
+                                            : (isNight
+                                                  ? HeyLaneColors.textOnDark
+                                                  : HeyLaneColors.ink),
                                       ).copyWith(fontWeight: FontWeight.w600),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
                                     ),
-                                    const SizedBox(height: 4),
-                                    Row(
-                                      children: [
-                                        if (pickedBranches.contains(
-                                          place.branchId,
-                                        )) ...[
-                                          const HeyLaneIcon(
-                                            HeyLaneIconName.uiShare,
-                                            size: 16,
-                                          ),
-                                          const SizedBox(width: 6),
-                                        ],
-                                        Expanded(
-                                          child: Text(
-                                            place.social,
-                                            style: HeyLaneType.caption(
-                                              color: context.heyLane.muted,
-                                            ).copyWith(fontSize: 11),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    const Spacer(),
-                                    if (wallet != null)
-                                      Row(
-                                        children: [
-                                          Expanded(
-                                            child: ClipRRect(
-                                              borderRadius: BorderRadius.circular(
-                                                999,
-                                              ),
-                                              child: LinearProgressIndicator(
-                                                value: wallet.target > 0
-                                                    ? ((wallet.loyaltyType.toUpperCase() ==
-                                                                      'STAMP'
-                                                                  ? wallet.stamps
-                                                                  : wallet.points) /
-                                                              wallet.target)
-                                                          .clamp(0.0, 1.0)
-                                                    : 0,
-                                                backgroundColor: isNight
-                                                    ? HeyLaneColors.nightSoft
-                                                    : HeyLaneColors.track,
-                                                valueColor:
-                                                    const AlwaysStoppedAnimation<
-                                                      Color
-                                                    >(HeyLaneColors.gold),
-                                                minHeight: 6,
-                                              ),
-                                            ),
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Text(
-                                            _passLabel(wallet),
-                                            style:
-                                                HeyLaneType.caption(
-                                                  color: isNight
-                                                      ? HeyLaneColors.textOnDark
-                                                      : HeyLaneColors.ink,
-                                                ).copyWith(
-                                                  fontWeight: FontWeight.w600,
-                                                  fontSize: 11,
-                                                ),
-                                          ),
-                                        ],
-                                      ),
                                   ],
                                 ),
                               ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
 
-          if (visiblePlaces.isEmpty)
-            Positioned(
-              left: HeyLaneSpacing.screenMargin,
-              right: HeyLaneSpacing.screenMargin,
-              bottom: bottomPadding + 96,
-              child: _buildFilterStatus(
-                loading: loading,
-                placesFailed: _placesFailed,
-                circleFailed: circle?.hasError == true,
-                passesFailed:
-                    dashboard?.hasError == true ||
-                    walletState?.hasError == true ||
-                    (walletState?.isOffline == true &&
-                        walletState?.data == null),
-                signedIn: userId != null,
-                retryCircle: () => ref.invalidate(picksRequest),
-              ),
-            ),
+              // 4. MAP CONTROLS & ATTRIBUTION (Auto-adjusting above bottom sheet)
+              if (mapsConfigured)
+                ValueListenableBuilder<double>(
+                  valueListenable: _exploreSheetFraction,
+                  builder: (context, fraction, _) {
+                    return Positioned(
+                      right: HeyLaneSpacing.screenMargin,
+                      bottom: controlBottom(fraction),
+                      child: Flex(
+                        direction: compact ? Axis.horizontal : Axis.vertical,
+                        spacing: HeyLaneSpacing.s2,
+                        children: [
+                          // Map Type Selector (Default, Satellite, Terrain, Hybrid)
+                          _buildCircleMapControl(
+                            icon: HeyLaneIconName.uiLayers,
+                            onTap: () => _showMapTypeSheet(context),
+                          ),
+                          // Recenter / Locate Button
+                          _buildCircleMapControl(
+                            icon: HeyLaneIconName.uiLocate,
+                            color: HeyLaneColors.gold,
+                            onTap: _recenterOnUser,
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
 
-          // 6. PLACE SELECTED MID-SHEET (Mid Detent top: 372px)
-          if (selectedPlace != null)
-            _buildSelectedPlaceSheet(
-              place: selectedPlace,
-              wallet: wallets[selectedPlace.businessId],
-              isNight: isNight,
-              bottomPadding: bottomPadding,
-            ),
-        ],
+              // Google Maps attribution (tracks sheet height)
+              if (mapsConfigured)
+                ValueListenableBuilder<double>(
+                  valueListenable: _exploreSheetFraction,
+                  builder: (context, fraction, _) {
+                    return Positioned(
+                      left: HeyLaneSpacing.screenMargin,
+                      bottom: controlBottom(fraction),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color:
+                              (isNight
+                                      ? HeyLaneColors.nightDeep
+                                      : HeyLaneColors.paper)
+                                  .withValues(alpha: 0.85),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          '© Google Maps',
+                          style: HeyLaneType.caption(
+                            color: context.heyLane.subtle,
+                          ).copyWith(fontSize: 10.5),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+
+              // 5. BOTTOM-TO-TOP DRAGGABLE BUSINESS CARDS SHEET (Explore mode)
+              if (selectedPlace == null && visiblePlaces.isNotEmpty)
+                NotificationListener<DraggableScrollableNotification>(
+                  onNotification: (notification) {
+                    _exploreSheetFraction.value = notification.extent;
+                    return false;
+                  },
+                  child: DraggableScrollableSheet(
+                    initialChildSize: 0.30,
+                    minChildSize: 0.16,
+                    maxChildSize: 0.78,
+                    snap: true,
+                    snapSizes: const [0.16, 0.30, 0.55, 0.78],
+                    builder: (context, sheetScrollController) => Container(
+                      decoration: BoxDecoration(
+                        color: isNight
+                            ? HeyLaneColors.nightSurface
+                            : HeyLaneColors.white,
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(26),
+                        ),
+                        border: Border.all(
+                          color: isNight
+                              ? HeyLaneColors.hairlineOnDark
+                              : HeyLaneColors.hairline,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: HeyLaneColors.night.withValues(alpha: 0.18),
+                            blurRadius: 24,
+                            offset: const Offset(0, -6),
+                          ),
+                        ],
+                      ),
+                      child: ListView.builder(
+                        controller: sheetScrollController,
+                        padding: EdgeInsets.fromLTRB(
+                          16,
+                          10,
+                          16,
+                          bottomPadding + tabClearance,
+                        ),
+                        itemCount: visiblePlaces.length + 1,
+                        itemBuilder: (context, idx) {
+                          if (idx == 0) {
+                            return Column(
+                              children: [
+                                Container(
+                                  width: 40,
+                                  height: 4,
+                                  margin: const EdgeInsets.only(bottom: 10),
+                                  decoration: BoxDecoration(
+                                    color: context.heyLane.subtle.withValues(
+                                      alpha: 0.4,
+                                    ),
+                                    borderRadius: BorderRadius.circular(99),
+                                  ),
+                                ),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        context.tr('Nearby places ({0})', {
+                                          '0': visiblePlaces.length,
+                                        }),
+                                        style:
+                                            HeyLaneType.label(
+                                              color: context.heyLane.text,
+                                            ).copyWith(
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Flexible(
+                                      child: Text(
+                                        context.tr('Drag up for more'),
+                                        textAlign: TextAlign.end,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: HeyLaneType.caption(
+                                          color: context.heyLane.muted,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 12),
+                              ],
+                            );
+                          }
+                          final index = idx - 1;
+                          final place = visiblePlaces[index];
+                          final wallet = wallets[place.businessId];
+                          final isCardActive = _activeCardIndex == index;
+
+                          return GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () {
+                              _onPinTapped(place, visiblePlaces);
+                            },
+                            onDoubleTap: () => _openPlacePage(place),
+                            child: Container(
+                              height: 118,
+                              margin: const EdgeInsets.only(bottom: 12),
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: isNight
+                                    ? HeyLaneColors.nightDeep
+                                    : HeyLaneColors.paper,
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: isCardActive
+                                      ? HeyLaneColors.gold
+                                      : (isNight
+                                            ? HeyLaneColors.hairlineOnDark
+                                            : HeyLaneColors.hairline),
+                                  width: isCardActive ? 2 : 1,
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  // Thumbnail with category badge
+                                  Stack(
+                                    clipBehavior: Clip.none,
+                                    children: [
+                                      HeyLaneNetworkImage(
+                                        url: place.imageUrl,
+                                        width: 94,
+                                        height: 94,
+                                        fit: BoxFit.cover,
+                                        borderRadius: BorderRadius.circular(16),
+                                        fallbackIcon: HeyLaneIconName.catCafe,
+                                      ),
+                                      Positioned(
+                                        left: 6,
+                                        bottom: 6,
+                                        child: Container(
+                                          width: 28,
+                                          height: 28,
+                                          decoration: BoxDecoration(
+                                            color: context.heyLane.surface,
+                                            borderRadius: BorderRadius.circular(
+                                              9,
+                                            ),
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: Colors.black.withValues(
+                                                  alpha: 0.2,
+                                                ),
+                                                blurRadius: 6,
+                                              ),
+                                            ],
+                                          ),
+                                          child: Center(
+                                            child: HeyLaneIcon(
+                                              place.categoryKey == 'cafe'
+                                                  ? HeyLaneIconName.catCafe
+                                                  : HeyLaneIconName.catSalon,
+                                              size: 16,
+                                              color: HeyLaneColors.night,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+
+                                  const SizedBox(width: HeyLaneSpacing.s3),
+
+                                  // Place details
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                place.name,
+                                                style: HeyLaneType.title3(
+                                                  color: isNight
+                                                      ? HeyLaneColors.textOnDark
+                                                      : HeyLaneColors.ink,
+                                                ),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                            HeyLaneIcon(
+                                              HeyLaneIconName.uiBookmark,
+                                              size: 18,
+                                              color: context.heyLane.muted,
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          '${place.category} · ${place.distance} · ${_statusLabel(place.isOpen)}',
+                                          style:
+                                              HeyLaneType.caption(
+                                                color: _statusColor(
+                                                  place.isOpen,
+                                                ),
+                                              ).copyWith(
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Row(
+                                          children: [
+                                            if (pickedBranches.contains(
+                                              place.branchId,
+                                            )) ...[
+                                              const HeyLaneIcon(
+                                                HeyLaneIconName.uiShare,
+                                                size: 16,
+                                              ),
+                                              const SizedBox(width: 6),
+                                            ],
+                                            Expanded(
+                                              child: Text(
+                                                place.social,
+                                                style: HeyLaneType.caption(
+                                                  color: context.heyLane.muted,
+                                                ).copyWith(fontSize: 11),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const Spacer(),
+                                        if (wallet != null)
+                                          Row(
+                                            children: [
+                                              Expanded(
+                                                child: ClipRRect(
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                        999,
+                                                      ),
+                                                  child: LinearProgressIndicator(
+                                                    value: wallet.target > 0
+                                                        ? ((wallet.loyaltyType
+                                                                              .toUpperCase() ==
+                                                                          'STAMP'
+                                                                      ? wallet
+                                                                            .stamps
+                                                                      : wallet
+                                                                            .points) /
+                                                                  wallet.target)
+                                                              .clamp(0.0, 1.0)
+                                                        : 0,
+                                                    backgroundColor: isNight
+                                                        ? HeyLaneColors
+                                                              .nightSoft
+                                                        : HeyLaneColors.track,
+                                                    valueColor:
+                                                        const AlwaysStoppedAnimation<
+                                                          Color
+                                                        >(HeyLaneColors.gold),
+                                                    minHeight: 6,
+                                                  ),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Text(
+                                                _passLabel(wallet),
+                                                style:
+                                                    HeyLaneType.caption(
+                                                      color: isNight
+                                                          ? HeyLaneColors
+                                                                .textOnDark
+                                                          : HeyLaneColors.ink,
+                                                    ).copyWith(
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      fontSize: 11,
+                                                    ),
+                                              ),
+                                            ],
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ),
+
+              if (visiblePlaces.isEmpty)
+                Positioned(
+                  left: HeyLaneSpacing.screenMargin,
+                  right: HeyLaneSpacing.screenMargin,
+                  bottom: bottomPadding + tabClearance,
+                  child: _buildFilterStatus(
+                    loading: loading,
+                    placesFailed: _placesFailed,
+                    circleFailed: circle?.hasError == true,
+                    passesFailed:
+                        dashboard?.hasError == true ||
+                        walletState?.hasError == true ||
+                        (walletState?.isOffline == true &&
+                            walletState?.data == null),
+                    signedIn: userId != null,
+                    retryCircle: () => ref.invalidate(picksRequest),
+                  ),
+                ),
+
+              // 6. PLACE SELECTED MID-SHEET (Mid Detent top: 372px)
+              if (selectedPlace != null)
+                _buildSelectedPlaceSheet(
+                  place: selectedPlace,
+                  wallet: wallets[selectedPlace.businessId],
+                  isNight: isNight,
+                  bottomPadding: bottomPadding,
+                ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -1813,7 +2031,10 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
         child: Row(
           children: [
             Expanded(
-              child: Text(context.tr(message), style: HeyLaneType.caption(color: context.heyLane.muted)),
+              child: Text(
+                context.tr(message),
+                style: HeyLaneType.caption(color: context.heyLane.muted),
+              ),
             ),
             if (loading)
               const SizedBox(
@@ -1875,7 +2096,11 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
           ],
         ),
         child: Center(
-          child: HeyLaneIcon(icon, size: 20, color: color ?? context.heyLane.text),
+          child: HeyLaneIcon(
+            icon,
+            size: 20,
+            color: color ?? context.heyLane.text,
+          ),
         ),
       ),
     );
@@ -1907,477 +2132,525 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
           return false;
         },
         child: TweenAnimationBuilder<double>(
-        key: ValueKey('sheet-${place.id}'),
-        tween: Tween<double>(begin: 0.0, end: 1.0),
-        duration: const Duration(milliseconds: 280),
-        curve: Curves.easeOutCubic,
-        builder: (context, t, child) => Transform.translate(
-          offset: Offset(0, (1 - t) * 48),
-          child: Opacity(opacity: t, child: child),
-        ),
-        child: DraggableScrollableSheet(
-          controller: _previewSheetController,
-          initialChildSize: 0.68,
-          minChildSize: 0.36,
-          maxChildSize: 0.96,
-          snap: true,
-          snapSizes: const [0.36, 0.68, 0.96],
-          builder: (context, scrollController) {
-            final photos = place.coverPhotos.isNotEmpty
-                ? place.coverPhotos
-                : (place.imageUrl.isNotEmpty ? [place.imageUrl] : <String>[]);
-            final shareLink =
-                'https://heylane.in/place/${place.businessId.isNotEmpty ? place.businessId : place.id}?name=${Uri.encodeComponent(place.name)}';
+          key: ValueKey('sheet-${place.id}'),
+          tween: Tween<double>(begin: 0.0, end: 1.0),
+          duration: const Duration(milliseconds: 280),
+          curve: Curves.easeOutCubic,
+          builder: (context, t, child) => Transform.translate(
+            offset: Offset(0, (1 - t) * 48),
+            child: Opacity(opacity: t, child: child),
+          ),
+          child: DraggableScrollableSheet(
+            controller: _previewSheetController,
+            initialChildSize: 0.68,
+            minChildSize: 0.36,
+            maxChildSize: 0.96,
+            snap: true,
+            snapSizes: const [0.36, 0.68, 0.96],
+            builder: (context, scrollController) {
+              final photos = place.coverPhotos.isNotEmpty
+                  ? place.coverPhotos
+                  : (place.imageUrl.isNotEmpty ? [place.imageUrl] : <String>[]);
+              final shareLink =
+                  'https://heylane.in/place/${place.businessId.isNotEmpty ? place.businessId : place.id}?name=${Uri.encodeComponent(place.name)}';
 
-            return ClipRRect(
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-                child: Container(
-                  padding: EdgeInsets.fromLTRB(
-                    HeyLaneSpacing.screenMargin,
-                    8,
-                    HeyLaneSpacing.screenMargin,
-                    bottomPadding + 96, // Clear the floating tab bar
-                  ),
-                  decoration: BoxDecoration(
-                    color: isNight
-                        ? const Color(0xD9161D1A)
-                        : Colors.white.withValues(alpha: 0.88),
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-                    border: Border(
-                      top: BorderSide(
-                        color: isNight
-                            ? Colors.white.withValues(alpha: 0.16)
-                            : Colors.white.withValues(alpha: 0.90),
-                        width: 1.2,
-                      ),
+              return ClipRRect(
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(28),
+                ),
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+                  child: Container(
+                    padding: EdgeInsets.fromLTRB(
+                      HeyLaneSpacing.screenMargin,
+                      8,
+                      HeyLaneSpacing.screenMargin,
+                      bottomPadding + TabContentViewport.bottomGap(context, 96),
                     ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: isNight ? 0.34 : 0.16),
-                        blurRadius: 32,
-                        offset: const Offset(0, -12),
-                      ),
-                    ],
-                  ),
-                  child: ListView(
-                    controller: scrollController,
-                    padding: EdgeInsets.zero,
-                    physics: const ClampingScrollPhysics(),
-                    children: [
-            // Sheet grab handle
-            Center(
-              child: Container(
-                width: 36,
-                height: 5,
-                decoration: BoxDecoration(
-                  color: isNight
-                      ? HeyLaneColors.hairlineOnDark
-                      : HeyLaneColors.hairlineStrong,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-              ),
-            ),
-            const SizedBox(height: HeyLaneSpacing.s3),
-
-            // TOP SECTION: Name, Distance, Category, Open status, Favorite, Share & Cross icon
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: _expandSheetToProfile,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          place.name,
-                          style: HeyLaneType.title1(
-                            color: isNight
-                                ? HeyLaneColors.textOnDark
-                                : HeyLaneColors.ink,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          '${place.category}${place.distance.isNotEmpty ? ' · ${place.distance}' : ''} · ${_statusLabel(place.isOpen)}',
-                          style: HeyLaneType.caption(
-                            color: _statusColor(place.isOpen),
-                          ).copyWith(fontWeight: FontWeight.w700),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        if (place.address != null && place.address!.isNotEmpty) ...[
-                          const SizedBox(height: 2),
-                          Text(
-                            place.address!,
-                            style: HeyLaneType.caption(color: context.heyLane.muted),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                // Share button (shares proper HeyLane link)
-                _buildCircleButton(
-                  icon: HeyLaneIconName.uiShare,
-                  onTap: () {
-                    SharePlus.instance.share(
-                      ShareParams(
-                        text:
-                            'Check out ${place.name} (${place.category}) on HeyLane!\n$shareLink',
-                      ),
-                    );
-                  },
-                ),
-                const SizedBox(width: 6),
-                // Cross close button
-                _buildCircleButton(
-                  icon: HeyLaneIconName.uiClose,
-                  onTap: () {
-                    setState(() {
-                      _selectedPlace = null;
-                    });
-                  },
-                ),
-              ],
-            ),
-
-            const SizedBox(height: HeyLaneSpacing.s3),
-
-            // Horizontally scrollable Photo Gallery (below header)
-            SizedBox(
-              height: 172,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(18),
-                child: photos.isEmpty
-                    ? GestureDetector(
-                        onTap: _expandSheetToProfile,
-                        child: Container(
-                          color: isNight ? HeyLaneColors.nightSoft : const Color(0xFFF0E9DF),
-                          alignment: Alignment.center,
-                          child: Icon(
-                            Icons.storefront_outlined,
-                            size: 40,
-                            color: context.heyLane.muted,
-                          ),
-                        ),
-                      )
-                    : Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          PageView.builder(
-                            controller: _previewPhotoController,
-                            itemCount: photos.length,
-                            physics: photos.length > 1
-                                ? const BouncingScrollPhysics(parent: PageScrollPhysics())
-                                : const NeverScrollableScrollPhysics(),
-                            onPageChanged: (idx) {
-                              setState(() => _previewPhotoIndex = idx);
-                            },
-                            itemBuilder: (_, idx) => GestureDetector(
-                              onTap: _expandSheetToProfile,
-                              child: HeyLaneNetworkImage(
-                                url: photos[idx],
-                                height: 172,
-                                fit: BoxFit.cover,
-                                fallbackIcon: HeyLaneIconName.uiPlace,
-                              ),
-                            ),
-                          ),
-                          if (photos.length > 1)
-                            Positioned(
-                              bottom: 10,
-                              left: 0,
-                              right: 0,
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: List.generate(
-                                  photos.length,
-                                  (idx) => AnimatedContainer(
-                                    duration: const Duration(milliseconds: 200),
-                                    width: idx == _previewPhotoIndex ? 18 : 6,
-                                    height: 6,
-                                    margin: const EdgeInsets.symmetric(horizontal: 3),
-                                    decoration: BoxDecoration(
-                                      color: idx == _previewPhotoIndex
-                                          ? Colors.white
-                                          : Colors.white54,
-                                      borderRadius: BorderRadius.circular(3),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          Positioned(
-                            right: 8,
-                            bottom: 8,
-                            child: Container(
-                              height: 24,
-                              padding: const EdgeInsets.symmetric(horizontal: 10),
-                              decoration: BoxDecoration(
-                                color: HeyLaneColors.nightDeep.withValues(alpha: 0.68),
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Center(
-                                child: Text(
-                                  '${photos.length} ${photos.length == 1 ? 'photo' : 'photos'}',
-                                  style: HeyLaneType.caption(
-                                    color: HeyLaneColors.white,
-                                  ).copyWith(
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 11,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-              ),
-            ),
-
-            const SizedBox(height: HeyLaneSpacing.s3),
-
-            // Quick facts chips (Distance & Offer / Category)
-            Row(
-              children: [
-                if (place.walkTime.isNotEmpty)
-                  Container(
-                    height: 32,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
                     decoration: BoxDecoration(
                       color: isNight
-                          ? HeyLaneColors.nightSoft
-                          : HeyLaneColors.paper,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Row(
-                      children: [
-                        HeyLaneIcon(
-                          HeyLaneIconName.catRide,
-                          size: 16,
-                          color: context.heyLane.text,
+                          ? const Color(0xD9161D1A)
+                          : Colors.white.withValues(alpha: 0.88),
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(28),
+                      ),
+                      border: Border(
+                        top: BorderSide(
+                          color: isNight
+                              ? Colors.white.withValues(alpha: 0.16)
+                              : Colors.white.withValues(alpha: 0.90),
+                          width: 1.2,
                         ),
-                        const SizedBox(width: 6),
-                        Text(
-                          place.walkTime,
-                          style: HeyLaneType.caption(color: context.heyLane.text),
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(
+                            alpha: isNight ? 0.34 : 0.16,
+                          ),
+                          blurRadius: 32,
+                          offset: const Offset(0, -12),
                         ),
                       ],
                     ),
-                  ),
-                if (place.walkTime.isNotEmpty) const SizedBox(width: 8),
-                Flexible(
-                  child: Container(
-                    height: 32,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(
-                      color: HeyLaneColors.goldTint,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
+                    child: ListView(
+                      controller: scrollController,
+                      padding: EdgeInsets.zero,
+                      physics: const ClampingScrollPhysics(),
                       children: [
-                        const HeyLaneIcon(
-                          HeyLaneIconName.tabPasses,
-                          size: 16,
-                          color: HeyLaneColors.goldInk,
+                        // Sheet grab handle
+                        Center(
+                          child: Container(
+                            width: 36,
+                            height: 5,
+                            decoration: BoxDecoration(
+                              color: isNight
+                                  ? HeyLaneColors.hairlineOnDark
+                                  : HeyLaneColors.hairlineStrong,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                          ),
                         ),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Text(
-                            wallet != null
-                                ? _passLabel(wallet)
-                                : (place.offerText?.isNotEmpty == true
-                                      ? place.offerText!
-                                      : place.category),
-                            style: HeyLaneType.caption(
-                              color: HeyLaneColors.goldInk,
-                            ).copyWith(fontWeight: FontWeight.w700),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                        const SizedBox(height: HeyLaneSpacing.s3),
+
+                        // TOP SECTION: Name, Distance, Category, Open status, Favorite, Share & Cross icon
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: _expandSheetToProfile,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      place.name,
+                                      style: HeyLaneType.title1(
+                                        color: isNight
+                                            ? HeyLaneColors.textOnDark
+                                            : HeyLaneColors.ink,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      '${place.category}${place.distance.isNotEmpty ? ' · ${place.distance}' : ''} · ${_statusLabel(place.isOpen)}',
+                                      style: HeyLaneType.caption(
+                                        color: _statusColor(place.isOpen),
+                                      ).copyWith(fontWeight: FontWeight.w700),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    if (place.address != null &&
+                                        place.address!.isNotEmpty) ...[
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        place.address!,
+                                        style: HeyLaneType.caption(
+                                          color: context.heyLane.muted,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            // Share button (shares proper HeyLane link)
+                            _buildCircleButton(
+                              icon: HeyLaneIconName.uiShare,
+                              onTap: () {
+                                SharePlus.instance.share(
+                                  ShareParams(
+                                    text:
+                                        'Check out ${place.name} (${place.category}) on HeyLane!\n$shareLink',
+                                  ),
+                                );
+                              },
+                            ),
+                            const SizedBox(width: 6),
+                            // Cross close button
+                            _buildCircleButton(
+                              icon: HeyLaneIconName.uiClose,
+                              onTap: () {
+                                setState(() {
+                                  _selectedPlace = null;
+                                });
+                              },
+                            ),
+                          ],
+                        ),
+
+                        const SizedBox(height: HeyLaneSpacing.s3),
+
+                        // Horizontally scrollable Photo Gallery (below header)
+                        SizedBox(
+                          height: 172,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(18),
+                            child: photos.isEmpty
+                                ? GestureDetector(
+                                    onTap: _expandSheetToProfile,
+                                    child: Container(
+                                      color: isNight
+                                          ? HeyLaneColors.nightSoft
+                                          : const Color(0xFFF0E9DF),
+                                      alignment: Alignment.center,
+                                      child: Icon(
+                                        Icons.storefront_outlined,
+                                        size: 40,
+                                        color: context.heyLane.muted,
+                                      ),
+                                    ),
+                                  )
+                                : Stack(
+                                    fit: StackFit.expand,
+                                    children: [
+                                      PageView.builder(
+                                        controller: _previewPhotoController,
+                                        itemCount: photos.length,
+                                        physics: photos.length > 1
+                                            ? const BouncingScrollPhysics(
+                                                parent: PageScrollPhysics(),
+                                              )
+                                            : const NeverScrollableScrollPhysics(),
+                                        onPageChanged: (idx) {
+                                          setState(
+                                            () => _previewPhotoIndex = idx,
+                                          );
+                                        },
+                                        itemBuilder: (_, idx) =>
+                                            GestureDetector(
+                                              onTap: _expandSheetToProfile,
+                                              child: HeyLaneNetworkImage(
+                                                url: photos[idx],
+                                                height: 172,
+                                                fit: BoxFit.cover,
+                                                fallbackIcon:
+                                                    HeyLaneIconName.uiPlace,
+                                              ),
+                                            ),
+                                      ),
+                                      if (photos.length > 1)
+                                        Positioned(
+                                          bottom: 10,
+                                          left: 0,
+                                          right: 0,
+                                          child: Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            children: List.generate(
+                                              photos.length,
+                                              (idx) => AnimatedContainer(
+                                                duration: const Duration(
+                                                  milliseconds: 200,
+                                                ),
+                                                width: idx == _previewPhotoIndex
+                                                    ? 18
+                                                    : 6,
+                                                height: 6,
+                                                margin:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 3,
+                                                    ),
+                                                decoration: BoxDecoration(
+                                                  color:
+                                                      idx == _previewPhotoIndex
+                                                      ? Colors.white
+                                                      : Colors.white54,
+                                                  borderRadius:
+                                                      BorderRadius.circular(3),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      Positioned(
+                                        right: 8,
+                                        bottom: 8,
+                                        child: Container(
+                                          height: 24,
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: HeyLaneColors.nightDeep
+                                                .withValues(alpha: 0.68),
+                                            borderRadius: BorderRadius.circular(
+                                              999,
+                                            ),
+                                          ),
+                                          child: Center(
+                                            child: Text(
+                                              '${photos.length} ${photos.length == 1 ? 'photo' : 'photos'}',
+                                              style:
+                                                  HeyLaneType.caption(
+                                                    color: HeyLaneColors.white,
+                                                  ).copyWith(
+                                                    fontWeight: FontWeight.w600,
+                                                    fontSize: 11,
+                                                  ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                          ),
+                        ),
+
+                        const SizedBox(height: HeyLaneSpacing.s3),
+
+                        // Quick facts chips (Distance & Offer / Category)
+                        Row(
+                          children: [
+                            if (place.walkTime.isNotEmpty)
+                              Container(
+                                height: 32,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: isNight
+                                      ? HeyLaneColors.nightSoft
+                                      : HeyLaneColors.paper,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Row(
+                                  children: [
+                                    HeyLaneIcon(
+                                      HeyLaneIconName.catRide,
+                                      size: 16,
+                                      color: context.heyLane.text,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      place.walkTime,
+                                      style: HeyLaneType.caption(
+                                        color: context.heyLane.text,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            if (place.walkTime.isNotEmpty)
+                              const SizedBox(width: 8),
+                            Flexible(
+                              child: Container(
+                                height: 32,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: HeyLaneColors.goldTint,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const HeyLaneIcon(
+                                      HeyLaneIconName.tabPasses,
+                                      size: 16,
+                                      color: HeyLaneColors.goldInk,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Flexible(
+                                      child: Text(
+                                        wallet != null
+                                            ? _passLabel(wallet)
+                                            : (place.offerText?.isNotEmpty ==
+                                                      true
+                                                  ? place.offerText!
+                                                  : place.category),
+                                        style: HeyLaneType.caption(
+                                          color: HeyLaneColors.goldInk,
+                                        ).copyWith(fontWeight: FontWeight.w700),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        const SizedBox(height: HeyLaneSpacing.s4),
+
+                        // Actions: Message (emerald), Go, Save
+                        Row(
+                          children: [
+                            Expanded(
+                              flex: 3,
+                              child: SizedBox(
+                                height: 52,
+                                child: ElevatedButton.icon(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: HeyLaneColors.emerald,
+                                    foregroundColor: HeyLaneColors.white,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                    elevation: 0,
+                                  ),
+                                  onPressed: () async {
+                                    final bizId = place.businessId.isNotEmpty
+                                        ? place.businessId
+                                        : place.id;
+                                    final chatSvc = ref.read(
+                                      chatServiceProvider,
+                                    );
+                                    if (chatSvc != null) {
+                                      try {
+                                        final chatId = await chatSvc
+                                            .getOrCreateChat(
+                                              businessId: bizId,
+                                              businessName: place.name,
+                                            );
+                                        if (context.mounted) {
+                                          Navigator.of(
+                                            context,
+                                            rootNavigator: true,
+                                          ).push(
+                                            MaterialPageRoute(
+                                              fullscreenDialog: true,
+                                              builder: (_) => ChatThreadScreen(
+                                                chatId: chatId,
+                                                placeName: place.name,
+                                              ),
+                                            ),
+                                          );
+                                        }
+                                        return;
+                                      } catch (_) {}
+                                    }
+                                    if (context.mounted) {
+                                      Navigator.of(context).pushNamed('/chat');
+                                    }
+                                  },
+                                  icon: const HeyLaneIcon(
+                                    HeyLaneIconName.tabChat,
+                                    size: 20,
+                                    color: HeyLaneColors.white,
+                                  ),
+                                  label: Text(
+                                    context.tr('Message'),
+                                    style: HeyLaneType.label(
+                                      color: HeyLaneColors.white,
+                                    ).copyWith(fontSize: 15),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              flex: 2,
+                              child: SizedBox(
+                                height: 52,
+                                child: OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
+                                    backgroundColor:
+                                        _savedPlaceIds.contains(place.id)
+                                        ? context.heyLane.selection
+                                        : (isNight
+                                              ? HeyLaneColors.nightSoft
+                                              : HeyLaneColors.paper),
+                                    foregroundColor: isNight
+                                        ? HeyLaneColors.textOnDark
+                                        : HeyLaneColors.ink,
+                                    side: BorderSide(
+                                      color: _savedPlaceIds.contains(place.id)
+                                          ? HeyLaneColors.emerald
+                                          : (isNight
+                                                ? HeyLaneColors.hairlineOnDark
+                                                : HeyLaneColors.hairline),
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                  ),
+                                  onPressed: () => _toggleSavePlace(place),
+                                  icon: HeyLaneIcon(
+                                    HeyLaneIconName.uiBookmark,
+                                    size: 18,
+                                    color: context.heyLane.text,
+                                  ),
+                                  label: Text(
+                                    _savedPlaceIds.contains(place.id)
+                                        ? context.tr('Saved')
+                                        : context.tr('Save'),
+                                    style: HeyLaneType.caption(
+                                      color: context.heyLane.text,
+                                    ).copyWith(fontWeight: FontWeight.w600),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        const SizedBox(height: HeyLaneSpacing.s4),
+
+                        // Business Description / Admin Profile Card (tap to open full profile)
+                        GestureDetector(
+                          onTap: _expandSheetToProfile,
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: isNight
+                                  ? HeyLaneColors.nightSoft
+                                  : HeyLaneColors.paper,
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(
+                                color: isNight
+                                    ? HeyLaneColors.hairlineOnDark
+                                    : HeyLaneColors.hairline,
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  (place.description != null &&
+                                          place.description!.trim().isNotEmpty)
+                                      ? place.description!.trim()
+                                      : (place.friendQuote.trim().isNotEmpty
+                                            ? place.friendQuote.trim()
+                                            : context.tr(
+                                                "Tap to view full {0} profile, offerings & live details.",
+                                                {'0': place.name},
+                                              )),
+                                  style: HeyLaneType.body(
+                                    color: isNight
+                                        ? HeyLaneColors.textOnDark
+                                        : HeyLaneColors.ink,
+                                  ),
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  context.tr('Open Full Profile →'),
+                                  style: HeyLaneType.caption(
+                                    color: context.heyLane.accent,
+                                  ).copyWith(fontWeight: FontWeight.w700),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ],
                     ),
                   ),
                 ),
-              ],
-            ),
-
-            const SizedBox(height: HeyLaneSpacing.s4),
-
-            // Actions: Message (emerald), Go, Save
-            Row(
-              children: [
-                Expanded(
-                  flex: 3,
-                  child: SizedBox(
-                    height: 52,
-                    child: ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: HeyLaneColors.emerald,
-                        foregroundColor: HeyLaneColors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        elevation: 0,
-                      ),
-                      onPressed: () async {
-                        final bizId = place.businessId.isNotEmpty
-                            ? place.businessId
-                            : place.id;
-                        final chatSvc = ref.read(chatServiceProvider);
-                        if (chatSvc != null) {
-                          try {
-                            final chatId = await chatSvc.getOrCreateChat(
-                              businessId: bizId,
-                              businessName: place.name,
-                            );
-                            if (context.mounted) {
-                              Navigator.of(context, rootNavigator: true).push(
-                                MaterialPageRoute(
-                                  fullscreenDialog: true,
-                                  builder: (_) => ChatThreadScreen(
-                                    chatId: chatId,
-                                    placeName: place.name,
-                                  ),
-                                ),
-                              );
-                            }
-                            return;
-                          } catch (_) {}
-                        }
-                        if (context.mounted) {
-                          Navigator.of(context).pushNamed('/chat');
-                        }
-                      },
-                      icon: const HeyLaneIcon(
-                        HeyLaneIconName.tabChat,
-                        size: 20,
-                        color: HeyLaneColors.white,
-                      ),
-                      label: Text(
-                        context.tr('Message'),
-                        style: HeyLaneType.label(
-                          color: HeyLaneColors.white,
-                        ).copyWith(fontSize: 15),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  flex: 2,
-                  child: SizedBox(
-                    height: 52,
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        backgroundColor: _savedPlaceIds.contains(place.id)
-                            ? context.heyLane.selection
-                            : (isNight
-                                  ? HeyLaneColors.nightSoft
-                                  : HeyLaneColors.paper),
-                        foregroundColor: isNight
-                            ? HeyLaneColors.textOnDark
-                            : HeyLaneColors.ink,
-                        side: BorderSide(
-                          color: _savedPlaceIds.contains(place.id)
-                              ? HeyLaneColors.emerald
-                              : (isNight
-                                    ? HeyLaneColors.hairlineOnDark
-                                    : HeyLaneColors.hairline),
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                      ),
-                      onPressed: () => _toggleSavePlace(place),
-                      icon: HeyLaneIcon(
-                        HeyLaneIconName.uiBookmark,
-                        size: 18,
-                        color: context.heyLane.text,
-                      ),
-                      label: Text(
-                        _savedPlaceIds.contains(place.id)
-                            ? context.tr('Saved')
-                            : context.tr('Save'),
-                        style: HeyLaneType.caption(
-                          color: context.heyLane.text,
-                        ).copyWith(fontWeight: FontWeight.w600),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: HeyLaneSpacing.s4),
-
-            // Business Description / Admin Profile Card (tap to open full profile)
-            GestureDetector(
-              onTap: _expandSheetToProfile,
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: isNight
-                      ? HeyLaneColors.nightSoft
-                      : HeyLaneColors.paper,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: isNight
-                        ? HeyLaneColors.hairlineOnDark
-                        : HeyLaneColors.hairline,
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      (place.description != null &&
-                              place.description!.trim().isNotEmpty)
-                          ? place.description!.trim()
-                          : (place.friendQuote.trim().isNotEmpty
-                                ? place.friendQuote.trim()
-                                : context.tr(
-                                    "Tap to view full {0} profile, offerings & live details.",
-                                    {'0': place.name},
-                                  )),
-                      style: HeyLaneType.body(
-                        color: isNight
-                            ? HeyLaneColors.textOnDark
-                            : HeyLaneColors.ink,
-                      ),
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      context.tr('Open Full Profile →'),
-                      style: HeyLaneType.caption(
-                        color: context.heyLane.accent,
-                      ).copyWith(fontWeight: FontWeight.w700),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
+              );
+            },
+          ),
         ),
       ),
-    ),
-    );
-          },
-    ),
-    ),
-    ),
     );
   }
 

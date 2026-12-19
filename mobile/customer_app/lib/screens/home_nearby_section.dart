@@ -155,10 +155,16 @@ class _HomeNearbySectionState extends ConsumerState<HomeNearbySection> {
               context.tr('Around You'),
               style: HeyLaneType.title3(color: appearance.text),
             ),
-            TextButton.icon(
+            FilledButton.tonalIcon(
               onPressed: widget.onViewMap,
               icon: const Icon(Icons.location_on_outlined, size: 17),
               label: Text(context.tr('View on Map')),
+              style: FilledButton.styleFrom(
+                backgroundColor: appearance.selection,
+                foregroundColor: appearance.accent,
+                minimumSize: const Size(0, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+              ),
             ),
           ],
         ),

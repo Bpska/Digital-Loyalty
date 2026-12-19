@@ -164,6 +164,59 @@ class _Nearby extends Fake implements NearbyRepository {
 
 void main() {
   testWidgets(
+    'Lane Maps shows the Google Maps action when no Android key is configured',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(390, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            googleMapsConfiguredProvider.overrideWith((ref) async => false),
+            userLocationProvider.overrideWith(_Location.new),
+            nearbyRepositoryProvider.overrideWithValue(_Nearby()),
+          ],
+          child: const MaterialApp(home: LaneMapsScreen()),
+        ),
+      );
+      await tester.pump();
+      expect(find.byType(GoogleMap), findsNothing);
+      expect(find.text('Open Google Maps'), findsOneWidget);
+      expect(find.textContaining('OpenStreetMap'), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets('Lane Maps renders business pins with the Google Maps SDK', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final original = GoogleMapsFlutterPlatform.instance;
+    GoogleMapsFlutterPlatform.instance = _MapPlatform();
+    addTearDown(() => GoogleMapsFlutterPlatform.instance = original);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          googleMapsConfiguredProvider.overrideWith((ref) async => true),
+          userLocationProvider.overrideWith(_Location.new),
+          nearbyRepositoryProvider.overrideWithValue(_Nearby()),
+        ],
+        child: const MaterialApp(home: LaneMapsScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final map = tester.widget<GoogleMap>(find.byType(GoogleMap));
+    expect(map.markers.map((pin) => pin.markerId.value).toSet(), {
+      'open',
+      'circle',
+      'pass',
+    });
+    expect(find.text('Open Google Maps'), findsNothing);
+  });
+
+  testWidgets(
     'settled viewport searches keep Bengaluru as the distance origin',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
@@ -193,6 +246,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            googleMapsConfiguredProvider.overrideWith((ref) async => true),
             nearbyRepositoryProvider.overrideWithValue(repository),
             userLocationProvider.overrideWith(_GpsLocation.new),
           ],
@@ -318,6 +372,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          googleMapsConfiguredProvider.overrideWith((ref) async => true),
           userLocationProvider.overrideWith(_Location.new),
           nearbyRepositoryProvider.overrideWithValue(_Nearby()),
           currentUserIdProvider.overrideWithValue('signed-in-customer'),

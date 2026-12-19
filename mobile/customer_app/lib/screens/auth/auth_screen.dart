@@ -505,8 +505,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                   ),
                                 ],
                                 const SizedBox(height: 22),
-                                SizedBox(
-                                  height: 54,
+                                ConstrainedBox(
+                                  constraints: const BoxConstraints(minHeight: 54),
                                   child: FilledButton(
                                     key: const ValueKey('auth-submit'),
                                     onPressed: _busy ? null : _handleAuth,

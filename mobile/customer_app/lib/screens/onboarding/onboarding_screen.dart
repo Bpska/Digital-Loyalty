@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/core/layout/responsive_layout.dart';
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:scanloyal_customer/core/theme/flutter_material.dart';
@@ -36,14 +37,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       );
     } else {
       Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const AuthScreen(initialIsRegister: true)),
+        MaterialPageRoute(
+          builder: (_) => const AuthScreen(initialIsRegister: true),
+        ),
       );
     }
   }
 
   void _onSkip() {
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const AuthScreen(initialIsRegister: true)),
+      MaterialPageRoute(
+        builder: (_) => const AuthScreen(initialIsRegister: true),
+      ),
     );
   }
 
@@ -55,7 +60,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         backgroundColor: Colors.transparent,
         leading: _currentIndex > 0
             ? IconButton(
-                icon: HeyLaneIcon(HeyLaneIconName.uiBack, size: 24, color: context.heyLane.text),
+                icon: HeyLaneIcon(
+                  HeyLaneIconName.uiBack,
+                  size: 24,
+                  color: context.heyLane.text,
+                ),
                 onPressed: () {
                   _pageController.previousPage(
                     duration: const Duration(milliseconds: 250),
@@ -65,10 +74,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               )
             : const SizedBox.shrink(),
         actions: [
-          HeyLaneButton.text(
-            label: context.tr('Skip'),
-            onPressed: _onSkip,
-          ),
+          HeyLaneButton.text(label: context.tr('Skip'), onPressed: _onSkip),
           const SizedBox(width: 8),
         ],
       ),
@@ -83,17 +89,23 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 children: [
                   _buildSlide(
                     title: context.tr('Your favorite lane,\nall in one view'),
-                    subtitle: context.tr('Discover verified kirana stores, cafes, pharmacies, and clinics in your neighborhood.'),
+                    subtitle: context.tr(
+                      'Discover verified kirana stores, cafes, pharmacies, and clinics in your neighborhood.',
+                    ),
                     illustration: const _Slide1Illustration(),
                   ),
                   _buildSlide(
                     title: context.tr('Your circle first,\nno spam or noise'),
-                    subtitle: context.tr('Direct quotes, honest advice, and real updates from neighbors and store owners.'),
+                    subtitle: context.tr(
+                      'Direct quotes, honest advice, and real updates from neighbors and store owners.',
+                    ),
                     illustration: const _Slide2Illustration(),
                   ),
                   _buildSlide(
                     title: context.tr('Fill the wheel,\nunlock your pass'),
-                    subtitle: context.tr('The Konark wheel counts every visit and rewards you with genuine local merchant perks.'),
+                    subtitle: context.tr(
+                      'The Konark wheel counts every visit and rewards you with genuine local merchant perks.',
+                    ),
                     illustration: const _Slide3Illustration(),
                   ),
                 ],
@@ -119,7 +131,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         width: isActive ? 24 : 8,
                         height: 8,
                         decoration: BoxDecoration(
-                          color: isActive ? HeyLaneColors.night : context.heyLane.track,
+                          color: isActive
+                              ? HeyLaneColors.night
+                              : context.heyLane.track,
                           borderRadius: HeyLaneRadius.borderFull,
                         ),
                       );
@@ -127,10 +141,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   ),
 
                   // Next / Get Started button
-                  HeyLaneButton.primary(
-                    label: _currentIndex == 2 ? context.tr('Get started') : context.tr('Next'),
-                    fullWidth: false,
-                    onPressed: _onNext,
+                  Flexible(
+                    child: HeyLaneButton.primary(
+                      label: _currentIndex == 2
+                          ? context.tr('Get started')
+                          : context.tr('Next'),
+                      fullWidth: false,
+                      onPressed: _onNext,
+                    ),
                   ),
                 ],
               ),
@@ -146,18 +164,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     required String subtitle,
     required Widget illustration,
   }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: HeyLaneSpacing.screenMargin),
+    return ResponsiveFormScroll(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           const SizedBox(height: 16),
           // Illustration container
-          Expanded(
-            child: Center(
-              child: illustration,
-            ),
-          ),
+          Center(child: illustration),
           const SizedBox(height: 24),
           // Typography
           Text(
@@ -183,7 +196,7 @@ class _Slide1Illustration extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return  HeyLanePhotoCard(
+    return HeyLanePhotoCard(
       name: context.tr('Local Merchant'),
       category: 'COMMERCE',
       meta: context.tr('Bhubaneswar · Open now'),
@@ -198,8 +211,10 @@ class _Slide2Illustration extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return  HeyLaneQuoteCard(
-      quote: context.tr('Direct connection with neighbourhood stores, fresh updates and authentic recommendations.'),
+    return HeyLaneQuoteCard(
+      quote: context.tr(
+        'Direct connection with neighbourhood stores, fresh updates and authentic recommendations.',
+      ),
       author: context.tr('Community Member'),
       placeName: context.tr('Local Favourite'),
       isNight: true,
@@ -212,7 +227,7 @@ class _Slide3Illustration extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return  PassCard(
+    return PassCard(
       placeName: context.tr('Neighbourhood Store'),
       kind: context.tr('MEMBERSHIP PASS'),
       memberName: context.tr('Member'),

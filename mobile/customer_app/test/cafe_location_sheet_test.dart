@@ -62,6 +62,7 @@ void main() {
           area: 'User area',
           city: 'User city',
           updatedAt: DateTime(2026),
+          accuracy: 20,
         ),
       ),
     );
@@ -71,6 +72,31 @@ void main() {
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
     expect(find.text('Choose your location'), findsNothing);
+  });
+
+  testWidgets('reports an approximate reading and offers precise settings', (
+    tester,
+  ) async {
+    await openSheet(
+      tester,
+      UserLocationState(
+        fresh: true,
+        location: SavedUserLocation(
+          latitude: 20,
+          longitude: 85,
+          area: 'Uncertain area',
+          city: 'Reported city',
+          updatedAt: DateTime(2026),
+          accuracy: 1500,
+          reducedAccuracy: true,
+        ),
+      ),
+    );
+    expect(find.text('Approximate location'), findsOneWidget);
+    expect(find.text('Enable precise location'), findsOneWidget);
+    expect(find.text('Estimated accuracy: 1500 m'), findsOneWidget);
+    expect(find.text('Reported city'), findsOneWidget);
+    expect(find.textContaining('Uncertain area'), findsNothing);
   });
   testWidgets('applies a named search result to the saved location', (
     tester,

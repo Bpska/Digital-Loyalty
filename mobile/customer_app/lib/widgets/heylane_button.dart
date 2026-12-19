@@ -137,9 +137,10 @@ class _HeyLaneButtonState extends State<HeyLaneButton>
       vsync: this,
       duration: const Duration(milliseconds: 100),
     );
-    _scaleAnimation = Tween<double>(begin: 1.0, end: 0.97).animate(
-      CurvedAnimation(parent: _pressController, curve: Curves.easeOut),
-    );
+    _scaleAnimation = Tween<double>(
+      begin: 1.0,
+      end: 0.97,
+    ).animate(CurvedAnimation(parent: _pressController, curve: Curves.easeOut));
   }
 
   @override
@@ -175,8 +176,14 @@ class _HeyLaneButtonState extends State<HeyLaneButton>
 
     switch (widget.variant) {
       case HeyLaneButtonVariant.primaryLight:
-        bg = context.heyLane.adaptive(HeyLaneColors.night, HeyLaneAppearance.darkAccent);
-        fg = context.heyLane.adaptive(HeyLaneColors.white, HeyLaneAppearance.darkBackground);
+        bg = context.heyLane.adaptive(
+          HeyLaneColors.night,
+          HeyLaneAppearance.darkAccent,
+        );
+        fg = context.heyLane.adaptive(
+          HeyLaneColors.white,
+          HeyLaneAppearance.darkBackground,
+        );
         break;
       case HeyLaneButtonVariant.primaryEmerald:
         bg = HeyLaneColors.emerald;
@@ -201,12 +208,12 @@ class _HeyLaneButtonState extends State<HeyLaneButton>
       case HeyLaneButtonVariant.text:
         bg = Colors.transparent;
         fg = context.heyLane.accent;
-        height = 44.0;
+        height = 48.0;
         break;
       case HeyLaneButtonVariant.destructive:
         bg = Colors.transparent;
         fg = Theme.of(context).colorScheme.error;
-        height = 44.0;
+        height = 48.0;
         break;
     }
 
@@ -230,17 +237,23 @@ class _HeyLaneButtonState extends State<HeyLaneButton>
           ),
           const SizedBox(width: 8),
         ] else if (widget.leadingIcon != null) ...[
-          HeyLaneIcon(widget.leadingIcon!, size: widget.isSheet ? 18 : 20, color: fg),
+          HeyLaneIcon(
+            widget.leadingIcon!,
+            size: widget.isSheet ? 18 : 20,
+            color: fg,
+          ),
           const SizedBox(width: 6),
         ],
         Flexible(
           child: Text(
             context.tr(widget.label),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: (widget.variant == HeyLaneButtonVariant.text ||
+            textAlign: TextAlign.center,
+            style:
+                (widget.variant == HeyLaneButtonVariant.text ||
                     widget.variant == HeyLaneButtonVariant.destructive)
-                ? HeyLaneType.body(color: fg).copyWith(fontWeight: FontWeight.w600)
+                ? HeyLaneType.body(
+                    color: fg,
+                  ).copyWith(fontWeight: FontWeight.w600)
                 : HeyLaneType.bodyL(color: fg).copyWith(
                     fontWeight: FontWeight.w600,
                     fontSize: widget.isSheet ? 15 : 17,
@@ -249,7 +262,11 @@ class _HeyLaneButtonState extends State<HeyLaneButton>
         ),
         if (widget.trailingIcon != null && !widget.isLoading) ...[
           const SizedBox(width: 6),
-          HeyLaneIcon(widget.trailingIcon!, size: widget.isSheet ? 18 : 20, color: fg),
+          HeyLaneIcon(
+            widget.trailingIcon!,
+            size: widget.isSheet ? 18 : 20,
+            color: fg,
+          ),
         ],
       ],
     );
@@ -257,10 +274,7 @@ class _HeyLaneButtonState extends State<HeyLaneButton>
     return AnimatedBuilder(
       animation: _scaleAnimation,
       builder: (context, child) {
-        return Transform.scale(
-          scale: _scaleAnimation.value,
-          child: child,
-        );
+        return Transform.scale(scale: _scaleAnimation.value, child: child);
       },
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -274,15 +288,17 @@ class _HeyLaneButtonState extends State<HeyLaneButton>
               }
             : null,
         child: Container(
-          height: height,
           width: widget.fullWidth ? double.infinity : null,
-          padding: EdgeInsets.symmetric(horizontal: widget.isSheet ? 12 : 20),
+          constraints: BoxConstraints(minHeight: height, minWidth: 48),
+          padding: EdgeInsets.symmetric(
+            horizontal: widget.isSheet ? 12 : 20,
+            vertical: 8,
+          ),
           decoration: BoxDecoration(
             color: bg,
             borderRadius: BorderRadius.circular(18),
             border: border,
           ),
-          alignment: Alignment.center,
           child: content,
         ),
       ),
@@ -290,7 +306,7 @@ class _HeyLaneButtonState extends State<HeyLaneButton>
   }
 }
 
-/// Circular 44px Icon Button (on light or on map/photo)
+/// Circular icon button (on light or on map/photo).
 class HeyLaneIconButton extends StatelessWidget {
   final HeyLaneIconName icon;
   final VoidCallback? onPressed;
@@ -304,28 +320,33 @@ class HeyLaneIconButton extends StatelessWidget {
     required this.onPressed,
     this.isGlass = false,
     this.iconColor,
-    this.size = 44.0,
+    this.size = 48.0,
   });
 
   @override
   Widget build(BuildContext context) {
+    void handlePress() {
+      HapticFeedback.lightImpact();
+      onPressed?.call();
+    }
+
+    final targetSize = size.clamp(48.0, double.infinity);
     if (isGlass) {
       return Container(
-        width: size,
-        height: size,
-        decoration: const BoxDecoration(
-          shape: BoxShape.circle,
-        ),
+        width: targetSize,
+        height: targetSize,
+        decoration: const BoxDecoration(shape: BoxShape.circle),
         child: ClipOval(
           child: GlassContainer(
             spec: HeyLaneGlass.lightControl,
-            borderRadius: BorderRadius.circular(size / 2),
+            borderRadius: BorderRadius.circular(targetSize / 2),
             child: IconButton(
-              icon: HeyLaneIcon(icon, size: 20, color: iconColor ?? HeyLaneColors.ink),
-              onPressed: () {
-                HapticFeedback.lightImpact();
-                onPressed?.call();
-              },
+              icon: HeyLaneIcon(
+                icon,
+                size: 20,
+                color: iconColor ?? HeyLaneColors.ink,
+              ),
+              onPressed: onPressed == null ? null : handlePress,
             ),
           ),
         ),
@@ -333,8 +354,8 @@ class HeyLaneIconButton extends StatelessWidget {
     }
 
     return Container(
-      width: size,
-      height: size,
+      width: targetSize,
+      height: targetSize,
       decoration: BoxDecoration(
         color: HeyLaneColors.white,
         shape: BoxShape.circle,
@@ -348,11 +369,12 @@ class HeyLaneIconButton extends StatelessWidget {
         ],
       ),
       child: IconButton(
-        icon: HeyLaneIcon(icon, size: 20, color: iconColor ?? HeyLaneColors.ink),
-        onPressed: () {
-          HapticFeedback.lightImpact();
-          onPressed?.call();
-        },
+        icon: HeyLaneIcon(
+          icon,
+          size: 20,
+          color: iconColor ?? HeyLaneColors.ink,
+        ),
+        onPressed: onPressed == null ? null : handlePress,
       ),
     );
   }

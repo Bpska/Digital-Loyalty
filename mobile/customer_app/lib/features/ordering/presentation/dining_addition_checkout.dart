@@ -38,6 +38,7 @@ Future<Map<String, dynamic>?> showDiningAdditionCheckout(
   }
   return showModalBottomSheet<Map<String, dynamic>>(
     context: context,
+    useSafeArea: true,
     useRootNavigator: true,
     isScrollControlled: true,
     isDismissible: false,

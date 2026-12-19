@@ -39,6 +39,8 @@ abstract class HeyLaneTheme {
 
     return ThemeData(
       useMaterial3: true,
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+      visualDensity: VisualDensity.standard,
       scaffoldBackgroundColor: HeyLaneColors.paper,
       colorScheme: baseColorScheme,
       canvasColor: HeyLaneColors.paper,
@@ -56,21 +58,33 @@ abstract class HeyLaneTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: HeyLaneColors.white,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
         hintStyle: HeyLaneType.body(color: HeyLaneColors.ink4),
         labelStyle: HeyLaneType.body(color: HeyLaneColors.ink3),
         errorStyle: HeyLaneType.caption(color: HeyLaneColors.danger),
         border: OutlineInputBorder(
           borderRadius: HeyLaneRadius.borderM,
-          borderSide: const BorderSide(color: HeyLaneColors.hairline, width: 1.0),
+          borderSide: const BorderSide(
+            color: HeyLaneColors.hairline,
+            width: 1.0,
+          ),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: HeyLaneRadius.borderM,
-          borderSide: const BorderSide(color: HeyLaneColors.hairline, width: 1.0),
+          borderSide: const BorderSide(
+            color: HeyLaneColors.hairline,
+            width: 1.0,
+          ),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: HeyLaneRadius.borderM,
-          borderSide: const BorderSide(color: HeyLaneColors.emerald, width: 1.5),
+          borderSide: const BorderSide(
+            color: HeyLaneColors.emerald,
+            width: 1.5,
+          ),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: HeyLaneRadius.borderM,
@@ -94,11 +108,9 @@ abstract class HeyLaneTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: HeyLaneColors.night,
           foregroundColor: HeyLaneColors.white,
-          minimumSize: const Size(44, 48),
+          minimumSize: const Size(48, 48),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-          shape: RoundedRectangleBorder(
-            borderRadius: HeyLaneRadius.borderM,
-          ),
+          shape: RoundedRectangleBorder(borderRadius: HeyLaneRadius.borderM),
           elevation: 0,
           textStyle: HeyLaneType.label(color: HeyLaneColors.white),
         ),
@@ -106,36 +118,32 @@ abstract class HeyLaneTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: HeyLaneColors.ink,
-          minimumSize: const Size(44, 48),
+          minimumSize: const Size(48, 48),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           side: const BorderSide(color: HeyLaneColors.hairline, width: 1.0),
-          shape: RoundedRectangleBorder(
-            borderRadius: HeyLaneRadius.borderM,
-          ),
+          shape: RoundedRectangleBorder(borderRadius: HeyLaneRadius.borderM),
           textStyle: HeyLaneType.label(color: HeyLaneColors.ink),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: HeyLaneColors.emerald,
-          minimumSize: const Size(44, 44),
+          minimumSize: const Size(48, 48),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           textStyle: HeyLaneType.label(color: HeyLaneColors.emerald),
         ),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
+        constraints: BoxConstraints(maxWidth: 640),
         backgroundColor: HeyLaneColors.white,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: HeyLaneRadius.sheetTop,
-        ),
+        shape: RoundedRectangleBorder(borderRadius: HeyLaneRadius.sheetTop),
       ),
       dialogTheme: DialogThemeData(
+        constraints: const BoxConstraints(maxWidth: 520),
         backgroundColor: HeyLaneColors.white,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: HeyLaneRadius.borderXl,
-        ),
+        shape: RoundedRectangleBorder(borderRadius: HeyLaneRadius.borderXl),
       ),
     );
   }
@@ -170,6 +178,8 @@ abstract class HeyLaneTheme {
 
     return ThemeData(
       useMaterial3: true,
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+      visualDensity: VisualDensity.standard,
       brightness: Brightness.dark,
       scaffoldBackgroundColor: darkBg,
       colorScheme: baseColorScheme,
@@ -188,7 +198,10 @@ abstract class HeyLaneTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: darkSurface,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
         hintStyle: HeyLaneType.body(color: darkMuted),
         labelStyle: HeyLaneType.body(color: darkMuted),
         errorStyle: HeyLaneType.caption(color: darkError),
@@ -215,18 +228,16 @@ abstract class HeyLaneTheme {
         margin: EdgeInsets.zero,
       ),
       bottomSheetTheme: const BottomSheetThemeData(
+        constraints: BoxConstraints(maxWidth: 640),
         backgroundColor: darkSurface,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: HeyLaneRadius.sheetTop,
-        ),
+        shape: RoundedRectangleBorder(borderRadius: HeyLaneRadius.sheetTop),
       ),
       dialogTheme: DialogThemeData(
+        constraints: const BoxConstraints(maxWidth: 520),
         backgroundColor: darkSurface,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: HeyLaneRadius.borderXl,
-        ),
+        shape: RoundedRectangleBorder(borderRadius: HeyLaneRadius.borderXl),
       ),
     );
   }

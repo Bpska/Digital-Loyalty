@@ -43,7 +43,7 @@ void main() {
       expect(tester.takeException(), isNull);
       final restingHomeDx = tester.getTopLeft(find.text('Home')).dx;
       final restingPassesDx = tester.getTopLeft(find.text('Passes')).dx;
-      final restingBarWidth = tester.getSize(find.byType(HeyLaneFloatingTabBar)).width;
+      final restingBarSize = tester.getSize(find.byType(GlassContainer));
       final restingHomeRect = tester.getRect(find.text('Home'));
       expect(restingHomeDx, greaterThanOrEqualTo(0));
       expect(restingHomeRect.width, greaterThan(0));
@@ -68,9 +68,9 @@ void main() {
       expect(controller.visible, isTrue);
       expect(tester.getTopLeft(find.text('Home')).dx, closeTo(restingHomeDx, 0.5));
       expect(tester.getTopLeft(find.text('Passes')).dx, closeTo(restingPassesDx, 0.5));
-      expect(tester.getSize(find.byType(GlassContainer)).width, closeTo(restingBarWidth, 0.5));
+      expect(tester.getSize(find.byType(GlassContainer)).width, closeTo(restingBarSize.width, 0.5));
 
-      // Verify full collapsed state (visible: false) forms a crisp 64x64 rounded Home pill
+      // The collapsed Home pill is square at the current text scale.
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -89,8 +89,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       final glassSize = tester.getSize(find.byType(GlassContainer));
-      expect(glassSize.width, closeTo(64.0, 0.5));
-      expect(glassSize.height, closeTo(64.0, 0.5));
+      expect(glassSize.width, closeTo(restingBarSize.height, 0.5));
+      expect(glassSize.height, closeTo(restingBarSize.height, 0.5));
       final collapsedHomeCenterDx = tester.getCenter(find.text('Home')).dx;
       final glassCenterDx = tester.getCenter(find.byType(GlassContainer)).dx;
       expect(collapsedHomeCenterDx, closeTo(glassCenterDx, 1.0));
