@@ -62,21 +62,23 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
     final revision = ++_loadRevision;
     final userId = ref.read(sessionControllerProvider).value?.user.id;
     if (widget.myReviewsOnly && userId == null) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _reviews = [];
           _places = [];
           _loading = false;
           _loadError = false;
         });
+      }
       return;
     }
-    if (mounted)
+    if (mounted) {
       setState(() {
         _loading = true;
         _loadError = false;
         if (widget.myReviewsOnly) _reviews = [];
       });
+    }
     try {
       final reactions = userId == null || widget.myReviewsOnly
           ? Future<dynamic>.value(const [])
@@ -94,8 +96,9 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
         reactions,
       ]);
 
-      if (results[0] is! Map || (results[0] as Map)['reviews'] is! List)
+      if (results[0] is! Map || (results[0] as Map)['reviews'] is! List) {
         throw const FormatException();
+      }
       final vibeData = Map<String, dynamic>.from(results[0] as Map);
       final rawReviews =
           (vibeData['reviews'] as List?)
@@ -144,11 +147,12 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
         _loading = false;
       });
     } catch (_) {
-      if (mounted && revision == _loadRevision)
+      if (mounted && revision == _loadRevision) {
         setState(() {
           _loading = false;
           _loadError = true;
         });
+      }
     }
   }
 
@@ -598,13 +602,15 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
         (review['businessCategory'] ?? _place(review)?['category'] ?? '')
             .toString()
             .toUpperCase();
-    if (raw.contains('HOTEL') || raw.contains('STAY') || raw.contains('RESORT'))
+    if (raw.contains('HOTEL') || raw.contains('STAY') || raw.contains('RESORT')) {
       return 'Stays';
+    }
     if (raw.contains('CAFE') ||
         raw.contains('RESTAURANT') ||
         raw.contains('FOOD') ||
-        raw.contains('DINING'))
+        raw.contains('DINING')) {
       return 'Food';
+    }
     if (raw.contains('EVENT')) return 'Events';
     return 'Experiences';
   }
@@ -623,8 +629,9 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
     final created = DateTime.tryParse(
       review['createdAt']?.toString() ?? '',
     )?.toLocal();
-    if (created == null)
+    if (created == null) {
       return review['date']?.toString() ?? context.tr('Recently');
+    }
     final elapsed = DateTime.now().difference(created);
     if (elapsed.inMinutes < 1) return context.tr('Just now');
     if (elapsed.inHours < 1) return '${elapsed.inMinutes}m ago';
@@ -659,14 +666,16 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
       );
       if (response.data is! Map) throw const FormatException();
       if (!mounted ||
-          ref.read(sessionControllerProvider).value?.user.id != userId)
+          ref.read(sessionControllerProvider).value?.user.id != userId) {
         return;
+      }
       final result = response.data as Map;
       setState(() {
         _reactions[id] = {...?_reactions[id], action: result[action] == true};
         final row = _reviews.where((item) => item['id'] == id).firstOrNull;
-        if (row != null && result['likeCount'] is num)
+        if (row != null && result['likeCount'] is num) {
           row['likeCount'] = result['likeCount'];
+        }
       });
     } catch (_) {
       if (mounted) _notice('Could not update this vibe. Please try again.');
@@ -1066,8 +1075,9 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
     final filtered = _reviews.where((review) {
       if (!widget.myReviewsOnly &&
           _category != 'For You' &&
-          _categoryFor(review) != _category)
+          _categoryFor(review) != _category) {
         return false;
+      }
       if (_city != null && _cityFor(review) != _city) return false;
       return _searchQuery.isEmpty ||
           '${_business(review)} ${review['comment'] ?? ''} ${review['guestName'] ?? ''} ${_cityFor(review)}'
@@ -1380,8 +1390,9 @@ class _VibeCommentsState extends State<_VibeComments> {
                       );
                     }
                     final comments = snapshot.data ?? [];
-                    if (comments.isEmpty)
+                    if (comments.isEmpty) {
                       return Center(child: Text(context.tr('No comments yet')));
+                    }
                     return ListView.builder(
                       itemCount: comments.length,
                       itemBuilder: (context, index) {

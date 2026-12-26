@@ -75,6 +75,53 @@ export const adminService = {
     return api.post('/admin/subscriptions/plans', payload);
   },
 
+  async updateSubscriptionPlan(id, payload) {
+    return api.patch(`/admin/plans/${id}`, payload);
+  },
+
+  async deleteSubscriptionPlan(id) {
+    return api.delete(`/admin/plans/${id}`);
+  },
+
+  // ─── 5b. Platform Billing, Invoices & Landing Pricing Studio ──────────
+  async getPlatformBillingConfig() {
+    return api.get('/admin/platform-billing/config');
+  },
+
+  async updatePlatformBillingConfig(payload) {
+    return api.patch('/admin/platform-billing/config', payload);
+  },
+
+  async getPlatformInvoicePreviewHtml(mode = 'gst_registered') {
+    return api.get('/admin/platform-billing/preview-html', {
+      params: { mode },
+      responseType: 'text',
+    });
+  },
+
+  async getPlatformInvoices(params = {}) {
+    return api.get('/admin/platform-billing/invoices', { params });
+  },
+
+  async issuePlatformInvoice(payload) {
+    return api.post('/admin/platform-billing/invoices', payload);
+  },
+
+  async updatePlatformInvoice(id, payload) {
+    return api.patch(`/admin/platform-billing/invoices/${id}`, payload);
+  },
+
+  async getPlatformInvoiceHtml(id, print = false) {
+    return api.get(`/admin/platform-billing/invoices/${id}/html`, {
+      params: print ? { print: '1' } : {},
+      responseType: 'text',
+    });
+  },
+
+  async emailPlatformInvoice(id, email) {
+    return api.post(`/admin/platform-billing/invoices/${id}/email`, email ? { email } : {});
+  },
+
   // ─── 6. Financial Transactions & Ledger (Real Database) ───────────────
   async getTransactions({ page = 1, limit = 10, search = '', status = '' } = {}) {
     return api.get('/admin/transactions', {

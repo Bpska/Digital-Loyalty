@@ -17,6 +17,7 @@ import { allocateBusinessCode } from '../../common/utils/business-code';
 import { getAuditContext } from '../../common/audit/audit-context';
 import { auditContextQuery } from '../../database/audited-client';
 import { SetupService } from '../setup/setup.service';
+import { PlatformBillingService } from '../billing-core/platform-billing.service';
 import type { LoginDto } from './dto/login.dto';
 import type { SendOtpDto, VerifyOtpDto } from './dto/otp.dto';
 import type { RefreshDto } from './dto/refresh.dto';
@@ -30,6 +31,7 @@ import type {
   AuthenticationResult,
   AuthenticatedUser,
   ClientMetadata,
+  RegistrationInvoiceSummary,
   TokenPair,
 } from './identity.types';
 
@@ -41,6 +43,7 @@ export class IdentityService {
     private readonly config: ConfigService<Environment, true>,
     private readonly setup: SetupService,
     @Optional() private readonly audit?: AuditService,
+    @Optional() private readonly platformBilling?: PlatformBillingService,
   ) {}
 
   async registerCustomer(
@@ -240,7 +243,33 @@ export class IdentityService {
     const primaryBusiness = createdBusinesses[0]!;
     const client = this.clientMetadata(dto, network);
     const tokens = await this.createSession(user.id, primaryBusiness.id, 'OWNER', user.platformRole, client);
-    return {
+
+    let registrationInvoice: RegistrationInvoiceSummary | null = null;
+    if (this.platformBilling) {
+      try {
+        const inv = await this.platformBilling.issueRegistrationInvoice({
+          businessId: primaryBusiness.id,
+          businessName: primaryBusiness.name,
+          businessCode: primaryBusiness.businessCode,
+          businessAddress: dto.address || '',
+          ownerName: user.name,
+          ownerPhone: user.phone,
+          ownerEmail: user.email,
+        });
+        registrationInvoice = {
+          id: inv.id,
+          invoiceNumber: inv.invoiceNumber,
+          totalPaise: inv.totalPaise,
+          gstEnabled: inv.gstEnabled,
+          emailStatus: inv.emailStatus,
+          emailedTo: inv.emailedTo,
+        };
+      } catch {
+        registrationInvoice = null;
+      }
+    }
+
+    const result: AuthenticationResult = {
       user: {
         id: user.id,
         name: user.name,
@@ -252,6 +281,10 @@ export class IdentityService {
       },
       tokens,
     };
+    if (registrationInvoice) {
+      result.registrationInvoice = registrationInvoice;
+    }
+    return result;
   }
 
   async login(

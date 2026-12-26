@@ -8,6 +8,7 @@ import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { TenantPrismaService } from '../../database/tenant-prisma.service';
 import { calculateTax } from '../billing-core/tax-calculator';
+import { VipPassService } from '../vip-pass/vip-pass.service';
 import type { FinalizeSaleDto } from './dto/finalize-sale.dto';
 import type { CloseCashDrawerDto, OpenCashDrawerDto } from './dto/cash-drawer.dto';
 
@@ -19,6 +20,7 @@ export class SalesService {
   constructor(
     private readonly tenantDb: TenantPrismaService,
     @Optional() private readonly audit?: AuditService,
+    @Optional() private readonly vipPass?: VipPassService,
   ) {}
 
   list(businessId: string) {
@@ -159,7 +161,7 @@ export class SalesService {
 
       const status = paidTotal.eq(grandTotal) ? SalesDocumentStatus.PAID : paidTotal.gt(0) ? SalesDocumentStatus.PARTIALLY_PAID : SalesDocumentStatus.FINALIZED;
       const document = await tx.salesDocument.create({ data: { id: documentId, businessId, branchId: dto.branchId, terminalId: dto.terminalId, docType: SalesDocumentType.INVOICE, docNo, channel: dto.channel, status, customerId: dto.customerId ?? null, placeOfSupply: dto.placeOfSupply, subtotal, discountTotal, taxableTotal, cgst, sgst, igst, cess, roundOff, grandTotal, paidTotal, balanceDue: grandTotal.minus(paidTotal), idempotencyKey, createdBy: actorId, finalizedAt: new Date(), lines: { create: prepared.map((line) => ({ id: uuidv7(), businessId, variantId: line.variant.id, batchId: line.input.batchId ?? null, unitId: line.input.unitId, qty: line.qty, baseQty: line.baseQty, mrp: line.variant.item.mrp, unitPrice: new Prisma.Decimal(line.input.unitPrice), discount: line.tax.discount, taxableValue: line.tax.taxableValue, taxRate: line.variant.item.taxRate?.rate ?? zero(), cgst: line.tax.cgst, sgst: line.tax.sgst, igst: line.tax.igst, cess: line.tax.cess, lineTotal: line.tax.lineTotal, hsnSac: line.variant.item.hsnSac })) }, payments: { create: dto.payments.map((payment) => ({ id: uuidv7(), businessId, method: payment.method, amount: new Prisma.Decimal(payment.amount), ...(payment.reference === undefined ? {} : { reference: payment.reference }), status: PaymentStatus.CAPTURED, receivedBy: actorId })) } }, include: { lines: true, payments: true } });
-      if (dto.customerId) { const program=await tx.loyaltyProgram.findFirst({where:{businessId,isActive:true}}); if(program){ const rawPts=Number(grandTotal.mul(program.earnPointsPerRupee)); const points=Math.floor(rawPts) > 0 ? Math.floor(rawPts) : (rawPts >= 0.5 ? 1 : 0); if(points>0){ let wallet=await tx.loyaltyWallet.upsert({where:{businessId_customerId:{businessId,customerId:dto.customerId}},create:{id:uuidv7(),businessId,customerId:dto.customerId},update:{}}); wallet=await tx.loyaltyWallet.update({where:{id:wallet.id},data:{pointsBalance:{increment:points},lifetimeEarned:{increment:points},version:{increment:1}}}); await tx.loyaltyTransaction.create({data:{id:uuidv7(),businessId,walletId:wallet.id,type:'EARN',points,balanceAfter:wallet.pointsBalance,monetaryValue:0,sourceType:'SALES_DOCUMENT',sourceId:documentId,idempotencyKey:'invoice:'+documentId+':earn',...(program.pointsValidityDays?{expiresAt:new Date(Date.now()+program.pointsValidityDays*86400000)}:{})}}); } } }       await tx.outboxEvent.create({ data: { id: uuidv7(), businessId, branchId: dto.branchId, eventType: status === SalesDocumentStatus.PAID ? 'invoice.paid' : 'invoice.finalized', aggregateId: documentId, payload: { documentId, docNo, customerId: dto.customerId ?? null, grandTotal: grandTotal.toFixed(2) } } });
+      if (dto.customerId) { const program=await tx.loyaltyProgram.findFirst({where:{businessId,isActive:true}}); if(program){ const rawPts=Number(grandTotal.mul(program.earnPointsPerRupee)); const points=Math.floor(rawPts) > 0 ? Math.floor(rawPts) : (rawPts >= 0.5 ? 1 : 0); if(points>0){ let wallet=await tx.loyaltyWallet.upsert({where:{businessId_customerId:{businessId,customerId:dto.customerId}},create:{id:uuidv7(),businessId,customerId:dto.customerId},update:{}}); wallet=await tx.loyaltyWallet.update({where:{id:wallet.id},data:{pointsBalance:{increment:points},lifetimeEarned:{increment:points},version:{increment:1}}}); await tx.loyaltyTransaction.create({data:{id:uuidv7(),businessId,walletId:wallet.id,type:'EARN',points,balanceAfter:wallet.pointsBalance,monetaryValue:0,sourceType:'SALES_DOCUMENT',sourceId:documentId,idempotencyKey:'invoice:'+documentId+':earn',...(program.pointsValidityDays?{expiresAt:new Date(Date.now()+program.pointsValidityDays*86400000)}:{})}}); } } await this.vipPass?.evaluateSpendQualificationTx(tx, { businessId, customerId: dto.customerId }); }       await tx.outboxEvent.create({ data: { id: uuidv7(), businessId, branchId: dto.branchId, eventType: status === SalesDocumentStatus.PAID ? 'invoice.paid' : 'invoice.finalized', aggregateId: documentId, payload: { documentId, docNo, customerId: dto.customerId ?? null, grandTotal: grandTotal.toFixed(2) } } });
       await tx.idempotencyKey.update({ where: { businessId_key: { businessId, key: idempotencyKey } }, data: { statusCode: 201, responseBody: { documentId, docNo }, lockedUntil: null } });
       await this.audit?.record(
         {
@@ -542,6 +544,12 @@ export class SalesService {
             },
           });
         }
+        await this.vipPass?.evaluateSpendQualificationTx(tx, {
+          businessId,
+          customerId,
+          guestName: dto.customerName,
+          guestPhone: dto.customerPhone,
+        });
       }
 
       // 5. Database Outbox Event (guarantees transactional persistence)

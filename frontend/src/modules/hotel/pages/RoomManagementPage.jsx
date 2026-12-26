@@ -753,7 +753,7 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
       <HotelNavHeader
         availabilityPropertyId={selectedPropertyId}
         availabilityRevision={rooms}
-        title={({"manage-rooms":"Manage Rooms","room-types":"Room Types","availability":"Room Availability","housekeeping":"Housekeeping","maintenance":"Room Maintenance","inspection":"Room Inspection","room-pricing":"Room & Seasonal Pricing","seasonal":"Room & Seasonal Pricing","discounts":"Discounts & Packages"})[activeTab] || 'Room Management'}
+        title={({"manage-rooms":"Manage Rooms","room-types":"Room Types","availability":"Room Availability","housekeeping":"Housekeeping","maintenance":"Room Maintenance","inspection":"Room Inspection","room-pricing":"Room & Seasonal Pricing","seasonal":"Room & Seasonal Pricing"})[activeTab] || 'Room Management'}
         subtitle="Manage your room inventory, availability, and operations."
         actionSlot={properties.length > 1 ? (<select aria-label="Hotel property"
                     value={selectedPropertyId}
@@ -1668,7 +1668,6 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
             {[
               ['room-pricing', 'Base Room Tariffs'],
               ['seasonal', 'Seasonal & Dynamic Pricing'],
-              ['hourly', 'Hourly Stays & Extra Bed'],
             ].map(([id, label]) => {
               const current = activeTab === 'seasonal' && pricingSubTab === 'room-pricing' ? 'seasonal' : pricingSubTab;
               const isSelected = current === id;
@@ -1710,16 +1709,6 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
             );
           })()}
         </div>
-      )}
-
-      {/* ── SUBSECTION 1.9: DISCOUNTS & PACKAGES ── */}
-      {activeTab === 'discounts' && (
-        <PricingRevenueSuitePage
-          showHeader={false}
-          defaultTab="discounts"
-          activeTabOverride="discounts"
-          onTabChange={(t) => setActiveTab(t)}
-        />
       )}
 
       {/* ═══════════════════════════════════════════════════════════════ */}

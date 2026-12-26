@@ -115,8 +115,7 @@ class _CafeDirectoryScreenState extends ConsumerState<CafeDirectoryScreen> {
                         HeyLaneTab.laneMaps,
                         categoryFilter: 'Cafés',
                       ),
-                      filterBar: DirectoryFilterBar(
-                        padding: EdgeInsets.zero,
+                      filterAction: DirectoryFilterButton(
                         state: _filterState,
                         savedCount: savedIds.length,
                         onChanged: (next) => setState(() => _filterState = next),
@@ -437,6 +436,162 @@ class DirectoryPlaceCard extends StatelessWidget {
                                         fontSize: 12,
                                         color: context.heyLane.adaptive(_green, HeyLaneAppearance.darkAccent),
                                       ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ],
+                          if (branch.icons['stayFullDay'] == 'true' ||
+                              branch.icons['stayHourly'] == 'true') ...[
+                            const SizedBox(height: 7),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: [
+                                if (branch.icons['stayFullDay'] == 'true')
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 9,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                        colors: context.heyLane.isDark
+                                            ? [
+                                                const Color(0xFF0F3D31)
+                                                    .withValues(alpha: 0.72),
+                                                const Color(0xFF0A2A22)
+                                                    .withValues(alpha: 0.54),
+                                              ]
+                                            : [
+                                                Colors.white
+                                                    .withValues(alpha: 0.88),
+                                                const Color(0xFFE6F4EF)
+                                                    .withValues(alpha: 0.82),
+                                              ],
+                                      ),
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(
+                                        color: context.heyLane.isDark
+                                            ? Colors.white
+                                                .withValues(alpha: 0.16)
+                                            : const Color(0xFF006B57)
+                                                .withValues(alpha: 0.22),
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(
+                                            alpha: context.heyLane.isDark
+                                                ? 0.20
+                                                : 0.04,
+                                          ),
+                                          blurRadius: 8,
+                                          offset: const Offset(0, 2),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.nights_stay_rounded,
+                                          size: 12,
+                                          color: context.heyLane.adaptive(
+                                            _green,
+                                            HeyLaneAppearance.darkAccent,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          (branch.icons['fullDayStartingPrice'] ?? '')
+                                                  .isNotEmpty
+                                              ? 'Full Day · ₹${branch.icons['fullDayStartingPrice']}+'
+                                              : context.tr('Full Day'),
+                                          style: TextStyle(
+                                            fontFamily: 'Geist',
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
+                                            color: context.heyLane.adaptive(
+                                              _ink,
+                                              HeyLaneAppearance.darkText,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                if (branch.icons['stayHourly'] == 'true')
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 9,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                        colors: context.heyLane.isDark
+                                            ? [
+                                                const Color(0xFF3E2D12)
+                                                    .withValues(alpha: 0.78),
+                                                const Color(0xFF281D0B)
+                                                    .withValues(alpha: 0.60),
+                                              ]
+                                            : [
+                                                Colors.white
+                                                    .withValues(alpha: 0.90),
+                                                const Color(0xFFFEF3DC)
+                                                    .withValues(alpha: 0.85),
+                                              ],
+                                      ),
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(
+                                        color: context.heyLane.isDark
+                                            ? const Color(0xFFF5B321)
+                                                .withValues(alpha: 0.30)
+                                            : const Color(0xFFD97706)
+                                                .withValues(alpha: 0.26),
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(
+                                            alpha: context.heyLane.isDark
+                                                ? 0.20
+                                                : 0.04,
+                                          ),
+                                          blurRadius: 8,
+                                          offset: const Offset(0, 2),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.schedule_rounded,
+                                          size: 12,
+                                          color: context.heyLane.isDark
+                                              ? const Color(0xFFFCD34D)
+                                              : const Color(0xFFB45309),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          (branch.icons['hourlyStartingPrice'] ?? '')
+                                                  .isNotEmpty
+                                              ? 'Hourly ${branch.icons['hourlyPackHours'] ?? '3'}h · ₹${branch.icons['hourlyStartingPrice']}+'
+                                              : context.tr('Hourly'),
+                                          style: TextStyle(
+                                            fontFamily: 'Geist',
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
+                                            color: context.heyLane.isDark
+                                                ? const Color(0xFFFDE68A)
+                                                : const Color(0xFF92400E),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                               ],

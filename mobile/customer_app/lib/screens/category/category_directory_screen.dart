@@ -1,4 +1,6 @@
 import 'package:scanloyal_customer/core/location/user_location_provider.dart';
+import 'dart:ui' show ImageFilter;
+import 'package:flutter/services.dart';
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 // ignore: deprecated_member_use
@@ -48,6 +50,7 @@ class _CategoryDirectoryScreenState
     extends ConsumerState<CategoryDirectoryScreen> {
   String _searchQuery = '';
   DirectoryFilterState _filterState = const DirectoryFilterState();
+  String _stayBookingMode = 'all'; // all | full_day | hourly
 
   String _subtitleForKey(BuildContext context, String key) {
     return switch (key) {
@@ -99,6 +102,8 @@ class _CategoryDirectoryScreenState
         'address': b.address,
         'latitude': b.latitude,
         'longitude': b.longitude,
+        if (widget.categoryKey == 'stay' && _stayBookingMode == 'hourly')
+          'preferHourly': true,
       },
     );
   }
@@ -207,7 +212,10 @@ class _CategoryDirectoryScreenState
           .toLowerCase()
           .contains(_searchQuery);
     }).toList();
-    final filteredMatching = applyDirectoryFiltersAndSort(searchMatched, _filterState, savedIds);
+    final filteredBase = applyDirectoryFiltersAndSort(searchMatched, _filterState, savedIds);
+    final filteredMatching = widget.categoryKey == 'stay' && _stayBookingMode == 'hourly'
+        ? filteredBase.where((b) => b.icons['stayHourly'] == 'true').toList()
+        : filteredBase;
     final searchHint = widget.categoryKey == 'stay'
         ? (cityLabel.isNotEmpty
             ? context.tr('Search hotels in {0}...', {'0': cityLabel})
@@ -249,12 +257,23 @@ class _CategoryDirectoryScreenState
                         HeyLaneTab.laneMaps,
                         categoryFilter: widget.categoryTitle,
                       ),
-                      filterBar: DirectoryFilterBar(
-                        padding: EdgeInsets.zero,
+                      filterAction: DirectoryFilterButton(
                         state: _filterState,
                         savedCount: savedIds.length,
                         onChanged: (next) => setState(() => _filterState = next),
                       ),
+                      filterBar: widget.categoryKey == 'stay'
+                          ? _LiquidGlassStayModeBar(
+                              selectedMode: _stayBookingMode,
+                              hourlyCount: filteredBase
+                                  .where((b) => b.icons['stayHourly'] == 'true')
+                                  .length,
+                              onSelect: (mode) {
+                                HapticFeedback.selectionClick();
+                                setState(() => _stayBookingMode = mode);
+                              },
+                            )
+                          : null,
                     ),
                     if (_useCafeDirectoryStyle) const SizedBox(height: 12),
                   ],
@@ -678,6 +697,198 @@ class _CategoryDirectoryScreenState
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LiquidGlassStayModeBar extends StatelessWidget {
+  final String selectedMode;
+  final int hourlyCount;
+  final ValueChanged<String> onSelect;
+
+  const _LiquidGlassStayModeBar({
+    required this.selectedMode,
+    required this.hourlyCount,
+    required this.onSelect,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = context.heyLane.isDark;
+    final options = <(String, String, IconData)>[
+      ('all', context.tr('All Hotels'), Icons.hotel_rounded),
+      ('full_day', context.tr('Full Day'), Icons.nights_stay_rounded),
+      (
+        'hourly',
+        hourlyCount > 0
+            ? '${context.tr('Hourly')} ($hourlyCount)'
+            : context.tr('Hourly'),
+        Icons.schedule_rounded,
+      ),
+    ];
+    final activeIndex = switch (selectedMode) {
+      'full_day' => 1,
+      'hourly' => 2,
+      _ => 0,
+    };
+
+    return RepaintBoundary(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(999),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+          child: Container(
+            height: 48,
+            padding: const EdgeInsets.all(4.5),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: isDark
+                    ? [
+                        const Color(0xFF24302D).withValues(alpha: 0.78),
+                        const Color(0xFF151D1B).withValues(alpha: 0.68),
+                      ]
+                    : [
+                        Colors.white.withValues(alpha: 0.88),
+                        Colors.white.withValues(alpha: 0.64),
+                      ],
+              ),
+              border: Border.all(
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.16)
+                    : Colors.white.withValues(alpha: 0.94),
+                width: 1.1,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: isDark ? 0.30 : 0.07),
+                  blurRadius: 20,
+                  offset: const Offset(0, 8),
+                ),
+                BoxShadow(
+                  color: const Color(0xFF006B57)
+                      .withValues(alpha: isDark ? 0.10 : 0.05),
+                  blurRadius: 12,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final segmentWidth = constraints.maxWidth / options.length;
+                return Stack(
+                  children: [
+                    // Buttery-smooth gliding Liquid Glass active pill
+                    AnimatedPositioned(
+                      duration: const Duration(milliseconds: 300),
+                      curve: Curves.easeOutQuart,
+                      left: activeIndex * segmentWidth,
+                      top: 0,
+                      bottom: 0,
+                      width: segmentWidth,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(999),
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: isDark
+                                ? const [
+                                    Color(0xFF127A5E),
+                                    Color(0xFF0A4F3C),
+                                  ]
+                                : const [
+                                    Color(0xFF0A634C),
+                                    Color(0xFF063D2F),
+                                  ],
+                          ),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.30),
+                            width: 0.9,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFF006B57)
+                                  .withValues(alpha: isDark ? 0.44 : 0.28),
+                              blurRadius: 14,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    // Interactive segments with smooth color & weight transitions
+                    Row(
+                      children: [
+                        for (final opt in options)
+                          Expanded(
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () {
+                                if (selectedMode != opt.$1) {
+                                  onSelect(opt.$1);
+                                }
+                              },
+                              child: Center(
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      TweenAnimationBuilder<Color?>(
+                                        duration: const Duration(milliseconds: 240),
+                                        curve: Curves.easeOutCubic,
+                                        tween: ColorTween(
+                                          end: selectedMode == opt.$1
+                                              ? Colors.white
+                                              : context.heyLane.muted,
+                                        ),
+                                        builder: (context, color, _) => Icon(
+                                          opt.$3,
+                                          size: 14,
+                                          color: color,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 5),
+                                      Flexible(
+                                        child: AnimatedDefaultTextStyle(
+                                          duration: const Duration(milliseconds: 240),
+                                          curve: Curves.easeOutCubic,
+                                          style: TextStyle(
+                                            fontFamily: 'Geist',
+                                            fontSize: 12.5,
+                                            fontWeight: selectedMode == opt.$1
+                                                ? FontWeight.w800
+                                                : FontWeight.w600,
+                                            letterSpacing: -0.1,
+                                            color: selectedMode == opt.$1
+                                                ? Colors.white
+                                                : context.heyLane.text,
+                                          ),
+                                          child: Text(
+                                            opt.$2,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
         ),
       ),
     );

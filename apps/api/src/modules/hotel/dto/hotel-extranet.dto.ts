@@ -86,7 +86,7 @@ export class UpdateExtraPaxConfigDto {
 
 export class UpdateHourlyStayConfigDto {
   @ApiProperty() @IsBoolean() enabled!: boolean;
-  @ApiPropertyOptional({ default: 3 }) @IsOptional() @IsIn([3, 6, 12]) packHours?: number;
+  @ApiPropertyOptional({ default: 3 }) @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(24) packHours?: number;
   @ApiPropertyOptional({ default: '08:00' }) @IsOptional() @Matches(/^(?:[01]\d|2[0-3]):[0-5]\d$/) checkInWindowStart?: string;
   @ApiPropertyOptional({ default: '20:00' }) @IsOptional() @Matches(/^(?:[01]\d|2[0-3]):[0-5]\d$/) checkInWindowEnd?: string;
   @ApiPropertyOptional({ default: 30 }) @IsOptional() @IsInt() @Min(0) @Max(1440) turnaroundBufferMin?: number;

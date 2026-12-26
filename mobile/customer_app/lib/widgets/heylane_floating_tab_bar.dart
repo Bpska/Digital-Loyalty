@@ -505,18 +505,30 @@ class _TabBarItem extends StatelessWidget {
     required this.onTap,
   });
 
+  static IconData _originalIconFor(HeyLaneTab tab, {required bool active}) {
+    return switch (tab) {
+      HeyLaneTab.home => active ? Icons.home_rounded : Icons.home_outlined,
+      HeyLaneTab.laneMaps => active ? Icons.map_rounded : Icons.map_outlined,
+      HeyLaneTab.chat =>
+        active ? Icons.chat_bubble_rounded : Icons.chat_bubble_outline_rounded,
+      HeyLaneTab.passes => active
+          ? Icons.confirmation_number_rounded
+          : Icons.confirmation_number_outlined,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
-    // Colors for active and inactive states
+    // Vivid emerald active state vs crisp neutral inactive state
     final activeColor = isNight
-        ? const Color(0xFF2CC896)
-        : HeyLaneColors.emerald;
+        ? const Color(0xFF2EE6A6)
+        : const Color(0xFF008F63);
     final inactiveColor = isNight
-        ? const Color(0xFFC9DCD3)
-        : HeyLaneColors.ink2; // #3E4A45
+        ? const Color(0xFFB6C7C0)
+        : const Color(0xFF5A6661);
 
     final textColor = isActive ? activeColor : inactiveColor;
-    final fontWeight = isActive ? FontWeight.w600 : FontWeight.w500;
+    final fontWeight = isActive ? FontWeight.w700 : FontWeight.w500;
 
     return Semantics(
       button: true,
@@ -533,29 +545,26 @@ class _TabBarItem extends StatelessWidget {
               Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  // Animated crossfade between outline and duotone icon
                   SizedBox(
                     width: 24,
                     height: 24,
-                    child: AnimatedCrossFade(
+                    child: AnimatedSwitcher(
                       duration: HeyLaneMotion.fast,
-                      firstCurve: HeyLaneMotion.standard,
-                      secondCurve: HeyLaneMotion.standard,
-                      crossFadeState: isActive
-                          ? CrossFadeState.showFirst
-                          : CrossFadeState.showSecond,
-                      firstChild: (isNight || tab == HeyLaneTab.chat)
-                          ? HeyLaneIcon.onDark(
-                              tab.iconName,
+                      switchInCurve: HeyLaneMotion.standard,
+                      switchOutCurve: HeyLaneMotion.standard,
+                      child: tab == HeyLaneTab.laneMaps
+                          ? _LaneMapsPinIcon(
+                              key: ValueKey('lane-maps-$isActive'),
                               size: 24,
-                              color: activeColor,
+                              color: isActive ? activeColor : inactiveColor,
+                              filled: isActive,
                             )
-                          : HeyLaneIcon(tab.iconName, size: 24),
-                      secondChild: HeyLaneIcon.outline(
-                        tab.iconName,
-                        size: 24,
-                        color: inactiveColor,
-                      ),
+                          : Icon(
+                              _originalIconFor(tab, active: isActive),
+                              key: ValueKey('${tab.name}-$isActive'),
+                              size: 24,
+                              color: isActive ? activeColor : inactiveColor,
+                            ),
                     ),
                   ),
 
@@ -604,4 +613,133 @@ class _TabBarItem extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Vector folded-map + top-right location-pin icon matching the user's exact
+/// uploaded graphic, dynamically tinted to [color] (active emerald / inactive).
+class _LaneMapsPinIcon extends StatelessWidget {
+  final double size;
+  final Color color;
+  final bool filled;
+
+  const _LaneMapsPinIcon({
+    super.key,
+    required this.size,
+    required this.color,
+    this.filled = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: Size.square(size),
+      painter: _LaneMapsPinPainter(color: color, filled: filled),
+    );
+  }
+}
+
+class _LaneMapsPinPainter extends CustomPainter {
+  final Color color;
+  final bool filled;
+
+  const _LaneMapsPinPainter({required this.color, required this.filled});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width / 24.0;
+    final stroke = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = (filled ? 2.1 : 1.9) * s
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    if (filled) {
+      // Soft emerald tint fill on the folded map panels when active
+      final mapFill = Path()
+        ..moveTo(2.2 * s, 9.2 * s)
+        ..lineTo(8.5 * s, 6.4 * s)
+        ..lineTo(15.2 * s, 9.4 * s)
+        ..lineTo(21.6 * s, 11.4 * s)
+        ..lineTo(21.6 * s, 18.0 * s)
+        ..lineTo(15.2 * s, 21.0 * s)
+        ..lineTo(8.5 * s, 17.8 * s)
+        ..lineTo(2.2 * s, 20.6 * s)
+        ..close();
+      canvas.drawPath(
+        mapFill,
+        Paint()
+          ..color = color.withValues(alpha: 0.18)
+          ..style = PaintingStyle.fill,
+      );
+    }
+
+    // 3-panel folded map outline (open under top-right pin)
+    final mapPath = Path()
+      ..moveTo(2.2 * s, 9.2 * s)
+      ..lineTo(8.5 * s, 6.4 * s)
+      ..lineTo(12.2 * s, 8.0 * s)
+      ..moveTo(2.2 * s, 9.2 * s)
+      ..lineTo(2.2 * s, 20.6 * s)
+      ..lineTo(8.5 * s, 17.8 * s)
+      ..lineTo(15.2 * s, 21.0 * s)
+      ..lineTo(21.6 * s, 18.0 * s)
+      ..lineTo(21.6 * s, 11.4 * s);
+    canvas.drawPath(mapPath, stroke);
+
+    // Inner fold lines
+    canvas.drawLine(Offset(8.5 * s, 6.4 * s), Offset(8.5 * s, 17.8 * s), stroke);
+    canvas.drawLine(Offset(15.2 * s, 14.0 * s), Offset(15.2 * s, 21.0 * s), stroke);
+
+    // Top-right teardrop location pin
+    final pinCenterX = 18.0 * s;
+    final pinCenterY = 6.3 * s;
+    final pinPath = Path()
+      ..moveTo(pinCenterX, 13.0 * s)
+      ..cubicTo(
+        14.6 * s,
+        9.8 * s,
+        13.6 * s,
+        8.2 * s,
+        13.6 * s,
+        pinCenterY,
+      )
+      ..arcToPoint(
+        Offset(22.4 * s, pinCenterY),
+        radius: Radius.circular(4.4 * s),
+        clockwise: true,
+      )
+      ..cubicTo(
+        22.4 * s,
+        8.2 * s,
+        21.4 * s,
+        9.8 * s,
+        pinCenterX,
+        13.0 * s,
+      )
+      ..close();
+
+    if (filled) {
+      canvas.drawPath(
+        pinPath,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.fill,
+      );
+      canvas.drawCircle(
+        Offset(pinCenterX, pinCenterY),
+        1.65 * s,
+        Paint()
+          ..color = Colors.white
+          ..style = PaintingStyle.fill,
+      );
+    } else {
+      canvas.drawPath(pinPath, stroke);
+      canvas.drawCircle(Offset(pinCenterX, pinCenterY), 1.55 * s, stroke);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _LaneMapsPinPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.filled != filled;
 }

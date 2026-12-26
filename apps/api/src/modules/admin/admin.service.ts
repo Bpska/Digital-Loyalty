@@ -476,7 +476,14 @@ export class AdminService {
     });
   }
 
-  async createPlan(data: { name: string; priceMonthly: number; priceYearly?: number; features?: string[] }) {
+  async createPlan(data: {
+    name: string;
+    priceMonthly: number;
+    priceYearly?: number;
+    features?: string[];
+    limits?: Record<string, unknown>;
+    isActive?: boolean;
+  }) {
     const code = `${data.name.trim().toUpperCase().replace(/[^A-Z0-9]/g, '_').slice(0, 30)}_${randomUUID().slice(0, 8)}`;
     return this.prisma.plan.create({
       data: {
@@ -486,18 +493,32 @@ export class AdminService {
         priceMonthly: data.priceMonthly,
         priceYearly: data.priceYearly ?? null,
         features: Array.isArray(data.features) ? data.features : [],
-        isActive: true,
+        limits: (data.limits && typeof data.limits === 'object' ? data.limits : {}) as any,
+        isActive: typeof data.isActive === 'boolean' ? data.isActive : true,
       },
     });
   }
 
-  async updatePlan(id: string, data: { name?: string; priceMonthly?: number; features?: any }) {
+  async updatePlan(
+    id: string,
+    data: {
+      name?: string;
+      priceMonthly?: number;
+      priceYearly?: number | null;
+      features?: any;
+      limits?: Record<string, unknown>;
+      isActive?: boolean;
+    },
+  ) {
     return this.prisma.plan.update({
       where: { id },
       data: {
         ...(data.name ? { name: data.name } : {}),
         ...(data.priceMonthly !== undefined ? { priceMonthly: data.priceMonthly } : {}),
+        ...(data.priceYearly !== undefined ? { priceYearly: data.priceYearly } : {}),
         ...(data.features ? { features: data.features } : {}),
+        ...(data.limits && typeof data.limits === 'object' ? { limits: data.limits as any } : {}),
+        ...(typeof data.isActive === 'boolean' ? { isActive: data.isActive } : {}),
       },
     });
   }
@@ -991,21 +1012,36 @@ export class AdminService {
       where: { action: 'PLATFORM_SETTINGS' },
       orderBy: { createdAt: 'desc' },
     });
-    return (log?.after as any) ?? { mock_business_count: 0 };
+    const saved = (log?.after as Record<string, any>) ?? { mock_business_count: 0 };
+    return {
+      globalPointsPer100: 10,
+      ...saved,
+    };
   }
 
   async updateSettings(settings: Record<string, any>, actorId?: string) {
+    const normalized = { ...settings };
+    if (normalized.globalPointsPer100 !== undefined) {
+      const ptsPer100 = Number(normalized.globalPointsPer100);
+      if (Number.isFinite(ptsPer100) && ptsPer100 >= 0 && ptsPer100 <= 1000) {
+        normalized.globalPointsPer100 = ptsPer100;
+        const perRupee = (ptsPer100 / 100).toFixed(4);
+        await this.prisma.loyaltyProgram.updateMany({
+          data: { earnPointsPerRupee: new Prisma.Decimal(perRupee) },
+        });
+      }
+    }
     await this.prisma.auditLog.create({
       data: {
         id: randomUUID(),
         action: 'PLATFORM_SETTINGS',
         ...(actorId ? { actorId } : {}),
         entityType: 'PlatformSettings',
-        after: settings,
+        after: normalized,
         requestId: randomUUID(),
       },
     });
-    return settings;
+    return normalized;
   }
 
   // ─────────────────────────────────────────────────────────────────────────────

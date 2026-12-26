@@ -409,18 +409,35 @@ class _LoyaltyRewardVoucherCardState extends State<LoyaltyRewardVoucherCard> {
     final unlocked = widget.reward.status.toLowerCase() == 'unlocked';
     final code = (widget.reward.code ?? '').trim();
     final isDark = context.heyLane.isDark;
-    final paperBg = unlocked
-        ? (isDark ? const Color(0xFF1A2823) : const Color(0xFFFBF7EE))
-        : (isDark ? const Color(0xFF171D1B) : const Color(0xFFF3F0E8));
-    final borderCol = unlocked
-        ? (isDark ? const Color(0x66E8B547) : const Color(0xFFD6B97A))
-        : (isDark ? const Color(0x24FFFFFF) : const Color(0xFFDCD6C8));
-    final inkCol = isDark ? const Color(0xFFF4F1EA) : const Color(0xFF12261F);
-    final mutedCol = isDark ? const Color(0xFFA3B2AC) : const Color(0xFF636B65);
-    final accentCol = unlocked ? const Color(0xFF0E5A44) : const Color(0xFF8C7A5B);
+    final inkCol = isDark ? const Color(0xFFF4F1EA) : const Color(0xFF0E211B);
+    final mutedCol = isDark ? const Color(0xFFA3B2AC) : const Color(0xFF5D6A64);
     final expiry = widget.reward.expiresAt != null
         ? DateFormat('d MMM').format(widget.reward.expiresAt!.toLocal())
         : null;
+
+    final cardGradient = unlocked
+        ? LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: isDark
+                ? const [Color(0xFF162822), Color(0xFF0F1E19)]
+                : const [Color(0xFFFFFFFF), Color(0xFFF6FBF8)],
+          )
+        : LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: isDark
+                ? const [Color(0xFF181E1C), Color(0xFF131816)]
+                : const [Color(0xFFFFFFFF), Color(0xFFF7F5F0)],
+          );
+
+    final borderCol = unlocked
+        ? (isDark
+            ? const Color(0xFF2CC896).withValues(alpha: 0.30)
+            : const Color(0xFF006B57).withValues(alpha: 0.22))
+        : (isDark
+            ? Colors.white.withValues(alpha: 0.10)
+            : Colors.black.withValues(alpha: 0.07));
 
     return GestureDetector(
       onTapDown: (_) => setState(() => _pressed = true),
@@ -436,116 +453,244 @@ class _LoyaltyRewardVoucherCardState extends State<LoyaltyRewardVoucherCard> {
         child: Container(
           margin: const EdgeInsets.only(bottom: HeyLaneSpacing.s3),
           decoration: BoxDecoration(
+            gradient: cardGradient,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: borderCol, width: 1.1),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.24 : 0.06),
-                blurRadius: 14,
-                offset: const Offset(0, 5),
+                color: unlocked
+                    ? const Color(0xFF006B57)
+                        .withValues(alpha: isDark ? 0.16 : 0.08)
+                    : Colors.black.withValues(alpha: isDark ? 0.22 : 0.045),
+                blurRadius: 18,
+                offset: const Offset(0, 7),
               ),
             ],
           ),
-          child: ClipPath(
-            clipper: const _SerratedRewardTicketClipper(),
-            child: Container(
-              color: paperBg,
-              padding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: borderCol, width: 1),
-                ),
-                child: Row(
-                  children: [
-                    // Tactile stamped seal
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: unlocked
-                            ? const Color(0x22D4A137)
-                            : Colors.black.withValues(alpha: 0.04),
-                        border: Border.all(
-                          color: unlocked
-                              ? const Color(0xFFD4A137)
-                              : borderCol,
-                          width: 1.4,
-                        ),
-                      ),
-                      child: Icon(
-                        unlocked
-                            ? Icons.card_giftcard_rounded
-                            : Icons.lock_outline_rounded,
-                        size: 20,
-                        color: unlocked ? const Color(0xFFB37E12) : mutedCol,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(19),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Left vertical accent ribbon
+                  Container(
+                    width: 4.5,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: unlocked
+                            ? const [Color(0xFF0E7C5D), Color(0xFFF5B321)]
+                            : [
+                                mutedCol.withValues(alpha: 0.35),
+                                mutedCol.withValues(alpha: 0.12),
+                              ],
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+                      child: Row(
                         children: [
-                          Text(
-                            widget.reward.businessName.toUpperCase(),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 1.0,
-                              color: mutedCol,
+                          // Rounded-square medallion icon
+                          Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(14),
+                              gradient: unlocked
+                                  ? const LinearGradient(
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                      colors: [
+                                        Color(0xFF0A5C47),
+                                        Color(0xFF063A2C),
+                                      ],
+                                    )
+                                  : null,
+                              color: unlocked
+                                  ? null
+                                  : (isDark
+                                      ? Colors.white.withValues(alpha: 0.06)
+                                      : const Color(0xFFEEECE5)),
+                              border: Border.all(
+                                color: unlocked
+                                    ? const Color(0xFFF5B321)
+                                        .withValues(alpha: 0.45)
+                                    : borderCol,
+                              ),
+                            ),
+                            child: Icon(
+                              unlocked
+                                  ? Icons.card_giftcard_rounded
+                                  : Icons.lock_outline_rounded,
+                              size: 22,
+                              color: unlocked
+                                  ? const Color(0xFFFCD34D)
+                                  : mutedCol,
                             ),
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            widget.reward.title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontFamily: 'Geist',
-                              fontSize: 15.5,
-                              fontWeight: FontWeight.w700,
-                              height: 1.25,
-                              color: inkCol,
+                          const SizedBox(width: 13),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        widget.reward.businessName.toUpperCase(),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontFamily: 'Geist',
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w700,
+                                          letterSpacing: 0.9,
+                                          color: unlocked
+                                              ? (isDark
+                                                  ? const Color(0xFF5EEAD4)
+                                                  : const Color(0xFF006B57))
+                                              : mutedCol,
+                                        ),
+                                      ),
+                                    ),
+                                    if (unlocked) ...[
+                                      const SizedBox(width: 6),
+                                      Container(
+                                        width: 5,
+                                        height: 5,
+                                        decoration: const BoxDecoration(
+                                          color: Color(0xFF16A34A),
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  widget.reward.title,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontFamily: 'Geist',
+                                    fontSize: 15.5,
+                                    fontWeight: FontWeight.w800,
+                                    height: 1.22,
+                                    letterSpacing: -0.2,
+                                    color: inkCol,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Row(
+                                  children: [
+                                    Icon(
+                                      unlocked
+                                          ? Icons.verified_rounded
+                                          : Icons.timelapse_rounded,
+                                      size: 13,
+                                      color: unlocked
+                                          ? const Color(0xFF0E7C5D)
+                                          : mutedCol,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Flexible(
+                                      child: Text(
+                                        expiry != null
+                                            ? context.tr(
+                                                'Valid till {0}',
+                                                {'0': expiry},
+                                              )
+                                            : (unlocked
+                                                ? context.tr('Ready to redeem')
+                                                : context.tr('Keep visiting to unlock')),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontFamily: 'Geist',
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w500,
+                                          color: mutedCol,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
                             ),
                           ),
-                          if (expiry != null) ...[
-                            const SizedBox(height: 3),
-                            Text(
-                              context.tr('Valid till {0}', {'0': expiry}),
-                              style: TextStyle(fontSize: 11, color: mutedCol),
+                          const SizedBox(width: 10),
+                          // Right CTA / Status pill
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
                             ),
-                          ],
+                            decoration: BoxDecoration(
+                              gradient: unlocked
+                                  ? const LinearGradient(
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                      colors: [
+                                        Color(0xFF0A634C),
+                                        Color(0xFF063D2F),
+                                      ],
+                                    )
+                                  : null,
+                              color: unlocked
+                                  ? null
+                                  : (isDark
+                                      ? Colors.white.withValues(alpha: 0.07)
+                                      : Colors.black.withValues(alpha: 0.05)),
+                              borderRadius: BorderRadius.circular(999),
+                              boxShadow: unlocked
+                                  ? [
+                                      BoxShadow(
+                                        color: const Color(0xFF006B57)
+                                            .withValues(alpha: 0.28),
+                                        blurRadius: 10,
+                                        offset: const Offset(0, 3),
+                                      ),
+                                    ]
+                                  : null,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  unlocked
+                                      ? (code.isNotEmpty
+                                          ? code
+                                          : context.tr('Claim'))
+                                      : widget.reward.status,
+                                  style: TextStyle(
+                                    fontFamily: 'Geist',
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.2,
+                                    color: unlocked ? Colors.white : mutedCol,
+                                  ),
+                                ),
+                                if (unlocked) ...[
+                                  const SizedBox(width: 2),
+                                  const Icon(
+                                    Icons.chevron_right_rounded,
+                                    size: 15,
+                                    color: Colors.white,
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
                         ],
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 7,
-                      ),
-                      decoration: BoxDecoration(
-                        color: unlocked
-                            ? accentCol
-                            : Colors.black.withValues(alpha: isDark ? 0.20 : 0.06),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        unlocked
-                            ? (code.isNotEmpty ? code : context.tr('Claim'))
-                            : widget.reward.status,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.3,
-                          color: unlocked ? Colors.white : mutedCol,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -855,12 +1000,22 @@ class _AllRewardsScreenState extends State<AllRewardsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.heyLane.isDark;
+    final unlockedCount = widget.rewards
+        .where((r) => r.status.toLowerCase() == 'unlocked')
+        .length;
     final filtered = widget.rewards.where((r) {
       final unlocked = r.status.toLowerCase() == 'unlocked';
       if (_filter == 1) return unlocked;
       if (_filter == 2) return !unlocked;
       return true;
     }).toList();
+
+    final tabs = [
+      context.tr('All'),
+      context.tr('Unlocked'),
+      context.tr('In progress'),
+    ];
 
     return Scaffold(
       backgroundColor: context.heyLane.background,
@@ -869,34 +1024,181 @@ class _AllRewardsScreenState extends State<AllRewardsScreen> {
         elevation: 0,
         title: Text(
           context.tr('Loyalty Rewards'),
-          style: HeyLaneType.title2(color: context.heyLane.text),
+          style: HeyLaneType.title2(color: context.heyLane.text)
+              .copyWith(fontWeight: FontWeight.w800),
         ),
       ),
       body: Column(
         children: [
+          // Clean summary banner
           Padding(
             padding: const EdgeInsets.fromLTRB(
               HeyLaneSpacing.screenMargin,
-              6,
+              4,
               HeyLaneSpacing.screenMargin,
               12,
             ),
-            child: Row(
-              children: [
-                _chip(context.tr('All'), 0),
-                const SizedBox(width: 8),
-                _chip(context.tr('Unlocked'), 1),
-                const SizedBox(width: 8),
-                _chip(context.tr('In progress'), 2),
-              ],
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFF083E30), Color(0xFF0E644D)],
+                ),
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF006B57).withValues(alpha: 0.22),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(
+                      Icons.card_giftcard_rounded,
+                      color: Color(0xFFFCD34D),
+                      size: 22,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          context.tr('{0} Ready to Claim', {'0': unlockedCount}),
+                          style: const TextStyle(
+                            fontFamily: 'Geist',
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          context.tr(
+                            '{0} total partner perks available in your wallet',
+                            {'0': widget.rewards.length},
+                          ),
+                          style: TextStyle(
+                            fontFamily: 'Geist',
+                            fontSize: 12,
+                            color: Colors.white.withValues(alpha: 0.80),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          // Smooth gliding segmented filter bar
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              HeyLaneSpacing.screenMargin,
+              0,
+              HeyLaneSpacing.screenMargin,
+              14,
+            ),
+            child: Container(
+              height: 44,
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? const Color(0xFF1C2321)
+                    : Colors.white.withValues(alpha: 0.90),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: isDark
+                      ? Colors.white.withValues(alpha: 0.12)
+                      : Colors.black.withValues(alpha: 0.08),
+                ),
+              ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final segW = constraints.maxWidth / tabs.length;
+                  return Stack(
+                    children: [
+                      AnimatedPositioned(
+                        duration: const Duration(milliseconds: 280),
+                        curve: Curves.easeOutQuart,
+                        left: _filter * segW,
+                        top: 0,
+                        bottom: 0,
+                        width: segW,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(999),
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFF0A634C), Color(0xFF063D2F)],
+                            ),
+                          ),
+                        ),
+                      ),
+                      Row(
+                        children: List.generate(tabs.length, (i) {
+                          final selected = _filter == i;
+                          return Expanded(
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () {
+                                HapticFeedback.selectionClick();
+                                setState(() => _filter = i);
+                              },
+                              child: Center(
+                                child: AnimatedDefaultTextStyle(
+                                  duration: const Duration(milliseconds: 220),
+                                  style: TextStyle(
+                                    fontFamily: 'Geist',
+                                    fontSize: 12.5,
+                                    fontWeight: selected
+                                        ? FontWeight.w800
+                                        : FontWeight.w600,
+                                    color: selected
+                                        ? Colors.white
+                                        : context.heyLane.text,
+                                  ),
+                                  child: Text(tabs[i]),
+                                ),
+                              ),
+                            ),
+                          );
+                        }),
+                      ),
+                    ],
+                  );
+                },
+              ),
             ),
           ),
           Expanded(
             child: filtered.isEmpty
                 ? Center(
-                    child: Text(
-                      context.tr('No matching rewards'),
-                      style: HeyLaneType.body(color: context.heyLane.muted),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.card_giftcard_outlined,
+                          size: 40,
+                          color: context.heyLane.muted.withValues(alpha: 0.5),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          context.tr('No matching rewards'),
+                          style: HeyLaneType.body(color: context.heyLane.muted),
+                        ),
+                      ],
                     ),
                   )
                 : ListView.builder(
@@ -914,37 +1216,6 @@ class _AllRewardsScreenState extends State<AllRewardsScreen> {
                   ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _chip(String label, int value) {
-    final selected = _filter == value;
-    final isDark = context.heyLane.isDark;
-    return GestureDetector(
-      onTap: () => setState(() => _filter = value),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: selected
-              ? const Color(0xFF0E5A44)
-              : (isDark ? const Color(0xFF1C2228) : Colors.white.withValues(alpha: 0.85)),
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: selected
-                ? const Color(0xFF0E5A44)
-                : (isDark ? Colors.white.withValues(alpha: 0.14) : Colors.black.withValues(alpha: 0.08)),
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w700,
-            color: selected ? Colors.white : context.heyLane.text,
-          ),
-        ),
       ),
     );
   }

@@ -1072,11 +1072,10 @@ export default function PricingRevenueSuitePage({
     }));
   };
 
-  // Tab Definitions (Active Subsections: Dynamic Pricing & Booking Sources removed)
+  // Tab Definitions (Active Subsections: Dynamic Pricing, Booking Sources & Discounts removed)
   const SUBSECTIONS = [
     { id: 'room-pricing', label: '3.1 Room Pricing', icon: DollarSign, badge: `${roomTypes.length} Types` },
     { id: 'seasonal', label: '3.2 Seasonal Pricing', icon: Calendar, badge: `${seasonalRules.length} Rules` },
-    { id: 'discounts', label: '3.4 Discounts & Packages', icon: Tag, badge: `${promotions.length + packages.length} Active` },
     { id: 'dashboard', label: '3.5 Revenue Dashboard', icon: BarChart3, badge: 'Live Analytics' },
     { id: 'reports', label: '3.6 Revenue Reports', icon: FileText, badge: 'Statements' },
   ];
@@ -1087,7 +1086,7 @@ export default function PricingRevenueSuitePage({
       {showHeader && (
         <HotelNavHeader
           availabilityPropertyId={selectedPropertyId}
-        title={({"room-pricing":"Room Pricing","seasonal":"Seasonal Pricing","discounts":"Discounts & Packages","dashboard":"Revenue Dashboard","reports":"Revenue Reports"})[activeTab] || 'Pricing & Revenue'}
+        title={({"room-pricing":"Room Pricing","seasonal":"Seasonal Pricing","dashboard":"Revenue Dashboard","reports":"Revenue Reports"})[activeTab] || 'Pricing & Revenue'}
         subtitle={unifiedRevenue ? 'Track revenue, room performance and detailed reports for any period.' : 'Manage rates, offers, and property revenue.'}
         actionSlot={properties.length > 1 ? (<select aria-label="Hotel property"
                       value={selectedPropertyId}
@@ -1567,8 +1566,8 @@ export default function PricingRevenueSuitePage({
         </div>
       )}
 
-      {/* ── SUBSECTION 3.4: DISCOUNTS & PACKAGES ── */}
-      {activeTab === 'discounts' && (
+      {/* ── SUBSECTION 3.4: DISCOUNTS & PACKAGES (Removed) ── */}
+      {false && activeTab === 'discounts' && (
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm">
             <div>

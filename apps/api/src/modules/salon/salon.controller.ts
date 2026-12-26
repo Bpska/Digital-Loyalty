@@ -185,7 +185,6 @@ export class SalonController {
     return this.salonService.createBooking(dto);
   }
 
-  @Public()
   @Get('customer/salon/bookings')
   listCustomerBookings(
     @Query('phone') phone?: string,
@@ -194,7 +193,6 @@ export class SalonController {
     return this.salonService.listBookings(businessId, phone);
   }
 
-  @Public()
   @Get('customer/salon/bookings/:id')
   async getCustomerBookingById(@Param('id') id: string) {
     const booking = await this.salonService.getBookingById(id);
@@ -244,19 +242,16 @@ export class SalonController {
 
   // ── CUSTOMER NOTIFICATIONS & ACTIVE TRACKING ──
 
-  @Public()
   @Get('customer/salon/notifications')
   listCustomerNotifications(@Query('phone') phone?: string) {
     return this.salonService.listCustomerNotifications(phone);
   }
 
-  @Public()
   @Patch('customer/salon/notifications/:id/read')
   markCustomerNotificationRead(@Param('id') id: string) {
     return this.salonService.markNotificationRead(id);
   }
 
-  @Public()
   @Get('customer/salon/bookings/active')
   listActiveCustomerBookings(@Query('phone') phone?: string) {
     return this.salonService.listActiveCustomerBookings(phone);

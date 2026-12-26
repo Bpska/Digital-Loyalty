@@ -14,6 +14,9 @@ export function LoyaltyRewardsPage() {
   const [masterTerms, setMasterTerms] = useState('');
   const [savingTerms, setSavingTerms] = useState(false);
   const [termsSavedMsg, setTermsSavedMsg] = useState('');
+  const [globalPointsPer100, setGlobalPointsPer100] = useState('10');
+  const [savingRate, setSavingRate] = useState(false);
+  const [rateSavedMsg, setRateSavedMsg] = useState('');
   const [form, setForm] = useState({
     code: '',
     discountType: 'PERCENTAGE',
@@ -30,11 +33,37 @@ export function LoyaltyRewardsPage() {
       if (settings && typeof settings.masterPassTerms === 'string') {
         setMasterTerms(settings.masterPassTerms);
       }
+      if (settings && settings.globalPointsPer100 !== undefined) {
+        setGlobalPointsPer100(String(settings.globalPointsPer100));
+      }
       setError('');
     } catch (e) {
       setError(apiError(e));
     } finally {
       setLoading(false);
+    }
+  }
+  async function saveGlobalPointsRate(e) {
+    e.preventDefault();
+    setSavingRate(true);
+    setRateSavedMsg('');
+    try {
+      const numeric = Number(globalPointsPer100);
+      if (!Number.isFinite(numeric) || numeric < 0 || numeric > 1000) {
+        setError('Points per ₹100 spend must be between 0 and 1000.');
+        return;
+      }
+      const current = await adminService.getSettings().catch(() => ({}));
+      await adminService.updateSystemSettings({
+        ...(current && typeof current === 'object' ? current : {}),
+        globalPointsPer100: numeric,
+      });
+      setRateSavedMsg(`Global earn rate saved (${numeric} pts per ₹100 spend applied to all businesses).`);
+      setError('');
+    } catch (err) {
+      setError(apiError(err));
+    } finally {
+      setSavingRate(false);
     }
   }
   async function saveMasterTerms(e) {
@@ -146,6 +175,40 @@ export function LoyaltyRewardsPage() {
             </tbody>
           </table>
         </div>
+      </section>
+      <section className="panel">
+        <div className="panel-heading">
+          <div>
+            <h2>Global Points Earned per ₹100 Spend</h2>
+            <p>
+              Platform-wide base point accumulation rate. Locked across all business panels — only editable from the Master Panel.
+            </p>
+          </div>
+        </div>
+        <form onSubmit={saveGlobalPointsRate} className="modal-form">
+          <Input
+            label="Points Earned per ₹100 Spend"
+            type="number"
+            step="0.1"
+            min="0"
+            max="1000"
+            value={globalPointsPer100}
+            onChange={(e) => setGlobalPointsPer100(e.target.value)}
+            required
+          />
+          <p style={{ fontSize: 13, color: '#64748b', margin: '4px 0 12px' }}>
+            Preview: A ₹1,000 customer bill earns{' '}
+            <strong>{Math.round(Number(globalPointsPer100 || 0) * 10)} points</strong> across every business on HeyLane.
+          </p>
+          {rateSavedMsg && (
+            <p style={{ color: '#047857', fontSize: 13, fontWeight: 600, marginBottom: 10 }}>
+              {rateSavedMsg}
+            </p>
+          )}
+          <Button type="submit" disabled={savingRate}>
+            {savingRate ? 'Updating all businesses...' : 'Save Global Points Rate'}
+          </Button>
+        </form>
       </section>
       <section className="panel">
         <div className="panel-heading">

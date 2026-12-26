@@ -2,6 +2,7 @@ import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/features/dashboard/presentation/dashboard_controller.dart';
 import 'package:scanloyal_customer/features/rewards/presentation/rewards_controller.dart';
+import 'package:scanloyal_customer/features/vip_pass/vip_pass_provider.dart';
 import 'package:scanloyal_customer/screens/passes_screen.dart';
 
 class PassesTabPlaceholderScreen extends ConsumerWidget {
@@ -16,6 +17,8 @@ class PassesTabPlaceholderScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final dashStream = ref.watch(dashboardResourceProvider);
     final rewardsAsync = ref.watch(rewardsControllerProvider);
+    final vipPassesAsync = ref.watch(customerVipPassesProvider);
+    final vipData = vipPassesAsync.value ?? const CustomerVipPassesPayload();
 
     return dashStream.when(
       loading: () => PassesScreen(
@@ -25,7 +28,10 @@ class PassesTabPlaceholderScreen extends ConsumerWidget {
       error: (err, _) => PassesScreen(
         scrollController: scrollController,
         errorMessage: err.toString(),
-        onRetry: () => ref.invalidate(dashboardResourceProvider),
+        onRetry: () {
+          ref.invalidate(dashboardResourceProvider);
+          ref.invalidate(customerVipPassesProvider);
+        },
       ),
       data: (state) {
         final pointsHistory = rewardsAsync.when(
@@ -39,6 +45,8 @@ class PassesTabPlaceholderScreen extends ConsumerWidget {
           coupons: state.data?.coupons,
           rewards: state.data?.rewards,
           pointsHistory: pointsHistory,
+          vipPasses: vipData.passes,
+          vipProgress: vipData.progress,
           customerName: state.data?.customerName,
           isLoading: state.isLoading,
           isOffline: state.isOffline,
@@ -46,6 +54,7 @@ class PassesTabPlaceholderScreen extends ConsumerWidget {
           onRetry: () {
             ref.invalidate(dashboardResourceProvider);
             ref.invalidate(rewardsControllerProvider);
+            ref.invalidate(customerVipPassesProvider);
           },
         );
       },

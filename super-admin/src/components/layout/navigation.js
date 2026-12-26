@@ -132,6 +132,13 @@ export const navigation = [
     permission: 'billing:read',
   },
   {
+    name: 'Billing, Invoices & Pricing',
+    path: '/platform-billing',
+    icon: Receipt,
+    group: 'Settings',
+    permission: 'billing:read',
+  },
+  {
     name: 'Transactions',
     path: '/transactions',
     icon: Receipt,

@@ -2,6 +2,7 @@ import { AccessControlPage } from './app/access-control/AccessControlPage';
 import { LeadsPage, NewLeadPage, LeadDetailPage } from './app/leads/LeadsPages';
 import { AgentsPage } from './app/agents/AgentsPage';
 import { SoftwarePaymentsPage } from './app/payments/SoftwarePaymentsPage';
+import { PlatformBillingPage } from './app/billing/PlatformBillingPage';
 import { StaffPage } from './app/staff/StaffPage';
 import React, { useState } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
@@ -229,6 +230,7 @@ export const App = () => {
         <Route path="staff" element={<StaffPage />} />
         <Route path="subscriptions" element={<SubscriptionsPage />} />
         <Route path="software-payments" element={<SoftwarePaymentsPage />} />
+        <Route path="platform-billing" element={<PlatformBillingPage />} />
         <Route path="transactions" element={<TransactionsPage />} />
         <Route path="loyalty" element={<LoyaltyRewardsPage />} />
         <Route path="analytics" element={<AnalyticsPage />} />

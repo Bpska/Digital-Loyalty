@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'dart:async';
+import 'dart:ui' as ui;
 import 'dart:ui' show ImageFilter;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -186,10 +187,12 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
   }
 
   int _activeCardIndex = 0;
+  final Map<String, BitmapDescriptor> _categoryMarkerCache = {};
 
   @override
   void initState() {
     super.initState();
+    _preloadCategoryMarkerIcons();
     WidgetsBinding.instance.addObserver(this);
     _cardPageController = PageController(viewportFraction: 0.82);
     _previewSheetController = DraggableScrollableController();
@@ -250,8 +253,9 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
               ),
             ).listen((pos) {
               if (!mounted ||
-                  ref.read(userLocationProvider).location?.isManual == true)
+                  ref.read(userLocationProvider).location?.isManual == true) {
                 return;
+              }
               _applyLivePosition(pos.latitude, pos.longitude);
             }, onError: (Object _) {});
       }
@@ -762,8 +766,9 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
     _previewAutoTimer = Timer.periodic(const Duration(seconds: 3), (_) {
       if (!mounted ||
           _selectedPlace == null ||
-          !_previewPhotoController.hasClients)
+          !_previewPhotoController.hasClients) {
         return;
+      }
       final next = (_previewPhotoIndex + 1) % count;
       _previewPhotoController.animateToPage(
         next,
@@ -1193,11 +1198,9 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
         return Marker(
           markerId: MarkerId(place.id),
           position: place.point,
-          icon: BitmapDescriptor.defaultMarkerWithHue(
-            isSelected
-                ? BitmapDescriptor.hueGreen
-                : _hueForCategory(place.categoryKey),
-          ),
+          anchor: const Offset(0.5, 0.5),
+          zIndexInt: isSelected ? 10 : 1,
+          icon: _markerIconFor(place.categoryKey, selected: isSelected),
           onTap: () => _onPinTapped(place, visiblePlaces),
         );
       }),
@@ -2047,6 +2050,135 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
           ],
         ),
       ),
+    );
+  }
+
+  static ({Color bg, IconData icon}) _markerStyleFor(String categoryKey) {
+    switch (categoryKey.toLowerCase()) {
+      case 'cafe':
+        return (bg: const Color(0xFF006B57), icon: Icons.local_cafe_rounded);
+      case 'restaurant':
+      case 'restro':
+        return (bg: const Color(0xFFD95338), icon: Icons.restaurant_rounded);
+      case 'hotel':
+      case 'stay':
+        return (bg: const Color(0xFF0A4F3C), icon: Icons.hotel_rounded);
+      case 'salon':
+        return (bg: const Color(0xFF7C3AED), icon: Icons.content_cut_rounded);
+      case 'kirana':
+      case 'grocery':
+        return (bg: const Color(0xFFD97706), icon: Icons.shopping_basket_rounded);
+      case 'pharmacy':
+        return (bg: const Color(0xFF0E7480), icon: Icons.local_pharmacy_rounded);
+      case 'clinic':
+        return (bg: const Color(0xFFDC2626), icon: Icons.local_hospital_rounded);
+      default:
+        return (bg: const Color(0xFF007F5F), icon: Icons.storefront_rounded);
+    }
+  }
+
+  Future<void> _preloadCategoryMarkerIcons() async {
+    const keys = [
+      'cafe',
+      'restaurant',
+      'hotel',
+      'stay',
+      'salon',
+      'kirana',
+      'pharmacy',
+      'clinic',
+      'default',
+    ];
+    final built = <String, BitmapDescriptor>{};
+    for (final key in keys) {
+      built['$key:0'] = await _renderSmallBusinessIconMarker(key, selected: false);
+      built['$key:1'] = await _renderSmallBusinessIconMarker(key, selected: true);
+    }
+    if (!mounted) return;
+    setState(() {
+      _categoryMarkerCache.addAll(built);
+    });
+  }
+
+  BitmapDescriptor _markerIconFor(String categoryKey, {required bool selected}) {
+    final normalized = categoryKey.toLowerCase();
+    final key = '${_categoryMarkerCache.containsKey('$normalized:0') ? normalized : 'default'}:${selected ? 1 : 0}';
+    return _categoryMarkerCache[key] ??
+        BitmapDescriptor.defaultMarkerWithHue(
+          selected ? BitmapDescriptor.hueGreen : _hueForCategory(categoryKey),
+        );
+  }
+
+  static Future<BitmapDescriptor> _renderSmallBusinessIconMarker(
+    String categoryKey, {
+    required bool selected,
+  }) async {
+    const double dpr = 3.0;
+    final double logicalSize = selected ? 38.0 : 30.0;
+    final double px = logicalSize * dpr;
+    final style = _markerStyleFor(categoryKey);
+
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder, Rect.fromLTWH(0, 0, px, px));
+    final center = Offset(px / 2, px / 2);
+    final radius = (px / 2) - (3.0 * dpr);
+
+    // Subtle soft shadow underneath the small circular icon pin
+    canvas.drawCircle(
+      Offset(center.dx, center.dy + 1.4 * dpr),
+      radius,
+      Paint()
+        ..color = Colors.black.withValues(alpha: selected ? 0.32 : 0.24)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.0),
+    );
+
+    // Outer crisp white (or gold highlight when selected) border ring
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()..color = selected ? const Color(0xFFF5B321) : Colors.white,
+    );
+
+    // Inner filled HeyLane category circle
+    canvas.drawCircle(
+      center,
+      radius - (selected ? 2.6 * dpr : 2.0 * dpr),
+      Paint()..color = selected ? const Color(0xFF063D2F) : style.bg,
+    );
+
+    // Crisp white Material icon centered inside
+    final iconSize = (selected ? 17.0 : 14.0) * dpr;
+    final textPainter = TextPainter(
+      textDirection: TextDirection.ltr,
+      text: TextSpan(
+        text: String.fromCharCode(style.icon.codePoint),
+        style: TextStyle(
+          fontSize: iconSize,
+          fontFamily: style.icon.fontFamily,
+          package: style.icon.fontPackage,
+          color: Colors.white,
+        ),
+      ),
+    )..layout();
+
+    textPainter.paint(
+      canvas,
+      Offset(
+        center.dx - textPainter.width / 2,
+        center.dy - textPainter.height / 2,
+      ),
+    );
+
+    final picture = recorder.endRecording();
+    final image = await picture.toImage(px.round(), px.round());
+    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+    if (byteData == null) {
+      return BitmapDescriptor.defaultMarkerWithHue(_hueForCategory(categoryKey));
+    }
+    return BitmapDescriptor.bytes(
+      byteData.buffer.asUint8List(),
+      width: logicalSize,
+      height: logicalSize,
     );
   }
 

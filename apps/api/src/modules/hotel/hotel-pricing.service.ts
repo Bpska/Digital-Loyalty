@@ -17,6 +17,7 @@ import { resolveBusinessTaxForStay } from './pricing/business-tax-default';
 import { applyHotelSeasonalRate } from './hotel-seasonal-pricing';
 import { hotelDateKey } from './hotel-local-dates';
 import { availableScheduledRooms, hourlySchedule, hourlySchedulingInUse, invalidHourly, overnightInterval, soldOutHourly } from './hotel-hourly-stays';
+import { resolveCoupon } from '../phase7/coupon.rules';
 import { publicHotelMediaUrl } from './hotel-media-url';
 import { standardRoomAmenities } from './room-setup-options';
 
@@ -325,7 +326,9 @@ export class HotelPricingService {
     const businessId = extension?.businessId ?? staffBusinessId;
     const property=await this.prisma.hotelProperty.findFirst({where:{id:propertyId,...(businessId?{businessId}:{status:'LIVE' as const,listedOnMarketplace:true})},include:{policies:{where:{isActive:true},orderBy:{version:'desc'},take:1}}});if(!property)throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND,'Hotel property not found',HttpStatus.NOT_FOUND);
     if (!extension && !staffBusinessId && property.manualRoomsFull) throw new DomainException(ErrorCode.SOLD_OUT, 'The hotel has paused online room sales.', HttpStatus.CONFLICT);
-    if(dto.couponCode)this.invalid('Coupon validation is unavailable until the existing coupon module is migrated to NestJS');
+    const resolvedCoupon = dto.couponCode?.trim()
+      ? await resolveCoupon(this.prisma, property.businessId, dto.couponCode)
+      : null;
     const requestedByType=new Map<string,number>();for(const room of dto.rooms)requestedByType.set(room.roomTypeId,(requestedByType.get(room.roomTypeId)??0)+room.count);
     const roomTypeIds=[...requestedByType.keys()],ratePlanIds=[...new Set(dto.rooms.map((r)=>r.ratePlanId))];
     const [roomTypes,ratePlans,inventory,rates,restrictions,promotions,taxSlabs,seasonalRules,hourlyConfig]=await Promise.all([
@@ -377,9 +380,25 @@ export class HotelPricingService {
     );
     const effectiveTaxSlabs = taxTreatment.taxSlabs;
     const pricedNights = pricingNights.map(night => ({ ...night, taxExempt: taxTreatment.exemptDates.has(night.date) }));
+    const grossStayTotal = pricedNights.reduce((sum, n) => sum.plus(n.basePrice), new Prisma.Decimal(0));
+    if (resolvedCoupon && grossStayTotal.lt(resolvedCoupon.minSpend)) {
+      this.invalid(`Promo code ${resolvedCoupon.code} requires a minimum booking of ₹${resolvedCoupon.minSpend}`);
+    }
+    const pricingCoupon = resolvedCoupon
+      ? {
+          code: resolvedCoupon.code,
+          type: (resolvedCoupon.discountType === 'PERCENT' ? 'PERCENT' : 'FLAT') as 'PERCENT' | 'FLAT',
+          value: resolvedCoupon.discountValue,
+        }
+      : undefined;
     let breakdown;
     try {
-      breakdown = calculateHotelPrice({ nights: pricedNights, promotions: eligiblePromotions, taxSlabs: effectiveTaxSlabs });
+      breakdown = calculateHotelPrice({
+        nights: pricedNights,
+        promotions: eligiblePromotions,
+        ...(pricingCoupon ? { coupon: pricingCoupon } : {}),
+        taxSlabs: effectiveTaxSlabs,
+      });
     } catch (error) {
       const message = (error as Error).message;
       if (message.startsWith('No dated tax slab for tariff on ')) {

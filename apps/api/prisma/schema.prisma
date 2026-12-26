@@ -3812,3 +3812,187 @@ model SupportShiftHandover {
   @@index([team, createdAt(sort: Desc)])
   @@map("hl_support_handovers")
 }
+
+model PlatformBillingConfig {
+  id                  String   @id @default("default") @db.VarChar(40)
+  gstEnabled          Boolean  @default(true) @map("gst_enabled")
+  defaultGstRate      Decimal  @default(18.00) @map("default_gst_rate") @db.Decimal(5, 2)
+  invoicePrefix       String   @default("HL/26-27") @map("invoice_prefix") @db.VarChar(40)
+  nextSequence        Int      @default(1) @map("next_sequence")
+  defaultSacCode      String   @default("997331") @map("default_sac_code") @db.VarChar(20)
+  sellerName          String   @default("Logisaar Technologies Private Limited") @map("seller_name") @db.VarChar(180)
+  sellerAddress       String   @default("4th Floor, B Block, Nalanda Institute of Technology, Chandaka, Bhubaneswar, Odisha") @map("seller_address")
+  sellerGstin         String   @default("") @map("seller_gstin") @db.VarChar(32)
+  sellerPan           String   @default("") @map("seller_pan") @db.VarChar(20)
+  sellerCin           String   @default("") @map("seller_cin") @db.VarChar(32)
+  sellerState         String   @default("Odisha") @map("seller_state") @db.VarChar(60)
+  sellerStateCode     String   @default("21") @map("seller_state_code") @db.VarChar(10)
+  sellerEmail         String   @default("contact@logisaar.com") @map("seller_email") @db.VarChar(160)
+  sellerPhone         String   @default("+91 85960 72510") @map("seller_phone") @db.VarChar(40)
+  sellerWebsite       String   @default("business.heylane.in") @map("seller_website") @db.VarChar(120)
+  signatoryLabel      String   @default("Authorised signatory") @map("signatory_label") @db.VarChar(120)
+  reverseCharge       Boolean  @default(false) @map("reverse_charge")
+  notes               Json     @default("[]")
+  footerDisclaimer    String   @default("This is a computer-generated invoice issued electronically and does not need a signature.") @map("footer_disclaimer")
+  footerBrandLine     String   @default("HeyLane is a product of Logisaar · business.heylane.in") @map("footer_brand_line") @db.VarChar(200)
+  landingPricingConfig Json    @default("{}") @map("landing_pricing_config")
+  updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("platform_billing_config")
+}
+
+model PlatformInvoice {
+  id                  String    @id @db.Uuid
+  invoiceNumber       String    @unique @map("invoice_number") @db.VarChar(60)
+  businessId          String?   @map("business_id") @db.Uuid
+  softwarePaymentId   String?   @map("software_payment_id") @db.Uuid
+  planId              String?   @map("plan_id") @db.Uuid
+  gstEnabled          Boolean   @default(true) @map("gst_enabled")
+  taxMode             String    @default("CGST_SGST") @map("tax_mode") @db.VarChar(20)
+  gstRate             Decimal   @default(18.00) @map("gst_rate") @db.Decimal(5, 2)
+  status              String    @default("PAID") @db.VarChar(24)
+  invoiceDate         DateTime  @default(now()) @map("invoice_date") @db.Timestamptz(3)
+  placeOfSupply       String    @default("Odisha (21)") @map("place_of_supply") @db.VarChar(80)
+  reverseCharge       Boolean   @default(false) @map("reverse_charge")
+
+  // Buyer snapshot
+  buyerLegalName      String    @map("buyer_legal_name") @db.VarChar(180)
+  buyerTradeName      String?   @map("buyer_trade_name") @db.VarChar(180)
+  buyerAddress        String    @default("") @map("buyer_address")
+  buyerGstin          String?   @map("buyer_gstin") @db.VarChar(32)
+  buyerState          String    @default("Odisha (21)") @map("buyer_state") @db.VarChar(80)
+  buyerContactName    String?   @map("buyer_contact_name") @db.VarChar(120)
+  buyerContactPhone   String?   @map("buyer_contact_phone") @db.VarChar(40)
+  buyerContactEmail   String?   @map("buyer_contact_email") @db.VarChar(160)
+  buyerHeylaneId      String?   @map("buyer_heylane_id") @db.VarChar(40)
+
+  // Seller snapshot (allows per-invoice customization)
+  sellerSnapshot      Json      @default("{}") @map("seller_snapshot")
+
+  // Line items & totals (in INR decimal / paise)
+  items               Json      @default("[]")
+  taxablePaise        Int       @default(0) @map("taxable_paise")
+  discountPaise       Int       @default(0) @map("discount_paise")
+  cgstPaise           Int       @default(0) @map("cgst_paise")
+  sgstPaise           Int       @default(0) @map("sgst_paise")
+  igstPaise           Int       @default(0) @map("igst_paise")
+  totalTaxPaise       Int       @default(0) @map("total_tax_paise")
+  totalPaise          Int       @default(0) @map("total_paise")
+  amountInWords       String    @default("") @map("amount_in_words") @db.VarChar(300)
+
+  // Payment metadata
+  paymentStatusLabel  String    @default("Paid in full") @map("payment_status_label") @db.VarChar(60)
+  paidOn              DateTime? @map("paid_on") @db.Timestamptz(3)
+  paymentMethod       String?   @map("payment_method") @db.VarChar(80)
+  gatewayPaymentId    String?   @map("gateway_payment_id") @db.VarChar(120)
+  gatewayOrderId      String?   @map("gateway_order_id") @db.VarChar(120)
+
+  // Notes & Email tracking
+  notes               Json      @default("[]")
+  emailedTo           String?   @map("emailed_to") @db.VarChar(160)
+  emailedAt           DateTime? @map("emailed_at") @db.Timestamptz(3)
+  emailStatus         String    @default("PENDING") @map("email_status") @db.VarChar(24)
+  emailError          String?   @map("email_error") @db.VarChar(500)
+
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([businessId, createdAt(sort: Desc)])
+  @@index([status, createdAt(sort: Desc)])
+  @@index([gstEnabled, createdAt(sort: Desc)])
+  @@map("platform_invoices")
+}
+
+model VipPassConfig {
+  id                     String   @id @db.Uuid
+  businessId             String   @unique @map("business_id") @db.Uuid
+  enabled                Boolean  @default(false)
+  passName               String   @default("Royal VIP Pass") @map("pass_name") @db.VarChar(120)
+  minSpendThreshold      Decimal  @default(10000) @map("min_spend_threshold") @db.Decimal(14, 2)
+  validityDays           Int      @default(365) @map("validity_days")
+  discountType           String   @default("PERCENT") @map("discount_type") @db.VarChar(20)
+  discountValue          Decimal  @default(10) @map("discount_value") @db.Decimal(14, 2)
+  maxDiscountPerVisit    Decimal? @map("max_discount_per_visit") @db.Decimal(14, 2)
+  minBillAmount          Decimal  @default(0) @map("min_bill_amount") @db.Decimal(14, 2)
+  maxVisitsPerPass       Int?     @map("max_visits_per_pass")
+  requireOtpVerification Boolean  @default(true) @map("require_otp_verification")
+  requireIdMatch         Boolean  @default(true) @map("require_id_match")
+  termsText              String   @default("Non-transferable. Original pass holder verification via OTP or ID is required at front desk checkout.") @map("terms_text") @db.Text
+  createdAt              DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("vip_pass_configs")
+}
+
+model CustomerVipPass {
+  id                  String              @id @db.Uuid
+  businessId          String              @map("business_id") @db.Uuid
+  customerId          String              @map("customer_id") @db.Uuid
+  passNumber          String              @unique @map("pass_number") @db.VarChar(32)
+  passName            String              @default("Royal VIP Pass") @map("pass_name") @db.VarChar(120)
+  status              String              @default("ACTIVE") @db.VarChar(20)
+  holderName          String              @map("holder_name") @db.VarChar(160)
+  holderPhone         String?             @map("holder_phone") @db.VarChar(40)
+  holderEmail         String?             @map("holder_email") @db.VarChar(160)
+  qualifyingSpend     Decimal             @default(0) @map("qualifying_spend") @db.Decimal(14, 2)
+  unlockedAt          DateTime            @default(now()) @map("unlocked_at") @db.Timestamptz(3)
+  validFrom           DateTime            @default(now()) @map("valid_from") @db.Timestamptz(3)
+  validUntil          DateTime            @map("valid_until") @db.Timestamptz(3)
+  discountType        String              @default("PERCENT") @map("discount_type") @db.VarChar(20)
+  discountValue       Decimal             @default(10) @map("discount_value") @db.Decimal(14, 2)
+  maxDiscountPerVisit Decimal?            @map("max_discount_per_visit") @db.Decimal(14, 2)
+  minBillAmount       Decimal             @default(0) @map("min_bill_amount") @db.Decimal(14, 2)
+  maxVisits           Int?                @map("max_visits")
+  visitsUsed          Int                 @default(0) @map("visits_used")
+  lastUsedAt          DateTime?           @map("last_used_at") @db.Timestamptz(3)
+  revokedReason       String?             @map("revoked_reason") @db.VarChar(300)
+  createdAt           DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  redemptions         VipPassRedemption[]
+  otpChallenges       VipPassOtpChallenge[]
+
+  @@index([businessId, status, createdAt(sort: Desc)])
+  @@index([businessId, customerId, status])
+  @@index([customerId, status])
+  @@map("customer_vip_passes")
+}
+
+model VipPassRedemption {
+  id                 String          @id @db.Uuid
+  businessId         String          @map("business_id") @db.Uuid
+  passId             String          @map("pass_id") @db.Uuid
+  customerId         String          @map("customer_id") @db.Uuid
+  bookingId          String?         @map("booking_id") @db.Uuid
+  folioId            String?         @map("folio_id") @db.Uuid
+  billAmount         Decimal         @map("bill_amount") @db.Decimal(14, 2)
+  discountApplied    Decimal         @map("discount_applied") @db.Decimal(14, 2)
+  verifiedByUserId   String          @map("verified_by_user_id") @db.Uuid
+  verificationMethod String          @map("verification_method") @db.VarChar(40)
+  otpVerifiedAt      DateTime?       @map("otp_verified_at") @db.Timestamptz(3)
+  idVerifiedLast4    String?         @map("id_verified_last4") @db.VarChar(12)
+  idempotencyKey     String          @map("idempotency_key") @db.VarChar(120)
+  redeemedAt         DateTime        @default(now()) @map("redeemed_at") @db.Timestamptz(3)
+  pass               CustomerVipPass @relation(fields: [passId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, idempotencyKey])
+  @@index([businessId, redeemedAt(sort: Desc)])
+  @@index([passId, redeemedAt(sort: Desc)])
+  @@map("vip_pass_redemptions")
+}
+
+model VipPassOtpChallenge {
+  id          String          @id @db.Uuid
+  businessId  String          @map("business_id") @db.Uuid
+  passId      String          @map("pass_id") @db.Uuid
+  codeHash    String          @map("code_hash") @db.VarChar(128)
+  sentTo      String          @map("sent_to") @db.VarChar(160)
+  attempts    Int             @default(0)
+  maxAttempts Int             @default(5) @map("max_attempts")
+  expiresAt   DateTime        @map("expires_at") @db.Timestamptz(3)
+  consumedAt  DateTime?       @map("consumed_at") @db.Timestamptz(3)
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  pass        CustomerVipPass @relation(fields: [passId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, passId, createdAt(sort: Desc)])
+  @@map("vip_pass_otp_challenges")
+}

@@ -84,6 +84,7 @@ class CategoryDirectoryHeader extends ConsumerWidget {
     this.onSortPressed,
     this.onMapPressed,
     this.filterBar,
+    this.filterAction,
   });
 
   final String category;
@@ -96,6 +97,7 @@ class CategoryDirectoryHeader extends ConsumerWidget {
   final VoidCallback? onSortPressed;
   final VoidCallback? onMapPressed;
   final Widget? filterBar;
+  final Widget? filterAction;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -130,7 +132,7 @@ class CategoryDirectoryHeader extends ConsumerWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        count != null ? '$title ($count)' : title!,
+                        title!,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -311,7 +313,10 @@ class CategoryDirectoryHeader extends ConsumerWidget {
                     ),
                   ),
                 ),
-                if (onSortPressed != null) ...[
+                if (filterAction != null) ...[
+                  const SizedBox(width: 8),
+                  filterAction!,
+                ] else if (onSortPressed != null) ...[
                   const SizedBox(width: 8),
                   IconButton.filledTonal(
                     style: IconButton.styleFrom(
@@ -450,80 +455,136 @@ class _BannerCarouselState extends State<CategoryBannerCarousel>
                       }
                       _startTimer();
                     },
-              child: customSlide != null
-                  ? ForwardBannerSlide(
-                      child: SizedBox.expand(key: ValueKey(_page), child: customSlide),
-                    )
-                  : Stack(
+              child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  ForwardBannerSlide(
-                    child: SizedBox.expand(
-                      key: ValueKey(image.url),
-                      child: HeyLaneNetworkImage(
-                        url: image.url,
-                        fit: BoxFit.cover,
-                        fallback: placeholder,
+                  if (customSlide != null)
+                    ForwardBannerSlide(
+                      child: SizedBox.expand(
+                        key: ValueKey(_page),
+                        child: customSlide,
+                      ),
+                    )
+                  else ...[
+                    ForwardBannerSlide(
+                      child: SizedBox.expand(
+                        key: ValueKey(image.url),
+                        child: HeyLaneNetworkImage(
+                          url: image.url,
+                          fit: BoxFit.cover,
+                          fallback: placeholder,
+                        ),
                       ),
                     ),
-                  ),
-                  if ((image.headline != null && image.headline!.isNotEmpty) ||
-                      (image.ctaLabel != null && image.ctaLabel!.isNotEmpty))
+                    if ((image.headline != null && image.headline!.isNotEmpty) ||
+                        (image.ctaLabel != null && image.ctaLabel!.isNotEmpty))
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: Container(
+                          padding: EdgeInsets.fromLTRB(
+                            14,
+                            24,
+                            14,
+                            widget.images.length > 1 ? 28 : 12,
+                          ),
+                          decoration: const BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [Colors.transparent, Colors.black87],
+                            ),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              if (image.headline != null && image.headline!.isNotEmpty)
+                                Expanded(
+                                  child: Text(
+                                    image.headline!,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              if (image.ctaLabel != null && image.ctaLabel!.isNotEmpty) ...[
+                                const SizedBox(width: 10),
+                                FilledButton(
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: Colors.white,
+                                    foregroundColor: _ink,
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                    minimumSize: Size.zero,
+                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                  ),
+                                  onPressed: () {
+                                    final dest = image.ctaDestination?.trim();
+                                    if (dest == null || dest.isEmpty) return;
+                                    if (dest.startsWith('https://')) {
+                                      launchUrl(Uri.parse(dest), mode: LaunchMode.externalApplication);
+                                    } else if (dest.startsWith('/')) {
+                                      Navigator.of(context).pushNamed(dest);
+                                    }
+                                  },
+                                  child: Text(
+                                    image.ctaLabel!,
+                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                  if (widget.images.length > 1)
                     Positioned(
                       left: 0,
                       right: 0,
-                      bottom: 0,
-                      child: Container(
-                        padding: const EdgeInsets.fromLTRB(14, 24, 14, 12),
-                        decoration: const BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [Colors.transparent, Colors.black87],
+                      bottom: 9,
+                      child: Center(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.34),
+                            borderRadius: BorderRadius.circular(999),
                           ),
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            if (image.headline != null && image.headline!.isNotEmpty)
-                              Expanded(
-                                child: Text(
-                                  image.headline!,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w700,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: List.generate(widget.images.length, (index) {
+                              final selected = _page == index;
+                              return Semantics(
+                                button: true,
+                                selected: selected,
+                                label: widget.images[index].alt,
+                                child: GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () {
+                                    _select(index);
+                                    _startTimer();
+                                  },
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 260),
+                                    curve: Curves.easeOutCubic,
+                                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                                    width: selected ? 16 : 6,
+                                    height: 6,
+                                    decoration: BoxDecoration(
+                                      color: selected
+                                          ? Colors.white
+                                          : Colors.white.withValues(alpha: 0.45),
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
                                   ),
                                 ),
-                              ),
-                            if (image.ctaLabel != null && image.ctaLabel!.isNotEmpty) ...[
-                              const SizedBox(width: 10),
-                              FilledButton(
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: Colors.white,
-                                  foregroundColor: _ink,
-                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                                  minimumSize: Size.zero,
-                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                ),
-                                onPressed: () {
-                                  final dest = image.ctaDestination?.trim();
-                                  if (dest == null || dest.isEmpty) return;
-                                  if (dest.startsWith('https://')) {
-                                    launchUrl(Uri.parse(dest), mode: LaunchMode.externalApplication);
-                                  } else if (dest.startsWith('/')) {
-                                    Navigator.of(context).pushNamed(dest);
-                                  }
-                                },
-                                child: Text(
-                                  image.ctaLabel!,
-                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-                                ),
-                              ),
-                            ],
-                          ],
+                              );
+                            }),
+                          ),
                         ),
                       ),
                     ),
@@ -532,38 +593,6 @@ class _BannerCarouselState extends State<CategoryBannerCarousel>
             ),
           ),
         ),
-        if (widget.images.length > 1) ...[
-          const SizedBox(height: 10),
-          Wrap(
-            alignment: WrapAlignment.center,
-            children: List.generate(widget.images.length, (index) {
-              final selected = _page == index;
-              return Semantics(
-                button: true,
-                selected: selected,
-                label: widget.images[index].alt,
-                child: InkWell(
-                  onTap: () {
-                    _select(index);
-                    _startTimer();
-                  },
-                  child: Padding(
-                    padding: const EdgeInsets.all(5),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      width: selected ? 18 : 7,
-                      height: 7,
-                      decoration: BoxDecoration(
-                        color: selected ? context.heyLane.adaptive(_green, HeyLaneAppearance.darkAccent) : context.heyLane.adaptive(const Color(0xFFD3CEC8), HeyLaneAppearance.darkOutline),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            }),
-          ),
-        ],
       ],
     );
   }

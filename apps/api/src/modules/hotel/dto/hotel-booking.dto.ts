@@ -34,7 +34,7 @@ export class ExtendHotelBookingDto extends HotelExtensionQuoteDto {
 export class CreateBusinessHotelBookingDto {
   @ApiPropertyOptional({ enum: ['NIGHTLY', 'HOURLY'] }) @IsOptional() @IsIn(['NIGHTLY', 'HOURLY']) stayMode?: 'NIGHTLY' | 'HOURLY';
   @ApiPropertyOptional() @IsOptional() @IsString() @Matches(/^(?:[01]\d|2[0-3]):[0-5]\d$/) checkInTime?: string;
-  @ApiPropertyOptional() @IsOptional() @IsInt() @IsIn([3, 6, 12]) packHours?: number;
+  @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(24) packHours?: number;
   @ApiProperty() @IsUUID() propertyId!: string;
   @ApiProperty() @IsUUID() roomTypeId!: string;
   @ApiPropertyOptional() @IsOptional() @IsUUID() roomId?: string;

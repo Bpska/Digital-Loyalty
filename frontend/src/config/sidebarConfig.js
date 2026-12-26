@@ -184,8 +184,8 @@ export const CAFE_SIDEBAR_GROUPS = [
   },
   {
     id: 'loyalty',
-    title: '3. Customer & Loyalty',
-    icon: Users,
+    title: '3. VIP Loyalty & Offers',
+    icon: Award,
     items: [
       {
         id: 'customers-dir',
@@ -196,16 +196,16 @@ export const CAFE_SIDEBAR_GROUPS = [
       },
       {
         id: 'customers-loyalty',
-        label: 'Membership Tiers',
+        label: 'VIP Customers',
         path: '/customers/loyalty',
         icon: Award,
         permission: 'customers:view'
       },
       {
-        id: 'loyalty-settings',
-        label: 'Loyalty Settings',
-        path: '/loyalty/settings',
-        icon: Award,
+        id: 'loyalty-vip-pass',
+        label: 'VIP Pass & Verification',
+        path: '/loyalty/vip-pass',
+        icon: ShieldCheck,
         permission: 'loyalty:manage'
       },
       {
@@ -216,17 +216,10 @@ export const CAFE_SIDEBAR_GROUPS = [
         permission: 'loyalty:view'
       },
       {
-        id: 'loyalty-rewards',
-        label: 'Rewards Catalogue',
-        path: '/loyalty/rewards',
+        id: 'loyalty-settings',
+        label: 'Loyalty Settings & Rewards',
+        path: '/loyalty/settings',
         icon: Award,
-        permission: 'loyalty:view'
-      },
-      {
-        id: 'marketing-campaigns',
-        label: 'Broadcast Campaigns',
-        path: '/marketing/campaigns',
-        icon: Send,
         permission: 'loyalty:manage'
       }
     ]
@@ -382,15 +375,22 @@ export const HOTEL_SIDEBAR_GROUPS = [
         permission: 'hotel:manage'
       },
       {
+        id: 'hotel-hourly-stays',
+        label: '2.4 Hourly Stays & Extra Bed',
+        path: '/hotel/hourly-stays',
+        icon: Clock,
+        permission: 'hotel:rates'
+      },
+      {
         id: 'hotel-inspection',
-        label: '2.4 Room Inspection',
+        label: '2.5 Room Inspection',
         path: '/hotel/room-inspection',
         icon: ClipboardCheck,
         permission: 'hotel:manage'
       },
       {
         id: 'hotel-room-pricing',
-        label: '2.5 Room & Seasonal Pricing',
+        label: '2.6 Room & Seasonal Pricing',
         path: '/hotel/room-pricing',
         icon: DollarSign,
         permission: 'hotel:rates'
@@ -417,32 +417,39 @@ export const HOTEL_SIDEBAR_GROUPS = [
         permission: 'hotel:disputes'
       },
       {
+        id: 'customers-dir',
+        label: 'Customers Directory',
+        path: '/customers',
+        icon: Users,
+        permission: 'customers:view'
+      },
+      {
         id: 'customers-loyalty',
-        label: 'VIP Members & Points Ledger',
+        label: 'VIP Customers',
         path: '/customers/loyalty',
         icon: Award,
         permission: 'customers:view'
       },
       {
-        id: 'loyalty-rewards',
-        label: 'Rewards Catalogue & Perks',
-        path: '/loyalty/rewards',
-        icon: Gift,
-        permission: 'loyalty:view'
+        id: 'loyalty-vip-pass',
+        label: 'VIP Pass & Verification',
+        path: '/loyalty/vip-pass',
+        icon: ShieldCheck,
+        permission: 'loyalty:manage'
       },
       {
         id: 'loyalty-coupons',
-        label: 'Offers & Promo Codes',
+        label: 'Offers & Coupons',
         path: '/loyalty/coupons',
         icon: Ticket,
         permission: 'loyalty:view'
       },
       {
-        id: 'loyalty-checkins',
-        label: 'QR Code Poster & Scanner',
-        path: '/loyalty/checkins',
-        icon: QrCode,
-        permission: 'loyalty:view'
+        id: 'loyalty-settings',
+        label: 'Loyalty Settings & Rewards',
+        path: '/loyalty/settings',
+        icon: Award,
+        permission: 'loyalty:manage'
       },
       {
         id: 'lane-vibe',
@@ -1600,35 +1607,42 @@ export const SALON_SIDEBAR_GROUPS = [
   },
   {
     id: 'salon-loyalty-section',
-    title: '5. Loyalty Management',
+    title: '5. VIP Loyalty & Offers',
     icon: Award,
     items: [
       {
-        id: 'salon-loyalty-rules',
-        label: 'Loyalty Rules & Tiers',
-        path: '/salon/loyalty/rules',
-        icon: Sliders,
-        permission: 'dashboard:view'
-      },
-      {
-        id: 'salon-loyalty-members',
-        label: 'Customer Members',
-        path: '/salon/loyalty/members',
+        id: 'customers-dir',
+        label: 'Customers Directory',
+        path: '/customers',
         icon: Users,
         permission: 'dashboard:view'
       },
       {
-        id: 'salon-loyalty-coupons',
+        id: 'customers-loyalty',
+        label: 'VIP Customers',
+        path: '/customers/loyalty',
+        icon: Award,
+        permission: 'dashboard:view'
+      },
+      {
+        id: 'loyalty-vip-pass',
+        label: 'VIP Pass & Verification',
+        path: '/loyalty/vip-pass',
+        icon: ShieldCheck,
+        permission: 'dashboard:view'
+      },
+      {
+        id: 'loyalty-coupons',
         label: 'Offers & Coupons',
-        path: '/salon/loyalty/coupons',
+        path: '/loyalty/coupons',
         icon: Ticket,
         permission: 'dashboard:view'
       },
       {
-        id: 'salon-loyalty-qr',
-        label: 'Salon QR Check-in Poster',
-        path: '/salon/loyalty/qr',
-        icon: QrCode,
+        id: 'loyalty-settings',
+        label: 'Loyalty Settings & Rewards',
+        path: '/loyalty/settings',
+        icon: Award,
         permission: 'dashboard:view'
       }
     ]

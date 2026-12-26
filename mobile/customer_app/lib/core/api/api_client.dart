@@ -214,7 +214,11 @@ final class _DualOriginFailoverInterceptor extends Interceptor {
     final upperMethod = req.method.toUpperCase();
     final isReadOrLoginFailover =
         const {'GET', 'HEAD', 'OPTIONS'}.contains(upperMethod) ||
-        req.path.endsWith('/auth/login');
+        req.path.endsWith('/auth/login') ||
+        req.path.endsWith('/auth/register/customer') ||
+        req.path.endsWith('/auth/forgot-password') ||
+        req.path.endsWith('/auth/reset-password') ||
+        req.path.endsWith('/auth/refresh');
     if (isReadOrLoginFailover &&
         (isConnectionFailure || isCloud404) &&
         req.extra['failoverTried'] != true) {

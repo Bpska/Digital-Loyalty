@@ -1130,6 +1130,33 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
               ),
               const SizedBox(width: 8),
               Material(
+                color: _cafeForest,
+                borderRadius: BorderRadius.circular(999),
+                child: InkWell(
+                  onTap: widget.onOpenChat,
+                  borderRadius: BorderRadius.circular(999),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.chat_bubble_outline_rounded, size: 14, color: Colors.white),
+                        SizedBox(width: 4),
+                        Text(
+                          'Chat',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Material(
                 color: const Color(0xFFEAF3EE),
                 borderRadius: BorderRadius.circular(999),
                 child: InkWell(

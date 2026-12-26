@@ -68,6 +68,7 @@ flutter:
 
   assets:
     - assets/cafe/
+    - assets/onboarding/
     - assets/icons/duotone/
     - assets/icons/outline/
     - assets/icons/duotone-on-dark/

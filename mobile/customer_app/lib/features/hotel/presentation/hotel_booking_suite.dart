@@ -151,7 +151,6 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
   String? _roomCategory;
   bool _showCheckout = false;
   late bool _saved = widget.saved;
-  bool _savingFavorite = false;
 
   final TextEditingController _guestNameController = TextEditingController();
   final TextEditingController _guestPhoneController = TextEditingController();
@@ -837,23 +836,6 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
             ),
           ),
           actions: !confirmed && !checkout ? [
-            if (widget.onToggleSaved != null)
-              IconButton.filledTonal(
-                tooltip: context.tr(_saved ? 'Remove from favorites' : 'Save to favorites'),
-                style: IconButton.styleFrom(backgroundColor: appearance.surface, foregroundColor: appearance.accent, side: BorderSide(color: appearance.border)),
-                icon: Icon(_saved ? Icons.favorite_rounded : Icons.favorite_border_rounded),
-                onPressed: _savingFavorite ? null : () async {
-                  setState(() => _savingFavorite = true);
-                  try {
-                    final saved = await widget.onToggleSaved!();
-                    if (mounted) setState(() => _saved = saved);
-                  } catch (_) {
-                    _showToast('Could not update favorites. Try again.');
-                  } finally {
-                    if (mounted) setState(() => _savingFavorite = false);
-                  }
-                },
-              ),
             if (widget.onShare != null)
               Padding(
                 padding: EdgeInsetsDirectional.only(start: 4, end: inset),
@@ -1342,42 +1324,45 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
         Row(
           children: [
             Expanded(child: Text(context.tr(roomDetails ? 'Choose Your Stay' : 'Select Your Stay'), style: HeyLaneType.title2(color: appearance.text))),
-            if (widget.onEnquire != null)
-              TextButton.icon(
-                onPressed: widget.onEnquire,
-                icon: const Icon(Icons.chat_bubble_outline_rounded, size: 17),
-                label: Text(context.tr('Enquire')),
-              ),
           ],
         ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            if (_hourlyEnabled || widget.preferHourly || roomDetails) ...[
+        if (roomDetails) ...[
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              if (_hourlyEnabled || widget.preferHourly || roomDetails) ...[
+                Expanded(child: _stayOption(
+                  title: context.tr('Hourly Stay'),
+                  subtitle: _hourlyEnabled
+                      ? context.tr('{0}-hour stay', {'0': _hourlyPackHours})
+                      : context.tr('Unavailable at this hotel'),
+                  icon: Icons.schedule_rounded,
+                  selected: hourly,
+                  onTap: !_hourlyEnabled ? null : () {
+                    if (!hourly) _changeStay(() => _stayMode = 'HOURLY');
+                  },
+                )),
+                const SizedBox(width: 8),
+              ],
               Expanded(child: _stayOption(
-                title: context.tr('Hourly Stay'),
-                subtitle: _hourlyEnabled
-                    ? context.tr('{0}-hour stay', {'0': _hourlyPackHours})
-                    : context.tr('Unavailable at this hotel'),
-                icon: Icons.schedule_rounded,
-                selected: hourly,
-                onTap: !_hourlyEnabled ? null : () {
-                  if (!hourly) _changeStay(() => _stayMode = 'HOURLY');
+                title: context.tr('Full Day Stay'),
+                subtitle: fullDayHours,
+                icon: Icons.event_outlined,
+                selected: !hourly,
+                onTap: () {
+                  if (hourly) {
+                    _changeStay(() {
+                      _stayMode = 'NIGHTLY';
+                      if (_nights < 1) {
+                        _checkOutDate = DateUtils.addDaysToDate(_checkInDate, 1);
+                      }
+                    });
+                  }
                 },
               )),
-              const SizedBox(width: 8),
             ],
-            Expanded(child: _stayOption(
-              title: context.tr('Full Day Stay'),
-              subtitle: fullDayHours,
-              icon: Icons.event_outlined,
-              selected: !hourly,
-              onTap: () {
-                if (hourly) _changeStay(() => _stayMode = 'NIGHTLY');
-              },
-            )),
-          ],
-        ),
+          ),
+        ],
         const SizedBox(height: 9),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,

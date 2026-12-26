@@ -88,7 +88,7 @@ export function getHotelRoutes() {
       <Route path="/hotel/room-inspection" element={<RoomManagementPage defaultTab="inspection" />} />
       <Route path="/hotel/room-pricing" element={<RoomManagementPage defaultTab="room-pricing" />} />
       <Route path="/hotel/seasonal-pricing" element={<RoomManagementPage defaultTab="seasonal" />} />
-      <Route path="/hotel/discounts-packages" element={<RoomManagementPage defaultTab="discounts" />} />
+      <Route path="/hotel/discounts-packages" element={<Navigate to="/hotel/room-pricing" replace />} />
       <Route path="/hotel/inspection" element={<Navigate to="/hotel/room-inspection" replace />} />
       <Route path="/hotel/tape-chart" element={<FrontDeskSuitePage defaultTab="calendar" />} />
 
@@ -97,8 +97,8 @@ export function getHotelRoutes() {
       <Route path="/hotel/pricing/room-pricing" element={<Navigate to="/hotel/room-pricing" replace />} />
       <Route path="/hotel/pricing/seasonal" element={<Navigate to="/hotel/seasonal-pricing" replace />} />
       <Route path="/hotel/pricing/dynamic" element={<Navigate to="/hotel/room-pricing" replace />} />
-      <Route path="/hotel/pricing/discounts" element={<Navigate to="/hotel/discounts-packages" replace />} />
-      <Route path="/hotel/pricing/packages" element={<Navigate to="/hotel/discounts-packages" replace />} />
+      <Route path="/hotel/pricing/discounts" element={<Navigate to="/hotel/room-pricing" replace />} />
+      <Route path="/hotel/pricing/packages" element={<Navigate to="/hotel/room-pricing" replace />} />
       <Route path="/hotel/pricing/revenue-dashboard" element={<Navigate to="/hotel/dashboard/revenue" replace />} />
       <Route path="/hotel/pricing/booking-sources" element={<Navigate to="/hotel/dashboard/revenue#hotel-revenue-reports" replace />} />
       <Route path="/hotel/pricing/reports" element={<Navigate to="/hotel/dashboard/revenue#hotel-revenue-reports" replace />} />
@@ -142,11 +142,11 @@ export function getHotelRoutes() {
       <Route path="/hotel/storefront/location" element={<Navigate to="/settings/business" replace />} />
       <Route path="/hotel/storefront/score" element={<Navigate to="/settings/business" replace />} />
 
-      {/* ── M9 Offers, Deals & Promotions ── */}
-      <Route path="/hotel/promotions" element={<PromotionsDealsPage initialTab="deals" />} />
-      <Route path="/hotel/promotions/deals" element={<PromotionsDealsPage initialTab="deals" />} />
-      <Route path="/hotel/promotions/campaigns" element={<PromotionsDealsPage initialTab="campaigns" />} />
-      <Route path="/hotel/promotions/coupons" element={<PromotionsDealsPage initialTab="coupons" />} />
+      {/* ── M9 Offers, Deals & Promotions (Redirected to Loyalty Offers) ── */}
+      <Route path="/hotel/promotions" element={<Navigate to="/loyalty/coupons" replace />} />
+      <Route path="/hotel/promotions/deals" element={<Navigate to="/loyalty/coupons" replace />} />
+      <Route path="/hotel/promotions/campaigns" element={<Navigate to="/loyalty/coupons" replace />} />
+      <Route path="/hotel/promotions/coupons" element={<Navigate to="/loyalty/coupons" replace />} />
 
       {/* ── M10 Extra Guests, Hourly Stays & Add-ons ── */}
       <Route path="/hotel/hourly-stays" element={<ExtraPaxAddonsPage initialTab="hourly" />} />

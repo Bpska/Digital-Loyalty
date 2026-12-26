@@ -466,3 +466,342 @@ class DirectoryBookmarkButton extends StatelessWidget {
     );
   }
 }
+
+/// Compact Filter button designed to sit on the exact same single line as the
+/// Search input across all business category screens.
+class DirectoryFilterButton extends StatelessWidget {
+  const DirectoryFilterButton({
+    super.key,
+    required this.state,
+    required this.onChanged,
+    this.savedCount = 0,
+  });
+
+  final DirectoryFilterState state;
+  final ValueChanged<DirectoryFilterState> onChanged;
+  final int savedCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final activeCount = state.activeFilterCount +
+        (state.sortMode != DirectorySortMode.distance ? 1 : 0);
+    final hasActive = activeCount > 0;
+    final bg = hasActive
+        ? context.heyLane.adaptive(const Color(0xFF006B57), const Color(0xFF0E6E56))
+        : context.heyLane.surface;
+    final borderCol = hasActive
+        ? const Color(0xFF006B57)
+        : context.heyLane.adaptive(const Color(0xFFE2E7E4), HeyLaneAppearance.darkOutline);
+    final fg = hasActive
+        ? Colors.white
+        : context.heyLane.adaptive(const Color(0xFF062F2B), HeyLaneAppearance.darkText);
+
+    return Material(
+      color: bg,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: () => showDirectoryFilterSheet(
+          context,
+          initial: state,
+          savedCount: savedCount,
+          onApply: onChanged,
+        ),
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          height: 50,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: borderCol),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x100F3027),
+                blurRadius: 16,
+                offset: Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.tune_rounded, size: 19, color: fg),
+              const SizedBox(width: 6),
+              Text(
+                context.tr('Filter'),
+                style: TextStyle(
+                  fontFamily: 'Geist',
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: fg,
+                ),
+              ),
+              if (hasActive) ...[
+                const SizedBox(width: 6),
+                Container(
+                  width: 18,
+                  height: 18,
+                  alignment: Alignment.center,
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Text(
+                    '$activeCount',
+                    style: const TextStyle(
+                      color: Color(0xFF005B46),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+Future<void> showDirectoryFilterSheet(
+  BuildContext context, {
+  required DirectoryFilterState initial,
+  required ValueChanged<DirectoryFilterState> onApply,
+  int savedCount = 0,
+}) async {
+  await showModalBottomSheet<void>(
+    context: context,
+    useSafeArea: true,
+    useRootNavigator: true,
+    isScrollControlled: true,
+    backgroundColor: context.heyLane.surface,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (ctx) {
+      var draft = initial;
+      return StatefulBuilder(
+        builder: (modalCtx, setModalState) {
+          final textCol = modalCtx.heyLane.text;
+          final mutedCol = modalCtx.heyLane.muted;
+          final borderCol = modalCtx.heyLane.border;
+
+          Widget chip({
+            required String label,
+            required bool selected,
+            required VoidCallback onTap,
+          }) {
+            return GestureDetector(
+              onTap: onTap,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+                decoration: BoxDecoration(
+                  color: selected
+                      ? HeyLaneColors.emeraldDark
+                      : modalCtx.heyLane.background,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: selected ? HeyLaneColors.emeraldDark : borderCol,
+                  ),
+                ),
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontFamily: 'Geist',
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: selected ? Colors.white : textCol,
+                  ),
+                ),
+              ),
+            );
+          }
+
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: borderCol,
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Text(
+                      modalCtx.tr('Filters & Sort'),
+                      style: TextStyle(
+                        fontFamily: 'Geist',
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: textCol,
+                      ),
+                    ),
+                    const Spacer(),
+                    TextButton(
+                      onPressed: () {
+                        setModalState(() => draft = const DirectoryFilterState());
+                      },
+                      child: Text(
+                        modalCtx.tr('Reset'),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: HeyLaneColors.emerald,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  modalCtx.tr('SORT BY'),
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.8,
+                    color: mutedCol,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    chip(
+                      label: modalCtx.tr('Nearest first'),
+                      selected: draft.sortMode == DirectorySortMode.distance,
+                      onTap: () => setModalState(
+                        () => draft = draft.copyWith(sortMode: DirectorySortMode.distance),
+                      ),
+                    ),
+                    chip(
+                      label: modalCtx.tr('Open first'),
+                      selected: draft.sortMode == DirectorySortMode.openFirst,
+                      onTap: () => setModalState(
+                        () => draft = draft.copyWith(sortMode: DirectorySortMode.openFirst),
+                      ),
+                    ),
+                    chip(
+                      label: modalCtx.tr('Name A–Z'),
+                      selected: draft.sortMode == DirectorySortMode.nameAsc,
+                      onTap: () => setModalState(
+                        () => draft = draft.copyWith(sortMode: DirectorySortMode.nameAsc),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  modalCtx.tr('QUICK FILTERS'),
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.8,
+                    color: mutedCol,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    chip(
+                      label: modalCtx.tr('Open now'),
+                      selected: draft.openNowOnly,
+                      onTap: () => setModalState(
+                        () => draft = draft.copyWith(openNowOnly: !draft.openNowOnly),
+                      ),
+                    ),
+                    chip(
+                      label: savedCount > 0
+                          ? '${modalCtx.tr('Saved')} ($savedCount)'
+                          : modalCtx.tr('Saved'),
+                      selected: draft.savedOnly,
+                      onTap: () => setModalState(
+                        () => draft = draft.copyWith(savedOnly: !draft.savedOnly),
+                      ),
+                    ),
+                    chip(
+                      label: modalCtx.tr('With photos'),
+                      selected: draft.withPhotosOnly,
+                      onTap: () => setModalState(
+                        () => draft = draft.copyWith(withPhotosOnly: !draft.withPhotosOnly),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  modalCtx.tr('DISTANCE'),
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.8,
+                    color: mutedCol,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    chip(
+                      label: modalCtx.tr('Any'),
+                      selected: draft.maxDistanceKm == null,
+                      onTap: () => setModalState(
+                        () => draft = draft.copyWith(clearMaxDistance: true),
+                      ),
+                    ),
+                    for (final km in [2.0, 5.0, 10.0])
+                      chip(
+                        label: '≤ ${km.toInt()} km',
+                        selected: draft.maxDistanceKm == km,
+                        onTap: () => setModalState(
+                          () => draft = draft.copyWith(maxDistanceKm: km),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 22),
+                SizedBox(
+                  width: double.infinity,
+                  height: 50,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: HeyLaneColors.emeraldDark,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    onPressed: () {
+                      onApply(draft);
+                      Navigator.of(modalCtx).pop();
+                    },
+                    child: Text(
+                      modalCtx.tr('Apply Filters'),
+                      style: const TextStyle(
+                        fontFamily: 'Geist',
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      );
+    },
+  );
+}

@@ -18,8 +18,10 @@ import { HotelOperationsController } from './hotel-operations.controller';
 import { HotelOperationsService } from './hotel-operations.service';
 import { HotelExtranetController } from './hotel-extranet.controller';
 import { HotelExtranetService } from './hotel-extranet.service';
+import { VipPassModule } from '../vip-pass/vip-pass.module';
 
 @Module({
+  imports: [VipPassModule],
   controllers: [
     HotelPrivateMediaController,
     HotelPublicMediaController,

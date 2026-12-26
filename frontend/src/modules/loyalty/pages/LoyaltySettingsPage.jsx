@@ -72,7 +72,6 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
     const p = location.pathname;
     if (p.includes('/loyalty/rewards')) return 'REWARDS';
     if (p.includes('/loyalty/coupons')) return 'COUPONS';
-    if (p.includes('/loyalty/checkins') || p.includes('/loyalty/posters') || p.includes('/loyalty/qr')) return 'QR_POSTER';
     return 'POINTS';
   };
 
@@ -380,15 +379,6 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
           : 'Create and publish discount promo codes, percentage discounts, and minimum stay thresholds.'
       };
     }
-    if (activeSection === 'QR_POSTER') {
-      return {
-        badge: isCafeMode ? 'Table & Counter QR' : 'Subsection 4.5',
-        title: isCafeMode ? t('Café Loyalty QR Standee') : 'QR Code Poster & Check-in Standee',
-        desc: isCafeMode
-          ? t('Print counter & table standees so café guests can scan and join your coffee rewards club.')
-          : 'Generate a branch check-in QR code for customers to scan in the HeyLane app.'
-      };
-    }
     return {
       badge: isCafeMode ? t('Café Loyalty') : 'Subsection 4.1',
       title: 'Loyalty Program & Points Config',
@@ -436,25 +426,6 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
               <Users className="h-4 w-4 text-amber-600" />
               <span>VIP Members Directory</span>
             </Link>
-            {activeSection !== 'QR_POSTER' ? (
-              <Link
-                to={`${basePath}/checkins`}
-                className="inline-flex items-center gap-2 rounded-xl bg-amber-500 hover:bg-amber-600 px-4 py-2.5 text-xs font-black text-white transition-all shadow-xs active:scale-95"
-              >
-                <QrCode className="h-4 w-4" />
-                <span>Print QR Standee</span>
-              </Link>
-            ) : (
-              <button
-                type="button"
-                disabled={!qrImage}
-                onClick={() => window.print()}
-                className="inline-flex items-center gap-2 rounded-xl bg-amber-500 hover:bg-amber-600 px-4 py-2.5 text-xs font-black text-white transition-all shadow-xs active:scale-95"
-              >
-                <Printer className="h-4 w-4" />
-                <span>Print Poster</span>
-              </button>
-            )}
           </div>
         </div>
 
@@ -504,22 +475,22 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="rounded-2xl border border-slate-100 bg-slate-50/60 p-4 space-y-2">
-                          <label className="text-xs font-black text-slate-800 flex items-center justify-between">
+                        <div className="rounded-2xl border border-slate-200 bg-slate-100/70 p-4 space-y-2">
+                          <label className="text-xs font-black text-slate-800 flex items-center justify-between gap-2">
                             <span>Points Earned per ₹100 Spend</span>
-                            <span className="text-amber-600 text-[11px] font-bold">Base Accumulation</span>
+                            <span className="inline-flex items-center rounded-full bg-slate-200 text-slate-700 px-2 py-0.5 text-[10px] font-bold">
+                              Locked · Master Panel
+                            </span>
                           </label>
                           <input
                             type="number"
-                            step="0.1"
-                            min="0"
-                            required
                             value={form.pointsPer100}
-                            onChange={setField('pointsPer100')}
-                            className={inputClass}
+                            readOnly
+                            disabled
+                            className={`${inputClass} bg-slate-100 text-slate-600 cursor-not-allowed`}
                           />
                           <p className="text-[11px] text-slate-500">
-                            ₹1,000 {isCafeMode ? t('café order') : 'reservation'} earns <strong>{earnPreview} points</strong>.
+                            ₹1,000 {isCafeMode ? t('café order') : 'reservation'} earns <strong>{earnPreview} points</strong>. Set globally by HeyLane Master Panel.
                           </p>
                         </div>
 
@@ -928,89 +899,6 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
                   {couponActivity?.[coupon.code]?.recentOrders?.length > 0 && <details className="text-xs text-slate-600"><summary className="cursor-pointer font-bold">Recent customer applications</summary><ul className="mt-2 space-y-2">{couponActivity[coupon.code].recentOrders.map((order) => <li key={order.orderId} className="flex flex-wrap justify-between gap-1"><span>{order.orderNumber || order.orderId.slice(-8)} · {order.status}</span><span>₹{Number(order.discount).toFixed(2)} off</span></li>)}</ul></details>}
                 </div>
               ))}
-            </div>
-          </div>
-        )}
-
-        {/* ─── SECTION 4: QR CODE POSTER & STANDEE (Route: /loyalty/checkins) ─── */}
-        {activeSection === 'QR_POSTER' && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
-            <div className="space-y-4">
-              <div>
-                <h2 className="text-base font-black text-slate-900">
-                  {isCafeMode ? t('Café Counter & Table QR Standee Poster') : 'Branch QR Standee Poster'}
-                </h2>
-                <p className="text-xs text-slate-500">
-                  {isCafeMode
-                    ? t('Place this standee at your café billing counter and dining tables. Guests scan with any camera app to join your loyalty club and earn coffee points.')
-                    : 'Customers scan the branch check-in QR in the HeyLane app. Points follow your saved program settings.'}
-                </p>
-              </div>
-
-              <div className="space-y-2 print:hidden">
-                <label className="text-xs font-bold">Branch
-                  <select value={branchId} disabled={qrLoading} onChange={(e) => { setBranchId(e.target.value); setQrImage(''); }} className={inputClass}>
-                    {!branches.length && <option value="">No active branches</option>}
-                    {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
-                  </select>
-                </label>
-                <button type="button" disabled={!branchId || qrLoading} onClick={generateQr} className="rounded-xl bg-teal-600 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">{qrLoading ? 'Generating...' : 'Generate Check-in QR'}</button>
-                {qrError && <p role="alert" className="text-xs text-rose-700">{qrError}</p>}
-              </div>
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  disabled={!qrImage}
-                  onClick={() => window.print()}
-                  className="inline-flex items-center gap-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold px-5 py-2.5 text-xs shadow-md transition-all active:scale-95"
-                >
-                  <Printer className="h-4 w-4 text-amber-400" />
-                  <span>Print Counter Standee</span>
-                </button>
-                <Link
-                  to={memberPath}
-                  className="inline-flex items-center gap-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 px-4 py-2.5 text-xs font-bold text-slate-700 transition-all"
-                >
-                  <Users className="h-4 w-4 text-indigo-500" />
-                  <span>View Member Signups</span>
-                </Link>
-              </div>
-
-              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2 text-xs text-slate-600">
-                <p className="font-bold text-slate-800">Standee Specifications:</p>
-                <ul className="list-disc pl-4 space-y-1">
-                  <li>Pre-formatted for standard A5 / A4 Acrylic counter display stands</li>
-                  <li>Use a configured branch check-in QR code for customer visits</li>
-                  <li>Customer rewards appear after they are saved in this panel</li>
-                </ul>
-              </div>
-            </div>
-
-            {/* Standee Mockup Container */}
-            <div className="rounded-3xl border-2 border-slate-900 bg-linear-to-b from-slate-900 via-slate-900 to-indigo-950 p-8 text-white text-center space-y-6 shadow-2xl max-w-sm mx-auto">
-              <div className="space-y-1">
-                <span className="rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30 px-3 py-1 text-[10px] font-black tracking-widest uppercase">
-                  {isCafeMode ? t('Café Rewards Club') : 'Business Rewards Club'}
-                </span>
-                <h3 className="text-xl font-black text-white pt-2">{form.name}</h3>
-                <p className="text-xs">{branches.find((b) => b.id === branchId)?.name}</p>
-                <p className="text-xs text-slate-300 font-medium">
-                  {'Your business loyalty program'}
-                </p>
-              </div>
-
-              <div className="p-4 bg-white rounded-3xl mx-auto w-52 h-52 flex flex-col items-center justify-center shadow-lg">
-                <>{qrImage ? <img src={qrImage} alt="Branch loyalty check-in QR code" className="h-44 w-44" /> : <p className="text-xs text-slate-600">Select a branch and generate its check-in QR code.</p>}</>
-              </div>
-
-              <div className="space-y-2">
-                <p className="text-xs font-bold text-amber-300">Point Camera to Scan</p>
-                <p className="text-[10px] text-slate-400">
-                  {isCafeMode
-                    ? 'View your available rewards in the HeyLane app.'
-                    : 'View your available rewards in the HeyLane app.'}
-                </p>
-              </div>
             </div>
           </div>
         )}

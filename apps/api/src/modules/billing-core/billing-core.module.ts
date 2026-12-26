@@ -10,17 +10,30 @@ import {
   AdminSoftwarePaymentsController,
   SoftwareCheckoutController,
 } from "./software-billing.controller";
+import { PlatformBillingService } from "./platform-billing.service";
+import {
+  AdminPlatformBillingController,
+  BusinessPlatformInvoicesController,
+  PublicPricingController,
+} from "./platform-billing.controller";
 
 @Module({
   imports: [ScheduleModule.forRoot(), DatabaseModule],
-  controllers: [AdminSoftwarePaymentsController, SoftwareCheckoutController],
+  controllers: [
+    AdminSoftwarePaymentsController,
+    SoftwareCheckoutController,
+    PublicPricingController,
+    BusinessPlatformInvoicesController,
+    AdminPlatformBillingController,
+  ],
   providers: [
     SubscriptionBillingService,
     DunningService,
     PlanLimitGuardService,
     SoftwareBillingService,
     SoftwareGatewayService,
+    PlatformBillingService,
   ],
-  exports: [PlanLimitGuardService],
+  exports: [PlanLimitGuardService, PlatformBillingService],
 })
 export class BillingCoreModule {}

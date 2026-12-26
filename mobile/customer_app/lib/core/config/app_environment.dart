@@ -16,7 +16,7 @@ final class AppEnvironment {
   final bool allowFakeRepositories;
 
   /// Primary local development API URL (current PC Wi-Fi LAN IP)
-  static const String localDevApiUrl = 'http://192.168.1.36:4000/api/v1';
+  static const String localDevApiUrl = 'http://192.168.1.40:4000/api/v1';
 
   /// Localhost loopback fallback (desktop/web/iOS simulator)
   static const String loopbackApiUrl = 'http://127.0.0.1:4000/api/v1';

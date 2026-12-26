@@ -66,7 +66,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
     @Optional() private readonly push?: PushNotificationService,
     @Optional() private readonly support?: SupportService,
     @Optional() private readonly ordersRepo?: CustomerOrdersRepository,
-  ) {}
+  ) { }
 
   private get ordersRepository(): CustomerOrdersRepository {
     return this.ordersRepo ?? new CustomerOrdersRepository(this.prisma);
@@ -405,68 +405,107 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
         ...checkins.map((c) => c.businessId).filter(Boolean) as string[],
       ]));
 
-      const businesses = businessIds.length
-        ? await this.prisma.business.findMany({
-          where: { id: { in: businessIds }, status: 'ACTIVE', deletedAt: null },
-          select: { id: true, name: true, category: true },
-        })
-        : [];
+      const [businesses, activeVipPasses, enabledVipConfigs] = businessIds.length
+        ? await Promise.all([
+          this.prisma.business.findMany({
+            where: { id: { in: businessIds }, status: 'ACTIVE', deletedAt: null },
+            select: { id: true, name: true, category: true },
+          }),
+          this.prisma.customerVipPass.findMany({
+            where: {
+              customerId: userId,
+              businessId: { in: businessIds },
+              status: 'ACTIVE',
+              validUntil: { gt: new Date() },
+            },
+          }),
+          this.prisma.vipPassConfig.findMany({
+            where: { businessId: { in: businessIds }, enabled: true },
+            select: { businessId: true, minSpendThreshold: true, passName: true },
+          }),
+        ])
+        : [[], [], []];
       const businessById = new Map(businesses.map((business) => [business.id, business]));
       const walletByBizId = new Map(loyaltyWallets.map((w) => [w.businessId, w]));
+      const vipPassByBizId = new Map(activeVipPasses.map((p) => [p.businessId, p]));
+      const vipConfigByBizId = new Map(enabledVipConfigs.map((c) => [c.businessId, c]));
 
-      const wallets = activePrograms.flatMap((prog) => {
-        const business = businessById.get(prog.businessId);
-        if (!business) return [];
-        const wallet = walletByBizId.get(prog.businessId);
-        const pointsBalance = wallet?.pointsBalance ?? 0;
-        const lifetimeEarned = wallet?.lifetimeEarned ?? 0;
-        const cfg = this.parseLoyaltyConfig(prog.config);
-        const timesVisited = visitsByBusiness.get(prog.businessId) || 0;
-        const earnedTier = [...cfg.tiers]
-          .filter((t: any) => Number(t.threshold ?? t.minPoints ?? 0) <= lifetimeEarned)
-          .sort((a: any, b: any) => Number(b.threshold ?? b.minPoints ?? 0) - Number(a.threshold ?? a.minPoints ?? 0))[0];
-        const tier = earnedTier?.tier || earnedTier?.name || 'Member';
-        const stampEnabled = Boolean(cfg.stampCard?.enabled);
-        const stampsRequired = cfg.stampCard?.stampsRequired ?? 6;
-        const target = stampEnabled
-          ? stampsRequired
-          : Math.max(1, prog.minRedeemPoints ?? 100);
-        const rewardTitle =
-          (stampEnabled && cfg.stampCard?.reward)
-            ? cfg.stampCard.reward
-            : (cfg.rewards[0]?.title || prog.name || business.category || 'Registered partner');
-        const earnRate = Number(prog.earnPointsPerRupee || 0.01);
-        const pointsPer100 = Math.round(earnRate * 100 * 10) / 10;
-        const ptValue = Number(prog.redemptionValuePerPoint || 0.25);
-        return [{
-          businessId: business.id,
-          businessName: business.name,
-          points: pointsBalance,
-          lifetimeEarned,
-          timesVisited,
-          tier,
-          stamps: timesVisited,
-          target,
-          loyaltyType: stampEnabled ? 'STAMP' : 'POINTS',
-          rewardTitle,
-          icons: {
-            programName: prog.name || `${business.name} Rewards`,
-            pointsPer100: String(pointsPer100),
-            redemptionValuePerPoint: String(ptValue),
-            minRedeemPoints: String(prog.minRedeemPoints ?? 100),
-            maxRedeemPercent: String(Number(prog.maxRedeemPercent || 50)),
-            stampEnabled: stampEnabled ? 'true' : 'false',
-            stampsRequired: String(stampsRequired),
-            stampReward: cfg.stampCard?.reward || '',
-            timesVisited: String(timesVisited),
-            vipThresholdPoints: String(cfg.vipThresholdPoints),
-            lifetimeEarned: String(lifetimeEarned),
-            isVip: lifetimeEarned >= cfg.vipThresholdPoints ? 'true' : 'false',
-            tier: String(tier),
-            ...(cfg.passTerms ? { passTerms: cfg.passTerms } : {}),
-          },
-        }];
-      });
+      const engagedBizIds = new Set<string>([
+        ...loyaltyWallets.map((w) => w.businessId),
+        ...salesDocs.map((s) => s.businessId).filter(Boolean) as string[],
+        ...checkins.map((c) => c.businessId).filter(Boolean) as string[],
+        ...activeVipPasses.map((p) => p.businessId),
+      ]);
+
+      const wallets = activePrograms
+        .filter((prog) => engagedBizIds.has(prog.businessId))
+        .flatMap((prog) => {
+          const business = businessById.get(prog.businessId);
+          if (!business) return [];
+          const wallet = walletByBizId.get(prog.businessId);
+          const pointsBalance = wallet?.pointsBalance ?? 0;
+          const lifetimeEarned = wallet?.lifetimeEarned ?? 0;
+          const cfg = this.parseLoyaltyConfig(prog.config);
+          const timesVisited = visitsByBusiness.get(prog.businessId) || 0;
+          const earnedTier = [...cfg.tiers]
+            .filter((t: any) => Number(t.threshold ?? t.minPoints ?? 0) <= lifetimeEarned)
+            .sort((a: any, b: any) => Number(b.threshold ?? b.minPoints ?? 0) - Number(a.threshold ?? a.minPoints ?? 0))[0];
+          const tier = earnedTier?.tier || earnedTier?.name || 'Member';
+          const stampEnabled = Boolean(cfg.stampCard?.enabled);
+          const stampsRequired = cfg.stampCard?.stampsRequired ?? 6;
+          const target = stampEnabled
+            ? stampsRequired
+            : Math.max(1, prog.minRedeemPoints ?? 100);
+          const rewardTitle =
+            (stampEnabled && cfg.stampCard?.reward)
+              ? cfg.stampCard.reward
+              : (cfg.rewards[0]?.title || prog.name || business.category || 'Registered partner');
+          const earnRate = Number(prog.earnPointsPerRupee || 0.01);
+          const pointsPer100 = Math.round(earnRate * 100 * 10) / 10;
+          const ptValue = Number(prog.redemptionValuePerPoint || 0.25);
+          const activeVip = vipPassByBizId.get(prog.businessId);
+          const vipCfg = vipConfigByBizId.get(prog.businessId);
+          const isVipActive = activeVip
+            ? true
+            : vipCfg
+              ? false
+              : lifetimeEarned >= cfg.vipThresholdPoints;
+          return [{
+            businessId: business.id,
+            businessName: business.name,
+            points: pointsBalance,
+            lifetimeEarned,
+            timesVisited,
+            tier: activeVip ? activeVip.passName : tier,
+            stamps: timesVisited,
+            target,
+            loyaltyType: stampEnabled ? 'STAMP' : 'POINTS',
+            rewardTitle,
+            icons: {
+              programName: prog.name || `${business.name} Rewards`,
+              pointsPer100: String(pointsPer100),
+              redemptionValuePerPoint: String(ptValue),
+              minRedeemPoints: String(prog.minRedeemPoints ?? 100),
+              maxRedeemPercent: String(Number(prog.maxRedeemPercent || 50)),
+              stampEnabled: stampEnabled ? 'true' : 'false',
+              stampsRequired: String(stampsRequired),
+              stampReward: cfg.stampCard?.reward || '',
+              timesVisited: String(timesVisited),
+              vipThresholdPoints: String(cfg.vipThresholdPoints),
+              lifetimeEarned: String(lifetimeEarned),
+              isVip: isVipActive ? 'true' : 'false',
+              tier: String(activeVip ? activeVip.passName : tier),
+              ...(activeVip
+                ? {
+                  vipPassNumber: activeVip.passNumber,
+                  vipPassName: activeVip.passName,
+                  vipValidUntil: activeVip.validUntil.toISOString(),
+                }
+                : {}),
+              ...(cfg.passTerms ? { passTerms: cfg.passTerms } : {}),
+            },
+          }];
+        });
 
       // Construct recent visits
       const recentVisits = [
@@ -651,6 +690,67 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
       return 'RETAIL';
     };
 
+    const allCandidateBizIds = Array.from(
+      new Set([
+        ...branches.map((b) => b.businessId),
+        ...standalone.map((biz) => biz.id),
+      ]),
+    );
+    const todayDateOnly = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+    const hotelProps = allCandidateBizIds.length
+      ? await this.prisma.hotelProperty.findMany({
+        where: { businessId: { in: allCandidateBizIds } },
+        select: {
+          businessId: true,
+          hourlyStayConfigs: {
+            where: { enabled: true },
+            select: { packHours: true, tariffRate: true },
+          },
+          rateDays: {
+            where: { date: { gte: todayDateOnly } },
+            orderBy: { basePrice: 'asc' },
+            take: 1,
+            select: { basePrice: true },
+          },
+        },
+      })
+      : [];
+
+    const hotelStayIconsByBizId = new Map<string, Record<string, string>>();
+    for (const prop of hotelProps) {
+      const enabledHourly = prop.hourlyStayConfigs || [];
+      const minHourly = enabledHourly
+        .map((c) => ({ hours: Number(c.packHours || 3), rate: Number(c.tariffRate || 0) }))
+        .filter((c) => c.rate > 0)
+        .sort((a, b) => a.rate - b.rate)[0];
+      const minFullDay = (prop.rateDays || [])
+        .map((rd) => Number(rd.basePrice || 0))
+        .filter((p) => p > 0)
+        .sort((a, b) => a - b)[0];
+      const existing = hotelStayIconsByBizId.get(prop.businessId);
+      const hasHourly = Boolean(enabledHourly.length > 0 || existing?.stayHourly === 'true');
+      hotelStayIconsByBizId.set(prop.businessId, {
+        stayFullDay: 'true',
+        stayHourly: hasHourly ? 'true' : 'false',
+        ...(minHourly
+          ? {
+            hourlyPackHours: String(minHourly.hours),
+            hourlyStartingPrice: String(Math.round(minHourly.rate)),
+          }
+          : existing?.hourlyStartingPrice
+            ? {
+              hourlyPackHours: existing.hourlyPackHours || '3',
+              hourlyStartingPrice: existing.hourlyStartingPrice,
+            }
+            : {}),
+        ...(minFullDay
+          ? { fullDayStartingPrice: String(Math.round(minFullDay)) }
+          : existing?.fullDayStartingPrice
+            ? { fullDayStartingPrice: existing.fullDayStartingPrice }
+            : {}),
+      });
+    }
+
     const branchItems = branches.map(b => {
       const coords = resolveCoords(b.id, b.business.name, b.city, b.latitude, b.longitude);
       const bType = getBusinessType(b.business.category, b.business.industryPacks);
@@ -700,7 +800,12 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
         isOpen: hours.isOpen,
         vibeScore: 0,
         vibeTags: customTags,
-        icons: meta.categoryIcon ? { categoryIcon: String(meta.categoryIcon) } : {},
+        icons: {
+          ...(meta.categoryIcon ? { categoryIcon: String(meta.categoryIcon) } : {}),
+          ...(bType === 'HOTEL'
+            ? (hotelStayIconsByBizId.get(b.businessId) ?? { stayFullDay: 'true', stayHourly: 'false' })
+            : {}),
+        },
         ...(latitude === undefined || longitude === undefined ? {} : { distanceKm: this.distanceKm(latitude, longitude, coords.lat, coords.lng) }),
       };
     });
@@ -735,7 +840,10 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
         isOpen: null,
         vibeScore: 0,
         vibeTags: [],
-        icons: {},
+        icons:
+          bType === 'HOTEL'
+            ? (hotelStayIconsByBizId.get(biz.id) ?? { stayFullDay: 'true', stayHourly: 'false' })
+            : {},
         ...(latitude === undefined || longitude === undefined ? {} : { distanceKm: this.distanceKm(latitude, longitude, coords.lat, coords.lng) }),
       };
     });
@@ -933,9 +1041,11 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
       create: { reviewId, userId, ...update },
       update,
     });
-    return { ...update, likeCount: await this.prisma.customerVibeReaction.count({
-      where: { reviewId, liked: true, user: { deletedAt: null } },
-    }) };
+    return {
+      ...update, likeCount: await this.prisma.customerVibeReaction.count({
+        where: { reviewId, liked: true, user: { deletedAt: null } },
+      })
+    };
   }
 
   async getVibeComments(reviewId: string) {
@@ -2871,7 +2981,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
           }
         }
       }
-    } catch {}
+    } catch { }
 
     for (const [key, storeState] of this.laneChatStore.entries()) {
       if (processedBizKeys.has(key)) continue;

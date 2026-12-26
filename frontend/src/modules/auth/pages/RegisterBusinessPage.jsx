@@ -331,6 +331,7 @@ export default function RegisterBusinessPage() {
             accessToken: result.accessToken,
             refreshToken: result.refreshToken,
             category: activeCategory,
+            registrationInvoice: result.registrationInvoice || null,
           });
           showStep(5, false);
         } else if (result && result.requiresVerification) {
@@ -412,6 +413,34 @@ export default function RegisterBusinessPage() {
     otpRefs.current[Math.min(pasted.length, 5)]?.focus();
     if (pasted.length === 6) {
       runVerifyAndRegister(pasted);
+    }
+  };
+
+  const [downloadingBill, setDownloadingBill] = useState(false);
+
+  const handleDownloadRegistrationBill = async () => {
+    const inv = pendingSession?.registrationInvoice;
+    const token = pendingSession?.accessToken;
+    if (!inv?.id || !token) return;
+    setDownloadingBill(true);
+    try {
+      const res = await fetch(`/api/v1/subscriptions/invoices/${inv.id}/html?print=1`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error('Could not load invoice');
+      const html = await res.text();
+      const win = window.open('', '_blank');
+      if (!win) {
+        showToast('Please allow pop-ups to download your bill.');
+        return;
+      }
+      win.document.open();
+      win.document.write(html);
+      win.document.close();
+    } catch {
+      showToast('Could not download the bill right now.');
+    } finally {
+      setDownloadingBill(false);
     }
   };
 
@@ -939,6 +968,53 @@ export default function RegisterBusinessPage() {
                 </div>
                 <h2 className="title" id="t5">
                   <span id="bname">{businessName.trim() || t("Your business")}</span>{' '}{t("is ready")}</h2>
+                {pendingSession?.registrationInvoice && (
+                  <div
+                    style={{
+                      marginBottom: '16px',
+                      padding: '14px 16px',
+                      borderRadius: '12px',
+                      border: '1px solid #d5e1d7',
+                      background: '#f4f8f5',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '8px',
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                      <strong style={{ fontSize: '13.5px', color: '#09362b' }}>
+                        {pendingSession.registrationInvoice.gstEnabled ? t("Tax Invoice") : t("Registration Bill")}{' '}
+                        · {pendingSession.registrationInvoice.invoiceNumber}
+                      </strong>
+                      <span
+                        style={{
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          padding: '2px 8px',
+                          borderRadius: '999px',
+                          background: '#e6f5ef',
+                          color: '#0d6e52',
+                        }}
+                      >
+                        ₹{((pendingSession.registrationInvoice.totalPaise || 0) / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </span>
+                    </div>
+                    <p style={{ margin: 0, fontSize: '12px', color: '#42554f' }}>
+                      {pendingSession.registrationInvoice.emailedTo
+                        ? `Bill generated and sent to ${pendingSession.registrationInvoice.emailedTo}.`
+                        : 'Your registration bill is ready to download.'}
+                    </p>
+                    <button
+                      type="button"
+                      className="btn ghost"
+                      onClick={handleDownloadRegistrationBill}
+                      disabled={downloadingBill}
+                      style={{ alignSelf: 'flex-start', padding: '8px 14px', fontSize: '12.5px' }}
+                    >
+                      <span>{downloadingBill ? t("Preparing PDF...") : t("Download Bill (PDF)")}</span>
+                    </button>
+                  </div>
+                )}
                 {pendingSession?.user?.businesses?.length > 1 ? (
                   <>
                     <p className="lede">

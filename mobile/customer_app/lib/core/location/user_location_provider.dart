@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
@@ -14,9 +15,10 @@ class UserLocationFix {
     this.isCached = false,
     this.reducedAccuracy = false,
   });
-  static const preciseRadiusMeters = 100.0;
-  static const maxLiveAge = Duration(seconds: 30);
-  static const maxDeviceCacheAge = Duration(minutes: 2);
+  static const preciseRadiusMeters = 500.0;
+  static const maxLiveAge = Duration(minutes: 2);
+  static const maxDeviceCacheAge = Duration(minutes: 30);
+  static const maxClockSkew = Duration(minutes: 2);
 
   final double latitude;
   final double longitude;
@@ -77,98 +79,143 @@ class DeviceUserLocationSource implements UserLocationSource {
 
     bool recent(Position position, Duration maxAge) {
       final age = DateTime.now().difference(position.timestamp);
-      return !age.isNegative && age <= maxAge;
+      return age >= -UserLocationFix.maxClockSkew && age <= maxAge;
     }
 
+    Position? position;
     try {
-      var position = await Geolocator.getCurrentPosition(
+      position = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.best,
+          accuracy: LocationAccuracy.high,
           timeLimit: Duration(seconds: 10),
         ),
       );
+    } catch (_) {
+      // Indoor GPS can time out; try faster network/Wi-Fi triangulation next.
+      try {
+        position = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.medium,
+            timeLimit: Duration(seconds: 6),
+          ),
+        );
+      } catch (_) {
+        position = null;
+      }
+    }
+
+    if (position != null) {
       final reducedAccuracy =
           await accuracyStatus == LocationAccuracyStatus.reduced;
-      if (!reducedAccuracy &&
-          (!position.accuracy.isFinite ||
-              position.accuracy <= 0 ||
-              position.accuracy > UserLocationFix.preciseRadiusMeters ||
-              !recent(position, UserLocationFix.maxLiveAge))) {
-        try {
-          final refined = await Geolocator.getCurrentPosition(
-            locationSettings: const LocationSettings(
-              accuracy: LocationAccuracy.best,
-              timeLimit: Duration(seconds: 4),
-            ),
-          );
-          if (recent(refined, UserLocationFix.maxLiveAge) &&
-              (!recent(position, UserLocationFix.maxLiveAge) ||
-                  (refined.accuracy.isFinite &&
-                      refined.accuracy > 0 &&
-                      (!position.accuracy.isFinite ||
-                          position.accuracy <= 0 ||
-                          refined.accuracy < position.accuracy)))) {
-            position = refined;
-          }
-        } catch (_) {
-          // The first reading is still usable if its accuracy is reported.
-        }
-      }
-      if (recent(position, UserLocationFix.maxDeviceCacheAge)) {
-        return fix(
-          position,
-          reducedAccuracy: reducedAccuracy,
-          cached: !recent(position, UserLocationFix.maxLiveAge),
-        );
-      }
-      throw StateError('Device position is stale');
-    } catch (_) {
-      final last = await Geolocator.getLastKnownPosition().timeout(
-        const Duration(seconds: 2),
+      return fix(
+        position,
+        reducedAccuracy: reducedAccuracy,
+        cached: !recent(position, UserLocationFix.maxLiveAge),
       );
-      if (last != null && recent(last, UserLocationFix.maxDeviceCacheAge)) {
-        return fix(
-          last,
-          reducedAccuracy:
-              await accuracyStatus == LocationAccuracyStatus.reduced,
-          cached: true,
-        );
-      }
-      rethrow;
     }
+
+    final last = await Geolocator.getLastKnownPosition().timeout(
+      const Duration(seconds: 3),
+    );
+    if (last != null && recent(last, UserLocationFix.maxDeviceCacheAge)) {
+      return fix(
+        last,
+        reducedAccuracy:
+            await accuracyStatus == LocationAccuracyStatus.reduced,
+        cached: true,
+      );
+    }
+    throw StateError('Unable to fetch device location');
   }
 
   @override
   Future<UserArea> resolveArea(double latitude, double longitude) async {
-    final places = await placemarkFromCoordinates(
-      latitude,
-      longitude,
-    ).timeout(const Duration(seconds: 6));
-    if (places.isEmpty) return const UserArea();
-    final place = places.first;
     String first(List<String?> values) => values
         .map((v) => v?.trim() ?? '')
         .firstWhere((v) => v.isNotEmpty, orElse: () => '');
-    final city = first([
-      place.locality,
-      place.subAdministrativeArea,
-      place.administrativeArea,
-      place.country,
-    ]);
-    final cleanName = (place.name ?? '').trim();
-    final usableName =
-        (cleanName.isNotEmpty &&
-            !cleanName.contains('+') &&
-            !RegExp(r'^\d+$').hasMatch(cleanName))
-        ? cleanName
-        : '';
-    final area = first(
-      [
-        place.subLocality,
-        place.thoroughfare,
-        usableName,
-      ].where((value) => _placeNameKey(value) != _placeNameKey(city)).toList(),
-    );
+
+    String area = '';
+    String city = '';
+
+    try {
+      final places = await placemarkFromCoordinates(
+        latitude,
+        longitude,
+      ).timeout(const Duration(seconds: 5));
+      if (places.isNotEmpty) {
+        final place = places.first;
+        city = first([
+          place.locality,
+          place.subAdministrativeArea,
+          place.administrativeArea,
+          place.country,
+        ]);
+        final cleanName = (place.name ?? '').trim();
+        final usableName =
+            (cleanName.isNotEmpty &&
+                !cleanName.contains('+') &&
+                !RegExp(r'^\d+$').hasMatch(cleanName))
+            ? cleanName
+            : '';
+        area = first(
+          [
+            place.subLocality,
+            place.thoroughfare,
+            usableName,
+          ].where((value) => _placeNameKey(value) != _placeNameKey(city)).toList(),
+        );
+      }
+    } catch (_) {
+      // Fall through to Nominatim reverse geocoding fallback below.
+    }
+
+    if (area.isEmpty || city.isEmpty) {
+      try {
+        final dio = Dio(
+          BaseOptions(
+            connectTimeout: const Duration(seconds: 4),
+            receiveTimeout: const Duration(seconds: 4),
+            headers: const {'User-Agent': 'HeyLaneCustomerApp/1.0'},
+          ),
+        );
+        final res = await dio.get<dynamic>(
+          'https://nominatim.openstreetmap.org/reverse',
+          queryParameters: {
+            'format': 'jsonv2',
+            'lat': latitude.toStringAsFixed(6),
+            'lon': longitude.toStringAsFixed(6),
+            'zoom': 16,
+            'addressdetails': 1,
+          },
+        );
+        final data = res.data;
+        if (data is Map && data['address'] is Map) {
+          final addr = Map<String, dynamic>.from(data['address'] as Map);
+          final fallbackCity = first([
+            addr['city']?.toString(),
+            addr['town']?.toString(),
+            addr['state_district']?.toString(),
+            addr['county']?.toString(),
+            addr['state']?.toString(),
+          ]);
+          if (city.isEmpty) city = fallbackCity;
+          if (area.isEmpty) {
+            area = first(
+              [
+                addr['suburb']?.toString(),
+                addr['neighbourhood']?.toString(),
+                addr['quarter']?.toString(),
+                addr['village']?.toString(),
+                addr['road']?.toString(),
+              ].where((v) => _placeNameKey(v) != _placeNameKey(city)).toList(),
+            );
+          }
+        }
+      } catch (_) {
+        // Keep whatever native geocoder already resolved.
+      }
+    }
+
     return UserArea(area: area, city: city);
   }
 
@@ -203,13 +250,13 @@ class SavedUserLocation {
   final bool isManual;
   final bool reducedAccuracy;
   String get label {
-    final name = _joinPlaceNames([if (!approximate) area, city]);
+    final name = _joinPlaceNames([area, city]);
     if (name.isNotEmpty) return name;
     return approximate ? 'Approximate location' : 'Current location';
   }
 
   String get shortLabel =>
-      _joinPlaceNames([approximate || area.trim().isEmpty ? city : area]);
+      _joinPlaceNames([area.trim().isEmpty ? city : area]);
   bool get approximate =>
       !isManual &&
       (reducedAccuracy ||
@@ -438,7 +485,8 @@ class UserLocationController extends Notifier<UserLocationState> {
       }
       final capturedAt = fix.capturedAt ?? DateTime.now();
       final age = DateTime.now().difference(capturedAt);
-      if (age > UserLocationFix.maxDeviceCacheAge || age.isNegative) {
+      if (age > UserLocationFix.maxDeviceCacheAge ||
+          age < -UserLocationFix.maxClockSkew) {
         throw StateError('Device position is stale');
       }
       final fresh = !fix.isCached && age <= UserLocationFix.maxLiveAge;

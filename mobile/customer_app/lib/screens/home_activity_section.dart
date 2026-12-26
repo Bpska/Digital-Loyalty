@@ -301,8 +301,9 @@ class _ActivityCard extends StatelessWidget {
       final checkOut = _dateOnly(item['checkOut']);
       final arrival = _value(item['arrivalTime']);
       if (checkIn != null) {
-        if (checkOut != null && checkOut != checkIn)
+        if (checkOut != null && checkOut != checkIn) {
           return '$checkIn → $checkOut';
+        }
         return [checkIn, arrival].whereType<String>().join(', ');
       }
       final bookedDates = _value(item['date']);

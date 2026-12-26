@@ -46,6 +46,7 @@ import { PrivacyModule } from './modules/privacy/privacy.module';
 import { SupportModule } from './modules/support/support.module';
 import { SystemHealthModule } from './modules/system-health/system-health.module';
 import { PublicDirectoryModule } from './modules/public-directory/public-directory.module';
+import { VipPassModule } from './modules/vip-pass/vip-pass.module';
 
 @Module({
   imports: [
@@ -118,6 +119,7 @@ import { PublicDirectoryModule } from './modules/public-directory/public-directo
     SupportModule,
     SystemHealthModule,
     PublicDirectoryModule,
+    VipPassModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: DistributedThrottlerGuard },

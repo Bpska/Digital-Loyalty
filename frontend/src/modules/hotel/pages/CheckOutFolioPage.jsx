@@ -19,6 +19,7 @@ import {
   ExternalLink
 } from 'lucide-react';
 import { hotelApi } from '@/modules/hotel/api/hotelApi';
+import { vipPassApi } from '@/modules/loyalty/api/vipPassApi';
 import { safeErrorMessage } from '@/core/api/apiError';
 
 export default function CheckOutFolioPage() {
@@ -39,6 +40,17 @@ export default function CheckOutFolioPage() {
   const [showPrintModal, setShowPrintModal] = useState(false);
   const [toastMessage, setToastMessage] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [vipPassUnlockedBanner, setVipPassUnlockedBanner] = useState(null);
+
+  // VIP Pass checkout verification state
+  const [vipPassNumber, setVipPassNumber] = useState('');
+  const [vipLookup, setVipLookup] = useState(null);
+  const [vipBusy, setVipBusy] = useState(false);
+  const [vipError, setVipError] = useState('');
+  const [vipOtpInfo, setVipOtpInfo] = useState(null);
+  const [vipOtpCode, setVipOtpCode] = useState('');
+  const [vipIdLast4, setVipIdLast4] = useState('');
+  const [vipStaffConfirmed, setVipStaffConfirmed] = useState(false);
 
   const loadFolio = React.useCallback(async () => {
     setLoading(true);
@@ -111,6 +123,71 @@ export default function CheckOutFolioPage() {
   const changeDue = Math.max(0, Number(tenderReceived || 0) - netPayable);
   const invoiceNumber = folio?.folioNumber || booking?.bookingNumber || bookingId;
 
+  const hasVipPassApplied = useMemo(
+    () => allCharges.some((c) => c.sourceType === 'VIP_PASS'),
+    [allCharges],
+  );
+
+  const handleVipLookup = async () => {
+    if (!vipPassNumber.trim()) return;
+    setVipBusy(true);
+    setVipError('');
+    setVipLookup(null);
+    setVipOtpInfo(null);
+    setVipOtpCode('');
+    setVipIdLast4('');
+    setVipStaffConfirmed(false);
+    try {
+      const res = await vipPassApi.lookupPass(vipPassNumber.trim(), Math.max(netPayable, grossInvoiceTotal));
+      setVipLookup(res);
+    } catch (err) {
+      setVipError(safeErrorMessage(err, 'VIP Pass lookup failed.'));
+    } finally {
+      setVipBusy(false);
+    }
+  };
+
+  const handleVipSendOtp = async () => {
+    if (!vipLookup?.pass?.passNumber) return;
+    setVipBusy(true);
+    setVipError('');
+    try {
+      const res = await vipPassApi.sendVerificationOtp(vipLookup.pass.passNumber);
+      setVipOtpInfo(res);
+      showToast(`Verification OTP sent to ${res.sentToMasked}.`);
+    } catch (err) {
+      setVipError(safeErrorMessage(err, 'Failed to send verification OTP.'));
+    } finally {
+      setVipBusy(false);
+    }
+  };
+
+  const handleVipRedeem = async () => {
+    if (!vipLookup?.pass?.passNumber || !booking) return;
+    setVipBusy(true);
+    setVipError('');
+    try {
+      const res = await vipPassApi.redeemPass({
+        passNumber: vipLookup.pass.passNumber,
+        billAmount: Math.max(netPayable, grossInvoiceTotal),
+        bookingId: booking.id,
+        ...(folio?.id ? { folioId: folio.id } : {}),
+        ...(vipOtpCode.trim() ? { otpCode: vipOtpCode.trim() } : {}),
+        ...(vipIdLast4.trim() ? { idLast4: vipIdLast4.trim() } : {}),
+        staffConfirmedIdentity: vipStaffConfirmed,
+      });
+      setVipLookup(null);
+      setVipOtpInfo(null);
+      setVipPassNumber('');
+      await loadFolio();
+      showToast(`VIP Pass ${res.passNumber} verified! -₹${Number(res.discountApplied).toLocaleString('en-IN')} deducted from folio.`);
+    } catch (err) {
+      setVipError(safeErrorMessage(err, 'Unable to verify and apply VIP Pass discount.'));
+    } finally {
+      setVipBusy(false);
+    }
+  };
+
   const handleFinalizeCheckout = async (e) => {
     e.preventDefault();
     if (!booking || isSubmitting) return;
@@ -124,10 +201,21 @@ export default function CheckOutFolioPage() {
           reference: tenderMethod === 'CORP' ? 'Corporate / direct invoice settlement' : `Checkout settlement (${tenderMethod})`,
         });
       }
-      await hotelApi.checkOutFolio(booking.id);
+      const checkoutRes = await hotelApi.checkOutFolio(booking.id);
       await loadFolio();
       setIsSettled(true);
-      showToast(`Folio ${invoiceNumber} settled and guest checked out.`);
+      if (checkoutRes?.vipPassUnlocked?.unlocked) {
+        setVipPassUnlockedBanner(checkoutRes.vipPassUnlocked);
+      }
+      const awarded = checkoutRes?.loyaltyAwarded;
+      if (checkoutRes?.vipPassUnlocked?.unlocked) {
+        showToast(`VIP Pass Unlocked! Pass #${checkoutRes.vipPassUnlocked.passNumber} issued to ${checkoutRes.vipPassUnlocked.holderName}.`);
+      } else if (awarded?.points > 0) {
+        const unit = awarded.loyaltyType === 'STAMPS' ? 'stamp(s)' : 'loyalty points';
+        showToast(`Folio ${invoiceNumber} settled · +${awarded.points} ${unit} awarded (Balance: ${awarded.balanceAfter}).`);
+      } else {
+        showToast(`Folio ${invoiceNumber} settled and guest checked out.`);
+      }
     } catch (err) {
       setError(safeErrorMessage(err, 'Failed to finalize checkout.'));
     } finally {
@@ -319,6 +407,130 @@ export default function CheckOutFolioPage() {
 
         {/* Right: Payment Tender & Checkout Execution */}
         <div className="lg:col-span-5 space-y-4">
+          {vipPassUnlockedBanner && (
+            <div className="rounded-2xl bg-gradient-to-r from-emerald-900 to-teal-800 p-4 text-white shadow-lg border border-amber-400/40">
+              <div className="flex items-center gap-2 text-amber-300 text-xs font-black uppercase">
+                <Sparkles className="h-4 w-4" />
+                <span>VIP Pass Unlocked!</span>
+              </div>
+              <p className="mt-1 text-xs font-semibold text-emerald-50">
+                Pass <span className="font-mono font-black text-amber-200">{vipPassUnlockedBanner.passNumber}</span> ({vipPassUnlockedBanner.passName}) has been issued to <strong>{vipPassUnlockedBanner.holderName}</strong>!
+              </p>
+            </div>
+          )}
+
+          {!isSettled && (
+            <div className="rounded-2xl bg-white shadow-sm border border-emerald-200 p-5 space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="h-4 w-4 text-emerald-700" />
+                  <h3 className="text-sm font-black text-slate-900">Apply VIP Pass Discount</h3>
+                </div>
+                {hasVipPassApplied && (
+                  <span className="rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black px-2.5 py-0.5">
+                    Applied
+                  </span>
+                )}
+              </div>
+
+              {hasVipPassApplied ? (
+                <p className="text-xs font-semibold text-emerald-700">
+                  A verified VIP Pass discount has already been deducted from this folio.
+                </p>
+              ) : (
+                <>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={vipPassNumber}
+                      onChange={(e) => setVipPassNumber(e.target.value.toUpperCase())}
+                      placeholder="Enter Pass # (HLP-26-XXXXXX)"
+                      className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-mono font-black uppercase focus:border-emerald-600 focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      disabled={vipBusy || !vipPassNumber.trim()}
+                      onClick={handleVipLookup}
+                      className="rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 px-3.5 py-2 text-xs font-black text-white"
+                    >
+                      Verify #
+                    </button>
+                  </div>
+
+                  {vipError && (
+                    <div className="rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-[11px] font-bold text-rose-700">
+                      {vipError}
+                    </div>
+                  )}
+
+                  {vipLookup && (
+                    <div className="rounded-xl bg-emerald-50/70 border border-emerald-200 p-3.5 space-y-2.5 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="font-black text-slate-900">{vipLookup.holder.name}</span>
+                        <span className="font-mono text-[11px] font-black text-emerald-800">{vipLookup.pass.passNumber}</span>
+                      </div>
+                      <div className="text-[11px] font-semibold text-slate-600">
+                        Holder Phone: {vipLookup.holder.phone || vipLookup.holder.maskedPhone || '—'} ·{' '}
+                        {vipLookup.discountPreview?.eligible
+                          ? `Discount: ₹${vipLookup.discountPreview.discountAmount.toLocaleString('en-IN')}`
+                          : vipLookup.discountPreview?.reason || 'Check bill eligibility'}
+                      </div>
+                      <button
+                        type="button"
+                        disabled={vipBusy}
+                        onClick={handleVipSendOtp}
+                        className="w-full rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white py-1.5 text-[11px] font-black"
+                      >
+                        Send 6-Digit Verification OTP to Original Holder
+                      </button>
+                      {vipOtpInfo && (
+                        <div className="rounded-lg bg-white border border-emerald-200 px-2.5 py-1.5 text-[11px] font-bold text-emerald-800">
+                          OTP sent to {vipOtpInfo.sentToMasked}.
+                          {vipOtpInfo.devOtpCode ? <span className="ml-1 font-mono text-slate-900">Dev OTP: {vipOtpInfo.devOtpCode}</span> : null}
+                        </div>
+                      )}
+                      <div className="grid grid-cols-2 gap-2">
+                        <input
+                          type="text"
+                          maxLength={6}
+                          value={vipOtpCode}
+                          onChange={(e) => setVipOtpCode(e.target.value)}
+                          placeholder="6-digit OTP"
+                          className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-mono font-bold"
+                        />
+                        <input
+                          type="text"
+                          maxLength={8}
+                          value={vipIdLast4}
+                          onChange={(e) => setVipIdLast4(e.target.value)}
+                          placeholder="ID Last 4 (fallback)"
+                          className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-mono font-bold"
+                        />
+                      </div>
+                      <label className="flex items-center gap-2 text-[11px] font-bold text-slate-700 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={vipStaffConfirmed}
+                          onChange={(e) => setVipStaffConfirmed(e.target.checked)}
+                          className="h-3.5 w-3.5 rounded accent-emerald-600"
+                        />
+                        <span>Confirmed original pass holder identity</span>
+                      </label>
+                      <button
+                        type="button"
+                        disabled={vipBusy}
+                        onClick={handleVipRedeem}
+                        className="w-full rounded-lg bg-teal-700 hover:bg-teal-800 disabled:opacity-50 py-2 text-xs font-black text-white"
+                      >
+                        {vipBusy ? 'Applying...' : 'Verify & Apply VIP Pass Discount'}
+                      </button>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+
           <div className="rounded-2xl bg-white shadow-sm border border-slate-200 p-6 space-y-5">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-base font-black text-slate-900">Payment Settlement Tender</h3>

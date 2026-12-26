@@ -458,6 +458,8 @@ export const useAuthStore = create((set, get) => {
         const response = await api.post("/auth/register/business", payload);
         const userData = response.user || response.data?.user;
         const tokens = response.tokens || response.data?.tokens;
+        const registrationInvoice =
+          response.registrationInvoice || response.data?.registrationInvoice || null;
 
         if (userData) {
           const user = normalizeNestUser(userData);
@@ -470,6 +472,7 @@ export const useAuthStore = create((set, get) => {
               user,
               accessToken,
               refreshToken: tokens?.refreshToken || null,
+              registrationInvoice,
             };
           }
 

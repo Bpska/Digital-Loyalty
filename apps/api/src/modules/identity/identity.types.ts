@@ -40,7 +40,17 @@ export interface AuthenticatedUser {
   }>;
 }
 
+export interface RegistrationInvoiceSummary {
+  id: string;
+  invoiceNumber: string;
+  totalPaise: number;
+  gstEnabled: boolean;
+  emailStatus: string;
+  emailedTo: string | null;
+}
+
 export interface AuthenticationResult {
   user: AuthenticatedUser;
   tokens: TokenPair;
+  registrationInvoice?: RegistrationInvoiceSummary | null;
 }

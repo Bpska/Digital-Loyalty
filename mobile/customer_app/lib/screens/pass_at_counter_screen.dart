@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'dart:math' as math;
 import 'package:scanloyal_customer/core/theme/flutter_material.dart';
@@ -26,6 +27,9 @@ class PassAtCounterScreen extends StatefulWidget {
   final String validity;
   final int visitCount;
   final int minBill;
+  final String? passNumber;
+  final String? discountSummary;
+  final String? nonTransferableNote;
 
   const PassAtCounterScreen({
     super.key,
@@ -36,6 +40,9 @@ class PassAtCounterScreen extends StatefulWidget {
     this.validity = 'Active',
     this.visitCount = 0,
     this.minBill = 0,
+    this.passNumber,
+    this.discountSummary,
+    this.nonTransferableNote,
   });
 
   @override
@@ -179,7 +186,61 @@ class _PassAtCounterScreenState extends State<PassAtCounterScreen>
                     ),
                   ),
 
-                  const SizedBox(height: 32),
+                  const SizedBox(height: 24),
+
+                  if (widget.passNumber != null && widget.passNumber!.isNotEmpty) ...[
+                    GestureDetector(
+                      onTap: () {
+                        Clipboard.setData(ClipboardData(text: widget.passNumber!));
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Pass number ${widget.passNumber} copied')),
+                        );
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                        decoration: BoxDecoration(
+                          color: HeyLaneColors.nightSurface,
+                          borderRadius: HeyLaneRadius.borderL,
+                          border: Border.all(color: const Color(0x66F59E0B), width: 1.2),
+                        ),
+                        child: Column(
+                          children: [
+                            Text(
+                              'OFFICIAL VIP PASS NUMBER',
+                              style: HeyLaneType.caption(color: const Color(0xFFFCD34D))
+                                  .copyWith(fontWeight: FontWeight.w700, letterSpacing: 1.1),
+                            ),
+                            const SizedBox(height: 6),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  widget.passNumber!,
+                                  style: const TextStyle(
+                                    fontFamily: 'Geist',
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w900,
+                                    color: Colors.white,
+                                    letterSpacing: 1.4,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                const Icon(Icons.copy_rounded, size: 16, color: Color(0xFFFCD34D)),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              widget.nonTransferableNote ??
+                                  'Non-transferable · Original holder OTP/ID verified at desk',
+                              textAlign: TextAlign.center,
+                              style: HeyLaneType.caption(color: HeyLaneColors.textMutedOnDark),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                  ],
 
                   Text(
                     context.tr('Show this screen at billing'),
@@ -187,7 +248,10 @@ class _PassAtCounterScreenState extends State<PassAtCounterScreen>
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    context.tr('Cashier will note your active member benefit'),
+                    widget.passNumber != null
+                        ? context.tr('Front desk will verify your Pass # and original holder OTP/ID')
+                        : context.tr('Cashier will note your active member benefit'),
+                    textAlign: TextAlign.center,
                     style: HeyLaneType.caption(color: HeyLaneColors.textMutedOnDark),
                   ),
 
@@ -219,32 +283,29 @@ class _PassAtCounterScreenState extends State<PassAtCounterScreen>
                           value: '₹${widget.minBill}',
                           unit: context.tr('per visit'),
                         ),
-                        Container(
-                          width: 1,
-                          height: 32,
-                          color: HeyLaneColors.hairlineOnDark,
-                        ),
-                         _PassFact(
-                          label: context.tr('DISCOUNT'),
-                          value: '10%',
-                          unit: context.tr('capped at ₹150'),
-                        ),
+                        if (widget.discountSummary != null &&
+                            widget.discountSummary!.isNotEmpty) ...[
+                          Container(
+                            width: 1,
+                            height: 32,
+                            color: HeyLaneColors.hairlineOnDark,
+                          ),
+                          _PassFact(
+                            label: context.tr('DISCOUNT'),
+                            value: widget.discountSummary!,
+                            unit: context.tr('per visit'),
+                          ),
+                        ],
                       ],
                     ),
                   ),
 
                   const SizedBox(height: 32),
 
-                  // Actions
+                  // Close Counter View
                   HeyLaneButton.emerald(
-                    label: context.tr("Message {0}", {'0': widget.placeName}),
-                    leadingIcon: HeyLaneIconName.tabChat,
-                    onPressed: () {},
-                  ),
-                  const SizedBox(height: 8),
-                  HeyLaneButton.text(
-                    label: context.tr('Pass terms & conditions'),
-                    onPressed: () {},
+                    label: context.tr('Done'),
+                    onPressed: () => Navigator.of(context).pop(),
                   ),
                   const SizedBox(height: 24),
                 ],

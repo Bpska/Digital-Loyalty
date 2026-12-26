@@ -62,6 +62,7 @@ function freePortIfBusy(port) {
   }
 }
 
+freePortIfBusy(Number(apiPort));
 freePortIfBusy(3000);
 
 const androidBridge = startAndroidApiBridge({ ports: [Number(apiPort), 3000, 5174] });

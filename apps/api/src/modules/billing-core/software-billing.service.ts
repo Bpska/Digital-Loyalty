@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
   UnauthorizedException,
 } from "@nestjs/common";
 import { Prisma, type SoftwarePayment } from "@prisma/client";
@@ -14,6 +15,7 @@ import {
   SoftwareGatewayService,
   type GatewayPayment,
 } from "./software-gateway.service";
+import { PlatformBillingService } from "./platform-billing.service";
 import {
   SoftwareManualPaymentDto,
   SoftwareOrderDto,
@@ -38,6 +40,7 @@ export class SoftwareBillingService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly gateway: SoftwareGatewayService,
+    @Optional() private readonly platformBilling?: PlatformBillingService,
   ) {}
 
   async pricing() {
@@ -568,7 +571,7 @@ export class SoftwareBillingService {
         "Enter a valid receipt reference and payment note.",
       );
     const quote = await this.quote(dto);
-    return this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       await this.lock(tx, dto.businessId);
       const existing = await tx.softwarePayment.findUnique({
         where: { reference },
@@ -609,5 +612,53 @@ export class SoftwareBillingService {
         duplicate: false,
       };
     });
+
+    if (!result.duplicate && this.platformBilling) {
+      try {
+        const biz = await this.prisma.business.findUnique({
+          where: { id: dto.businessId },
+          include: {
+            branches: {
+              where: { deletedAt: null },
+              select: { addressLine1: true, city: true, state: true, postalCode: true },
+              take: 1,
+            },
+            memberships: {
+              where: { role: "OWNER", isActive: true, deletedAt: null },
+              include: { user: { select: { name: true, email: true, phone: true } } },
+              take: 1,
+            },
+          },
+        });
+        const owner = biz?.memberships?.[0]?.user;
+        const primaryBranch = biz?.branches?.[0];
+        const branchAddress = primaryBranch
+          ? [primaryBranch.addressLine1, primaryBranch.city, primaryBranch.state, primaryBranch.postalCode]
+              .filter(Boolean)
+              .join(", ")
+          : "";
+        if (biz) {
+          await this.platformBilling.issueRegistrationInvoice({
+            businessId: biz.id,
+            businessName: biz.legalName || biz.name,
+            businessCode: biz.businessCode,
+            businessAddress: branchAddress,
+            businessGstin: biz.gstin || null,
+            ownerName: owner?.name || null,
+            ownerPhone: owner?.phone || null,
+            ownerEmail: owner?.email || null,
+            planId: dto.planId,
+            billingCycle: dto.billingCycle,
+            paymentMethod: dto.method || "Manual Receipt",
+            gatewayPaymentId: reference,
+            amountOverridePaise: result.payment.amountPaise,
+          });
+        }
+      } catch {
+        // Non-blocking: payment is already recorded
+      }
+    }
+
+    return result;
   }
 }
