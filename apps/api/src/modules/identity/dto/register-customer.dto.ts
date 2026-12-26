@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { ClientPlatform } from '@prisma/client';
-import { IsEmail, IsEnum, IsOptional, IsString, Length, Matches, MaxLength } from 'class-validator';
+import { IsEmail, IsEnum, IsOptional, IsString, IsUUID, Length, Matches, MaxLength } from 'class-validator';
 
 export class RegisterCustomerDto {
   @ApiProperty({ example: 'Asha Sharma' })
@@ -17,4 +17,6 @@ export class RegisterCustomerDto {
   @IsEnum(ClientPlatform) platform!: ClientPlatform;
   @ApiProperty({ required: false, example: '0.1.0' })
   @IsOptional() @IsString() @MaxLength(40) appVersion?: string;
+  @IsOptional() @IsUUID() emailChallengeId?: string;
+  @IsOptional() @Matches(/^\d{6}$/) emailCode?: string;
 }

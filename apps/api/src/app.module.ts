@@ -72,6 +72,8 @@ import { VipPassModule } from './modules/vip-pass/vip-pass.module';
             'req.body.currentPassword',
             'req.body.newPassword',
             'req.body.otp',
+            'req.body.code',
+            'req.body.emailCode',
             'req.body.refreshToken',
             'req.body.fcmToken',
             'req.body.token',

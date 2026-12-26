@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { api } from "@/lib/api";
 import { getAuthAccessToken, setAuthAccessToken } from "@/core/api/httpClient";
 import { createSecureId } from "@/shared/utils/secureId";
+import { authApi } from "@/modules/auth/api/authApi";
 
 const getErrorMessage = (err, defaultMessage) => {
   const status = err?.status || err?.statusCode || err?.response?.status;
@@ -390,10 +391,27 @@ export const useAuthStore = create((set, get) => {
         }
         throw new Error(response.message || "Login failed");
       } catch (err) {
+        const apiError = err?.response?.data?.error || err?.error || err?.details;
+        if (apiError?.code === 'AUTH_EMAIL_VERIFICATION_REQUIRED' && apiError.details?.challengeId) {
+          set({ loading: false });
+          return { requiresVerification: true, ...apiError.details };
+        }
         const errMsg = getErrorMessage(err, "Invalid email or password");
         set({ error: errMsg, loading: false });
         return false;
       }
+    },
+
+    verifyEmailSignIn: async (challengeId, code) => {
+      const result = await authApi.verifyEmailSignIn(challengeId, code);
+      const { user: rawUser, tokens } = result.data ?? result;
+      if (!rawUser || !tokens?.accessToken) throw new Error('Could not sign in. Try again.');
+      const user = normalizeNestUser(rawUser);
+      get().setAuth(user, tokens.accessToken, tokens.refreshToken);
+      const { useMockSessionStore } = await import('./mockSessionStore');
+      useMockSessionStore.getState().setRole(user.staffPanel ? 'STAFF' : (user.membershipRole || 'OWNER'));
+      if (user.businessCategory) useMockSessionStore.getState().setBusinessCategory(user.businessCategory);
+      return user;
     },
 
     registerCustomer: async (name, email, phone, password) => {
@@ -453,6 +471,7 @@ export const useAuthStore = create((set, get) => {
           category: (category && category.trim()) || "retail",
           deviceId: getDeviceId(),
           platform: "WEB",
+          ...(options.emailChallengeId ? { emailChallengeId: options.emailChallengeId, emailCode: options.emailCode } : {}),
         };
 
         const response = await api.post("/auth/register/business", payload);

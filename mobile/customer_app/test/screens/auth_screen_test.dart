@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scanloyal_customer/features/auth/domain/auth_models.dart';
+import 'package:scanloyal_customer/features/auth/domain/auth_repository.dart';
 import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
 import 'package:scanloyal_customer/screens/auth/auth_screen.dart';
 import 'package:scanloyal_customer/screens/auth/profile_setup_screen.dart';
@@ -16,9 +17,13 @@ void main() {
     ).loadBytes(null);
   });
 
-  Future<_Session> show(WidgetTester tester, {bool register = false}) async {
+  Future<_Session> show(WidgetTester tester, {
+    bool register = false, bool emailOtp = false, bool failStatusOnce = false,
+  }) async {
     final container = ProviderContainer(
-      overrides: [sessionControllerProvider.overrideWith(_Session.new)],
+      overrides: [sessionControllerProvider.overrideWith(
+        () => _Session(emailOtp: emailOtp, failStatusOnce: failStatusOnce),
+      )],
     );
     addTearDown(container.dispose);
     await tester.pumpWidget(
@@ -47,6 +52,43 @@ void main() {
     expect(find.text('Enter your password.'), findsOneWidget);
     expect(session.calls, 0);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('email code sign-in requests and verifies without a password', (tester) async {
+    final session = await show(tester, emailOtp: true);
+    await tester.enterText(find.byKey(const ValueKey('auth-email')), 'tester@example.com');
+    final button = find.text('Sign in with an email code');
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(session.requestedPurpose, 'login');
+    final dialog = find.byType(AlertDialog);
+    expect(dialog, findsOneWidget);
+    expect(find.text('First time using email? Cancel and sign in with your password to verify it.'), findsOneWidget);
+    await tester.enterText(find.descendant(of: dialog, matching: find.byType(EditableText)), '654321');
+    await tester.pump();
+    final verifyButton = find.widgetWithText(FilledButton, 'Verify');
+    expect(tester.widget<FilledButton>(verifyButton).onPressed, isNotNull);
+    await tester.tap(verifyButton);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(session.verifiedChallenge, 'test-challenge');
+    expect(session.verifiedCode, '654321');
+    expect(session.password, isNull);
+    expect(find.text('Invalid email or password.'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('email OTP status can recover without restarting the app', (tester) async {
+    await show(tester, emailOtp: true, failStatusOnce: true);
+    expect(find.text('Sign in with an email code'), findsNothing);
+    final retry = find.text('Email code sign-in unavailable. Retry');
+    await tester.ensureVisible(retry);
+    await tester.tap(retry);
+    await tester.pumpAndSettle();
+    expect(find.text('Sign in with an email code'), findsOneWidget);
   });
 
   testWidgets(
@@ -301,12 +343,40 @@ void main() {
 }
 
 class _Session extends SessionController {
+  _Session({this.emailOtp = false, this.failStatusOnce = false});
+
+  final bool emailOtp;
+  bool failStatusOnce;
   int calls = 0;
   String? email, password;
+  String? requestedPurpose, verifiedChallenge, verifiedCode;
   @override
   AuthSession? build() => null;
   @override
   String? get errorMessage => 'Invalid email or password.';
+
+  @override
+  Future<bool> emailOtpEnabled() async {
+    if (failStatusOnce) {
+      failStatusOnce = false;
+      throw StateError('Simulated status timeout');
+    }
+    return emailOtp;
+  }
+
+  @override
+  Future<EmailOtpChallenge> requestEmailOtp(String email, {required bool registering}) async {
+    requestedPurpose = registering ? 'register' : 'login';
+    return const EmailOtpChallenge('test-challenge', 60);
+  }
+
+  @override
+  Future<bool> verifyEmailSignIn(String challengeId, String code) async {
+    verifiedChallenge = challengeId;
+    verifiedCode = code;
+    return false;
+  }
+
   @override
   Future<bool> login({required String email, required String password}) async {
     calls++;
@@ -321,6 +391,8 @@ class _Session extends SessionController {
     required String email,
     required String phone,
     required String password,
+    String? emailChallengeId,
+    String? emailCode,
   }) async {
     calls++;
     this.password = password;

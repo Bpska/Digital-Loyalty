@@ -19,11 +19,14 @@ class ProfileController extends _$ProfileController {
     return ref.read(profileRepositoryProvider).load();
   }
 
-  Future<void> updateProfile(String name, String email, {String? phone}) async {
+  Future<void> updateProfile(String name, String email, {
+    String? phone, String? emailChallengeId, String? emailCode,
+  }) async {
     final revision = ++_revision;
     final profile = await ref
         .read(profileRepositoryProvider)
-        .update(name: name, email: email, phone: phone);
+        .update(name: name, email: email, phone: phone,
+          emailChallengeId: emailChallengeId, emailCode: emailCode);
     if (ref.mounted && revision == _revision) state = AsyncData(profile);
   }
 

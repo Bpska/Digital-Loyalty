@@ -17,6 +17,8 @@ final class NestProfileRepository implements ProfileRepository {
     required String name,
     required String email,
     String? phone,
+    String? emailChallengeId,
+    String? emailCode,
   }) async => CustomerProfile.fromJson(
     (await _api.dio.patch<Map<String, dynamic>>(
       '/customer/profile',
@@ -24,6 +26,8 @@ final class NestProfileRepository implements ProfileRepository {
         'name': name,
         'email': email,
         if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
+        if (emailChallengeId != null) 'emailChallengeId': emailChallengeId,
+        if (emailCode != null) 'emailCode': emailCode,
       },
     )).data!,
   );

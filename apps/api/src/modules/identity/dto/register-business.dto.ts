@@ -5,7 +5,9 @@ import {
   IsEnum,
   IsOptional,
   IsString,
+  IsUUID,
   Length,
+  Matches,
   MaxLength,
 } from 'class-validator';
 
@@ -59,4 +61,7 @@ export class RegisterBusinessDto {
   @IsString()
   @MaxLength(40)
   appVersion?: string;
+
+  @IsOptional() @IsUUID() emailChallengeId?: string;
+  @IsOptional() @Matches(/^\d{6}$/) emailCode?: string;
 }

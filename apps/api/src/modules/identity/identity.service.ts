@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { HttpStatus, Injectable, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { ClientPlatform, MembershipRole } from '@prisma/client';
+import { ClientPlatform, MembershipRole, type Prisma } from '@prisma/client';
 import * as argon2 from 'argon2';
 import { v7 as uuidv7 } from 'uuid';
 import type { Environment } from '../../config/environment';
@@ -20,6 +20,8 @@ import { SetupService } from '../setup/setup.service';
 import { PlatformBillingService } from '../billing-core/platform-billing.service';
 import type { LoginDto } from './dto/login.dto';
 import type { SendOtpDto, VerifyOtpDto } from './dto/otp.dto';
+import type { VerifyEmailOtpDto } from './dto/email-otp.dto';
+import { EmailOtpService } from './email-otp.service';
 import type { RefreshDto } from './dto/refresh.dto';
 import type { RegisterBusinessDto } from './dto/register-business.dto';
 import type { RegisterCustomerDto } from './dto/register-customer.dto';
@@ -35,6 +37,15 @@ import type {
   TokenPair,
 } from './identity.types';
 
+const loginUserInclude = {
+  memberships: {
+    where: { isActive: true, deletedAt: null, business: { status: 'ACTIVE', deletedAt: null } },
+    include: { business: true },
+    orderBy: { createdAt: 'asc' },
+  },
+} satisfies Prisma.UserInclude;
+type LoginUser = Prisma.UserGetPayload<{ include: typeof loginUserInclude }>;
+
 @Injectable()
 export class IdentityService {
   constructor(
@@ -44,6 +55,7 @@ export class IdentityService {
     private readonly setup: SetupService,
     @Optional() private readonly audit?: AuditService,
     @Optional() private readonly platformBilling?: PlatformBillingService,
+    @Optional() private readonly emailOtp?: EmailOtpService,
   ) {}
 
   async registerCustomer(
@@ -58,15 +70,16 @@ export class IdentityService {
     if (existing) {
       throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Email or phone is already registered', HttpStatus.CONFLICT);
     }
-    const user = await this.prisma.user.create({
-      data: {
-        id: uuidv7(),
-        name: dto.name.trim(),
-        email,
-        phone: dto.phone,
-        passwordHash: await argon2.hash(dto.password, { type: argon2.argon2id }),
-      },
-    });
+    const challenge = await this.emailOtp?.registration(email, dto.emailChallengeId, dto.emailCode);
+    const data = {
+      id: uuidv7(), name: dto.name.trim(), email, phone: dto.phone,
+      passwordHash: await argon2.hash(dto.password, { type: argon2.argon2id }),
+      ...(challenge ? { emailVerifiedAt: new Date() } : {}),
+    };
+    const user = challenge ? await this.prisma.$transaction(async (transaction) => {
+      await this.emailOtp!.consume(transaction, challenge);
+      return transaction.user.create({ data });
+    }) : await this.prisma.user.create({ data });
     const tokens = await this.createSession(
       user.id,
       undefined,
@@ -110,6 +123,7 @@ export class IdentityService {
       throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Email or phone is already registered', HttpStatus.CONFLICT);
     }
 
+    const challenge = await this.emailOtp?.registration(email, dto.emailChallengeId, dto.emailCode);
     const passwordHash = await argon2.hash(dto.password, { type: argon2.argon2id });
     const userId = uuidv7();
     const businessName = dto.businessName.trim();
@@ -142,6 +156,7 @@ export class IdentityService {
         ];
 
     const { user, createdBusinesses } = await this.prisma.$transaction(async (transaction) => {
+      if (challenge) await this.emailOtp!.consume(transaction, challenge);
       const createdUser = await transaction.user.create({
         data: {
           id: userId,
@@ -149,6 +164,7 @@ export class IdentityService {
           email,
           phone: normalizedPhone,
           passwordHash,
+          ...(challenge ? { emailVerifiedAt: new Date() } : {}),
         },
       });
       const results: Array<{
@@ -294,13 +310,7 @@ export class IdentityService {
     this.assertAuthRateLimit(`login:${dto.email.trim().toLowerCase()}:${network.ipAddress ?? 'unknown'}`, 10, 15 * 60 * 1000);
     const user = await this.prisma.user.findUnique({
       where: { email: dto.email.trim().toLowerCase() },
-      include: {
-        memberships: {
-          where: { isActive: true, deletedAt: null, business: { status: 'ACTIVE', deletedAt: null } },
-          include: { business: true },
-          orderBy: { createdAt: 'asc' },
-        },
-      },
+      include: loginUserInclude,
     });
     if (!user?.passwordHash || !user.isActive || user.deletedAt) {
       throw new DomainException(ErrorCode.AUTH_INVALID_CREDENTIALS, 'Email or password is incorrect', HttpStatus.UNAUTHORIZED);
@@ -326,7 +336,38 @@ export class IdentityService {
       throw new DomainException(ErrorCode.AUTH_INVALID_CREDENTIALS, 'Email or password is incorrect', HttpStatus.UNAUTHORIZED);
     }
 
-    const membership = user.memberships[0];
+    if (this.emailOtp?.enabled && user.email && !user.emailVerifiedAt && this.emailOtp.eligible(user)) {
+      const challenge = await this.emailOtp.requestForPasswordLogin(user.email, user.id, network.ipAddress ?? 'unknown');
+      throw new DomainException(ErrorCode.AUTH_EMAIL_VERIFICATION_REQUIRED, 'Verify your email to continue signing in.', HttpStatus.CONFLICT, challenge);
+    }
+    return this.completeLogin(user, dto, network);
+  }
+
+  async verifyEmailOtp(dto: VerifyEmailOtpDto, network: Pick<ClientMetadata, 'ipAddress' | 'userAgent'>): Promise<AuthenticationResult> {
+    const emailOtp = this.emailOtp!;
+    const challenge = await emailOtp.check(dto.challengeId, dto.code);
+    if (!challenge.userId || (challenge.purpose !== 'EMAIL_VERIFY' && challenge.purpose !== 'EMAIL_LOGIN')) throw emailOtp.invalid();
+    const user = await this.prisma.$transaction(async (transaction) => {
+      const account = await transaction.user.findUnique({ where: { id: challenge.userId! }, include: loginUserInclude });
+      if (!account?.isActive || account.deletedAt || account.email !== challenge.destination || !emailOtp.eligible(account) ||
+          (challenge.purpose === 'EMAIL_LOGIN' && !account.emailVerifiedAt)) throw emailOtp.invalid();
+      const updated = await transaction.user.updateMany({
+        where: { id: account.id, email: challenge.destination, isActive: true, deletedAt: null },
+        data: { emailVerifiedAt: account.emailVerifiedAt ?? new Date() },
+      });
+      if (updated.count !== 1) throw emailOtp.invalid();
+      await emailOtp.consume(transaction, challenge);
+      return account;
+    });
+    return this.completeLogin(user, dto, network, user.memberships.find(({ role }) => role === 'OWNER'));
+  }
+
+  private async completeLogin(
+    user: LoginUser,
+    dto: Pick<LoginDto, 'deviceId' | 'platform' | 'appVersion'>,
+    network: Pick<ClientMetadata, 'ipAddress' | 'userAgent'>,
+    membership = user.memberships[0],
+  ): Promise<AuthenticationResult> {
     const tokens = await this.createSession(
       user.id,
       membership?.businessId,

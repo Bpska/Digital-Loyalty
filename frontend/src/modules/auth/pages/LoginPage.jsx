@@ -1,4 +1,5 @@
 import { useTranslation } from '@/shared/lib/appLanguage';
+import { authApi } from '@/modules/auth/api/authApi';
 import { staffLanding } from '@/shared/auth/staffAccess';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -168,6 +169,26 @@ export default function LoginPage() {
   const [emailErr, setEmailErr] = useState('');
   const [pwErr, setPwErr] = useState('');
   const [signingInEmail, setSigningInEmail] = useState(false);
+  const [emailOtpStatus, setEmailOtpStatus] = useState('loading');
+  const [emailOtpStatusAttempt, retryEmailOtpStatus] = useState(0);
+  const [emailChallenge, setEmailChallenge] = useState(null);
+  const [emailCode, setEmailCode] = useState('');
+  const [emailCodeError, setEmailCodeError] = useState('');
+  const [emailResend, setEmailResend] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    authApi.emailOtpStatus().then(result => {
+      if (active) setEmailOtpStatus((result.data ?? result).enabled === true ? 'enabled' : 'disabled');
+    }).catch(() => { if (active) setEmailOtpStatus('unavailable'); });
+    return () => { active = false; };
+  }, [emailOtpStatusAttempt]);
+
+  useEffect(() => {
+    if (emailResend <= 0) return undefined;
+    const timeout = window.setTimeout(() => setEmailResend(emailResend - 1), 1000);
+    return () => window.clearTimeout(timeout);
+  }, [emailResend]);
 
   // Forgot password state
   const [forgotEmail, setForgotEmail] = useState('');
@@ -520,6 +541,10 @@ export default function LoginPage() {
     clearError();
     try {
       const result = await loginWithPassword(em, pw);
+      if (result?.challengeId) {
+        openEmailCode(result, em, true);
+        return;
+      }
       if (result && result.requiresVerification) {
         navigate('/verify-email', {
           state: { userId: result.userId, email: result.email },
@@ -541,6 +566,73 @@ export default function LoginPage() {
         return;
       }
       handleAuthenticatedUser(authUser);
+    } finally {
+      setSigningInEmail(false);
+    }
+  };
+
+  const openEmailCode = (challenge, address, passwordVerified) => {
+    setEmailChallenge({ id: challenge.challengeId, address, passwordVerified });
+    setEmailCode('');
+    setEmailCodeError('');
+    setEmailResend(challenge.resendAfterSeconds ?? 60);
+    go('email-code');
+  };
+
+  const requestEmailSignInCode = async (resend = false) => {
+    const address = resend ? emailChallenge.address : email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) {
+      setEmailErr('Enter the email you registered with.');
+      return;
+    }
+    setSigningInEmail(true);
+    setEmailCodeError('');
+    try {
+      const passwordVerified = resend && emailChallenge.passwordVerified;
+      const response = passwordVerified ? await loginWithPassword(address, password) : await authApi.requestEmailOtp(address, 'login');
+      if (!response) throw new Error(useAuthStore.getState().error || 'Could not request a code.');
+      const challenge = response.data ?? response;
+      if (passwordVerified && !challenge.challengeId && useAuthStore.getState().user) {
+        const user = useAuthStore.getState().user;
+        setEmailChallenge(null);
+        if (!user.businessId && !user.business?.id) {
+          useAuthStore.getState().logout?.();
+          go('email');
+          setEmailErr('This portal is for business accounts only.');
+          return;
+        }
+        setPassword('');
+        handleAuthenticatedUser(user);
+        return;
+      }
+      if (!challenge.challengeId) throw new Error('Return to email sign-in and try again.');
+      openEmailCode(challenge, address, passwordVerified);
+    } catch (error) {
+      const message = error.response?.data?.error?.message || error.message || 'Could not request a code.';
+      if (resend) setEmailCodeError(message);
+      else setEmailErr(message);
+    } finally {
+      setSigningInEmail(false);
+    }
+  };
+
+  const verifyEmailSignInCode = async (event) => {
+    event.preventDefault();
+    setSigningInEmail(true);
+    setEmailCodeError('');
+    try {
+      const user = await useAuthStore.getState().verifyEmailSignIn(emailChallenge.id, emailCode);
+      if (!user?.businessId && !user?.business?.id) {
+        useAuthStore.getState().logout?.();
+        go('email');
+        setEmailErr('This portal is for business accounts only.');
+        return;
+      }
+      setPassword('');
+      setEmailChallenge(null);
+      handleAuthenticatedUser(user);
+    } catch (error) {
+      setEmailCodeError(error.response?.data?.error?.message || error.message || 'Could not verify the code.');
     } finally {
       setSigningInEmail(false);
     }
@@ -570,6 +662,12 @@ export default function LoginPage() {
     clearError();
     try {
       const ok = await loginWithPassword(demo.email, demo.password);
+      if (ok?.challengeId) {
+        setEmail(demo.email);
+        setPassword(demo.password);
+        openEmailCode(ok, demo.email, true);
+        return;
+      }
       if (!ok) {
         showToast(useAuthStore.getState().error || 'Demo account is unavailable right now.');
         return;
@@ -842,9 +940,36 @@ export default function LoginPage() {
                   </button>
                   <div className="alt">
                     <button type="button" className="link" onClick={() => go('phone')}>{t("Use mobile number instead")}</button>
+                    {emailOtpStatus === 'enabled' && <button type="button" className="link" disabled={offline || signingInEmail} onClick={() => requestEmailSignInCode()}>{t('Sign in with an email code')}</button>}
+                    {emailOtpStatus === 'unavailable' && (
+                      <button type="button" className="link" disabled={offline} onClick={() => {
+                        setEmailOtpStatus('loading');
+                        retryEmailOtpStatus(attempt => attempt + 1);
+                      }}>{t('Email code sign-in unavailable. Retry')}</button>
+                    )}
                   </div>
                 </form>
               </section>
+
+              {emailChallenge && <section className={`screen${screen === 'email-code' ? ' on' : ''}`} aria-labelledby="email-code-heading">
+                <button type="button" className="back" disabled={signingInEmail} onClick={() => { setEmailChallenge(null); go('email'); }}>{t('Back')}</button>
+                <h2 className="title" id="email-code-heading">{t('Enter your email code')}</h2>
+                <p className="lede">{t('If this email is eligible, a code will arrive at')} <strong>{emailChallenge.address}</strong>.</p>
+                {!emailChallenge.passwordVerified && <button type="button" className="link" disabled={signingInEmail} onClick={() => {
+                  setEmailChallenge(null);
+                  go('email');
+                  document.getElementById('hl-pw')?.focus();
+                }}>{t('First time using email? Sign in with your password to verify it.')}</button>}
+                <form className="form" onSubmit={verifyEmailSignInCode}>
+                  <label htmlFor="signin-email-code">{t('6-digit code')}</label>
+                  <div className="field"><input id="signin-email-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={emailCode} onChange={event => setEmailCode(event.target.value.replace(/\D/g, ''))} /></div>
+                  {emailCodeError && <p className="msg show" role="alert">{emailCodeError}</p>}
+                  <button className="btn" type="submit" disabled={offline || signingInEmail || emailCode.length !== 6}>{t('Verify and sign in')}</button>
+                  <button className="link" type="button" disabled={offline || signingInEmail || emailResend > 0} onClick={() => requestEmailSignInCode(true)}>
+                    {emailResend ? `${t('Resend in')} ${emailResend}s` : t('Send a new code')}
+                  </button>
+                </form>
+              </section>}
 
               {/* 3b · Forgot password */}
               <section

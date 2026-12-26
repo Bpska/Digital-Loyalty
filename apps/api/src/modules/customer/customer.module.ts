@@ -7,9 +7,10 @@ import { CustomerService } from './customer.service';
 import { LaneMapSearchController } from './lane-map-search.controller';
 import { LaneMapSearchService } from './lane-map-search.service';
 import { CustomerOrdersRepository } from './repositories/customer-orders.repository';
+import { IdentityModule } from '../identity/identity.module';
 
 @Module({
-  imports: [RedisModule, SupportModule],
+  imports: [RedisModule, SupportModule, IdentityModule],
   controllers: [CustomerController, CustomerCheckInController, LaneMapSearchController],
   providers: [CustomerOrdersRepository, CustomerService, LaneMapSearchService],
 })

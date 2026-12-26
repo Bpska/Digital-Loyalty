@@ -9,6 +9,8 @@ final class FakeAuthRepository implements AuthRepository {
     required String email,
     required String phone,
     required String password,
+    String? emailChallengeId,
+    String? emailCode,
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 350));
     return AuthSession(
@@ -27,6 +29,17 @@ final class FakeAuthRepository implements AuthRepository {
       ),
     );
   }
+
+  @override
+  Future<bool> emailOtpEnabled() async => false;
+
+  @override
+  Future<EmailOtpChallenge> requestEmailOtp(String email, {required bool registering}) =>
+      throw UnsupportedError('Email codes require the HeyLane API.');
+
+  @override
+  Future<AuthSession> verifyEmailSignIn(String challengeId, String code) =>
+      throw UnsupportedError('Email codes require the HeyLane API.');
   @override
   Future<AuthSession> login({
     required String email,
