@@ -2,9 +2,12 @@ import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/features/vibes/vibe_photo.dart';
 import 'package:scanloyal_customer/features/nearby/domain/directory_category.dart';
 import 'package:scanloyal_customer/features/nearby/presentation/circle_picks_provider.dart';
+import 'package:scanloyal_customer/core/config/app_environment.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:scanloyal_customer/core/location/user_location_provider.dart';
+import 'package:scanloyal_customer/core/maps/google_maps_availability.dart';
 import 'package:scanloyal_customer/core/utils/time_format.dart';
+import 'package:scanloyal_customer/widgets/heylane_street_tile_map.dart';
 import 'package:scanloyal_customer/features/dashboard/presentation/dashboard_controller.dart';
 import 'package:scanloyal_customer/features/salon/presentation/salon_service_suite.dart';
 import 'dart:async';
@@ -260,14 +263,30 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
 
   double? get _effectiveLat {
     final v = _profileData?['latitude'];
-    if (v is num) return v.toDouble();
-    return double.tryParse(v?.toString() ?? '') ?? widget.latitude;
+    final lngRaw = _profileData?['longitude'];
+    final parsedLat = v is num ? v.toDouble() : double.tryParse(v?.toString() ?? '');
+    final parsedLng = lngRaw is num ? lngRaw.toDouble() : double.tryParse(lngRaw?.toString() ?? '');
+    if (parsedLat != null && !(parsedLat == 0 && (parsedLng ?? 0) == 0)) {
+      return parsedLat;
+    }
+    if (widget.latitude != null && !(widget.latitude == 0 && (widget.longitude ?? 0) == 0)) {
+      return widget.latitude;
+    }
+    return null;
   }
 
   double? get _effectiveLng {
     final v = _profileData?['longitude'];
-    if (v is num) return v.toDouble();
-    return double.tryParse(v?.toString() ?? '') ?? widget.longitude;
+    final latRaw = _profileData?['latitude'];
+    final parsedLng = v is num ? v.toDouble() : double.tryParse(v?.toString() ?? '');
+    final parsedLat = latRaw is num ? latRaw.toDouble() : double.tryParse(latRaw?.toString() ?? '');
+    if (parsedLng != null && !(parsedLng == 0 && (parsedLat ?? 0) == 0)) {
+      return parsedLng;
+    }
+    if (widget.longitude != null && !(widget.longitude == 0 && (widget.latitude ?? 0) == 0)) {
+      return widget.longitude;
+    }
+    return null;
   }
 
   String get _effectivePhone {
@@ -2708,6 +2727,9 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
     final lat = _effectiveLat;
     final lng = _effectiveLng;
     final hasCoords = lat != null && lng != null;
+    final mapsConfigured =
+        (ref.watch(googleMapsConfiguredProvider).value ?? false) || kGoogleMapsKey.isNotEmpty;
+    final isDark = context.heyLane.isDark;
     final rawHours = (_profileData?['openingHours']?.toString().trim().isNotEmpty == true)
         ? _profileData!['openingHours'].toString().trim()
         : ((widget.openingHours != null && widget.openingHours!.trim().isNotEmpty)
@@ -2732,14 +2754,15 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
             borderRadius: BorderRadius.circular(24),
             child: Stack(
               children: [
-                if (hasCoords)
+                if (hasCoords && mapsConfigured)
                   Positioned.fill(
                     child: GoogleMap(
-                      key: ValueKey('place-mini-map-$lat-$lng'),
+                      key: ValueKey('place-mini-map-$lat-$lng-${isDark ? 'dark' : 'day'}'),
                       initialCameraPosition: CameraPosition(
                         target: LatLng(lat, lng),
                         zoom: 15.2,
                       ),
+                      style: isDark ? heylaneGoogleMapNightStyle : heylaneGoogleMapDayStyle,
                       mapType: MapType.normal,
                       gestureRecognizers: <Factory<OneSequenceGestureRecognizer>>{
                         Factory<OneSequenceGestureRecognizer>(
@@ -2776,6 +2799,24 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                           ),
                         ),
                       },
+                    ),
+                  )
+                else if (hasCoords)
+                  Positioned.fill(
+                    child: HeyLaneStreetTileMap(
+                      center: LatLng(lat, lng),
+                      zoom: 15.2,
+                      isDark: isDark,
+                      onMapTap: () => Navigator.of(context, rootNavigator: true).push(
+                        MaterialPageRoute(
+                          builder: (_) => _FullPlaceMapScreen(
+                            placeName: widget.placeName,
+                            address: _effectiveAddress,
+                            target: LatLng(lat, lng),
+                            onDirections: _openDirections,
+                          ),
+                        ),
+                      ),
                     ),
                   )
                 else ...[
@@ -3443,7 +3484,7 @@ class _RoutePreviewPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-class _FullPlaceMapScreen extends StatelessWidget {
+class _FullPlaceMapScreen extends ConsumerWidget {
   final String placeName;
   final String address;
   final LatLng target;
@@ -3457,7 +3498,10 @@ class _FullPlaceMapScreen extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mapsConfigured =
+        (ref.watch(googleMapsConfiguredProvider).value ?? false) || kGoogleMapsKey.isNotEmpty;
+    final isDark = context.heyLane.isDark;
     return Scaffold(
       appBar: AppBar(
         backgroundColor: context.heyLane.surface,
@@ -3486,21 +3530,39 @@ class _FullPlaceMapScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: GoogleMap(
-        initialCameraPosition: CameraPosition(target: target, zoom: 16),
-        myLocationEnabled: true,
-        myLocationButtonEnabled: true,
-        zoomControlsEnabled: true,
-        mapToolbarEnabled: true,
-        markers: {
-          Marker(
-            markerId: const MarkerId('place_full'),
-            position: target,
-            infoWindow: InfoWindow(title: placeName, snippet: address),
-            icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueGreen),
-          ),
-        },
-      ),
+      body: mapsConfigured
+          ? GoogleMap(
+              initialCameraPosition: CameraPosition(target: target, zoom: 16),
+              style: isDark ? heylaneGoogleMapNightStyle : heylaneGoogleMapDayStyle,
+              myLocationEnabled: true,
+              myLocationButtonEnabled: true,
+              zoomControlsEnabled: true,
+              mapToolbarEnabled: true,
+              markers: {
+                Marker(
+                  markerId: const MarkerId('place_full'),
+                  position: target,
+                  infoWindow: InfoWindow(title: placeName, snippet: address),
+                  icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueGreen),
+                ),
+              },
+            )
+          : HeyLaneStreetTileMap(
+              center: target,
+              zoom: 16,
+              isDark: isDark,
+              interactive: true,
+              showZoomControls: true,
+              pins: [
+                StreetTilePin(
+                  id: 'place_full',
+                  position: target,
+                  selected: true,
+                  color: HeyLaneColors.emerald,
+                  onTap: onDirections,
+                ),
+              ],
+            ),
     );
   }
 }

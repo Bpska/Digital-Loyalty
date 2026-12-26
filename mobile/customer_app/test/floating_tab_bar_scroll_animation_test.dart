@@ -96,4 +96,64 @@ void main() {
       expect(collapsedHomeCenterDx, closeTo(glassCenterDx, 1.0));
     },
   );
+
+  testWidgets(
+    'HeyLaneFloatingTabBar selector pill smoothly slides both from Home and back to Home even when glass variant toggles',
+    (tester) async {
+      HeyLaneTab currentTab = HeyLaneTab.home;
+      late StateSetter setHostState;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) {
+                setHostState = setState;
+                return Stack(
+                  children: [
+                    HeyLaneFloatingTabBar(
+                      activeTab: currentTab,
+                      variant: currentTab == HeyLaneTab.home
+                          ? TabBarGlassVariant.fallback
+                          : TabBarGlassVariant.day,
+                      onTabSelected: (tab) => setState(() => currentTab = tab),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      );
+
+      final pillFinder = find.byKey(const ValueKey('floating-tab-pill'));
+      final homeDx = tester.getTopLeft(pillFinder).dx;
+
+      // Move from Home -> Passes
+      setHostState(() => currentTab = HeyLaneTab.passes);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 120));
+      final midToPassesDx = tester.getTopLeft(pillFinder).dx;
+
+      await tester.pumpAndSettle();
+      final passesDx = tester.getTopLeft(pillFinder).dx;
+
+      expect(passesDx, greaterThan(homeDx + 100));
+      expect(midToPassesDx, greaterThan(homeDx + 10));
+      expect(midToPassesDx, lessThan(passesDx - 10));
+
+      // Move back Passes -> Home
+      setHostState(() => currentTab = HeyLaneTab.home);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 120));
+      final midToHomeDx = tester.getTopLeft(pillFinder).dx;
+
+      await tester.pumpAndSettle();
+      final settledHomeDx = tester.getTopLeft(pillFinder).dx;
+
+      expect(settledHomeDx, closeTo(homeDx, 0.5));
+      expect(midToHomeDx, lessThan(passesDx - 10));
+      expect(midToHomeDx, greaterThan(homeDx + 10));
+    },
+  );
 }

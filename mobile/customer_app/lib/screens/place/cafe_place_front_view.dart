@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -12,6 +11,8 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:scanloyal_customer/core/config/app_environment.dart';
 import 'package:scanloyal_customer/core/image/image_url_optimizer.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
+import 'package:scanloyal_customer/core/maps/google_maps_availability.dart';
+import 'package:scanloyal_customer/widgets/heylane_street_tile_map.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/ordering_providers.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/table_menu_ordering_screen.dart';
 import 'package:scanloyal_customer/screens/place/salon_services_screen.dart';
@@ -1928,54 +1929,65 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
                 const SizedBox(width: 9),
                 Expanded(
                   flex: 13,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFECEFE9),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: borderColor),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        if (widget.latitude != null &&
-                            widget.longitude != null &&
-                            kGoogleMapsKey.isNotEmpty)
-                          GoogleMap(
-                            key: ValueKey('cafe-mini-map-${widget.latitude}-${widget.longitude}'),
-                            initialCameraPosition: CameraPosition(
-                              target: LatLng(widget.latitude!, widget.longitude!),
-                              zoom: 15.0,
-                            ),
-                            gestureRecognizers: <Factory<OneSequenceGestureRecognizer>>{
-                              Factory<OneSequenceGestureRecognizer>(
-                                EagerGestureRecognizer.new,
-                              ),
-                            },
-                            zoomControlsEnabled: false,
-                            scrollGesturesEnabled: false,
-                            zoomGesturesEnabled: false,
-                            rotateGesturesEnabled: false,
-                            tiltGesturesEnabled: false,
-                            myLocationButtonEnabled: false,
-                            mapToolbarEnabled: false,
-                            onTap: (_) => widget.onOpenFullMap(),
-                            markers: {
-                              Marker(
-                                markerId: const MarkerId('cafe-pin'),
-                                position: LatLng(widget.latitude!, widget.longitude!),
-                                icon: BitmapDescriptor.defaultMarkerWithHue(
-                                  BitmapDescriptor.hueGreen,
+                  child: Builder(
+                    builder: (context) {
+                      final hasValidCoords = widget.latitude != null &&
+                          widget.longitude != null &&
+                          !(widget.latitude == 0 && widget.longitude == 0);
+                      final mapsConfigured =
+                          (ref.watch(googleMapsConfiguredProvider).value ?? false) ||
+                          kGoogleMapsKey.isNotEmpty;
+                      final isDark = context.heyLane.isDark;
+                      return Container(
+                        decoration: BoxDecoration(
+                          color: isDark ? const Color(0xFF19221F) : const Color(0xFFECEFE9),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: borderColor),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            if (hasValidCoords && mapsConfigured)
+                              GoogleMap(
+                                key: ValueKey('cafe-mini-map-${widget.latitude}-${widget.longitude}-${isDark ? 'dark' : 'day'}'),
+                                initialCameraPosition: CameraPosition(
+                                  target: LatLng(widget.latitude!, widget.longitude!),
+                                  zoom: 15.0,
                                 ),
+                                style: isDark ? heylaneGoogleMapNightStyle : heylaneGoogleMapDayStyle,
+                                gestureRecognizers: <Factory<OneSequenceGestureRecognizer>>{
+                                  Factory<OneSequenceGestureRecognizer>(
+                                    EagerGestureRecognizer.new,
+                                  ),
+                                },
+                                zoomControlsEnabled: false,
+                                scrollGesturesEnabled: false,
+                                zoomGesturesEnabled: false,
+                                rotateGesturesEnabled: false,
+                                tiltGesturesEnabled: false,
+                                myLocationButtonEnabled: false,
+                                mapToolbarEnabled: false,
+                                onTap: (_) => widget.onOpenFullMap(),
+                                markers: {
+                                  Marker(
+                                    markerId: const MarkerId('cafe-pin'),
+                                    position: LatLng(widget.latitude!, widget.longitude!),
+                                    icon: BitmapDescriptor.defaultMarkerWithHue(
+                                      BitmapDescriptor.hueGreen,
+                                    ),
+                                  ),
+                                },
+                              )
+                            else
+                              HeyLaneStreetTileMap(
+                                center: hasValidCoords
+                                    ? LatLng(widget.latitude!, widget.longitude!)
+                                    : null,
+                                zoom: 15.0,
+                                isDark: isDark,
+                                onMapTap: hasValidCoords ? widget.onOpenFullMap : widget.onDirections,
                               ),
-                            },
-                          )
-                        else
-                          _CafeStreetMiniMap(
-                            latitude: widget.latitude,
-                            longitude: widget.longitude,
-                            onTap: widget.onDirections,
-                          ),
                         Positioned(
                           left: 6,
                           right: 6,
@@ -2012,8 +2024,10 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
                             ),
                           ),
                         ),
-                      ],
-                    ),
+                          ],
+                        ),
+                      );
+                    },
                   ),
                 ),
               ],
@@ -3168,167 +3182,4 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
       ),
     );
   }
-}
-
-class _CafeStreetMiniMap extends StatelessWidget {
-  const _CafeStreetMiniMap({
-    required this.latitude,
-    required this.longitude,
-    required this.onTap,
-  });
-
-  final double? latitude;
-  final double? longitude;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final lat = latitude;
-    final lng = longitude;
-
-    if (lat == null || lng == null) {
-      return GestureDetector(
-        onTap: onTap,
-        child: CustomPaint(
-          painter: _SoftStreetGridPainter(),
-          child: const Center(
-            child: Icon(Icons.location_on_rounded, size: 32, color: _cafeForest),
-          ),
-        ),
-      );
-    }
-
-    const int zoom = 15;
-    const double tileSize = 256.0;
-    final n = math.pow(2, zoom).toDouble();
-    final xFloat = (lng + 180.0) / 360.0 * n;
-    final latRad = lat * math.pi / 180.0;
-    final yFloat =
-        (1.0 - math.log(math.tan(latRad) + 1.0 / math.cos(latRad)) / math.pi) /
-            2.0 *
-            n;
-    final cx = xFloat.floor();
-    final cy = yFloat.floor();
-    final fx = xFloat - cx;
-    final fy = yFloat - cy;
-    final maxTile = n.toInt();
-
-    return GestureDetector(
-      onTap: onTap,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final w = constraints.maxWidth;
-          final h = constraints.maxHeight;
-          final tiles = <Widget>[];
-          for (var dy = -1; dy <= 1; dy++) {
-            for (var dx = -1; dx <= 1; dx++) {
-              final tx = ((cx + dx) % maxTile + maxTile) % maxTile;
-              final ty = (cy + dy).clamp(0, maxTile - 1);
-              final left = w / 2 + (dx - fx) * tileSize;
-              final top = h / 2 + (dy - fy) * tileSize;
-              tiles.add(
-                Positioned(
-                  left: left,
-                  top: top,
-                  width: tileSize,
-                  height: tileSize,
-                  child: Image.network(
-                    'https://a.basemaps.cartocdn.com/rastertiles/voyager/$zoom/$tx/$ty.png',
-                    width: tileSize,
-                    height: tileSize,
-                    fit: BoxFit.cover,
-                    headers: const {'User-Agent': 'HeyLaneCustomer/1.0'},
-                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                  ),
-                ),
-              );
-            }
-          }
-
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-              CustomPaint(painter: _SoftStreetGridPainter()),
-              ...tiles,
-              Center(
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.25),
-                          blurRadius: 8,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: const Icon(
-                      Icons.location_on_rounded,
-                      size: 32,
-                      color: Color(0xFF168A4A),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _SoftStreetGridPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final bg = Paint()..color = const Color(0xFFEDEFE8);
-    canvas.drawRect(Offset.zero & size, bg);
-
-    final blockPaint = Paint()..color = const Color(0xFFE3E8DE);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(size.width * 0.08, size.height * 0.14, size.width * 0.34, size.height * 0.32),
-        const Radius.circular(6),
-      ),
-      blockPaint,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(size.width * 0.54, size.height * 0.42, size.width * 0.36, size.height * 0.36),
-        const Radius.circular(6),
-      ),
-      blockPaint,
-    );
-
-    final road = Paint()
-      ..color = Colors.white
-      ..strokeWidth = 6
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke;
-    canvas.drawLine(
-      Offset(0, size.height * 0.36),
-      Offset(size.width, size.height * 0.62),
-      road,
-    );
-    canvas.drawLine(
-      Offset(size.width * 0.48, 0),
-      Offset(size.width * 0.38, size.height),
-      road,
-    );
-
-    final subRoad = Paint()
-      ..color = Colors.white.withValues(alpha: 0.75)
-      ..strokeWidth = 3
-      ..style = PaintingStyle.stroke;
-    canvas.drawLine(
-      Offset(0, size.height * 0.78),
-      Offset(size.width * 0.7, size.height * 0.1),
-      subRoad,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

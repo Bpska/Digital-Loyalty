@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:scanloyal_customer/core/layout/responsive_layout.dart';
-import 'package:scanloyal_customer/core/config/app_environment.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
@@ -11,8 +10,6 @@ import 'dart:ui' show ImageFilter;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
-import 'package:flutter/services.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:share_plus/share_plus.dart';
@@ -35,17 +32,14 @@ import 'package:scanloyal_customer/theme/heylane_radius.dart';
 import 'package:scanloyal_customer/widgets/heylane_icon.dart';
 import 'package:scanloyal_customer/widgets/heylane_avatar.dart';
 import 'package:scanloyal_customer/widgets/heylane_image.dart';
+import 'package:scanloyal_customer/core/maps/google_maps_availability.dart';
 import 'package:scanloyal_customer/screens/search/search_screen.dart';
 import 'package:scanloyal_customer/screens/place/place_page_placeholder.dart';
 import 'package:scanloyal_customer/core/storage/saved_places_store.dart';
+import 'package:scanloyal_customer/widgets/heylane_street_tile_map.dart';
 
-final googleMapsConfiguredProvider = FutureProvider<bool>((ref) async {
-  if (kIsWeb) return kGoogleMapsKey.isNotEmpty;
-  if (defaultTargetPlatform == TargetPlatform.iOS) return true;
-  if (defaultTargetPlatform != TargetPlatform.android) return false;
-  const channel = MethodChannel('com.heylane.customer/maps');
-  return await channel.invokeMethod<bool>('isConfigured') ?? false;
-});
+export 'package:scanloyal_customer/core/maps/google_maps_availability.dart'
+    show googleMapsConfiguredProvider;
 
 /// Place data model for Lane Maps
 class MapPlaceItem {
@@ -745,7 +739,9 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
                   onChanged: (val) {
                     // ignore: deprecated_member_use
                     _mapController?.setMapStyle(
-                      val && _mapType == MapType.normal ? _nightMapStyle : null,
+                      _mapType == MapType.normal
+                          ? (val ? heylaneGoogleMapNightStyle : heylaneGoogleMapDayStyle)
+                          : null,
                     );
                     setState(() => _nightMapOverride = val);
                     setModalState(() {});
@@ -1261,8 +1257,8 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
                   zoomControlsEnabled: false,
                   mapToolbarEnabled: false,
                   mapType: _mapType,
-                  style: isNightMap && _mapType == MapType.normal
-                      ? _nightMapStyle
+                  style: _mapType == MapType.normal
+                      ? (isNightMap ? heylaneGoogleMapNightStyle : heylaneGoogleMapDayStyle)
                       : null,
                   markers: googleMarkers,
                   polylines: googlePolylines,
@@ -1289,23 +1285,47 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
                   },
                 )
               else if (!mapConfiguration.isLoading)
-                Align(
-                  alignment: const Alignment(0, -.05),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          context.tr(
-                            'Google Maps is unavailable in this build',
+                Positioned.fill(
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      HeyLaneStreetTileMap(
+                        center: initialCamera.target,
+                        zoom: _currentZoom,
+                        isDark: isNightMap,
+                        interactive: true,
+                        userLocation: savedLocation != null
+                            ? LatLng(savedLocation.latitude, savedLocation.longitude)
+                            : null,
+                        pins: visiblePlaces
+                            .map(
+                              (place) => StreetTilePin(
+                                id: place.id,
+                                position: place.point,
+                                selected: selectedPlace?.id == place.id,
+                                color: selectedPlace?.id == place.id
+                                    ? HeyLaneColors.emerald
+                                    : _colorForCategory(place.categoryKey),
+                                onTap: () => _onPinTapped(place, visiblePlaces),
+                              ),
+                            )
+                            .toList(growable: false),
+                        onMapTap: () {
+                          if (_selectedPlace != null) {
+                            _previewAutoTimer?.cancel();
+                            setState(() => _selectedPlace = null);
+                          }
+                        },
+                      ),
+                      Positioned(
+                        top: topPadding + 108,
+                        left: HeyLaneSpacing.screenMargin,
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: context.heyLane.surface.withValues(alpha: 0.94),
+                            visualDensity: VisualDensity.compact,
                           ),
-                          textAlign: TextAlign.center,
-                          style: HeyLaneType.body(color: context.heyLane.text),
-                        ),
-                        const SizedBox(height: 8),
-                        OutlinedButton.icon(
-                          icon: const Icon(Icons.open_in_new),
+                          icon: const Icon(Icons.open_in_new, size: 15),
                           label: Text(context.tr('Open Google Maps')),
                           onPressed: () => launchUrl(
                             Uri.https('www.google.com', '/maps/@', {
@@ -1318,8 +1338,8 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
                             mode: LaunchMode.externalApplication,
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               // 2. TOP SCRIM (Gradient for header readability)
@@ -2197,13 +2217,20 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
     }
   }
 
-  static const _nightMapStyle = '''[
-    {"elementType":"geometry","stylers":[{"color":"#19221f"}]},
-    {"elementType":"labels.text.fill","stylers":[{"color":"#b1c0b7"}]},
-    {"elementType":"labels.text.stroke","stylers":[{"color":"#101715"}]},
-    {"featureType":"road","elementType":"geometry","stylers":[{"color":"#34443c"}]},
-    {"featureType":"water","elementType":"geometry","stylers":[{"color":"#101d24"}]}
-  ]''';
+  static Color _colorForCategory(String categoryKey) {
+    switch (categoryKey) {
+      case 'cafe':
+        return const Color(0xFFF57C00);
+      case 'salon':
+        return const Color(0xFF7E57C2);
+      case 'kirana':
+        return const Color(0xFFFBC02D);
+      case 'hotel':
+        return const Color(0xFF1976D2);
+      default:
+        return const Color(0xFFE53935);
+    }
+  }
 
   Widget _buildCircleMapControl({
     required HeyLaneIconName icon,
