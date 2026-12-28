@@ -1,9 +1,11 @@
 import { Type } from "class-transformer";
 import {
   IsArray,
+  IsBoolean,
   IsIn,
   IsInt,
   IsNumber,
+  IsObject,
   IsOptional,
   IsString,
   IsUUID,
@@ -50,4 +52,23 @@ export class CreateSoftwarePlanDto {
   @Max(21474836)
   priceYearly?: number;
   @IsOptional() @IsArray() @IsString({ each: true }) features?: string[];
+  @IsOptional() @IsObject() limits?: Record<string, unknown>;
+  @IsOptional() @IsBoolean() isActive?: boolean;
+}
+
+export class UpdateSoftwarePlanDto {
+  @IsOptional() @IsString() @Length(2, 100) name?: string;
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(21474836)
+  priceMonthly?: number;
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(21474836)
+  priceYearly?: number | null;
+  @IsOptional() @IsArray() @IsString({ each: true }) features?: string[];
+  @IsOptional() @IsObject() limits?: Record<string, unknown>;
+  @IsOptional() @IsBoolean() isActive?: boolean;
 }

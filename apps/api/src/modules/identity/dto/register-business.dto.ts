@@ -64,4 +64,21 @@ export class RegisterBusinessDto {
 
   @IsOptional() @IsUUID() emailChallengeId?: string;
   @IsOptional() @Matches(/^\d{6}$/) emailCode?: string;
+
+  @ApiProperty({ required: false, description: 'Selected software plan ID' })
+  @IsOptional()
+  @IsUUID()
+  planId?: string;
+
+  @ApiProperty({ required: false, description: 'Selected software plan code' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  planCode?: string;
+
+  @ApiProperty({ required: false, description: 'Optional 15-character business GSTIN' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(15)
+  gstin?: string;
 }

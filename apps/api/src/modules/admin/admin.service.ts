@@ -1,5 +1,5 @@
 import { saveMediaImage } from '../../common/media-image';
-import { HttpStatus, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
+import { ConflictException, HttpStatus, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { AuditService } from '../../common/audit/audit.service';
 import { sanitizeAuditValue } from '../../common/audit/audit-sanitizer';
 import { DomainException } from '../../common/errors/domain.exception';
@@ -471,8 +471,15 @@ export class AdminService {
   // 4. Real Plans & Subscriptions
   // ─────────────────────────────────────────────────────────────────────────────
   async getPlans() {
-    return this.prisma.plan.findMany({
+    const plans = await this.prisma.plan.findMany({
       orderBy: { priceMonthly: 'asc' },
+    });
+    return plans.filter((p) => {
+      const limits =
+        p.limits && typeof p.limits === 'object' && !Array.isArray(p.limits)
+          ? (p.limits as Record<string, unknown>)
+          : {};
+      return limits.archived !== true;
     });
   }
 
@@ -510,6 +517,20 @@ export class AdminService {
       isActive?: boolean;
     },
   ) {
+    let mergedLimits: Record<string, unknown> | undefined;
+    if (data.limits && typeof data.limits === 'object') {
+      const existing = await this.prisma.plan.findUnique({
+        where: { id },
+        select: { limits: true },
+      });
+      const existingLimits =
+        existing?.limits &&
+        typeof existing.limits === 'object' &&
+        !Array.isArray(existing.limits)
+          ? (existing.limits as Record<string, unknown>)
+          : {};
+      mergedLimits = { ...existingLimits, ...data.limits };
+    }
     return this.prisma.plan.update({
       where: { id },
       data: {
@@ -517,15 +538,59 @@ export class AdminService {
         ...(data.priceMonthly !== undefined ? { priceMonthly: data.priceMonthly } : {}),
         ...(data.priceYearly !== undefined ? { priceYearly: data.priceYearly } : {}),
         ...(data.features ? { features: data.features } : {}),
-        ...(data.limits && typeof data.limits === 'object' ? { limits: data.limits as any } : {}),
+        ...(mergedLimits ? { limits: mergedLimits as any } : {}),
         ...(typeof data.isActive === 'boolean' ? { isActive: data.isActive } : {}),
       },
     });
   }
 
-  async deletePlan(id: string) {
+  async deletePlan(id: string, permanent = false) {
+    if (permanent) {
+      const existing = await this.prisma.plan.findUnique({
+        where: { id },
+        select: {
+          id: true,
+          name: true,
+          limits: true,
+          _count: { select: { subscriptions: true, softwarePayments: true } },
+        },
+      });
+      if (!existing) {
+        throw new NotFoundException('Plan not found');
+      }
+      if (existing._count.subscriptions === 0 && existing._count.softwarePayments === 0) {
+        await this.prisma.plan.delete({ where: { id } });
+        return { success: true, deleted: true };
+      }
+      const activeSubs = await this.prisma.subscription.count({
+        where: {
+          planId: id,
+          deletedAt: null,
+          status: { in: ['TRIAL', 'ACTIVE', 'PAST_DUE'] },
+        },
+      });
+      if (activeSubs > 0) {
+        throw new ConflictException(
+          `Cannot delete "${existing.name}" because ${activeSubs} active business subscription(s) currently use it. Hide it instead.`,
+        );
+      }
+      const existingLimits =
+        existing.limits &&
+        typeof existing.limits === 'object' &&
+        !Array.isArray(existing.limits)
+          ? (existing.limits as Record<string, unknown>)
+          : {};
+      await this.prisma.plan.update({
+        where: { id },
+        data: {
+          isActive: false,
+          limits: { ...existingLimits, archived: true } as any,
+        },
+      });
+      return { success: true, deleted: true, archived: true };
+    }
     await this.prisma.plan.update({ where: { id }, data: { isActive: false } });
-    return { success: true };
+    return { success: true, deleted: false };
   }
 
   async getSubscriptions() {

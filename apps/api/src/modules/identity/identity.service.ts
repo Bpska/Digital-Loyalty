@@ -2,7 +2,7 @@ import { getStaffPanelAccess } from '../staff-panels/staff-panel-access';
 import { createHash, randomBytes, randomInt } from 'node:crypto';
 import { mkdir, writeFile, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
-import { HttpStatus, Injectable, Optional } from '@nestjs/common';
+import { HttpStatus, Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { ClientPlatform, MembershipRole, type Prisma } from '@prisma/client';
@@ -48,6 +48,8 @@ type LoginUser = Prisma.UserGetPayload<{ include: typeof loginUserInclude }>;
 
 @Injectable()
 export class IdentityService {
+  private readonly logger = new Logger(IdentityService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
@@ -130,6 +132,20 @@ export class IdentityService {
     const slugBase = businessName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     const rawCategory = dto.category.trim();
     const isRestroHotelBundle = /^restro[_ -]?hotel$/i.test(rawCategory);
+    const planIdTrimmed = dto.planId?.trim();
+    const planCodeTrimmed = dto.planCode?.trim();
+    const selectedPlan =
+      planIdTrimmed || planCodeTrimmed
+        ? await this.prisma.plan.findFirst({
+            where: {
+              isActive: true,
+              ...(planIdTrimmed
+                ? { id: planIdTrimmed }
+                : { code: { equals: planCodeTrimmed!, mode: 'insensitive' } }),
+            },
+            select: { id: true, code: true, name: true },
+          })
+        : null;
     const nowMs = Date.now();
     const businessSpecs = isRestroHotelBundle
       ? [
@@ -154,6 +170,15 @@ export class IdentityService {
             membershipCreatedAt: new Date(nowMs),
           },
         ];
+
+    const cleanGstin = dto.gstin?.trim().toUpperCase();
+    const validGstin =
+      cleanGstin && /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(cleanGstin)
+        ? cleanGstin
+        : null;
+    const gstinTaken = validGstin
+      ? await this.prisma.business.findUnique({ where: { gstin: validGstin }, select: { id: true } })
+      : null;
 
     const { user, createdBusinesses } = await this.prisma.$transaction(async (transaction) => {
       if (challenge) await this.emailOtp!.consume(transaction, challenge);
@@ -192,6 +217,7 @@ export class IdentityService {
             name: businessName,
             slug,
             category: spec.category,
+            ...(validGstin && !gstinTaken && spec.id === businessSpecs[0]?.id ? { gstin: validGstin } : {}),
             status: 'ACTIVE',
           },
         });
@@ -204,6 +230,21 @@ export class IdentityService {
             createdAt: spec.membershipCreatedAt,
           },
         });
+        if (selectedPlan) {
+          const periodStart = new Date(nowMs);
+          const trialEnd = new Date(nowMs + 14 * 24 * 60 * 60 * 1000);
+          await transaction.subscription.create({
+            data: {
+              id: uuidv7(),
+              businessId: spec.id,
+              planId: selectedPlan.id,
+              status: 'TRIAL',
+              currentPeriodStart: periodStart,
+              currentPeriodEnd: trialEnd,
+              trialEndsAt: trialEnd,
+            },
+          });
+        }
         await transaction.outboxEvent.create({
           data: {
             id: uuidv7(),
@@ -268,9 +309,11 @@ export class IdentityService {
           businessName: primaryBusiness.name,
           businessCode: primaryBusiness.businessCode,
           businessAddress: dto.address || '',
+          businessGstin: validGstin,
           ownerName: user.name,
           ownerPhone: user.phone,
           ownerEmail: user.email,
+          planId: selectedPlan?.id ?? null,
         });
         registrationInvoice = {
           id: inv.id,
@@ -280,7 +323,10 @@ export class IdentityService {
           emailStatus: inv.emailStatus,
           emailedTo: inv.emailedTo,
         };
-      } catch {
+      } catch (err) {
+        this.logger.warn(
+          `Registration invoice failed for business ${primaryBusiness.id}: ${err instanceof Error ? err.message : String(err)}`,
+        );
         registrationInvoice = null;
       }
     }

@@ -141,6 +141,71 @@ const DEFAULT_NOTES_NONGST = [
   "Questions about this invoice: contact@logisaar.com · +91 85960 72510.",
 ];
 
+const GST_STATE_MAP: Record<string, string> = {
+  "01": "Jammu & Kashmir",
+  "02": "Himachal Pradesh",
+  "03": "Punjab",
+  "04": "Chandigarh",
+  "05": "Uttarakhand",
+  "06": "Haryana",
+  "07": "Delhi",
+  "08": "Rajasthan",
+  "09": "Uttar Pradesh",
+  "10": "Bihar",
+  "11": "Sikkim",
+  "12": "Arunachal Pradesh",
+  "13": "Nagaland",
+  "14": "Manipur",
+  "15": "Mizoram",
+  "16": "Tripura",
+  "17": "Meghalaya",
+  "18": "Assam",
+  "19": "West Bengal",
+  "20": "Jharkhand",
+  "21": "Odisha",
+  "22": "Chhattisgarh",
+  "23": "Madhya Pradesh",
+  "24": "Gujarat",
+  "26": "Dadra & Nagar Haveli and Daman & Diu",
+  "27": "Maharashtra",
+  "29": "Karnataka",
+  "30": "Goa",
+  "31": "Lakshadweep",
+  "32": "Kerala",
+  "33": "Tamil Nadu",
+  "34": "Puducherry",
+  "35": "Andaman & Nicobar Islands",
+  "36": "Telangana",
+  "37": "Andhra Pradesh",
+  "38": "Ladakh",
+};
+
+function resolveBuyerStateLabel(opts: {
+  gstin?: string | null;
+  branchState?: string | null;
+  address?: string | null;
+  defaultState: string;
+  defaultStateCode: string;
+}): string {
+  const gstin = opts.gstin?.trim().toUpperCase();
+  if (gstin && gstin.length >= 2) {
+    const code = gstin.slice(0, 2);
+    if (GST_STATE_MAP[code]) {
+      return `${GST_STATE_MAP[code]} (${code})`;
+    }
+  }
+  const haystack = `${opts.branchState || ""} ${opts.address || ""}`.toLowerCase();
+  for (const [code, name] of Object.entries(GST_STATE_MAP)) {
+    if (haystack.includes(name.toLowerCase())) {
+      return `${name} (${code})`;
+    }
+  }
+  if (opts.branchState?.trim()) {
+    return opts.branchState.trim();
+  }
+  return `${opts.defaultState} (${opts.defaultStateCode})`;
+}
+
 @Injectable()
 export class PlatformBillingService {
   private readonly logger = new Logger(PlatformBillingService.name);
@@ -268,6 +333,7 @@ export class PlatformBillingService {
         highlighted: Boolean(limits.highlighted),
         sacCode: String(limits.sacCode || config.defaultSacCode || "997331"),
         summarySubtitle: String(limits.summarySubtitle || ""),
+        highlightNote: String(limits.highlightNote || limits.delta || ""),
         sortOrder: Number(limits.sortOrder ?? 0),
         features,
         limits,
@@ -477,15 +543,79 @@ export class PlatformBillingService {
     gatewayOrderId?: string | null;
     amountOverridePaise?: number;
   }) {
-    const cfg = await this.getConfig();
+    const [cfg, biz] = await Promise.all([
+      this.getConfig(),
+      this.prisma.business.findUnique({
+        where: { id: params.businessId },
+        include: {
+          branches: {
+            where: { deletedAt: null },
+            orderBy: [{ isPrimary: "desc" }, { createdAt: "asc" }],
+            select: {
+              addressLine1: true,
+              addressLine2: true,
+              city: true,
+              state: true,
+              postalCode: true,
+            },
+            take: 1,
+          },
+          memberships: {
+            where: { role: "OWNER", isActive: true, deletedAt: null },
+            include: { user: { select: { name: true, email: true, phone: true } } },
+            take: 1,
+          },
+        },
+      }),
+    ]);
+
+    const owner = biz?.memberships?.[0]?.user;
+    const primaryBranch = biz?.branches?.[0];
+    const branchAddress = primaryBranch
+      ? [
+          primaryBranch.addressLine1,
+          primaryBranch.addressLine2,
+          primaryBranch.city,
+          primaryBranch.state,
+          primaryBranch.postalCode,
+        ]
+          .filter(Boolean)
+          .join(", ")
+      : "";
+    const resolvedLegalName =
+      biz?.legalName?.trim() || params.businessName.trim() || biz?.name || "Business";
+    const resolvedTradeName =
+      biz?.name && biz.name.trim() !== resolvedLegalName ? biz.name.trim() : null;
+    const resolvedAddress = params.businessAddress?.trim() || branchAddress;
+    const resolvedGstin = params.businessGstin?.trim().toUpperCase() || biz?.gstin || null;
+    const resolvedBusinessCode = params.businessCode || biz?.businessCode || null;
+    const resolvedOwnerName = params.ownerName?.trim() || owner?.name || null;
+    const resolvedOwnerPhone = params.ownerPhone?.trim() || owner?.phone || null;
+    const resolvedOwnerEmail = params.ownerEmail?.trim() || owner?.email || null;
+    const resolvedBuyerState = resolveBuyerStateLabel({
+      gstin: resolvedGstin,
+      branchState: primaryBranch?.state || null,
+      address: resolvedAddress,
+      defaultState: cfg.sellerState,
+      defaultStateCode: cfg.sellerStateCode,
+    });
+
     let plan = params.planId
       ? await this.prisma.plan.findUnique({ where: { id: params.planId } })
       : null;
     if (!plan) {
-      plan = await this.prisma.plan.findFirst({
+      const candidates = await this.prisma.plan.findMany({
         where: { isActive: true },
         orderBy: { priceMonthly: "asc" },
       });
+      plan =
+        candidates.find((p) => {
+          const lim =
+            p.limits && typeof p.limits === "object" && !Array.isArray(p.limits)
+              ? (p.limits as Record<string, unknown>)
+              : {};
+          return lim.archived !== true;
+        }) ?? null;
     }
 
     const cycle = params.billingCycle || "YEARLY";
@@ -529,15 +659,17 @@ export class PlatformBillingService {
       planId: plan?.id || null,
       gstEnabled: params.gstEnabled ?? cfg.gstEnabled,
       status: ratePaise > 0 ? "PAID" : "PAID",
-      buyerLegalName: params.businessName,
-      buyerTradeName: params.businessName,
-      buyerAddress: params.businessAddress || "",
-      buyerGstin: params.businessGstin || null,
-      buyerContactName: params.ownerName || null,
-      buyerContactPhone: params.ownerPhone || null,
-      buyerContactEmail: params.ownerEmail || null,
-      buyerHeylaneId: params.businessCode
-        ? `HLB-${params.businessCode}`
+      buyerLegalName: resolvedLegalName,
+      buyerTradeName: resolvedTradeName,
+      buyerAddress: resolvedAddress,
+      buyerGstin: resolvedGstin,
+      buyerState: resolvedBuyerState,
+      placeOfSupply: resolvedBuyerState,
+      buyerContactName: resolvedOwnerName,
+      buyerContactPhone: resolvedOwnerPhone,
+      buyerContactEmail: resolvedOwnerEmail,
+      buyerHeylaneId: resolvedBusinessCode
+        ? `HLB-${resolvedBusinessCode}`
         : `HLB-${params.businessId.slice(0, 6).toUpperCase()}`,
       items: [
         {
@@ -829,6 +961,13 @@ export class PlatformBillingService {
     const totals = this.computeTotals(items, gstEnabled, gstRate, taxMode);
     const stateLabel = `${cfg.sellerState} (${cfg.sellerStateCode})`;
 
+    const previewBadge =
+      mode === "gst_registered"
+        ? `SAMPLE · Registered business in ${cfg.sellerState} · CGST + SGST`
+        : mode === "gst_unregistered"
+          ? `SAMPLE · Unregistered business in ${cfg.sellerState} · CGST + SGST`
+          : `SAMPLE · Non-GST invoice · No tax`;
+
     return renderPlatformInvoiceHtml({
       invoiceNumber: `${cfg.invoicePrefix}/${mode === "gst_registered" ? "000001" : mode === "gst_unregistered" ? "000002" : "000003"}`,
       invoiceDate: new Date(),
@@ -863,6 +1002,7 @@ export class PlatformBillingService {
       gatewayPaymentId: "pay_SAMPLE00000001",
       gatewayOrderId: "order_SAMPLE00000001",
       notes: gstEnabled ? cfg.notes : DEFAULT_NOTES_NONGST,
+      previewBadge,
       embeddedPreview: true,
     });
   }
@@ -895,33 +1035,61 @@ export class PlatformBillingService {
     }
 
     const html = await this.renderInvoiceHtmlById(id, { embeddedPreview: true });
-    const smtpHost = process.env.SMTP_HOST?.trim();
-    const smtpPort = Number(process.env.SMTP_PORT || 587);
-    const smtpUser = process.env.SMTP_USER?.trim();
-    const smtpPass = process.env.SMTP_PASS?.trim();
+    const smtpHost = (
+      process.env.SMTP_HOST ||
+      process.env.EMAIL_SMTP_HOST ||
+      ""
+    ).trim();
+    const smtpPort = Number(
+      process.env.SMTP_PORT || process.env.EMAIL_SMTP_PORT || 587,
+    );
+    const smtpUser = (
+      process.env.SMTP_USER ||
+      process.env.EMAIL_SMTP_USER ||
+      ""
+    ).trim();
+    const smtpPass = (
+      process.env.SMTP_PASS ||
+      process.env.EMAIL_SMTP_PASS ||
+      ""
+    ).trim();
+    const rawFrom = (
+      process.env.SMTP_FROM ||
+      process.env.EMAIL_FROM ||
+      ""
+    ).trim();
     const smtpFrom =
-      process.env.SMTP_FROM?.trim() ||
-      `HeyLane Billing <${process.env.SMTP_USER || "contact@logisaar.com"}>`;
+      rawFrom && !/example\.com/i.test(rawFrom)
+        ? rawFrom
+        : `HeyLane Billing <${smtpUser || "contact@logisaar.com"}>`;
 
-    if (!smtpHost || !smtpUser || !smtpPass) {
+    const hasPlaceholderConfig =
+      !smtpHost ||
+      !smtpUser ||
+      !smtpPass ||
+      /example\.com$/i.test(smtpHost) ||
+      /example\.com$/i.test(smtpUser) ||
+      /^(your[-_]|replace|change[-_]me)/i.test(smtpPass);
+
+    if (hasPlaceholderConfig) {
       await this.prisma.platformInvoice.update({
         where: { id },
         data: {
           emailedTo: recipient,
           emailStatus: "SKIPPED_NO_SMTP",
           emailError:
-            "SMTP_HOST, SMTP_USER, and SMTP_PASS are not configured in apps/api/.env",
+            "Configure real EMAIL_SMTP_HOST, EMAIL_SMTP_PORT, EMAIL_SMTP_USER, EMAIL_SMTP_PASS, and EMAIL_FROM in apps/api/.env",
         },
       });
       this.logger.warn(
-        `[InvoiceEmail] Skipped sending ${inv.invoiceNumber} to ${recipient} (SMTP not configured).`,
+        `[InvoiceEmail] Skipped sending ${inv.invoiceNumber} to ${recipient} (live SMTP credentials not configured).`,
       );
       return {
         sent: false,
         emailStatus: "SKIPPED_NO_SMTP",
         recipient,
         message:
-          "Invoice saved. Configure SMTP_HOST, SMTP_USER, and SMTP_PASS in apps/api/.env to send live emails.",
+          "Invoice saved. Configure live EMAIL_SMTP_HOST, EMAIL_SMTP_USER, and EMAIL_SMTP_PASS in apps/api/.env to deliver emails.",
       };
     }
 

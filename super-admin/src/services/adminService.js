@@ -79,8 +79,8 @@ export const adminService = {
     return api.patch(`/admin/plans/${id}`, payload);
   },
 
-  async deleteSubscriptionPlan(id) {
-    return api.delete(`/admin/plans/${id}`);
+  async deleteSubscriptionPlan(id, permanent = false) {
+    return api.delete(permanent ? `/admin/plans/${id}?permanent=true` : `/admin/plans/${id}`);
   },
 
   // ─── 5b. Platform Billing, Invoices & Landing Pricing Studio ──────────

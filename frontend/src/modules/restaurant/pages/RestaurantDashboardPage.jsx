@@ -1136,7 +1136,15 @@ export default function RestaurantDashboardPage() {
 
             {(analytics?.recentOrders || []).length === 0 ? (
               <div className="flex-1 flex flex-col items-center justify-center text-center py-6">
+
+
+
+
                 <p className="text-xs text-[#7D6252] font-medium">{t('No café orders placed yet.')}</p>
+
+
+
+
                 <Link
                   to="/pos/items"
                   className="mt-2 inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#FFF3E6] px-3.5 py-2 text-center text-xs font-bold leading-5 text-[#C25216]"

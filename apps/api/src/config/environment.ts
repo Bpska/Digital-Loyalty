@@ -33,6 +33,11 @@ const environmentSchema = z.object({
   EMAIL_OTP_SECRET: z.string().min(32).optional(),
   EMAIL_OTP_DAILY_LIMIT: z.coerce.number().int().positive().default(100),
   EMAIL_SMTP_ALLOW_INSECURE: z.enum(['true', 'false']).default('false'),
+  SMTP_HOST: z.string().optional(),
+  SMTP_PORT: z.coerce.number().int().positive().optional(),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASS: z.string().optional(),
+  SMTP_FROM: z.string().optional(),
 }).refine((data) => {
   if (data.NODE_ENV === 'production') {
     const secret = data.JWT_ACCESS_SECRET.toLowerCase();
