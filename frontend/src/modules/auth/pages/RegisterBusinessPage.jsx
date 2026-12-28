@@ -1,6 +1,7 @@
 import { useTranslation } from '@/shared/lib/appLanguage';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { api } from '@/lib/api';
 import { useAuthStore } from '@/shared/store/authStore';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 import { getCategoryLandingRoute } from '@/config/sidebarConfig';
@@ -86,11 +87,66 @@ export default function RegisterBusinessPage() {
   // Step: 1..5
   const [step, setStep] = useState(1);
 
+  // Plan pre-selection from HeyLane Pricing (?planId=...&plan=...&planName=...)
+  const queryPlan = useMemo(() => {
+    const sp = new URLSearchParams(location.search || '');
+    return {
+      planId: (sp.get('planId') || '').trim(),
+      planCode: (sp.get('plan') || '').trim(),
+      planName: (sp.get('planName') || '').trim(),
+    };
+  }, [location.search]);
+  const [availablePlans, setAvailablePlans] = useState([]);
+  const [selectedPlanId, setSelectedPlanId] = useState('');
+
+  const selectedPlan = useMemo(() => {
+    if (!availablePlans.length) return null;
+    if (selectedPlanId) {
+      return availablePlans.find((p) => p.id === selectedPlanId) || null;
+    }
+    return null;
+  }, [availablePlans, selectedPlanId]);
+
+  useEffect(() => {
+    let active = true;
+    api
+      .get('/public/pricing')
+      .then((res) => {
+        if (!active) return;
+        const list = Array.isArray(res?.plans) ? res.plans : [];
+        setAvailablePlans(list);
+        if (!list.length) return;
+        const matched =
+          (queryPlan.planId && list.find((p) => p.id === queryPlan.planId)) ||
+          (queryPlan.planCode &&
+            list.find(
+              (p) =>
+                String(p.code || '').toLowerCase() === queryPlan.planCode.toLowerCase() ||
+                String(p.name || '').toLowerCase() === queryPlan.planCode.toLowerCase(),
+            )) ||
+          (queryPlan.planName &&
+            list.find(
+              (p) => String(p.name || '').toLowerCase() === queryPlan.planName.toLowerCase(),
+            )) ||
+          null;
+        if (matched) {
+          setSelectedPlanId(matched.id);
+        }
+      })
+      .catch(() => {
+        // Keep registration flowing even if pricing lookup is unavailable.
+      });
+    return () => {
+      active = false;
+    };
+  }, [queryPlan.planCode, queryPlan.planId, queryPlan.planName]);
+
   // Step 1: Business
   const [cat, setCat] = useState('cafe');
   const [restaurantType, setRestaurantType] = useState('restro_cafe');
   const [businessName, setBusinessName] = useState('');
   const [address, setAddress] = useState('');
+  const [gstin, setGstin] = useState('');
   const [locating, setLocating] = useState(false);
   const [bnErr, setBnErr] = useState(false);
 
@@ -302,6 +358,13 @@ export default function RegisterBusinessPage() {
           return;
         }
 
+        const resolvedPlanId =
+          selectedPlan?.id ||
+          (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(queryPlan.planId)
+            ? queryPlan.planId
+            : undefined);
+        const resolvedPlanCode = selectedPlan?.code || queryPlan.planCode || undefined;
+
         const result = await registerBusiness(
           name.trim(),
           email.trim(),
@@ -312,7 +375,12 @@ export default function RegisterBusinessPage() {
           canonicalCategory,
           undefined,
           referralCode.trim() || undefined,
-          { deferStoreCommit: true }
+          {
+            deferStoreCommit: true,
+            ...(resolvedPlanId ? { planId: resolvedPlanId } : {}),
+            ...(resolvedPlanCode ? { planCode: resolvedPlanCode } : {}),
+            ...(gstin.trim() ? { gstin: gstin.trim().toUpperCase() } : {}),
+          }
         );
 
         if (result && result.ok) {
@@ -356,12 +424,16 @@ export default function RegisterBusinessPage() {
       canonicalCategory,
       clearError,
       email,
+      gstin,
       name,
       navigate,
       password,
       phone,
+      queryPlan.planCode,
+      queryPlan.planId,
       referralCode,
       registerBusiness,
+      selectedPlan,
       showStep,
       verifying,
     ]
@@ -503,6 +575,66 @@ export default function RegisterBusinessPage() {
               <section className={`screen${step === 1 ? ' on' : ''}`} id="r1" aria-labelledby="t1">
                 <p className="stepname">{t("Step 1 of 4 · Your business")}</p>
                 <h2 className="title" id="t1">{t("What do you run?")}</h2>
+                {(selectedPlan || queryPlan.planName || queryPlan.planCode || availablePlans.length > 0) && (
+                  <div
+                    style={{
+                      marginTop: '12px',
+                      marginBottom: '-4px',
+                      padding: '10px 14px',
+                      borderRadius: '14px',
+                      background: '#f2f7f4',
+                      border: '1px solid #d4e4da',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '10px',
+                      flexWrap: 'wrap',
+                    }}
+                  >
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                      <span style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#0b5c43' }}>
+                        {t("Selected Plan")}
+                      </span>
+                      <span style={{ fontSize: '13.5px', fontWeight: 700, color: '#09362b' }}>
+                        {selectedPlan
+                          ? `${selectedPlan.name} · ${
+                              Number(selectedPlan.priceYearly || selectedPlan.annual || 0) > 0
+                                ? `₹${Number(selectedPlan.priceYearly || selectedPlan.annual).toLocaleString('en-IN')}/yr`
+                                : t("Custom pricing")
+                            }`
+                          : queryPlan.planName || queryPlan.planCode || t("Choose a plan (optional)")}
+                      </span>
+                    </div>
+                    {availablePlans.length > 0 && (
+                      <select
+                        aria-label={t("Select plan")}
+                        value={selectedPlanId}
+                        onChange={(e) => setSelectedPlanId(e.target.value)}
+                        style={{
+                          fontSize: '12.5px',
+                          fontWeight: 600,
+                          color: '#09362b',
+                          background: '#ffffff',
+                          border: '1px solid #c7ddd0',
+                          borderRadius: '10px',
+                          padding: '6px 10px',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <option value="">{t("Default / Decide later")}</option>
+                        {availablePlans.map((p) => {
+                          const annual = Number(p.priceYearly ?? p.annual ?? Number(p.priceMonthly || 0) * 12);
+                          return (
+                            <option key={p.id} value={p.id}>
+                              {p.name}
+                              {annual > 0 ? ` (₹${annual.toLocaleString('en-IN')}/yr)` : ' (Custom)'}
+                            </option>
+                          );
+                        })}
+                      </select>
+                    )}
+                  </div>
+                )}
                 <form className="form" id="f1" onSubmit={handleStep1Submit} noValidate style={{ marginTop: '20px' }}>
                   <fieldset className="cats" aria-label={t("Business type")} style={{ marginBottom: '22px' }}>
                     {CATEGORIES.map((c) => (
@@ -625,6 +757,21 @@ export default function RegisterBusinessPage() {
                       <img src="/assets/icons/duotone/ui-locate.svg" alt="" />
                       <span>{locating ? t("Locating...") : t("Use my current location")}</span>
                     </button>
+                  </div>
+
+                  <div className="fld">
+                    <label htmlFor="gst">{t("GSTIN")}{' '}<span className="opt">{t("(optional)")}</span></label>
+                    <div className="field">
+                      <input
+                        id="gst"
+                        maxLength={15}
+                        autoComplete="off"
+                        placeholder={t("15-digit GSTIN for Tax Invoice (if GST registered)")}
+                        value={gstin}
+                        onChange={(e) => setGstin(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 15))}
+                        style={{ textTransform: 'uppercase' }}
+                      />
+                    </div>
                   </div>
 
                   <div className="btns one">
@@ -1000,9 +1147,12 @@ export default function RegisterBusinessPage() {
                       </span>
                     </div>
                     <p style={{ margin: 0, fontSize: '12px', color: '#42554f' }}>
-                      {pendingSession.registrationInvoice.emailedTo
+                      {pendingSession.registrationInvoice.emailedTo &&
+                      pendingSession.registrationInvoice.emailStatus === 'SENT'
                         ? `Bill generated and sent to ${pendingSession.registrationInvoice.emailedTo}.`
-                        : 'Your registration bill is ready to download.'}
+                        : pendingSession.registrationInvoice.emailedTo
+                          ? `Bill generated for ${pendingSession.registrationInvoice.emailedTo}. Live email sending requires SMTP credentials in apps/api/.env — download your bill below.`
+                          : 'Your registration bill is ready to download.'}
                     </p>
                     <button
                       type="button"

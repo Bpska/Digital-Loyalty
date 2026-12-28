@@ -5,6 +5,7 @@ import {
   IsEnum,
   IsOptional,
   IsString,
+  IsUUID,
   Length,
   MaxLength,
 } from 'class-validator';
@@ -59,4 +60,21 @@ export class RegisterBusinessDto {
   @IsString()
   @MaxLength(40)
   appVersion?: string;
+
+  @ApiProperty({ required: false, description: 'Selected software plan ID' })
+  @IsOptional()
+  @IsUUID()
+  planId?: string;
+
+  @ApiProperty({ required: false, description: 'Selected software plan code' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  planCode?: string;
+
+  @ApiProperty({ required: false, description: 'Optional 15-character business GSTIN' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(15)
+  gstin?: string;
 }

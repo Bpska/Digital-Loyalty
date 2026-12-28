@@ -1,4 +1,5 @@
 import 'package:scanloyal_customer/core/location/user_location_provider.dart';
+import 'package:scanloyal_customer/core/preferences/nav_haptics_provider.dart';
 import 'dart:ui' show ImageFilter;
 import 'package:flutter/services.dart';
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
@@ -269,8 +270,12 @@ class _CategoryDirectoryScreenState
                                   .where((b) => b.icons['stayHourly'] == 'true')
                                   .length,
                               onSelect: (mode) {
-                                HapticFeedback.selectionClick();
-                                setState(() => _stayBookingMode = mode);
+                                if (mode != _stayBookingMode) {
+                                  if (ref.read(navVibrationEnabledProvider)) {
+                                    HapticFeedback.lightImpact();
+                                  }
+                                  setState(() => _stayBookingMode = mode);
+                                }
                               },
                             )
                           : null,

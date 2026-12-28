@@ -12,6 +12,7 @@ import {
   Pencil,
   Trash2,
   Eye,
+  EyeOff,
 } from "lucide-react";
 import { adminService } from "../../services/adminService";
 import { apiError } from "../../lib/api";
@@ -59,8 +60,11 @@ const blankPlanForm = {
   cta: "",
   badge: "",
   highlighted: false,
+  customPricing: false,
+  includes: "",
   sacCode: "997331",
   summarySubtitle: "",
+  highlightNote: "",
   sortOrder: "0",
   featuresText: "",
   isActive: true,
@@ -350,8 +354,11 @@ export function PlatformBillingPage() {
         cta: String(limits.cta || `Explore ${plan.name}`),
         badge: String(limits.badge || ""),
         highlighted: Boolean(limits.highlighted),
+        customPricing: Boolean(limits.customPricing),
+        includes: String(limits.includes || ""),
         sacCode: String(limits.sacCode || "997331"),
         summarySubtitle: String(limits.summarySubtitle || ""),
+        highlightNote: String(limits.highlightNote || limits.delta || ""),
         sortOrder: String(limits.sortOrder ?? 0),
         featuresText: features.join("\n"),
         isActive: plan.isActive !== false,
@@ -366,9 +373,10 @@ export function PlatformBillingPage() {
     setError("");
     setNotice("");
     try {
-      const priceYearly = Number(planForm.priceAnnual || 0);
-      const priceMonthly =
-        planForm.priceMonthly !== ""
+      const priceYearly = planForm.customPricing ? 0 : Number(planForm.priceAnnual || 0);
+      const priceMonthly = planForm.customPricing
+        ? 0
+        : planForm.priceMonthly !== ""
           ? Number(planForm.priceMonthly)
           : Math.round(priceYearly / 12);
       const payload = {
@@ -386,8 +394,11 @@ export function PlatformBillingPage() {
           cta: planForm.cta.trim() || `Explore ${planForm.name.trim()}`,
           badge: planForm.badge.trim(),
           highlighted: Boolean(planForm.highlighted),
+          customPricing: Boolean(planForm.customPricing),
+          includes: planForm.includes.trim(),
           sacCode: planForm.sacCode.trim() || "997331",
           summarySubtitle: planForm.summarySubtitle.trim(),
+          highlightNote: planForm.highlightNote.trim(),
           sortOrder: Number(planForm.sortOrder || 0),
         },
       };
@@ -407,12 +418,36 @@ export function PlatformBillingPage() {
     }
   }
 
-  async function removePlan(plan) {
-    if (!window.confirm(`Deactivate plan "${plan.name}" from landing page pricing?`)) return;
+  async function togglePlanVisibility(plan) {
     setError("");
+    setNotice("");
+    const nextActive = !plan.isActive;
     try {
-      await adminService.deleteSubscriptionPlan(plan.id);
-      setNotice(`Plan "${plan.name}" deactivated.`);
+      await adminService.updateSubscriptionPlan(plan.id, { isActive: nextActive });
+      setNotice(
+        nextActive
+          ? `Plan "${plan.name}" is now Live on HeyLane.`
+          : `Plan "${plan.name}" is now Hidden from HeyLane.`,
+      );
+      await loadAll();
+    } catch (err) {
+      setError(apiError(err));
+    }
+  }
+
+  async function deletePlanPermanently(plan) {
+    if (
+      !window.confirm(
+        `Permanently delete plan "${plan.name}"? This cannot be undone.`,
+      )
+    ) {
+      return;
+    }
+    setError("");
+    setNotice("");
+    try {
+      await adminService.deleteSubscriptionPlan(plan.id, true);
+      setNotice(`Plan "${plan.name}" deleted completely.`);
       await loadAll();
     } catch (err) {
       setError(apiError(err));
@@ -913,13 +948,6 @@ export function PlatformBillingPage() {
                 >
                   GST · Unregistered
                 </Button>
-                <Button
-                  size="sm"
-                  variant={previewMode === "non_gst" ? "primary" : "secondary"}
-                  onClick={() => setPreviewMode("non_gst")}
-                >
-                  Non-GST Bill
-                </Button>
               </div>
             </div>
             <div className="rounded-xl border border-slate-200 overflow-hidden bg-white">
@@ -1002,13 +1030,18 @@ export function PlatformBillingPage() {
                       <div className="text-xs text-slate-500">
                         Monthly: {formatCurrency(plan.priceMonthly)} · SAC {lim.sacCode || "997331"}
                       </div>
+                      {lim.highlightNote && (
+                        <p className="mt-1 text-xs font-semibold text-amber-500">
+                          {lim.highlightNote}
+                        </p>
+                      )}
                       <ul className="mt-3 space-y-1 text-xs text-slate-700">
                         {feats.slice(0, 6).map((f, i) => (
                           <li key={i}>✓ {f}</li>
                         ))}
                       </ul>
                     </div>
-                    <div className="flex gap-2 pt-2 border-t border-slate-100">
+                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
                       <Button
                         size="sm"
                         variant="secondary"
@@ -1017,14 +1050,35 @@ export function PlatformBillingPage() {
                       >
                         Edit Plan
                       </Button>
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        icon={Trash2}
-                        onClick={() => removePlan(plan)}
+                      <button
+                        type="button"
+                        onClick={() => togglePlanVisibility(plan)}
+                        aria-pressed={!plan.isActive}
+                        aria-label={plan.isActive ? `Hide ${plan.name}` : `Show ${plan.name}`}
+                        title={
+                          plan.isActive
+                            ? "Visible on HeyLane — click to hide"
+                            : "Hidden from HeyLane — click to make live"
+                        }
+                        className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                          plan.isActive
+                            ? "border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
+                            : "border-slate-200 bg-slate-100 text-slate-600 hover:bg-slate-200"
+                        }`}
                       >
-                        Hide
-                      </Button>
+                        {plan.isActive ? <Eye size={14} /> : <EyeOff size={14} />}
+                        <span>{plan.isActive ? "Live" : "Hidden"}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deletePlanPermanently(plan)}
+                        aria-label={`Delete ${plan.name}`}
+                        title="Delete plan completely"
+                        className="ml-auto inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100"
+                      >
+                        <Trash2 size={14} />
+                        <span>Delete</span>
+                      </button>
                     </div>
                   </div>
                 );
@@ -1361,15 +1415,29 @@ export function PlatformBillingPage() {
           <div className="grid grid-cols-3 gap-2.5">
             <Input
               type="number"
-              required
+              required={!planForm.customPricing}
+              disabled={planForm.customPricing}
               placeholder="Annual Price (INR)"
               value={planForm.priceAnnual}
-              onChange={(e) =>
-                setPlanForm({ ...planForm, priceAnnual: e.target.value })
-              }
+              onChange={(e) => {
+                const nextAnnual = e.target.value;
+                const autoSub =
+                  !planForm.summarySubtitle || /^About ₹\d+ a day$/i.test(planForm.summarySubtitle.trim());
+                const numeric = Number(nextAnnual || 0);
+                setPlanForm({
+                  ...planForm,
+                  priceAnnual: nextAnnual,
+                  priceMonthly: nextAnnual !== "" ? String(Math.round(numeric / 12)) : "",
+                  summarySubtitle:
+                    autoSub && numeric > 0
+                      ? `About ₹${Math.round(numeric / 365)} a day`
+                      : planForm.summarySubtitle,
+                });
+              }}
             />
             <Input
               type="number"
+              disabled={planForm.customPricing}
               placeholder="Monthly Price (INR)"
               value={planForm.priceMonthly}
               onChange={(e) =>
@@ -1386,15 +1454,22 @@ export function PlatformBillingPage() {
             />
           </div>
           <Input
-            placeholder="Goal tagline (e.g. Give them a reason to return.)"
+            placeholder="Goal tagline (e.g. Turn customers into regulars)"
             value={planForm.goal}
             onChange={(e) => setPlanForm({ ...planForm, goal: e.target.value })}
           />
-          <Input
-            placeholder="Target audience description"
-            value={planForm.audience}
-            onChange={(e) => setPlanForm({ ...planForm, audience: e.target.value })}
-          />
+          <div className="grid grid-cols-2 gap-2.5">
+            <Input
+              placeholder="Includes prefix (e.g. Everything in Base, plus)"
+              value={planForm.includes}
+              onChange={(e) => setPlanForm({ ...planForm, includes: e.target.value })}
+            />
+            <Input
+              placeholder="Target audience description"
+              value={planForm.audience}
+              onChange={(e) => setPlanForm({ ...planForm, audience: e.target.value })}
+            />
+          </div>
           <div className="grid grid-cols-2 gap-2.5">
             <Input
               placeholder="CTA Button Text (e.g. Explore Pro)"
@@ -1407,13 +1482,26 @@ export function PlatformBillingPage() {
               onChange={(e) => setPlanForm({ ...planForm, sacCode: e.target.value })}
             />
           </div>
-          <Input
-            placeholder="Invoice line subtitle (e.g. 1,000 loyalty customers, 200 members)"
-            value={planForm.summarySubtitle}
-            onChange={(e) =>
-              setPlanForm({ ...planForm, summarySubtitle: e.target.value })
-            }
-          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <Input
+              label="Per-day / subtitle"
+              placeholder="e.g. About ₹33 a day"
+              value={planForm.summarySubtitle}
+              onChange={(e) =>
+                setPlanForm({ ...planForm, summarySubtitle: e.target.value })
+              }
+            />
+            <Input
+              label="Yellow highlight line"
+              placeholder="e.g. Only ₹1,101 more than Growth"
+              className="border-amber-300 bg-amber-50/40"
+              helperText="Shown in yellow under the per-day price on HeyLane."
+              value={planForm.highlightNote}
+              onChange={(e) =>
+                setPlanForm({ ...planForm, highlightNote: e.target.value })
+              }
+            />
+          </div>
           <div>
             <label className="block text-xs font-semibold text-slate-600 mb-1">
               Features (one per line)
@@ -1427,7 +1515,7 @@ export function PlatformBillingPage() {
               }
             />
           </div>
-          <div className="flex items-center gap-5 text-sm">
+          <div className="flex flex-wrap items-center gap-5 text-sm">
             <label className="inline-flex items-center gap-2 font-medium">
               <input
                 type="checkbox"
@@ -1437,6 +1525,20 @@ export function PlatformBillingPage() {
                 }
               />
               Highlight as Recommended
+            </label>
+            <label className="inline-flex items-center gap-2 font-medium">
+              <input
+                type="checkbox"
+                checked={planForm.customPricing}
+                onChange={(e) =>
+                  setPlanForm({
+                    ...planForm,
+                    customPricing: e.target.checked,
+                    ...(e.target.checked ? { priceAnnual: "0", priceMonthly: "0" } : {}),
+                  })
+                }
+              />
+              Custom pricing (&quot;Let&apos;s talk&quot;)
             </label>
             <label className="inline-flex items-center gap-2 font-medium">
               <input

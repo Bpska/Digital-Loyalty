@@ -18,7 +18,7 @@ import { BusinessStatus } from '@prisma/client';
 import { AdminControlService } from './admin-control.service';
 import { CurrentPrincipal } from '../../common/auth/current-principal.decorator';
 import type { AuthPrincipal } from '../../common/http/request-context';
-import { CreateSoftwarePlanDto } from '../billing-core/software-billing.dto';
+import { CreateSoftwarePlanDto, UpdateSoftwarePlanDto } from '../billing-core/software-billing.dto';
 
 @ApiTags('super-admin')
 @ApiBearerAuth()
@@ -198,16 +198,16 @@ export class AdminController {
   @ApiOperation({ summary: 'Update billing plan' })
   updatePlan(
     @Param('id') id: string,
-    @Body() body: { name?: string; priceMonthly?: number; features?: any },
+    @Body() body: UpdateSoftwarePlanDto,
   ) {
     return this.admin.updatePlan(id, body);
   }
 
   @Delete('plans/:id')
   @RequirePlatformPermission('billing:manage')
-  @ApiOperation({ summary: 'Deactivate billing plan' })
-  deletePlan(@Param('id') id: string) {
-    return this.admin.deletePlan(id);
+  @ApiOperation({ summary: 'Hide or permanently delete billing plan' })
+  deletePlan(@Param('id') id: string, @Query('permanent') permanent?: string) {
+    return this.admin.deletePlan(id, permanent === 'true' || permanent === '1');
   }
 
   @Get('subscriptions')

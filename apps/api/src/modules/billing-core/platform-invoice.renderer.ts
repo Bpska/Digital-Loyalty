@@ -93,6 +93,7 @@ export interface PlatformInvoiceRenderInput {
   gatewayPaymentId?: string | null;
   gatewayOrderId?: string | null;
   notes: string[];
+  previewBadge?: string | null;
   autoPrint?: boolean | undefined;
   embeddedPreview?: boolean | undefined;
 }
@@ -362,7 +363,7 @@ export function renderPlatformInvoiceHtml(
   .top-header {
     display: flex;
     justify-content: space-between;
-    align-items: flex-start;
+    align-items: center;
     gap: 16px;
     padding-bottom: 18px;
     border-bottom: 1.5px solid #0B2820;
@@ -370,11 +371,34 @@ export function renderPlatformInvoiceHtml(
   .brand {
     display: flex;
     align-items: center;
+    flex-shrink: 0;
   }
   .brand-logo {
     height: 46px;
     width: auto;
     display: block;
+  }
+  .sample-pill {
+    background: #FBF0D9;
+    color: #8A5A00;
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    text-align: center;
+  }
+  .field-tag {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 6px;
+    border: 1px dashed #D9A441;
+    background: #FFF8E7;
+    color: #8A5A00;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.35;
   }
   .doc-meta {
     text-align: right;
@@ -636,6 +660,7 @@ export function renderPlatformInvoiceHtml(
       <div class="brand">
         ${loadOfficialHeyLaneBusinessSvg()}
       </div>
+      ${inv.previewBadge ? `<div class="sample-pill">${esc(inv.previewBadge)}</div>` : ""}
       <div class="doc-meta">
         <div class="doc-title">${esc(titleText)}</div>
         <div class="doc-copy">ORIGINAL FOR RECIPIENT</div>
@@ -652,17 +677,23 @@ export function renderPlatformInvoiceHtml(
           ${
             isGst && inv.seller.sellerGstin
               ? `<tr><td class="kv-key">GSTIN</td><td class="kv-val">${esc(inv.seller.sellerGstin)}</td></tr>`
-              : ""
+              : isGst && inv.previewBadge
+                ? `<tr><td class="kv-key">GSTIN</td><td class="kv-val"><span class="field-tag">Logisaar GSTIN</span></td></tr>`
+                : ""
           }
           ${
             inv.seller.sellerPan
               ? `<tr><td class="kv-key">PAN</td><td class="kv-val">${esc(inv.seller.sellerPan)}</td></tr>`
-              : ""
+              : inv.previewBadge
+                ? `<tr><td class="kv-key">PAN</td><td class="kv-val"><span class="field-tag">PAN</span></td></tr>`
+                : ""
           }
           ${
             inv.seller.sellerCin
               ? `<tr><td class="kv-key">CIN</td><td class="kv-val">${esc(inv.seller.sellerCin)}</td></tr>`
-              : ""
+              : inv.previewBadge
+                ? `<tr><td class="kv-key">CIN</td><td class="kv-val"><span class="field-tag">CIN</span></td></tr>`
+                : ""
           }
           <tr><td class="kv-key">State</td><td class="kv-val">${esc(inv.seller.sellerState)} (${esc(inv.seller.sellerStateCode)})</td></tr>
           <tr><td class="kv-key">Contact</td><td class="kv-val">${esc(sellerContactParts.join(" · "))}</td></tr>
@@ -791,11 +822,6 @@ export function renderPlatformInvoiceHtml(
         <strong>${esc(inv.seller.signatoryLabel)}</strong>
       </div>
     </footer>
-
-    <div class="footer-bottom">
-      <div>${esc(inv.seller.sellerName)} · ${esc(inv.seller.sellerAddress)}</div>
-      <div class="footer-bottom-right">${esc(inv.seller.footerBrandLine)}</div>
-    </div>
   </div>
   ${inv.autoPrint ? `<script>window.addEventListener('load', () => setTimeout(() => window.print(), 250));</script>` : ""}
 </body>

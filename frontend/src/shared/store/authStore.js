@@ -453,6 +453,9 @@ export const useAuthStore = create((set, get) => {
           category: (category && category.trim()) || "retail",
           deviceId: getDeviceId(),
           platform: "WEB",
+          ...(options?.planId ? { planId: options.planId } : {}),
+          ...(options?.planCode ? { planCode: options.planCode } : {}),
+          ...(options?.gstin ? { gstin: options.gstin } : {}),
         };
 
         const response = await api.post("/auth/register/business", payload);
