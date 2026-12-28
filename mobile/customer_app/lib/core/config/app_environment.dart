@@ -48,13 +48,19 @@ final class AppEnvironment {
   /// local LAN IP. Duplicates and blanks are removed.
   /// Cloud fallback is disabled while developing locally.
   static List<String> get candidateBaseUrls {
+    if (const bool.fromEnvironment('dart.vm.product')) {
+      const envUrl = String.fromEnvironment('API_BASE_URL');
+      return [
+        if (envUrl.isNotEmpty) envUrl,
+        liveCloudApiUrl,
+      ];
+    }
     final ordered = <String>[
       defaultDevBaseUrl,
       loopbackApiUrl,
       lanApiUrl,
       localDevApiUrl,
       androidEmulatorApiUrl,
-      // liveCloudApiUrl, // Enable again when cloud fallback is needed.
     ];
     final seen = <String>{};
     return ordered
