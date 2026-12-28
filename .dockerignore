@@ -12,7 +12,7 @@
 **/uploads
 **/*.pem
 **/*.key
-**/private*
+**/id_rsa*
 **/.local
 **/testsprite_tests
 frontend
