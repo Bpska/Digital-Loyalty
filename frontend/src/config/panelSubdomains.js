@@ -1,4 +1,8 @@
-import { getCategoryLandingRoute, normalizeBusinessCategory } from './sidebarConfig';
+import { getCategoryLandingRoute } from './sidebarConfig';
+
+function normalizeCategory(category = 'CAFE') {
+  return String(category || 'CAFE').trim().toUpperCase();
+}
 
 /**
  * Extensible registry mapping business categories to dedicated panel subdomains.
@@ -23,7 +27,7 @@ export const PANEL_SUBDOMAINS = Object.freeze({
 const RESERVED_SUBDOMAINS = new Set(['www', 'app', 'admin', 'api', 'staging']);
 
 export function getPanelSubdomain(category = 'CAFE') {
-  const norm = normalizeBusinessCategory(category);
+  const norm = normalizeCategory(category);
   if (PANEL_SUBDOMAINS[norm]) return PANEL_SUBDOMAINS[norm].subdomain;
 
   if (norm.includes('HOTEL') || norm.includes('STAY') || norm.includes('RESORT') || norm.includes('GUEST')) {
