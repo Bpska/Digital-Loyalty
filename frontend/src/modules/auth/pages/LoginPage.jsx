@@ -6,6 +6,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/shared/store/authStore';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 import { getCategoryLandingRoute } from '@/config/sidebarConfig';
+import { redirectToCategorySubdomainIfNeeded } from '@/config/panelSubdomains';
 import {
   isRestroCafeCategory,
   isRestroHotelCategory,
@@ -323,7 +324,9 @@ export default function LoginPage() {
 
       if (redirectTimerRef.current) clearTimeout(redirectTimerRef.current);
       redirectTimerRef.current = window.setTimeout(() => {
-        navigate(route, { replace: true });
+        if (!redirectToCategorySubdomainIfNeeded(cat, route)) {
+          navigate(route, { replace: true });
+        }
       }, 1450);
     },
     [go, navigate, setBusinessCategory, setRole]

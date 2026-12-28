@@ -41,6 +41,7 @@ export async function createApplication(): Promise<NestFastifyApplication> {
   });
   app.useLogger(app.get(Logger));
   const isProd = process.env.NODE_ENV === 'production';
+  const cookieDomain = process.env.COOKIE_DOMAIN?.trim() || (isProd ? '.heylane.in' : undefined);
   await app.register(fastifyCookie as unknown as FastifyPluginAsync<FastifyCookieOptions>, {
     ...(process.env.COOKIE_SECRET ? { secret: process.env.COOKIE_SECRET } : {}),
     parseOptions: {
@@ -48,6 +49,7 @@ export async function createApplication(): Promise<NestFastifyApplication> {
       sameSite: 'lax',
       secure: isProd,
       path: '/',
+      ...(cookieDomain ? { domain: cookieDomain } : {}),
     },
   });
   await app.register(fastifyHelmet as unknown as FastifyPluginAsync<FastifyHelmetOptions>, {
@@ -234,6 +236,7 @@ export async function createApplication(): Promise<NestFastifyApplication> {
         (isDev && (
           origin.startsWith('http://localhost') ||
           origin.startsWith('http://127.0.0.1') ||
+          /^http:\/\/[a-z0-9-]+\.localhost(:\d+)?$/i.test(origin) ||
           origin.startsWith('http://192.168.') ||
           origin.startsWith('http://172.') ||
           origin.startsWith('http://10.')

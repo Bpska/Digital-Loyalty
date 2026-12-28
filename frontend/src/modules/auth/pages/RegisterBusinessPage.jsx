@@ -6,6 +6,7 @@ import { api } from '@/lib/api';
 import { useAuthStore } from '@/shared/store/authStore';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 import { getCategoryLandingRoute } from '@/config/sidebarConfig';
+import { redirectToCategorySubdomainIfNeeded } from '@/config/panelSubdomains';
 import HeyLaneAuthBrand from '../components/HeyLaneAuthBrand';
 import '../styles/heylane-auth.css';
 
@@ -539,7 +540,10 @@ export default function RegisterBusinessPage() {
     }
     setRole('OWNER');
     setBusinessCategory(targetCategory);
-    navigate(getCategoryLandingRoute(targetCategory), { replace: true });
+    const route = getCategoryLandingRoute(targetCategory);
+    if (!redirectToCategorySubdomainIfNeeded(targetCategory, route)) {
+      navigate(route, { replace: true });
+    }
   };
 
   const handleSelectLang = (nextLang) => {
