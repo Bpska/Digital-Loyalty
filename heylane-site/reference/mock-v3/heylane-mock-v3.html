@@ -1,0 +1,1004 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HeyLane · Your city remembers you</title>
+<!-- Design mock v2. Not production. Guidance credit: Unslop by Damir Sokolovsky (@heydamir), CC BY 4.0. -->
+<style>
+@font-face{font-family:'Bricolage';src:url(assets/fonts/bricolage-grotesque-latin-standard-normal.woff2) format('woff2');font-weight:200 800;font-stretch:75% 100%;font-display:swap}
+@font-face{font-family:'Geist';src:url(assets/fonts/geist-sans-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Geist';src:url(assets/fonts/geist-sans-latin-500-normal.woff2) format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:'Geist';src:url(assets/fonts/geist-sans-latin-600-normal.woff2) format('woff2');font-weight:600;font-display:swap}
+:root{
+  --night:#0B3328;--night2:#0F3E31;--em:#007F5F;--em-d:#00684E;--mint:#DDEDE4;
+  --paper:#F4F3EE;--card:#FFFFFF;--ink:#0D1714;--ink2:#4A5651;--ink3:#77817C;--line:#DEE2DC;
+  --gold:#F5B321;--gold-d:#C98A00;--sos:#B53832;
+  --display:'Bricolage',system-ui,sans-serif;--body:'Geist',system-ui,sans-serif;
+  --ease:cubic-bezier(.22,1,.36,1);--wrap:min(1320px,calc(100% - 80px));
+}
+[hidden]{display:none!important}*{box-sizing:border-box}
+html{scroll-padding-top:90px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.6 var(--body);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{display:block;max-width:100%;height:auto}a{color:inherit}p{margin:0}button{font:inherit}
+h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;letter-spacing:-.035em;line-height:1;font-variation-settings:'opsz' 96}
+h2{font-size:clamp(44px,5.6vw,92px);line-height:.95}
+h3{font-size:24px;letter-spacing:-.02em;line-height:1.15}
+.wrap{width:var(--wrap);margin-inline:auto}
+.lead{font-size:20px;line-height:1.55;color:var(--ink2);max-width:40ch}
+.on-dark{color:#fff}.on-dark .lead{color:#ffffffb8}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:8px}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-weight:500;font-size:16px}
+.eyebrow svg{flex:none}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:0 28px;border-radius:999px;font:600 16px var(--body);text-decoration:none;border:0;cursor:pointer;transition:background-color .2s var(--ease),color .2s,transform .15s var(--ease)}
+.btn:active{transform:scale(.97)}
+.btn-gold{background:var(--gold);color:var(--ink)}.btn-gold:hover{background:#FFC53D}
+.btn-em{background:var(--em);color:#fff}.btn-em:hover{background:var(--em-d)}
+.btn-ink{background:var(--ink);color:#fff}.btn-ink:hover{background:#24302b}
+.btn-line{box-shadow:inset 0 0 0 1.5px currentColor;background:transparent;color:inherit}.btn-line:hover{background:#ffffff14}
+.textlink{font-weight:600;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1.5px}
+.tag{display:inline-block;font:500 12px/1 var(--body);padding:6px 10px;border-radius:999px;background:var(--mint);color:var(--em-d)}
+.tag-d{background:#ffffff1a;color:#ffffffcc}
+
+/* Header */
+.top{position:fixed;inset:0 0 auto;z-index:40;transition:background-color .35s var(--ease),box-shadow .35s}
+.top .wrap{display:flex;align-items:center;gap:40px;height:88px}
+.logo{position:relative;display:block;width:240px;flex:none}
+.logo img{width:100%;transition:opacity .3s}
+.logo img+img{position:absolute;inset:0}
+.top nav{display:flex;gap:30px;font-weight:500;font-size:15px}
+.top nav a{text-decoration:none;opacity:.78;transition:opacity .2s}.top nav a:hover{opacity:1}
+.top .right{margin-left:auto;display:flex;align-items:center;gap:20px;font-size:15px}
+.top .right .btn{min-height:46px;padding:0 22px;font-size:15px}
+.top{color:#fff}.top .l-light{opacity:0}
+.top.solid{background:#0B3328eb;backdrop-filter:blur(10px)}.top.light{background:#F4F3EEf2;backdrop-filter:blur(10px);color:var(--ink);box-shadow:0 1px 0 var(--line)}
+.top.light .l-dark{opacity:0}.top.light .l-light{opacity:1}
+body[data-audience=business] .logo{width:320px}
+
+/* ===== Hero ===== */
+.hero{position:relative;background:var(--night);color:#fff;min-height:100svh;overflow:hidden}
+.hero .wrap{position:relative;z-index:2;display:grid;grid-template-columns:1fr 1fr;min-height:100svh;align-items:center;padding-block:120px 80px}
+.hero h1{font-size:clamp(60px,7.8vw,132px);font-weight:700;letter-spacing:-.03em;line-height:.9}
+.hero h1 .ln{display:block;overflow:hidden;padding-bottom:.08em}.hero h1 .ln>span{display:block}
+.hero h1 .gold{color:var(--gold)}
+.hero .lead{margin-top:32px;color:#ffffffc4;max-width:44ch}
+.hero .acts{display:flex;gap:16px;align-items:center;margin-top:40px;flex-wrap:wrap}
+.hero .eyebrow{color:#ffffffd0;margin-bottom:28px}
+.stage3d{position:absolute;z-index:1;top:0;right:-4vw;width:62vw;height:100%}
+.hl3d{position:fixed;inset:0;z-index:30;pointer-events:none}
+.stage3d.no-webgl{background:url(assets/HeyLane-Symbol-Reverse.svg) center/50% no-repeat}
+.pin-target{position:absolute;width:34px;height:34px;transform:translate(-50%,-50%);z-index:3}
+.pin-target svg{position:absolute;left:50%;bottom:50%;transform:translateX(-50%);width:34px;height:auto;filter:drop-shadow(0 4px 6px #0d171433)}
+body.has3d .pin-target svg{display:none}
+.pin-target::after{content:"";position:absolute;left:50%;top:50%;width:20px;height:6px;margin:-1px 0 0 -10px;border-radius:50%;background:#0d171440;filter:blur(2px)}
+.landlabel{position:absolute;left:calc(100% + 6px);top:-34px;white-space:nowrap;background:#fff;border-radius:12px;padding:6px 10px;font:600 12px/1.25 var(--body);box-shadow:0 6px 16px #0d171424;opacity:0;transform:translateY(6px) scale(.9);transform-origin:left bottom;transition:opacity .35s var(--ease),transform .35s var(--ease)}
+.landlabel small{display:block;font-weight:500;color:var(--em-d)}
+.pin-target.landed .landlabel,body:not(.has3d) .landlabel{opacity:1;transform:none}
+.hero .scroll{position:absolute;left:40px;bottom:32px;z-index:2;font-size:13px;color:#ffffff99;display:flex;align-items:center;gap:12px}
+.hero .scroll i{display:block;width:48px;height:1px;background:#ffffff66}
+.hero .note{position:absolute;right:40px;bottom:32px;z-index:2;font-size:13px;color:#ffffff80}
+
+/* ===== Manifesto ===== */
+.manifesto{padding-block:160px;background:var(--paper)}
+.manifesto p{font:600 clamp(34px,4.4vw,72px)/1.08 var(--display);letter-spacing:-.035em;max-width:20ch}
+.manifesto .w{color:#0D171420;transition:none}
+.manifesto .sign{margin-top:48px;display:flex;align-items:center;gap:16px;font:500 18px var(--body);color:var(--ink2)}
+.manifesto .sign img{width:150px;flex:none}.manifesto .sign span{white-space:nowrap}
+
+/* ===== Product (pinned) ===== */
+.product{background:var(--paper)}
+.product .wrap{display:grid;grid-template-columns:1fr auto;gap:96px;align-items:center;min-height:100svh;padding-block:100px}
+.product h2{margin-bottom:48px}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.step{display:grid;grid-template-columns:56px 1fr;gap:20px;padding:24px 0;border-top:1px solid var(--line);opacity:.35;transition:opacity .4s var(--ease)}
+.step.on{opacity:1}
+.step .n{font:700 20px var(--display);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+.step.on .n{background:var(--em);color:#fff;box-shadow:none}
+.step h3{font-size:30px}.step p{color:var(--ink2);margin-top:8px;max-width:42ch}
+
+/* Phone */
+.phonebox{position:relative;flex:none}
+.phone{position:absolute;left:0;top:0;transform-origin:0 0;width:390px;height:800px;border-radius:62px;background:#0A0F0D;padding:14px;box-shadow:0 0 0 2px #2a312e,0 60px 120px -30px #0b332866,0 30px 60px -30px #0006;margin-inline:auto}
+.phone .scr{position:relative;width:100%;height:100%;border-radius:48px;overflow:hidden;background:#fff}
+.phone .island{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:120px;height:34px;border-radius:20px;background:#0A0F0D;z-index:9}
+.sb{display:flex;justify-content:space-between;align-items:center;padding:18px 30px 0;height:54px;font:600 15px var(--body);position:relative;z-index:8}
+.sb svg{display:block}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column}
+.screen+.screen{opacity:0;visibility:hidden}
+.s-pad{padding:0 20px}
+.search{display:flex;align-items:center;gap:10px;margin:10px 20px 0;background:#F2F4F1;border-radius:16px;height:48px;padding:0 16px;color:var(--ink3);font-size:15px}
+.chips{display:flex;gap:8px;padding:12px 20px;overflow:hidden}
+.chips span{flex:none;font-size:13px;font-weight:500;padding:8px 14px;border-radius:999px;background:#F2F4F1}
+.chips span.on{background:var(--ink);color:#fff}
+.map{position:relative;flex:1;background:#E8EDE6;overflow:hidden}
+.map>svg{position:absolute;inset:0;width:100%;height:100%}.mpin svg{display:block}
+.mpin{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center}
+.mpin b{display:flex;align-items:center;gap:6px;background:#fff;border-radius:999px;padding:6px 10px 6px 6px;font:600 12px var(--body);box-shadow:0 4px 14px #0d171424;white-space:nowrap}
+.mpin b i{width:22px;height:22px;border-radius:50%;background:var(--em);display:grid;place-items:center}
+.mpin::after{content:"";width:2px;height:10px;background:#fff}
+.me{position:absolute;width:18px;height:18px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 4px #fff,0 0 0 14px #F5B32133;transform:translate(-50%,-50%)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:28px 28px 0 0;padding:10px 20px 28px;box-shadow:0 -10px 30px #0d171414}
+.sheet .grab{width:40px;height:5px;border-radius:9px;background:#DADFD9;margin:0 auto 14px}
+.sheet h4{margin:0 0 10px;font:600 17px var(--display);letter-spacing:-.01em}
+.row{display:grid;grid-template-columns:56px 1fr auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #EEF0EC}
+.row img{width:56px;height:56px;border-radius:14px;object-fit:cover}
+.row b{display:block;font-size:15px}.row small{display:block;font-size:13px;color:var(--ink3)}
+.row em{font-style:normal;font-size:12px;font-weight:600;color:var(--em-d);display:flex;align-items:center;gap:4px}
+.av{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;font:700 11px var(--body);color:#fff;box-shadow:0 0 0 2px #fff}
+.avs{display:flex}.avs .av+.av{margin-left:-8px}
+.ph-photo{height:300px;position:relative;margin-top:-54px}
+.ph-photo img{width:100%;height:100%;object-fit:cover}
+.ph-photo .back{position:absolute;top:60px;left:16px;width:40px;height:40px;border-radius:50%;background:#ffffffe8;display:grid;place-items:center}
+.place{padding:18px 20px 0;display:flex;flex-direction:column;gap:14px;flex:1}
+.place h4{margin:0;font:700 26px var(--display);letter-spacing:-.03em}
+.place .meta{font-size:14px;color:var(--ink3);margin-top:2px}
+.vibebox{background:#F4F6F2;border-radius:20px;padding:14px}
+.vibebox .hd{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600}
+.vibebox q{display:block;margin-top:10px;font-size:15px;quotes:none}
+.vibebox small{display:block;color:var(--ink3);font-size:12px;margin-top:6px}
+.duo-btn{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto;padding-bottom:28px}
+.duo-btn span{display:grid;place-items:center;height:52px;border-radius:16px;font-weight:600;font-size:15px}
+.wallet{padding:8px 20px 28px;display:flex;flex-direction:column;gap:16px;flex:1}
+.wallet h4{margin:8px 0 0;font:700 28px var(--display);letter-spacing:-.03em}
+.passcard{position:relative;border-radius:24px;padding:22px;color:#fff;background:var(--em);overflow:hidden;min-height:210px;display:flex;flex-direction:column;justify-content:space-between;transition:background-color .5s var(--ease)}
+.passcard.active{background:var(--night)}
+.passcard .p-top{display:flex;justify-content:space-between;align-items:flex-start}
+.passcard .p-top img{width:44px}
+.passcard .p-name{font:700 22px var(--display);letter-spacing:-.02em}
+.passcard .p-sub{font-size:13px;color:#ffffffbf}
+.passcard .p-ben{font:600 19px/1.25 var(--display)}
+.passcard .stamp{position:absolute;right:18px;bottom:18px;font:700 12px var(--body);background:var(--gold);color:var(--ink);padding:6px 10px;border-radius:999px;opacity:0;transform:scale(.6)}
+.passcard.active .stamp{opacity:1;transform:none;transition:all .4s var(--ease)}
+.ptsline{display:flex;justify-content:space-between;align-items:baseline}
+.ptsline strong{font:700 40px var(--display);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.bar{height:8px;background:#EEF1EC;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--em);width:100%;border-radius:9px;transition:width .8s var(--ease)}
+.usebtn{height:56px;border-radius:16px;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:600;margin-top:auto;transition:background-color .4s}
+.usebtn.done{background:var(--em)}
+.fine{font-size:12px;color:var(--ink3);line-height:1.45}
+
+/* ===== Places ===== */
+.places{background:var(--night);color:#fff;padding-block:140px;position:relative;overflow:hidden}
+.places .head{display:flex;justify-content:space-between;align-items:end;gap:40px;margin-bottom:64px}
+.places .head .lead{color:#ffffffb0}
+.plist{list-style:none;padding:0;margin:0;border-top:1px solid #ffffff22}
+.plist li{display:grid;grid-template-columns:1fr auto;align-items:center;gap:24px;padding:22px 0;border-bottom:1px solid #ffffff22;cursor:default;position:relative}
+.plist .nm{font:700 clamp(40px,6vw,96px)/1 var(--display);letter-spacing:-.045em;transition:color .3s var(--ease),transform .4s var(--ease)}
+.plist li:hover .nm{color:var(--gold);transform:translateX(16px)}
+.plist .ds{text-align:right;color:#ffffffa8;max-width:30ch;font-size:16px}
+.plist .ds b{display:block;color:#fff;font-weight:500}
+.plist .thumb{display:none}
+.floater{position:fixed;left:0;top:0;width:360px;aspect-ratio:4/3;border-radius:20px;overflow:hidden;pointer-events:none;z-index:30;opacity:0;transform:translate(-50%,-50%) scale(.8);box-shadow:0 30px 60px #0007}
+.floater img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s}
+.floater img.on{opacity:1}
+
+/* ===== Vibes ===== */
+.vibes{padding-block:160px}
+.vibes h2{max-width:13ch}
+.vs{display:grid;grid-template-columns:.85fr 1.15fr;gap:24px;margin-top:72px;align-items:stretch}
+.stars{background:#E9EAE4;border-radius:32px;padding:40px;display:flex;flex-direction:column;justify-content:space-between;gap:40px;color:var(--ink3)}
+.stars .big{font:700 96px/1 var(--display);letter-spacing:-.05em;color:#9AA29D}
+.stars .big span{font-size:48px}
+.stars .who{font-size:18px}
+.stars .tl{font-weight:600;color:var(--ink2)}
+.friends{background:var(--card);border-radius:32px;padding:40px;box-shadow:0 0 0 1px var(--line);display:flex;flex-direction:column;gap:24px}
+.friends .tl{font-weight:600;color:var(--em-d)}
+.friends .avs .av{width:56px;height:56px;font-size:16px;box-shadow:0 0 0 4px #fff}.friends .avs .av+.av{margin-left:-14px}
+.friends .names{font:700 34px/1.1 var(--display);letter-spacing:-.03em}
+.quotes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.quotes p{background:var(--paper);border-radius:20px;padding:18px;font-size:16px}
+.quotes small{display:block;color:var(--ink3);font-size:13px;margin-top:8px}
+.vibes .after{display:flex;justify-content:space-between;align-items:center;margin-top:24px;color:var(--ink2)}
+
+/* ===== Passes ===== */
+.passes{background:var(--card);padding-block:160px;overflow:hidden}
+.passes .wrap{display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:center}
+.fan{position:relative;height:520px;perspective:1600px}
+.fcard{position:absolute;left:50%;top:50%;width:400px;height:250px;margin:-125px 0 0 -200px;border-radius:26px;padding:26px;color:#fff;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 40px 80px -30px #0d171466,inset 0 0 0 1px #ffffff1a;transform-style:preserve-3d;will-change:transform}
+.fcard::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(115deg,transparent 30%,#ffffff2e 48%,transparent 62%);background-size:250% 100%;background-position:var(--sheen,100%) 0;pointer-events:none}
+.fcard .ft{display:flex;justify-content:space-between;align-items:flex-start}
+.fcard .ft img{width:46px}
+.fcard .fn{font:700 26px var(--display);letter-spacing:-.025em}
+.fcard .fs{font-size:14px;opacity:.75}
+.fcard .fb{font:600 21px/1.2 var(--display)}
+.fcard .fp{display:flex;justify-content:space-between;align-items:end;font-size:13px;opacity:.85}
+.fc1{background:var(--em);transform:translate(110px,-60px) rotate(8deg)}
+.fc2{background:#16201C;transform:translate(-10px,-20px) rotate(-4deg)}
+.fc3{background:#EAD7A9;color:var(--ink);transform:translate(-130px,40px) rotate(-14deg)}
+.rules{list-style:none;padding:0;margin:40px 0 0;display:grid;gap:0}
+.rules li{display:grid;grid-template-columns:28px 1fr;gap:14px;padding:18px 0;border-top:1px solid var(--line)}
+.rules li svg{margin-top:3px}
+.rules b{display:block;font-weight:600}.rules span{color:var(--ink2)}
+
+/* ===== Rides ===== */
+.rides{background:var(--night);color:#fff;padding-block:140px;overflow:hidden}
+.rides .wrap{display:grid;grid-template-columns:1fr 1.1fr;gap:80px;align-items:center}
+.soon{display:inline-block;background:var(--gold);color:var(--ink);font:600 14px var(--body);padding:7px 14px;border-radius:999px;margin-bottom:24px}
+.citymap{position:relative;border-radius:32px;overflow:hidden;background:#0F3E31;aspect-ratio:1.15}
+.citymap svg{width:100%;height:100%;display:block}
+.rfacts{list-style:none;padding:0;margin:40px 0 0;display:grid;gap:14px}
+.rfacts li{display:grid;grid-template-columns:24px 1fr;gap:14px;color:#ffffffcc}
+
+/* ===== Local ===== */
+.local{padding-block:160px;position:relative;overflow:hidden}
+.local .wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:64px;align-items:center}
+.wheel{width:100%;max-width:520px;margin-inline:auto;display:block}
+.roll{list-style:none;padding:0;margin:56px 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.roll li{border-top:3px solid var(--line);padding-top:16px}.roll li:first-child{border-color:var(--em)}
+.roll span{display:block;font-size:14px;color:var(--ink3)}.roll strong{font:700 24px/1.15 var(--display);letter-spacing:-.02em}
+
+/* ===== Finale ===== */
+.finale{background:var(--card);padding-block:140px 120px;text-align:center}
+.finale .mark{width:min(1100px,92%);margin:0 auto}
+.finale .mark svg{width:100%;height:auto;overflow:visible}
+.finale h2{font-size:clamp(32px,3.4vw,52px);margin-top:56px}
+.ea{display:flex;gap:10px;justify-content:center;margin-top:32px;flex-wrap:wrap}
+.ea input{height:56px;width:min(360px,100%);border-radius:999px;border:1px solid var(--line);padding:0 22px;font:400 16px var(--body);background:var(--paper)}
+.ea-msg{margin-top:14px;font-size:14px;color:var(--ink3);min-height:22px}
+
+footer{background:var(--ink);color:#ffffffb8;padding-block:72px 40px;font-size:15px}
+footer .wrap{display:grid;grid-template-columns:1.6fr repeat(3,1fr);gap:40px}
+footer h4{margin:0 0 14px;color:#fff;font:600 15px var(--body)}
+footer ul{list-style:none;padding:0;margin:0;display:grid;gap:10px}footer a{text-decoration:none}footer a:hover{color:#fff}
+footer .base{grid-column:1/-1;display:flex;justify-content:space-between;border-top:1px solid #ffffff1f;padding-top:24px;margin-top:32px;font-size:14px;color:#ffffff80}
+
+/* ===== Business ===== */
+.bhero{position:relative;background:var(--night);color:#fff;min-height:100svh;overflow:hidden}
+.bhero .wrap{display:grid;grid-template-columns:.9fr 1.1fr;gap:56px;align-items:center;min-height:100svh;padding-block:120px 80px}
+.bhero h1{font-size:clamp(56px,6.8vw,116px);letter-spacing:-.03em;line-height:.92}
+.bhero h1 .ln{display:block;overflow:hidden;padding-bottom:.08em}.bhero h1 .ln>span{display:block}
+.bhero h1 .ln:nth-child(1)>span{color:#ffffff59}.bhero h1 .ln:nth-child(2)>span{color:#ffffffa6}.bhero h1 .ln:nth-child(3)>span{color:var(--gold)}
+.bhero .lead{margin-top:28px;color:#ffffffc4}
+.bhero .acts{display:flex;gap:16px;margin-top:40px;flex-wrap:wrap}
+.tablet{background:#0A0F0D;border-radius:32px;padding:12px;box-shadow:0 0 0 2px #2a312e,0 60px 120px -40px #000a}
+.dash{background:#fff;color:var(--ink);border-radius:22px;display:grid;grid-template-columns:150px 1fr;min-height:520px;overflow:hidden}
+.dash aside{background:#F4F6F2;padding:20px 14px;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.dash aside img{width:110px;margin:0 0 18px 6px}
+.dash aside span{padding:9px 10px;border-radius:10px;color:var(--ink2)}.dash aside span.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px #0d171412}
+.dash main{padding:22px;display:flex;flex-direction:column;gap:16px}
+.dash .dh{display:flex;justify-content:space-between;align-items:center}
+.dash .dh b{font:700 22px var(--display);letter-spacing:-.02em}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.kpi{background:#F4F6F2;border-radius:16px;padding:14px}
+.kpi small{display:block;font-size:12px;color:var(--ink3)}
+.kpi strong{display:block;font:700 34px/1.1 var(--display);letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin-top:4px}
+.kpi em{font-style:normal;font-size:12px;color:var(--ink2)}
+.chart{background:#F4F6F2;border-radius:16px;padding:14px}
+.chart .ct{display:flex;justify-content:space-between;font-size:12px;color:var(--ink3);margin-bottom:8px}
+.chart svg{width:100%;height:110px;display:block}
+.regs{display:grid;gap:0}
+.reg{display:grid;grid-template-columns:32px 1fr auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid #EEF0EC;font-size:13px}
+.reg .av{width:32px;height:32px;box-shadow:none}
+.reg small{display:block;color:var(--ink3)}
+.reg .vd{display:flex;gap:3px}.reg .vd i{width:8px;height:8px;border-radius:50%;background:#E1E5DF}.reg .vd i.on{background:var(--em)}
+
+.question{padding-block:160px}
+.question p{font:600 clamp(34px,4.4vw,72px)/1.08 var(--display);letter-spacing:-.035em;max-width:22ch}
+.question .w{color:#0D171420}
+
+.ind{padding-block:140px;background:var(--card)}
+.ind .head{display:flex;justify-content:space-between;align-items:end;gap:32px;margin-bottom:40px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:28px}
+.tabs button{border:0;cursor:pointer;min-height:46px;padding:0 20px;border-radius:999px;background:var(--paper);font-weight:500;color:var(--ink2);transition:background-color .2s,color .2s}
+.tabs button[aria-selected=true]{background:var(--ink);color:#fff}
+.ipanel{display:grid;grid-template-columns:1.15fr .85fr;gap:0;border-radius:32px;overflow:hidden;background:var(--paper);min-height:520px}
+.ipanel .ph{position:relative}.ipanel .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ipanel .tx{padding:48px;display:flex;flex-direction:column;justify-content:center}
+.ipanel h3{font-size:40px;letter-spacing:-.035em;line-height:1.02}
+.ipanel .sub{color:var(--em-d);font-weight:600;margin-top:10px}
+.ipanel ol{list-style:none;padding:0;margin:32px 0 0;display:grid}
+.ipanel li{display:grid;grid-template-columns:40px 1fr;padding:16px 0;border-top:1px solid var(--line)}
+.ipanel li i{font:700 15px var(--display);font-style:normal;color:var(--em-d);grid-row:span 2;padding-top:2px}
+.ipanel li b{font:600 18px var(--display);letter-spacing:-.01em}.ipanel li span{color:var(--ink2);font-size:16px}
+
+.builder{padding-block:160px}
+.builder .wrap{display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:center}
+.bform{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:40px}
+.bform label{display:grid;gap:8px;font-size:14px;font-weight:600;color:var(--ink2)}
+.seg{display:flex;background:var(--card);border-radius:14px;padding:4px;box-shadow:inset 0 0 0 1px var(--line)}
+.seg button{flex:1;border:0;background:none;min-height:44px;border-radius:10px;font-weight:500;color:var(--ink2);cursor:pointer;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.bstage{display:grid;place-items:center;min-height:460px;background:var(--card);border-radius:32px;perspective:1400px}
+.bpass{width:min(440px,86%);transform:rotateX(8deg) rotateY(-14deg);transition:transform .6s var(--ease)}
+.bstage:hover .bpass{transform:none}
+.bpass .fcard{transform:none;position:relative;left:auto;top:auto;margin:0;width:100%;height:auto;min-height:270px;gap:24px}
+.bpass .fb{min-height:52px}
+
+.connect{padding-block:0 140px}
+.cgrid{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:16px}
+.cg{border-radius:28px;padding:36px;background:var(--card);display:flex;flex-direction:column;gap:12px;min-height:280px;box-shadow:0 0 0 1px var(--line)}
+.cg.big{background:var(--em);color:#fff;box-shadow:none}.cg.big p{color:#ffffffcc}
+.cg h3{font-size:28px}.cg p{color:var(--ink2)}
+.cg .k{margin-top:auto;font:700 56px/1 var(--display);letter-spacing:-.04em}
+.cg .k small{font-size:18px;letter-spacing:0;font-weight:500;opacity:.8}
+
+.plans{padding-block:140px;background:var(--card)}
+.pgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:56px}
+.plan{border-radius:28px;padding:32px 26px;display:flex;flex-direction:column;background:var(--paper)}
+.plan.pro{background:var(--night);color:#fff}
+.plan h3{font-size:26px}.plan .pn{font-size:15px;color:var(--ink2);margin-top:8px;min-height:48px}.plan.pro .pn{color:#ffffffb0}
+.plan .pp{font:700 34px var(--display);letter-spacing:-.035em;margin:28px 0}.plan .pp small{font:500 15px var(--body);letter-spacing:0;opacity:.7}
+.plan ul{list-style:none;padding:0;margin:0 0 32px;display:grid;gap:12px;font-size:15px}
+.plan li{display:grid;grid-template-columns:18px 1fr;gap:10px}.plan li::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--em);margin-top:8px}.plan.pro li::before{background:var(--gold)}
+.plan .btn{margin-top:auto;min-height:50px}
+.plans .fine{margin-top:20px}
+
+.founding{background:var(--gold);padding-block:120px}
+.founding .wrap{display:grid;grid-template-columns:1.3fr .7fr;gap:48px;align-items:end}
+.founding h2{font-size:clamp(44px,5.4vw,88px)}
+.founding .btn{justify-self:start}.founding p{font-size:19px;color:#0d1714c0;margin-top:20px;max-width:46ch}
+
+/* Chat */
+.chat{padding-block:140px}
+.chat .wrap{display:grid;grid-template-columns:.9fr 1.1fr;gap:72px;align-items:center}
+.chat h2{margin-top:20px;font-size:clamp(40px,4.6vw,72px)}
+.vs2{width:100%;border-collapse:collapse;margin-top:36px;font-size:15px}
+.vs2 th{font:600 13px var(--body);color:var(--ink3);text-align:center;padding:0 8px 10px}.vs2 th:last-child{color:var(--em-d)}
+.vs2 td{padding:12px 8px;border-top:1px solid var(--line);text-align:center;vertical-align:middle}.vs2 td:first-child{text-align:left;color:var(--ink2)}
+.vs2 td svg{display:inline-block;vertical-align:middle}.vs2 em{display:block;font-style:normal;font-size:11px;font-weight:600;color:var(--gold-d);margin-top:2px}
+.no{color:#B9C0BB;font-weight:600}
+.chatwin{background:var(--card);border-radius:28px;box-shadow:0 0 0 1px var(--line),0 50px 100px -40px #0b332855;overflow:hidden}
+.cw-bar{display:flex;align-items:center;gap:7px;padding:14px 18px;border-bottom:1px solid var(--line);font-size:13px;color:var(--ink3)}
+.cw-bar i{width:11px;height:11px;border-radius:50%;background:#E3E6E1}.cw-bar span{margin-left:10px;font-weight:600;color:var(--ink2)}
+.cw-body{display:grid;grid-template-columns:220px 1fr;min-height:480px}
+.cw-list{background:#F6F7F4;padding:12px;display:grid;gap:6px;align-content:start}
+.cw-item{display:grid;grid-template-columns:32px 1fr;gap:10px;align-items:center;padding:10px;border-radius:14px;font-size:13px}
+.cw-item.on{background:#fff;box-shadow:0 1px 3px #0d171414}.cw-item .av{width:32px;height:32px;box-shadow:none}
+.cw-item small{display:block;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}
+.cw-chat{display:flex;flex-direction:column}
+.cw-head{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.cw-head b{font:700 17px var(--display);letter-spacing:-.01em}
+.cw-badges{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap}
+.vb,.mb{font:600 12px/1 var(--body);padding:6px 9px;border-radius:999px}
+.vb{background:var(--mint);color:var(--em-d)}.vb strong{font-variant-numeric:tabular-nums}
+.mb{background:#FFF1CC;color:#8A5B00}
+.pro-tag{margin-left:auto;font:600 11px var(--body);color:#fff;background:var(--night);padding:5px 9px;border-radius:999px}
+.cw-msgs{flex:1;padding:20px;display:flex;flex-direction:column;gap:10px;justify-content:flex-end}
+.m{max-width:78%;padding:11px 15px;border-radius:18px;font-size:15px}
+.m.c{background:#F2F4F1;border-bottom-left-radius:6px;align-self:flex-start}
+.m.s{background:var(--em);color:#fff;border-bottom-right-radius:6px;align-self:flex-end}
+.cw-input{display:flex;justify-content:space-between;align-items:center;margin:0 16px 16px;padding:0 8px 0 16px;height:50px;border-radius:14px;background:#F2F4F1;color:var(--ink3);font-size:14px}
+.cw-input span{background:var(--ink);color:#fff;font-weight:600;padding:8px 14px;border-radius:10px}
+
+/* Plans v3 */
+.phead{display:grid;grid-template-columns:1.2fr .8fr;gap:48px;align-items:end}
+.pgrid{grid-template-columns:1fr 1fr 1.15fr 1fr;align-items:stretch}
+.plan{position:relative}
+.plan .pd{font-size:14px;color:var(--ink3);margin-top:-18px}.plan.pro .pd{color:#ffffffb3}.plan.pro .pd b{color:var(--gold);font-weight:600}
+.plan .inc{font-size:13px;font-weight:600;color:var(--ink2);margin:22px 0 12px}.plan.pro .inc{color:#ffffffcc}
+.plan.pro{transform:translateY(-16px);box-shadow:0 40px 80px -30px #0b332888;padding-top:40px}
+.plan li em{font-style:normal;font-size:12px;font-weight:700;color:var(--ink);background:var(--gold);padding:2px 7px;border-radius:999px;margin-left:6px}
+.best{position:absolute;top:-14px;left:26px;background:var(--gold);color:var(--ink);font:700 13px var(--body);padding:7px 14px;border-radius:999px}
+.upsell{display:flex;justify-content:space-between;align-items:center;gap:32px;margin-top:40px;background:var(--night);color:#fff;border-radius:24px;padding:28px 32px}
+.upsell p{max-width:70ch;color:#ffffffcc;font-size:17px}.upsell strong{color:#fff}
+.cmpwrap{margin-top:40px;overflow-x:auto;border-radius:24px;box-shadow:0 0 0 1px var(--line)}
+.cmp{width:100%;border-collapse:collapse;min-width:760px;font-size:15px;background:var(--card)}
+.cmp th{font:600 15px var(--body);padding:18px 16px;text-align:center;border-bottom:1px solid var(--line)}.cmp th:first-child,.cmp td:first-child{text-align:left}
+.cmp td{padding:14px 16px;text-align:center;border-top:1px solid #EEF0EC;color:var(--ink2)}
+.cmp td svg{display:inline-block;vertical-align:middle}
+.cmp .hp{background:#F1F8F4;color:var(--ink)}.cmp th.hp{background:var(--night);color:#fff}
+@media (max-width:1180px){.pgrid{grid-template-columns:1fr 1fr}.plan.pro{transform:none}}
+@media (max-width:960px){.chat .wrap,.phead{grid-template-columns:1fr;gap:40px}.cw-body{grid-template-columns:1fr}.cw-list{display:none}.upsell{flex-direction:column;align-items:flex-start}.pgrid{grid-template-columns:1fr}.plan.pro{order:-1;margin-top:14px}}
+
+/* Mock switch */
+.mock-switch{position:fixed;left:16px;bottom:16px;z-index:60;display:flex;gap:4px;background:#0D1714f0;padding:5px;border-radius:999px;font:600 13px var(--body);box-shadow:0 10px 30px #0004}
+.mock-switch span{color:#ffffff88;padding:8px 12px}.mock-switch a{color:#fff;text-decoration:none;padding:8px 14px;border-radius:999px}.mock-switch a[aria-current=true]{background:var(--em)}
+
+/* Responsive */
+@media (max-width:1180px){.top nav{display:none}.pgrid{grid-template-columns:1fr 1fr}.product .wrap{grid-template-columns:1fr 380px;gap:56px}}
+@media (max-width:960px){
+  :root{--wrap:calc(100% - 40px)}
+  .hero .wrap,.bhero .wrap{grid-template-columns:1fr;align-items:end;padding-top:46svh}
+  .bhero .wrap{padding-top:120px}
+  .stage3d{width:100%;height:52svh;right:0}
+  .passes .wrap,.rides .wrap,.local .wrap,.builder .wrap,.founding .wrap{grid-template-columns:1fr;gap:56px}
+  .vs,.cgrid,.ipanel{grid-template-columns:1fr}.ipanel .ph{min-height:300px}.ipanel .tx{padding:28px}
+  .quotes{grid-template-columns:1fr}
+  .places .head{flex-direction:column;align-items:start}
+  .plist li{grid-template-columns:72px 1fr}.plist .thumb{display:block;width:72px;height:72px;border-radius:14px;object-fit:cover}.plist .ds{grid-column:2;text-align:left}.plist .nm{grid-column:2;grid-row:1}.plist .thumb{grid-row:span 2}
+  .floater{display:none}
+  .roll{grid-template-columns:1fr}
+  footer .wrap{grid-template-columns:1fr 1fr}
+  .logo{width:190px}body[data-audience=business] .logo{width:250px}
+  .top .right .textlink{display:none}
+  .dash{grid-template-columns:1fr}.dash aside{display:none}
+  .manifesto,.vibes,.passes,.local,.question,.builder{padding-block:100px}
+  .fan{height:420px}.fcard{width:320px;height:200px;margin:-100px 0 0 -160px}
+}
+@media (max-width:600px){.hero .scroll{display:none}.manifesto .sign{flex-wrap:wrap}.manifesto .sign span{white-space:normal}.pgrid,.kpis{grid-template-columns:1fr}.bform{grid-template-columns:1fr}.top .right .btn{display:none}.hero .note{display:none}.stars .big{font-size:72px}}
+@media (max-width:960px){
+  .product .wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;min-height:100svh;padding-block:80px 16px}
+  .product .wrap>div:first-child{display:contents}
+  .product h2{order:1;font-size:clamp(30px,8.4vw,46px);margin:0;align-self:stretch}
+  .phonebox{order:2}
+  .steps{order:3;position:relative;width:100%;height:118px}
+  .step{position:absolute;inset:0;opacity:0;border:0;padding:0;grid-template-columns:36px 1fr;gap:12px;align-content:start}
+  .step.on{opacity:1}
+  .step .n{width:32px;height:32px;font-size:15px}
+  .step h3{font-size:21px}.step p{font-size:15px;margin-top:4px}
+  .plist li.act .nm{color:var(--gold)}
+  .plist .thumb{transition:transform .4s var(--ease)}.plist li.act .thumb{transform:scale(1.12) rotate(-3deg)}
+}
+@media (prefers-reduced-motion:reduce){*,*::before{transition:none!important}}
+</style>
+</head>
+<body data-audience="people">
+
+<header class="top" id="top">
+  <div class="wrap">
+    <a class="logo" href="#people" aria-label="HeyLane home">
+      <img class="l-dark" data-people src="assets/HeyLane-Reverse.svg" alt="HeyLane" width="1275" height="344">
+      <img class="l-light" data-people src="assets/HeyLane-Master.svg" alt="" width="1275" height="344">
+      <img class="l-dark" data-biz hidden src="assets/HeyLane-Business-Reverse.svg" alt="HeyLane Business" width="1765" height="483">
+      <img class="l-light" data-biz hidden src="assets/HeyLane-Business.svg" alt="" width="1765" height="483">
+    </a>
+    <nav aria-label="Main" data-people>
+      <a href="#how">How it works</a><a href="#places">Places</a><a href="#vibes">Lane Vibes</a><a href="#passes">Passes</a><a href="#rides">Rides</a>
+    </nav>
+    <nav aria-label="Business" data-biz hidden>
+      <a href="#industries">Industries</a><a href="#chat">HeyLane Chat</a><a href="#builder">Loyalty</a><a href="#plans">Pricing</a>
+    </nav>
+    <div class="right">
+      <a class="textlink" data-people href="#business">For businesses</a>
+      <a class="textlink" data-biz hidden href="#people">For people</a>
+      <a class="btn btn-gold" data-people href="#early">Get early access</a>
+      <a class="btn btn-gold" data-biz hidden href="#founding">Book a demo</a>
+    </div>
+  </div>
+</header>
+
+<!-- ======================= PEOPLE ======================= -->
+<main data-aud="people">
+
+  <section class="hero" id="hero" aria-labelledby="h1">
+    <div class="stage3d" id="stage3d" aria-hidden="true"></div>
+    <div class="wrap">
+      <div>
+        <p class="eyebrow"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M8 19s7-6.3 7-11.3A7 7 0 0 0 1 7.7C1 12.7 8 19 8 19Z" fill="#F5B321"/><circle cx="8" cy="7.6" r="2.6" fill="#0B3328"/></svg>Launching in Bhubaneswar</p>
+        <h1 id="h1"><span class="ln"><span>Your city</span></span><span class="ln"><span class="gold">remembers you</span></span></h1>
+        <p class="lead">The cafés, salons, stays and shops you keep going back to, finally treating you like a regular. Points that become member perks, opinions from people you actually know, and a direct line to every place.</p>
+        <div class="acts"><a class="btn btn-gold" href="#early">Get early access</a><a class="btn btn-line" href="#how">See how it works</a></div>
+      </div>
+    </div>
+    <p class="scroll"><i></i>Scroll</p>
+    <p class="note">The HeyLane symbol, in 3D. Move your cursor</p>
+  </section>
+
+  <section class="manifesto" aria-label="Why HeyLane">
+    <div class="wrap">
+      <p class="words">You’ve had the same order at the same café twenty times. You know the name of the person who makes it. It’s time your city knew yours.</p>
+      <p class="sign"><img src="assets/HeyLane-Master.svg" alt="HeyLane" width="1275" height="344"><span>makes every regular count</span></p>
+    </div>
+  </section>
+
+  <section class="product" id="how" aria-labelledby="how-h">
+    <div class="wrap">
+      <div>
+        <h2 id="how-h">One app for every place you love</h2>
+        <ol class="steps">
+          <li class="step on"><span class="n">1</span><div><h3>Drop a pin. Find your place</h3><p>Lane Maps shows every participating café, salon, stay, pharmacy and shop around you.</p></div></li>
+          <li class="step"><span class="n">2</span><div><h3>Ask your people, then chat</h3><p>See what your own contacts thought, then chat with the place on HeyLane Chat. No switching apps.</p></div></li>
+          <li class="step"><span class="n">3</span><div><h3>Come back. Get rewarded</h3><p>Points stay with each place. Swap them for a member pass when you choose.</p></div></li>
+        </ol>
+      </div>
+      <div class="phonebox"><div class="phone" aria-label="Illustrative app screens">
+        <span class="island"></span>
+        <div class="scr">
+          <div class="sb"><span>9:41</span><svg width="62" height="12" viewBox="0 0 62 12" aria-hidden="true"><g fill="#0D1714"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="1" width="3" height="11" rx="1"/><rect x="34" y="1" width="24" height="11" rx="3" fill="none" stroke="#0D1714" stroke-width="1.2"/><rect x="36" y="3" width="17" height="7" rx="1.5"/><rect x="59" y="4.5" width="2" height="4" rx="1"/></g></svg></div>
+
+          <!-- Screen 1: Lane Maps -->
+          <div class="screen" data-screen="0" style="top:54px">
+            <div class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search cafés, salons, stays</div>
+            <div class="chips"><span class="on">Near you</span><span>Cafés</span><span>Salons</span><span>Stays</span><span>Grocery</span></div>
+            <div class="map">
+              <svg viewBox="0 0 360 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <rect width="360" height="600" fill="#E8EDE6"/>
+                <path d="M-20 420 C 80 380 140 470 240 430 S 380 380 400 400" stroke="#CFE3EA" stroke-width="26" fill="none"/>
+                <rect x="210" y="40" width="120" height="110" rx="18" fill="#D2E6D6"/><rect x="20" y="250" width="90" height="80" rx="16" fill="#D2E6D6"/>
+                <g stroke="#fff" stroke-linecap="round" fill="none"><path d="M-10 190 H 380" stroke-width="16"/><path d="M150 -10 V 620" stroke-width="16"/><path d="M-10 70 L 380 130" stroke-width="10"/><path d="M60 -10 L 110 620" stroke-width="9"/><path d="M260 180 V 620" stroke-width="10"/><path d="M-10 330 H 380" stroke-width="9"/></g>
+                <path d="M150 300 V 190 H 255" stroke="#007F5F" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 9"/>
+                <text x="168" y="182" font-family="Geist" font-size="11" fill="#8A938E" font-weight="500">KIIT Road</text>
+                <text x="222" y="100" font-family="Geist" font-size="11" fill="#7E9A86" font-weight="500">Park</text>
+              </svg>
+              <span class="me" style="left:42%;top:50%"></span>
+              <span class="pin-target" id="pinTarget" style="left:58%;top:33%"><svg viewBox="0 0 60 85" aria-hidden="true"><path d="M30 0C13.4 0 0 13.4 0 30c0 9 13 31 30 55 17-24 30-46 30-55C60 13.4 46.6 0 30 0Z" fill="#F5B321"/><circle cx="30" cy="30" r="12" fill="#fff"/></svg><span class="landlabel">Example Café<small>3 friends have been</small></span></span>
+              <div class="mpin" style="left:24%;top:22%"><b><i style="background:#16201C"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg></i>Salon</b></div>
+              <div class="mpin" style="left:78%;top:58%"><b><i style="background:#C98A00"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M2 20V8l10-5 10 5v12M6 20v-6h12v6"/></svg></i>Stay</b></div>
+              <div class="sheet">
+                <div class="grab"></div><h4>Near you in Patia</h4>
+                <div class="row"><img src="assets/cafe.webp" alt="" width="56" height="56"><div><b>Example Café</b><small>Café · 650 m</small></div><em><span class="avs"><span class="av" style="background:#007F5F;width:20px;height:20px;font-size:8px">AR</span><span class="av" style="background:#C98A00;width:20px;height:20px;font-size:8px">KS</span></span>3 friends</em></div>
+                <div class="row"><img src="assets/salon-men.webp" alt="" width="56" height="56"><div><b>Example Salon</b><small>Men’s salon · 1.2 km</small></div><em>1 friend</em></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Screen 2: Place + Lane Vibes -->
+          <div class="screen" data-screen="1">
+            <div class="ph-photo" style="margin-top:0"><img src="assets/cafe.webp" alt="" width="1200" height="900"><span class="back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0D1714" stroke-width="2.2" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></span></div>
+            <div class="place">
+              <div><h4>Example Café</h4><p class="meta">Café · Patia · Open till 11 pm</p></div>
+              <div class="vibebox">
+                <div class="hd"><span class="avs"><span class="av" style="background:#007F5F">AR</span><span class="av" style="background:#C98A00">KS</span><span class="av" style="background:#16201C">PM</span></span>Ananya, Kunal and Priya have been</div>
+                <q>Quiet before 10, and the filter coffee is the reason I go.</q>
+                <small>Ananya · your contact · Lane Vibes</small>
+              </div>
+              <div class="duo-btn"><span style="background:var(--ink);color:#fff">Message</span><span style="background:#F2F4F1">Directions</span></div>
+            </div>
+          </div>
+
+          <!-- Screen 3: Pass -->
+          <div class="screen" data-screen="2" style="top:54px">
+            <div class="wallet">
+              <h4>Your passes</h4>
+              <div class="passcard" id="phonePass">
+                <div class="p-top"><div><p class="p-name">Example Café</p><p class="p-sub">Member pass · 12 months</p></div><img src="assets/HeyLane-Symbol-Reverse.svg" alt="" width="44" height="35"></div>
+                <p class="p-ben">10% off eligible bills<br>Minimum bill ₹300</p>
+                <span class="stamp">Active</span>
+              </div>
+              <div><div class="ptsline"><span style="color:var(--ink3);font-size:14px">Points here</span><strong id="phonePts">1,200</strong></div><div class="bar"><i id="phoneBar"></i></div></div>
+              <p class="fine">Sample programme. Each business sets its own points, validity, benefits and minimum bill. A pass starts only when you choose to use your points.</p>
+              <div class="usebtn" id="phoneUse">Use 1,000 points</div>
+            </div>
+          </div>
+        </div>
+      </div></div>
+    </div>
+  </section>
+
+  <section class="places" id="places" aria-labelledby="pl-h">
+    <div class="wrap">
+      <div class="head"><h2 id="pl-h">Seven kinds of places. One app</h2><p class="lead">Your morning coffee, your barber, a weekend stay and the late-night pharmacy run. Hover to look inside.</p></div>
+      <ul class="plist" id="plist"></ul>
+    </div>
+    <div class="floater" id="floater" aria-hidden="true"></div>
+  </section>
+
+  <section class="vibes" id="vibes" aria-labelledby="vb-h">
+    <div class="wrap">
+      <h2 id="vb-h">Strangers give stars. Friends give reasons</h2>
+      <div class="vs">
+        <div class="stars">
+          <p class="tl">Everywhere else</p>
+          <p class="big">4.3<span> ★</span></p>
+          <p class="who">An average from thousands of people you’ll never meet, who may not like what you like.</p>
+        </div>
+        <div class="friends">
+          <p class="tl">On Lane Vibes</p>
+          <div class="avs"><span class="av" style="background:#007F5F">AR</span><span class="av" style="background:#C98A00">KS</span><span class="av" style="background:#16201C">PM</span></div>
+          <p class="names">Ananya, Kunal and Priya have been here</p>
+          <div class="quotes"><p>Ask for the window table. Quietest spot to work.<small>Kunal · your contact</small></p><p>The member pass paid for itself in a month.<small>Priya · your contact</small></p></div>
+        </div>
+      </div>
+      <p class="after"><span>Nobody you know has been yet? Every community review is still there, and you can be the first in your circle.</span><span class="tag">Illustrative preview</span></p>
+    </div>
+  </section>
+
+  <section class="passes" id="passes" aria-labelledby="ps-h">
+    <div class="wrap">
+      <div class="fan" id="fan" aria-hidden="true">
+        <div class="fcard fc3"><div class="ft"><div><p class="fn">Example Stay</p><p class="fs">Homestay · member pass</p></div><img src="assets/HeyLane-Symbol.svg" alt="" width="46" height="37"></div><p class="fb">Late checkout for members</p><div class="fp"><span>Sample</span><span>2,000 pts</span></div></div>
+        <div class="fcard fc2"><div class="ft"><div><p class="fn">Example Salon</p><p class="fs">Unisex salon · member pass</p></div><img src="assets/HeyLane-Symbol-Reverse.svg" alt="" width="46" height="37"></div><p class="fb">Priority booking every visit</p><div class="fp"><span>Sample</span><span>500 pts</span></div></div>
+        <div class="fcard fc1"><div class="ft"><div><p class="fn">Example Café</p><p class="fs">Café · member pass</p></div><img src="assets/HeyLane-Symbol-Reverse.svg" alt="" width="46" height="37"></div><p class="fb">10% off eligible bills</p><div class="fp"><span>Sample</span><span>1,000 pts</span></div></div>
+      </div>
+      <div>
+        <h2 id="ps-h">Collect places, not just points</h2>
+        <p class="lead" style="margin-top:24px">Every place runs its own programme. Your points stay there, and you decide when they become a pass.</p>
+        <ul class="rules">
+          <li><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#DDEDE4"/><path d="m6 10 3 3 5-6" fill="none" stroke="#007F5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Set by the place you love</b><span>Each business chooses the points, benefits, validity and minimum bill.</span></div></li>
+          <li><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#DDEDE4"/><path d="m6 10 3 3 5-6" fill="none" stroke="#007F5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Your choice, always</b><span>A pass starts only when you exchange your points. Nothing happens on its own.</span></div></li>
+          <li><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#DDEDE4"/><path d="m6 10 3 3 5-6" fill="none" stroke="#007F5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Points are not money</b><span>They belong to that business and are kept separate from any wallet balance.</span></div></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="rides" id="rides" aria-labelledby="rd-h">
+    <div class="wrap">
+      <div>
+        <span class="soon">Coming soon</span>
+        <h2 id="rd-h">Found your spot? Get there</h2>
+        <ul class="rfacts">
+          <li><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#ffffff1a"/><path d="m6 10 3 3 5-6" fill="none" stroke="#F5B321" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Auto and bike rides around Bhubaneswar</li>
+          <li><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#ffffff1a"/><path d="m6 10 3 3 5-6" fill="none" stroke="#F5B321" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>The fare up front, with no added booking fee</li>
+          <li><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#ffffff1a"/><path d="m6 10 3 3 5-6" fill="none" stroke="#F5B321" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Share your trip and reach trusted contacts from the ride screen</li>
+          <li><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#ffffff1a"/><path d="m6 10 3 3 5-6" fill="none" stroke="#F5B321" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Drivers pay one monthly fee, with no commission on their trips</li>
+        </ul>
+      </div>
+      <div class="citymap" aria-hidden="true">
+        <svg viewBox="0 0 600 520">
+          <rect width="600" height="520" fill="#0F3E31"/>
+          <path d="M-20 400 C 120 360 220 460 360 420 S 560 360 640 390" stroke="#155443" stroke-width="40" fill="none"/>
+          <g stroke="#1B5747" stroke-width="12" stroke-linecap="round" fill="none"><path d="M-10 140 H 620"/><path d="M-10 280 L 620 250"/><path d="M120 -10 L 160 540"/><path d="M330 -10 V 540"/><path d="M480 -10 L 450 540"/><path d="M-10 40 L 620 110"/></g>
+          <path id="route" d="M 90 460 C 140 400 150 320 160 280 L 330 263 L 330 140 L 470 140" stroke="#F5B321" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="90" cy="460" r="9" fill="#fff"/>
+          <g transform="translate(470 140)"><path d="M0 0 c-14-18-22-28-22-40a22 22 0 0 1 44 0c0 12-8 22-22 40Z" fill="#F5B321"/><circle cy="-40" r="8" fill="#0F3E31"/></g>
+          <g id="auto"><circle r="17" fill="#fff"/><path d="M-9 4 v-7 a6 6 0 0 1 6-6 h6 l6 8 v5 Z" fill="#007F5F"/><circle cx="-5" cy="6" r="3" fill="#0D1714"/><circle cx="6" cy="6" r="3" fill="#0D1714"/></g>
+          <text x="180" y="300" font-family="Geist" font-size="13" fill="#ffffff66">Illustrative route</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <section class="local" aria-labelledby="lc-h">
+    <div class="wrap">
+      <div>
+        <h2 id="lc-h">Made in Bhubaneswar. Starting here</h2>
+        <p class="lead" style="margin-top:24px">We’re building HeyLane with the businesses of our own city first, then taking it across Odisha.</p>
+        <ol class="roll"><li><span>Now</span><strong>Bhubaneswar</strong></li><li><span>Within one year</span><strong>Across Odisha</strong></li><li><span>Next</span><strong>Other Indian states</strong></li></ol>
+      </div>
+      <svg class="wheel" id="wheel" viewBox="-210 -210 420 420" aria-hidden="true"></svg>
+    </div>
+  </section>
+
+  <section class="finale" id="early" aria-labelledby="fn-h">
+    <div class="wrap">
+      <div class="mark" id="mark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-49.8732 -50.1329 1274.9467 344.155" role="img" aria-label="HeyLane"><title>HeyLane primary wordmark — final</title><desc>HeyLane final v2.0. Approved custom lettering fitted as cubic Bezier outlines. Black #000000 and emerald #007F5F. Preserve aspect ratio. Production artwork contains no live fonts or raster images.</desc><g id="wordmark"><path id="letter-1-H" fill="#000000" fill-rule="evenodd" d="M 10.8502 199.3312 C 7.6575 198.5368 4.115 195.9818 2.071 192.999 L 0.3559 190.496 L 0.1697 102.2943 C 0.0361 39.0335 0.2083 13.2576 0.7785 11.14 C 1.8568 7.1355 7.1789 1.8451 11.2251 0.7556 C 13.2714 0.2046 20.8375 0.0059 34.4093 0.1468 L 54.5559 0.3559 L 57.4408 2.2662 C 63.338 6.1711 63.3452 6.2183 63.3452 40.707 C 63.3452 64.0808 63.5484 71.1654 64.2349 71.7241 C 64.7242 72.1223 68.1673 72.824 71.8861 73.2834 C 99.5243 76.6977 122.0393 82.3778 148.6209 92.6421 C 161.5697 97.6422 163.1022 98.0204 164.3452 96.5227 C 166.9358 93.4013 155.3313 83.3693 135.6613 71.7257 L 132.3843 69.7859 L 132.3843 40.5586 C 132.3843 7.6594 132.3018 8.2141 137.8797 3.6129 C 141.9213 0.2791 143.9326 0.0083 164.6861 0.004 C 186.4278 -0.0005 188.226 0.2969 192.541 4.612 C 197.3982 9.4691 197.1546 4.3536 197.1374 101.1502 C 197.1199 199.4861 197.4895 192.5201 192.0704 196.6483 C 187.9851 199.7604 184.8798 200.0994 162.6277 199.8632 L 141.9929 199.6441 L 138.6161 197.6592 C 132.6562 194.1558 132.7887 194.8852 132.3843 163.3452 C 131.9832 132.0553 131.9661 131.9525 126.2533 126.3882 C 118.7304 119.0609 99.6977 113.9066 79.1818 113.6407 C 68.8755 113.5072 66.1414 114.1727 62.7962 117.6291 C 58.3399 122.2334 58.363 122.0288 58.363 156.9395 C 58.363 191.056 58.3069 191.6312 54.5924 195.6095 C 50.978 199.4806 50.1071 199.6341 30.9609 199.7759 C 21.1744 199.8483 12.1246 199.6482 10.8502 199.3312 Z"/><path id="letter-2-e" fill="#000000" fill-rule="evenodd" d="M 269.0391 202.0727 C 228.1888 196.8293 202.4845 166.2514 204.5098 125.3083 C 206.4687 85.7085 232.2261 56.1285 270.4658 49.564 C 318.8362 41.2604 358.9253 65.3354 357.1115 101.5981 C 356.0464 122.8907 341.8437 130.8537 275.9867 147.0821 C 266.694 149.372 259.0872 151.5095 259.0828 151.8322 C 259.0586 153.5981 267.6017 161.1201 272.1989 163.3805 C 285.4115 169.8771 300.9188 167.2328 329.7591 153.5655 C 341.5507 147.9776 344.6856 147.286 350.0894 149.0809 C 355.7195 150.9509 360.1597 157.1348 360.1354 163.0719 C 360.1215 166.4749 356.5974 172.4113 351.8933 176.9561 C 332.9673 195.2411 298.1187 205.8051 269.0391 202.0727 Z M 268.1493 118.4339 C 304.6921 102.7828 307.2465 101.03 303.6223 94.0928 C 300.6004 88.3084 295.4563 85.7651 286.7786 85.7651 C 280.1761 85.7651 279.769 85.8612 273.7663 88.8359 C 263.5652 93.8911 254.9358 103.1118 251.2925 112.8493 C 249.5472 117.5141 248.5357 125.9786 249.7236 125.9786 C 250.1691 125.9786 258.4606 122.5835 268.1493 118.4339 Z"/><path id="letter-3-y" fill="#000000" fill-rule="evenodd" d="M 366.1922 243.3132 C 360.7124 241.2865 358.4275 237.2107 358.8736 230.2585 C 359.3116 223.4348 362.2743 217.8885 368.7393 211.7897 C 377.4421 203.58 385.0855 200.9728 403.3146 199.9963 C 431.1074 198.5075 450.9765 190.4486 461.5572 176.3732 C 466.4123 169.9145 465.7361 169.0059 458.4532 172.2024 C 444.2796 178.4232 420.3399 179.6539 402.4596 175.0809 C 385.3913 170.7156 373.795 159.5052 368.5886 142.3371 C 366.2088 134.4897 365.5808 62.5342 367.8474 57.4102 C 371.0058 50.2701 374.8615 49.1195 395.647 49.1143 C 413.4667 49.1098 416.0741 49.554 419.2124 53.1284 C 422.6163 57.0051 422.7671 58.6563 422.7788 92.1708 L 422.7897 123.4875 L 424.4604 127.0753 C 430.8468 140.7901 455.7828 142.9382 463.1483 130.4081 L 465.1246 127.0463 L 465.4804 92.8826 C 465.8785 54.6675 465.7227 55.7885 471.1424 52.1361 C 475.3023 49.3328 478.1854 49.0108 497.0364 49.2443 C 516.623 49.487 517.8614 49.7388 521.1472 54.1476 C 523.6002 57.4389 523.8093 61.0813 523.8203 100.7117 C 523.8336 148.3372 523.2818 156.4465 519.1222 169.7509 C 507.82 205.9015 472.4481 233.2792 425.6228 242.1191 C 416.6191 243.8188 370.0873 244.7537 366.1922 243.3132 Z"/><path id="letter-4-L" fill="#007F5F" fill-rule="evenodd" d="M 598.197 199.294 C 568.4929 196.6888 546.6671 178.9518 539.3506 151.4718 C 537.7864 145.5969 537.7725 145.0454 537.5292 79.3594 C 537.3557 32.5296 537.5137 12.3831 538.0691 10.4864 C 539.0993 6.9689 542.6967 2.9449 546.2572 1.3274 C 550.2464 -0.4848 587.7674 -0.6683 592.0157 1.1037 C 595.6442 2.6171 599.1614 6.1916 600.003 9.2211 C 600.4367 10.7825 600.7053 34.1503 600.7078 70.5434 C 600.7119 131.7647 600.8114 133.9911 603.8383 140.6027 C 609.2626 152.451 618.9337 156.5398 641.637 156.5836 C 659.7432 156.6186 666.5644 158.3109 673.6154 164.5174 C 679.1319 169.3733 681.1429 174.5704 681.3344 184.4665 L 681.4947 192.7455 L 679.2818 195.482 C 677.8993 197.1917 676.0297 198.5323 674.2996 199.0546 C 671.2101 199.9872 608.3558 200.1849 598.197 199.294 Z"/><path id="letter-5-a" fill="#007F5F" fill-rule="evenodd" d="M 724.1993 201.0792 C 700.0632 196.5858 687.5225 181.6707 687.3858 157.2954 C 687.2497 133.0317 700.2836 116.5028 725.2669 109.2566 C 741.1289 104.656 763.9292 103.9946 775.8007 107.7906 C 784.1849 110.4716 785.35 110.4839 785.6453 107.8947 C 786.5405 100.0461 779.8569 91.9476 769.936 88.8599 C 759.7143 85.6786 747.2485 87.2746 726.8096 94.3815 C 709.954 100.2424 708.1281 100.6549 703.7229 99.5981 C 693.5916 97.1677 691.1631 84.8338 698.423 72.6812 C 708.6399 55.5788 732.5742 46.2784 766.3982 46.2675 C 809.4446 46.2537 831.6033 57.8384 839.286 84.3737 L 840.9253 90.0356 L 840.9253 140.6208 L 840.9253 191.206 L 839.0315 194.0683 C 835.5373 199.3495 834.1866 199.6441 813.4712 199.6441 L 795.2697 199.6441 L 792.408 197.7503 C 790.7933 196.6818 788.991 194.6659 788.2719 193.124 C 787.5709 191.6211 786.9251 190.3028 786.8366 190.1944 C 786.7482 190.086 783.5083 191.599 779.6369 193.5566 C 771.8706 197.4837 763.2392 200.2053 754.851 201.3719 C 747.5079 202.3933 730.379 202.2297 724.1993 201.0792 Z M 766.1659 174.7589 C 776.5585 160.464 778.9377 155.9163 779.249 149.7517 C 780.3704 127.5449 750.115 120.528 739.657 140.5694 C 737.2851 145.1148 737.0159 153.3347 739.1091 157.2954 C 743.1466 164.9346 757.2566 184.4621 758.5386 184.1847 C 759.0442 184.0753 762.4765 179.8337 766.1659 174.7589 Z"/><path id="letter-6-n" fill="#007F5F" fill-rule="evenodd" d="M 861.5509 199.3665 C 858.0696 198.4865 855.6854 196.5289 854.0957 193.2451 C 852.6205 190.1976 852.6077 189.6691 852.8152 140.4571 L 853.0249 90.7473 L 854.6889 86.121 C 860.3988 70.2464 874.7167 57.7633 894.708 51.2305 C 916.8634 43.9904 954.2258 44.3009 975.0425 51.8981 C 993.2133 58.5296 1006.9843 73.2061 1010.3482 89.5253 C 1011.2493 93.8967 1011.3866 102.3255 1011.2244 143.3177 L 1011.032 191.9265 L 1008.9809 194.6153 C 1005.3129 199.4236 1004.1677 199.6441 982.8657 199.6441 L 963.9521 199.6441 L 960.9237 197.6398 C 955.0271 193.737 955.1936 195.1128 955.1758 150.1268 C 955.1586 106.7153 955.1698 106.8411 950.8547 101.6061 C 947.3108 97.3067 941.853 95.2006 933.2349 94.8069 C 920.7575 94.2369 912.4322 97.7455 908.8116 105.0998 L 907.1174 108.5409 L 906.7616 149.8751 L 906.4057 191.2093 L 904.5119 194.0699 C 901.0863 199.2445 899.4777 199.6257 880.427 199.777 C 871.2278 199.8502 862.7335 199.6654 861.5509 199.3665 Z"/><path id="letter-7-e" fill="#007F5F" fill-rule="evenodd" d="M 1082.2207 201.3867 C 1045.9933 195.7294 1021.3862 168.5369 1019.4571 132.0285 C 1017.6288 97.4285 1036.0656 66.1001 1065.582 53.6517 C 1100.273 39.0209 1147.0429 46.9655 1164.5042 70.4552 C 1176.3419 86.3798 1177.1972 106.8699 1166.5083 118.466 C 1157.9741 127.7245 1138.0237 135.1769 1090.8814 146.7159 C 1082.587 148.7462 1075.5176 150.6548 1075.1716 150.9573 C 1073.9671 152.0104 1082.5857 160.0556 1087.6122 162.5703 C 1101.5376 169.5368 1118.2866 166.4861 1149.4145 151.3133 C 1154.8384 148.6696 1156.8549 148.0427 1159.9356 148.0427 C 1168.7135 148.0427 1175.0313 153.9193 1175.0733 162.1233 C 1175.1405 175.2137 1149.214 193.3355 1121.3523 199.6727 C 1111.9112 201.8201 1090.8917 202.7408 1082.2207 201.3867 Z M 1077.2628 120.7449 C 1106.2523 108.4215 1116.6287 103.3865 1118.8539 100.5636 C 1121.0606 97.7641 1120.4601 93.8731 1117.316 90.5989 C 1101.8964 74.5413 1068.1932 94.0606 1065.137 120.8185 C 1064.4992 126.4029 1063.9449 126.4063 1077.2628 120.7449 Z"/></g></svg></div>
+      <h2 id="fn-h">Be one of the first regulars</h2>
+      <form class="ea" id="ea" onsubmit="return false"><label class="sr" for="eamail" style="position:absolute;left:-9999px">Email</label><input id="eamail" type="email" placeholder="Your email" autocomplete="email" required><button class="btn btn-em" type="submit">Get early access</button></form>
+      <p class="ea-msg" id="eamsg" role="status"></p>
+    </div>
+  </section>
+</main>
+
+<!-- ======================= BUSINESS ======================= -->
+<main data-aud="business" hidden>
+  <section class="bhero" aria-labelledby="bh1">
+    <div class="wrap">
+      <div>
+        <p class="eyebrow" style="color:#ffffffd0;margin-bottom:28px"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M8 19s7-6.3 7-11.3A7 7 0 0 0 1 7.7C1 12.7 8 19 8 19Z" fill="#F5B321"/><circle cx="8" cy="7.6" r="2.6" fill="#0B3328"/></svg>For local businesses in Bhubaneswar</p>
+        <h1 id="bh1"><span class="ln"><span>First visit.</span></span><span class="ln"><span>Fifth visit.</span></span><span class="ln"><span>Fiftieth.</span></span></h1>
+        <p class="lead">Billing, stock, local discovery and loyalty in one place, built so customers keep coming back. And so you can see who does.</p>
+        <div class="acts"><a class="btn btn-gold" href="#founding">Book a demo</a><a class="btn btn-line" href="#plans">See plans</a></div>
+      </div>
+      <div class="tablet" aria-label="Illustrative business dashboard">
+        <div class="dash">
+          <aside><img src="assets/HeyLane-Business.svg" alt="" width="1765" height="483"><span class="on">Today</span><span>Billing</span><span>Stock</span><span>Customers</span><span>Inbox</span><span>Loyalty</span><span>Reports</span></aside>
+          <main>
+            <div class="dh"><b>Today at your café</b><span class="tag">Illustrative data</span></div>
+            <div class="kpis">
+              <div class="kpi"><small>Bills</small><strong data-count="46">46</strong><em>₹18,420 in sales</em></div>
+              <div class="kpi"><small>Came back</small><strong data-count="18">18</strong><em>of today’s customers</em></div>
+              <div class="kpi"><small>Members</small><strong data-count="31">31</strong><em>of 50 on Growth</em></div>
+            </div>
+            <div class="chart"><div class="ct"><span>Returning customers, last 8 weeks</span><span>Sample</span></div>
+              <svg viewBox="0 0 400 110" preserveAspectRatio="none"><path id="dline" d="M0 92 L57 86 L114 80 L171 72 L228 66 L285 52 L342 44 L400 30" fill="none" stroke="#007F5F" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="M0 92 L57 86 L114 80 L171 72 L228 66 L285 52 L342 44 L400 30 V110 H0Z" fill="#007F5F14"/></svg></div>
+            <div class="regs">
+              <div class="reg"><span class="av" style="background:#007F5F">AR</span><div>Ananya R.<small>5th visit · pass active</small></div><span class="vd"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></div>
+              <div class="reg"><span class="av" style="background:#C98A00">VK</span><div>Vikram K.<small>2nd visit</small></div><span class="vd"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span></div>
+              <div class="reg"><span class="av" style="background:#16201C">MS</span><div>Meera S.<small>First visit</small></div><span class="vd"><i class="on"></i><i></i><i></i><i></i><i></i></span></div>
+            </div>
+          </main>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="question" aria-label="The problem">
+    <div class="wrap"><p class="words">A new customer walks in. They like it. They pay and leave. Will they come back? HeyLane gives them a reason, and shows you who did.</p></div>
+  </section>
+
+  <section class="ind" id="industries" aria-labelledby="in-h">
+    <div class="wrap">
+      <div class="head"><h2 id="in-h">Built for how your business works</h2></div>
+      <div class="tabs" role="tablist" aria-label="Business types" id="tabs"></div>
+      <div class="ipanel" id="ipanel" role="tabpanel" tabindex="0"></div>
+    </div>
+  </section>
+
+  <section class="builder" id="builder" aria-labelledby="bd-h">
+    <div class="wrap">
+      <div>
+        <h2 id="bd-h">Design the pass they’ll come back for</h2>
+        <p class="lead" style="margin-top:24px">You choose the points, the benefit, how long it lasts and the minimum bill. Customers exchange eligible points to start it.</p>
+        <div class="bform" id="bform">
+          <label>Points needed<div class="seg" data-k="pts"><button type="button" aria-pressed="false">500</button><button type="button" aria-pressed="true">1,000</button><button type="button" aria-pressed="false">2,000</button></div></label>
+          <label>Valid for<div class="seg" data-k="val"><button type="button" aria-pressed="false">3 mo</button><button type="button" aria-pressed="false">6 mo</button><button type="button" aria-pressed="true">12 mo</button></div></label>
+          <label>Benefit<div class="seg" data-k="ben"><button type="button" aria-pressed="true">10% off</button><button type="button" aria-pressed="false">Free dessert</button><button type="button" aria-pressed="false">Priority</button></div></label>
+          <label>Minimum bill<div class="seg" data-k="min"><button type="button" aria-pressed="false">None</button><button type="button" aria-pressed="true">₹300</button><button type="button" aria-pressed="false">₹500</button></div></label>
+        </div>
+      </div>
+      <div class="bstage"><div class="bpass"><div class="fcard fc1" id="bcard"><div class="ft"><div><p class="fn">Your café</p><p class="fs" data-o="val">Member pass · 12 months</p></div><img src="assets/HeyLane-Symbol-Reverse.svg" alt="" width="46" height="37"></div><p class="fb" data-o="ben">10% off eligible bills</p><div class="fp"><span data-o="min">Minimum bill ₹300</span><span data-o="pts">1,000 pts</span></div></div></div></div>
+    </div>
+  </section>
+
+  <section class="chat" id="chat" aria-labelledby="ch-h">
+    <div class="wrap">
+      <div>
+        <span class="tag">HeyLane Chat</span>
+        <h2 id="ch-h">Your WhatsApp Business alternative, built for regulars</h2>
+        <p class="lead" style="margin-top:24px">Customers message you from the HeyLane app. Answer questions about tables, slots and stock, and see who you’re talking to while you reply.</p>
+        <table class="vs2">
+          <thead><tr><th></th><th>A regular chat app</th><th>HeyLane Chat</th></tr></thead>
+          <tbody>
+            <tr><td>Messages from customers</td><td><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#DDEDE4"/><path d="m6 10 3 3 5-6" fill="none" stroke="#007F5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td><td><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#DDEDE4"/><path d="m6 10 3 3 5-6" fill="none" stroke="#007F5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td></tr>
+            <tr><td>Their points and member pass</td><td><span class="no" aria-label="Not included">—</span></td><td><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#DDEDE4"/><path d="m6 10 3 3 5-6" fill="none" stroke="#007F5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td></tr>
+            <tr><td>Billing and stock in the same app</td><td><span class="no" aria-label="Not included">—</span></td><td><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#DDEDE4"/><path d="m6 10 3 3 5-6" fill="none" stroke="#007F5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td></tr>
+            <tr><td>How many times they’ve visited</td><td><span class="no" aria-label="Not included">—</span></td><td><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#DDEDE4"/><path d="m6 10 3 3 5-6" fill="none" stroke="#007F5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><em>Lane Pro</em></td></tr>
+            <tr><td>Member or not, right in the chat</td><td><span class="no" aria-label="Not included">—</span></td><td><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#DDEDE4"/><path d="m6 10 3 3 5-6" fill="none" stroke="#007F5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><em>Lane Pro</em></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="chatwin" aria-label="Illustrative HeyLane Chat on Lane Pro">
+        <div class="cw-bar"><i></i><i></i><i></i><span>HeyLane Chat</span></div>
+        <div class="cw-body">
+          <div class="cw-list">
+            <div class="cw-item on"><span class="av" style="background:#007F5F">AR</span><div><b>Ananya R.</b><small>Window table for four?</small></div></div>
+            <div class="cw-item"><span class="av" style="background:#C98A00">VK</span><div><b>Vikram K.</b><small>Do you take preorders?</small></div></div>
+            <div class="cw-item"><span class="av" style="background:#16201C">MS</span><div><b>Meera S.</b><small>Is parking available?</small></div></div>
+          </div>
+          <div class="cw-chat">
+            <div class="cw-head">
+              <span class="av" style="background:#007F5F;width:40px;height:40px;font-size:13px">AR</span>
+              <div><b>Ananya R.</b><div class="cw-badges"><span class="vb"><strong id="visitN">12</strong> visits</span><span class="mb">Member · Café pass</span></div></div>
+              <span class="pro-tag">Lane Pro</span>
+            </div>
+            <div class="cw-msgs">
+              <p class="m c">Hi, any window table for four around 8 tonight?</p>
+              <p class="m s">Yes, we’ll keep one for you till 8:15</p>
+              <p class="m c">Perfect. Can I use my member pass?</p>
+              <p class="m s">Of course, 10% off as always. See you, Ananya</p>
+            </div>
+            <div class="cw-input">Reply to Ananya…<span>Send</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="connect" aria-labelledby="cn-h">
+    <div class="wrap">
+      <h2 id="cn-h" style="margin-bottom:48px">Be found. Stay in their circle</h2>
+      <div class="cgrid">
+        <div class="cg big"><h3>Lane Maps and Lane Vibes</h3><p>People nearby find you on the map and see what their own contacts thought of you. Included in every plan.</p><p class="k">Contacts<br>first</p></div>
+        <div class="cg"><h3>Points and member passes</h3><p>You set the points, benefit, validity and minimum bill. Customers choose when to use their points.</p></div>
+        <div class="cg"><h3>Local offers</h3><p>Show offers to people nearby. Visibility, not guaranteed footfall.</p><p class="k">5 km <small>Growth</small><br>15 km <small>Pro</small></p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="plans" id="plans" aria-labelledby="pn-h">
+    <div class="wrap">
+      <div class="phead"><h2 id="pn-h">Lane Pro works out to about ₹33 a day</h2><p class="lead">Every plan runs your counter and puts you on Lane Maps. Pick the one that matches how many regulars you want to keep.</p></div>
+      <div class="pgrid" id="pgrid"></div>
+      <div class="upsell"><p><strong>Growth to Pro is only ₹1,101 more a year.</strong> That’s 5× the loyalty customers, 4× the members, 3× the offer reach, every customer’s visits inside chat and the full dashboard.</p><a class="btn btn-gold" href="#founding">Choose Lane Pro</a></div>
+      <div class="cmpwrap"><table class="cmp">
+        <thead><tr><th>Compare plans</th><th>Lane Base</th><th>Lane Growth</th><th class="hp">Lane Pro</th><th>Custom</th></tr></thead>
+        <tbody>
+          <tr><td>Price per year</td><td>₹8,500</td><td>₹10,899</td><td class="hp"><b>₹12,000</b></td><td>Let’s talk</td></tr>
+          <tr><td>Billing and POS</td><td><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#DDEDE4"/><path d="m6 10 3 3 5-6" fill="none" stroke="#007F5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td><td><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#DDEDE4"/><path d="m6 10 3 3 5-6" fill="none" stroke="#007F5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td><td class="hp"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#DDEDE4"/><path d="m6 10 3 3 5-6" fill="none" stroke="#007F5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td><td>Your choice</td></tr>
+          <tr><td>Inventory and sales reports</td><td><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#DDEDE4"/><path d="m6 10 3 3 5-6" fill="none" stroke="#007F5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td><td><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#DDEDE4"/><path d="m6 10 3 3 5-6" fill="none" stroke="#007F5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td><td class="hp"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#DDEDE4"/><path d="m6 10 3 3 5-6" fill="none" stroke="#007F5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td><td>Your choice</td></tr>
+          <tr><td>Tools for your industry</td><td><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#DDEDE4"/><path d="m6 10 3 3 5-6" fill="none" stroke="#007F5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td><td><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#DDEDE4"/><path d="m6 10 3 3 5-6" fill="none" stroke="#007F5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td><td class="hp"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#DDEDE4"/><path d="m6 10 3 3 5-6" fill="none" stroke="#007F5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td><td>Your choice</td></tr>
+          <tr><td>Listed on Lane Maps and Lane Vibes</td><td><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#DDEDE4"/><path d="m6 10 3 3 5-6" fill="none" stroke="#007F5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td><td><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#DDEDE4"/><path d="m6 10 3 3 5-6" fill="none" stroke="#007F5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td><td class="hp"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#DDEDE4"/><path d="m6 10 3 3 5-6" fill="none" stroke="#007F5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td><td><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#DDEDE4"/><path d="m6 10 3 3 5-6" fill="none" stroke="#007F5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td></tr>
+          <tr><td>HeyLane Chat</td><td><span class="no" aria-label="Not included">—</span></td><td><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#DDEDE4"/><path d="m6 10 3 3 5-6" fill="none" stroke="#007F5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td><td class="hp"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#DDEDE4"/><path d="m6 10 3 3 5-6" fill="none" stroke="#007F5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td><td>Your choice</td></tr>
+          <tr><td>Customer profiles and purchase history</td><td><span class="no" aria-label="Not included">—</span></td><td><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#DDEDE4"/><path d="m6 10 3 3 5-6" fill="none" stroke="#007F5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td><td class="hp"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#DDEDE4"/><path d="m6 10 3 3 5-6" fill="none" stroke="#007F5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td><td>Your choice</td></tr>
+          <tr><td>Points, rewards and member passes</td><td><span class="no" aria-label="Not included">—</span></td><td><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#DDEDE4"/><path d="m6 10 3 3 5-6" fill="none" stroke="#007F5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td><td class="hp"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#DDEDE4"/><path d="m6 10 3 3 5-6" fill="none" stroke="#007F5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td><td>Your choice</td></tr>
+          <tr><td>Loyalty customers</td><td><span class="no" aria-label="Not included">—</span></td><td>200</td><td class="hp"><b>1,000</b></td><td>Your capacity</td></tr>
+          <tr><td>Members</td><td><span class="no" aria-label="Not included">—</span></td><td>50</td><td class="hp"><b>200</b></td><td>Your capacity</td></tr>
+          <tr><td>Local offers reach</td><td><span class="no" aria-label="Not included">—</span></td><td>5 km</td><td class="hp"><b>15 km</b></td><td>Your choice</td></tr>
+          <tr><td>Visit count and member badge in every chat</td><td><span class="no" aria-label="Not included">—</span></td><td><span class="no" aria-label="Not included">—</span></td><td class="hp"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#DDEDE4"/><path d="m6 10 3 3 5-6" fill="none" stroke="#007F5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td><td>Your choice</td></tr>
+          <tr><td>Full performance dashboard</td><td><span class="no" aria-label="Not included">—</span></td><td><span class="no" aria-label="Not included">—</span></td><td class="hp"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#DDEDE4"/><path d="m6 10 3 3 5-6" fill="none" stroke="#007F5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td><td>Your choice</td></tr>
+        </tbody>
+      </table></div>
+      <p class="fine">Prices are per business, per year, plus applicable taxes. Paid add-ons for more loyalty customers and members are planned. Rates will be confirmed.</p>
+    </div>
+  </section>
+
+  <section class="founding" id="founding" aria-labelledby="fd-h">
+    <div class="wrap">
+      <div><h2 id="fd-h">Be one of the first businesses on the lane</h2><p>We’re onboarding businesses in Bhubaneswar first. Book a demo and we’ll set up your billing, stock and loyalty with you.</p></div>
+      <a class="btn btn-ink" href="#">Book a demo</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div><img src="assets/HeyLane-Reverse.svg" alt="HeyLane" width="1275" height="344" style="width:200px"><p style="margin-top:18px;max-width:30ch">Local businesses. Stronger neighbourhoods. Made in Bhubaneswar, Odisha.</p></div>
+    <div><h4>For people</h4><ul><li><a href="#how">How it works</a></li><li><a href="#vibes">Lane Vibes</a></li><li><a href="#passes">Passes</a></li><li><a href="#rides">Rides</a></li></ul></div>
+    <div><h4>For businesses</h4><ul><li><a href="#business">HeyLane Business</a></li><li><a href="#plans">Plans</a></li><li><a href="#founding">Book a demo</a></li></ul></div>
+    <div><h4>Company</h4><ul><li><a href="#">About</a></li><li><a href="#">Privacy</a></li><li><a href="#">Terms</a></li></ul></div>
+    <div class="base"><span>© 2026 HeyLane</span><span>Design mock · all data illustrative</span></div>
+  </div>
+</footer>
+
+<nav class="mock-switch" aria-label="Mock view"><span>HeyLane mock v2</span><a href="#people">People</a><a href="#business">Businesses</a></nav>
+
+<script src="assets/gsap.min.js"></script>
+<script src="assets/ScrollTrigger.min.js"></script>
+<script src="assets/MotionPathPlugin.min.js"></script>
+<script src="assets/hero3d.js"></script>
+<script>
+(() => {
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const CATS = [
+  ['Cafés', 'Your coffee spot. Your kind of people.', 'cafe', 'From the first coffee to a familiar face', ['Take the order', 'Counter orders and billing in one place'], ['Know your regulars', 'Customer profiles and purchase history'], ['Give a reason to return', 'Points, member benefits and local offers']],
+  ['Restaurants', 'Good food, with people who get you.', 'restaurant', 'Keep service moving. Keep guests coming back', ['Run the day', 'Billing, inventory and sales reports'], ['Stay in touch', 'Answer guests in the HeyLane inbox'], ['Bring back familiar faces', 'Offers and memberships on your terms']],
+  ['Stays', 'Hotels, guest houses and homestays.', 'hotel', 'One place for the stay. More reasons to return', ['Choose your property type', 'Hotel, guest house or homestay'], ['Manage the stay', 'Reservations, billing and sales reports'], ['Build the guest relationship', 'Guest history, enquiries and member benefits']],
+  ['Grocery & Kirana', 'Everyday essentials. Familiar faces.', 'grocery-modern', 'Everyday shopping. Lasting relationships', ['Take preorders', 'Customers plan their next shop with you'], ['Manage the shop', 'Billing, inventory, accounts and reports'], ['Reward the next visit', 'A loyalty programme for your neighbourhood']],
+  ['Pharmacies', 'Know your local pharmacy before you go.', 'pharmacy', 'Keep your pharmacy organised and connected', ['Run the counter', 'Billing, stock and sales reports'], ['Answer enquiries', 'Customers ask your team inside HeyLane'], ['Build familiarity', 'Customer history and permitted offers']],
+  ['Clinics', 'Find a clinic. Start a conversation.', 'clinic', 'Help people find your clinic and reach your team', ['Be discoverable', 'Your clinic and services on Lane Maps'], ['Keep enquiries together', 'Visit and service questions in one inbox'], ['See the business clearly', 'Billing and reports in one workspace']],
+  ['Salons', 'Men’s, women’s and unisex.', 'salon-unisex', 'Make a great first visit the start of many', ['Be found locally', 'Your salon and services on Lane Maps'], ['Connect with clients', 'Enquiries, history and billing together'], ['Make regulars feel recognised', 'Points that turn into your member pass']]
+];
+
+/* ---------- Audience switch ---------- */
+function audience() {
+  const biz = location.hash === '#business';
+  document.body.dataset.audience = biz ? 'business' : 'people';
+  $$('[data-aud]').forEach((m) => (m.hidden = m.dataset.aud !== (biz ? 'business' : 'people')));
+  $$('[data-people]').forEach((e) => (e.hidden = biz)); $$('[data-biz]').forEach((e) => (e.hidden = !biz));
+  $$('.mock-switch a').forEach((a) => a.setAttribute('aria-current', a.getAttribute('href') === (biz ? '#business' : '#people')));
+  scrollTo(0, 0); window.ScrollTrigger && requestAnimationFrame(() => ScrollTrigger.refresh());
+}
+addEventListener('hashchange', () => { if (['#business', '#people', ''].includes(location.hash)) audience(); });
+if (!['#business', '#people'].includes(location.hash)) history.replaceState(null, '', '#people');
+
+/* ---------- Places list ---------- */
+$('#plist').innerHTML = CATS.map((c, i) => `<li data-i="${i}"><img class="thumb" src="assets/${c[2]}.webp" alt="" width="72" height="72"><span class="nm">${c[0]}</span><span class="ds"><b>${c[1].split('.')[0]}</b>${c[1].includes('.') && c[1].split('.')[1] ? c[1].split('.').slice(1).join('.').trim() : ''}</span></li>`).join('');
+const floater = $('#floater');
+floater.innerHTML = CATS.map((c) => `<img src="assets/${c[2]}.webp" alt="">`).join('') + '<img src="assets/salon-men.webp" alt="">';
+
+/* ---------- Konark-inspired wheel ---------- */
+(function wheel() {
+  const g = [];
+  g.push('<circle r="196" fill="none" stroke="#0D1714" stroke-width="3"/><circle r="178" fill="none" stroke="#0D1714" stroke-width="1.5"/><circle r="150" fill="none" stroke="#007F5F" stroke-width="10"/><circle r="40" fill="#007F5F"/><circle r="16" fill="#F4F3EE"/>');
+  for (let i = 0; i < 24; i++) { const a = i * 15; g.push(`<g transform="rotate(${a})"><path d="M0 -44 L ${i % 3 ? 3 : 7} -145 L 0 -150 L ${i % 3 ? -3 : -7} -145 Z" fill="#0D1714"/></g>`); }
+  for (let i = 0; i < 8; i++) { const a = i * 45 + 22.5; g.push(`<g transform="rotate(${a})"><circle cy="-120" r="11" fill="none" stroke="#0D1714" stroke-width="2"/><circle cy="-164" r="5" fill="#F5B321"/></g>`); }
+  for (let i = 0; i < 48; i++) g.push(`<g transform="rotate(${i * 7.5})"><rect x="-1.2" y="-196" width="2.4" height="10" fill="#0D1714"/></g>`);
+  $('#wheel').innerHTML = `<g id="wg">${g.join('')}</g>`;
+})();
+
+/* ---------- Business: tabs, builder, plans ---------- */
+const tabs = $('#tabs'), ipanel = $('#ipanel');
+tabs.innerHTML = CATS.map((c, i) => `<button role="tab" id="t${i}" aria-selected="${i === 0}" tabindex="${i ? -1 : 0}" data-i="${i}">${c[0]}</button>`).join('');
+function showTab(i) {
+  const c = CATS[i];
+  $$('button', tabs).forEach((b, j) => { b.setAttribute('aria-selected', i === j); b.tabIndex = i === j ? 0 : -1; });
+  ipanel.setAttribute('aria-labelledby', 't' + i);
+  ipanel.innerHTML = `<div class="ph"><img src="assets/${c[0] === 'Salons' ? 'salon-men' : c[2]}.webp" alt="" width="1200" height="900"></div><div class="tx"><h3>${c[3]}</h3>${c[0] === 'Stays' ? '<p class="sub">Hotels · Guest houses · Homestays</p>' : c[0] === 'Salons' ? '<p class="sub">Men’s · Women’s · Unisex</p>' : ''}<ol>${[c[4], c[5], c[6]].map((s, k) => `<li><i>0${k + 1}</i><b>${s[0]}</b><span>${s[1]}</span></li>`).join('')}</ol></div>`;
+  if (!reduce) gsap.from(ipanel.querySelectorAll('.ph img, .tx > *'), { autoAlpha: 0, y: 14, duration: .5, stagger: .05, ease: 'power2.out' });
+}
+$$('button', tabs).forEach((b) => { b.onclick = () => showTab(+b.dataset.i); b.onkeydown = (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { const n = (+b.dataset.i + d + 7) % 7; tabs.children[n].focus(); showTab(n); } }; });
+showTab(0);
+
+const OUT = { pts: (v) => v + ' pts', val: (v) => 'Member pass · ' + v.replace('mo', 'months').replace('3 months', '3 months'), ben: (v) => ({ '10% off': '10% off eligible bills', 'Free dessert': 'A free dessert every visit', 'Priority': 'Priority booking every visit' }[v]), min: (v) => v === 'None' ? 'No minimum bill' : 'Minimum bill ' + v };
+$$('#bform .seg').forEach((seg) => $$('button', seg).forEach((b) => b.onclick = () => {
+  $$('button', seg).forEach((x) => x.setAttribute('aria-pressed', x === b));
+  const o = $(`#bcard [data-o="${seg.dataset.k}"]`); o.textContent = OUT[seg.dataset.k](b.textContent);
+  if (!reduce) gsap.fromTo('#bcard', { rotateY: -8 }, { rotateY: 0, duration: .6, ease: 'back.out(2)' });
+}));
+
+const PLANS = [
+  { n: 'Lane Base', h: 'Run your counter', p: '₹8,500', d: 'About ₹23 a day', inc: '', items: ['Billing and POS', 'Inventory and sales reports', 'Tools for your industry', 'Listed on Lane Maps and Lane Vibes'], cta: 'Start with Base' },
+  { n: 'Lane Growth', h: 'Start your loyalty programme', p: '₹10,899', d: 'About ₹30 a day', inc: 'Everything in Base, plus', items: ['HeyLane Chat', 'Customer profiles and purchase history', 'Points, rewards and member passes', '200 loyalty customers and 50 members', 'Local offers up to 5 km'], cta: 'Choose Growth' },
+  { n: 'Lane Pro', h: 'Turn customers into regulars', p: '₹12,000', d: 'About ₹33 a day', inc: 'Everything in Growth, plus', items: ['1,000 loyalty customers <em>5×</em>', '200 members <em>4×</em>', 'Local offers up to 15 km <em>3×</em>', 'Visit count and member badge in every chat', 'Full performance dashboard'], cta: 'Choose Lane Pro', pro: 1 },
+  { n: 'Custom', h: 'Built around you', p: 'Let’s talk', d: 'Priced for your needs', inc: '', items: ['Pick only the tools you need', 'Set your own capacity', 'Plan it with the HeyLane team'], cta: 'Talk to us' }
+];
+$('#pgrid').innerHTML = PLANS.map((p) => `<article class="plan${p.pro ? ' pro' : ''}">${p.pro ? '<span class="best">Best value</span>' : ''}<h3>${p.n}</h3><p class="pn">${p.h}</p><p class="pp">${p.p}${p.p.startsWith('₹') ? ' <small>/ year</small>' : ''}</p><p class="pd">${p.d}${p.pro ? '<br><b>Only ₹1,101 more than Growth</b>' : ''}</p>${p.inc ? `<p class="inc">${p.inc}</p>` : '<p class="inc">&nbsp;</p>'}<ul>${p.items.map((x) => `<li><span>${x}</span></li>`).join('')}</ul><a class="btn ${p.pro ? 'btn-gold' : 'btn-ink'}" href="#founding">${p.cta}</a></article>`).join('');
+
+/* ---------- Early access (mock: nothing is sent) ---------- */
+$('#ea').addEventListener('submit', () => { const v = $('#eamail').value; $('#eamsg').textContent = v ? 'This is a design preview, so nothing was sent. The live site will connect this form.' : ''; });
+
+/* ---------- Split words for scrubbed reading ---------- */
+$$('.words').forEach((p) => { p.innerHTML = p.textContent.split(' ').map((w) => `<span class="w">${w}</span>`).join(' '); });
+
+audience();
+
+/* ---------- Phone: one 390 × 800 design, scaled to fit any screen ---------- */
+const fitPhone = () => {
+  const mob = innerWidth <= 960;
+  const vh = document.documentElement.clientHeight, vw = document.documentElement.clientWidth;
+  const k = mob ? Math.min(.82, (vh * .56) / 800, (vw - 48) / 390) : Math.min(1, (vh * .86) / 800);
+  const ph = $('.phone'), box = $('.phonebox'); ph.style.transform = `scale(${k})`; box.style.width = 390 * k + 'px'; box.style.height = 800 * k + 'px';
+};
+addEventListener('resize', fitPhone); fitPhone();
+addEventListener('load', () => { fitPhone(); window.ScrollTrigger && ScrollTrigger.refresh(); });
+
+/* ---------- Header theme ---------- */
+const top = $('#top');
+const setTheme = () => {
+  const dark = $$('[data-aud]:not([hidden]) .hero, [data-aud]:not([hidden]) .bhero, [data-aud]:not([hidden]) .places, [data-aud]:not([hidden]) .rides');
+  const y = 44; top.classList.toggle('light', !dark.some((s) => { const r = s.getBoundingClientRect(); return r.top <= y && r.bottom > y; })); top.classList.toggle('solid', scrollY > 40);
+};
+addEventListener('scroll', setTheme, { passive: true }); setTheme();
+
+/* ---------- 3D hero ---------- */
+
+
+const phonePass = $('#phonePass'), phonePts = $('#phonePts'), phoneBar = $('#phoneBar'), phoneUse = $('#phoneUse');
+const passState = (active) => { phonePass.classList.toggle('active', active); phonePts.textContent = active ? '200' : '1,200'; phoneBar.style.width = active ? '17%' : '100%'; phoneUse.textContent = active ? 'Pass active · 12 months' : 'Use 1,000 points'; phoneUse.classList.toggle('done', active); };
+const showScreen = (i) => { $$('.screen').forEach((s, j) => gsap.to(s, { autoAlpha: j === i ? 1 : 0, y: j === i ? 0 : (j < i ? -20 : 20), duration: reduce ? 0 : .5, ease: 'power2.out' })); $$('.step').forEach((s, j) => s.classList.toggle('on', j === i)); if (i < 2) passState(false); };
+
+const hero3d = window.HeyLane3D ? HeyLane3D.mount({ stage: $('#stage3d'), target: () => $('#pinTarget'),
+  pinVisible: () => document.body.dataset.audience === 'people' && !(showScreen.cur >= 1) }) : null;
+if (hero3d && !reduce) document.body.classList.add('has3d');
+if (reduce) { $$('.w').forEach((w) => (w.style.color = 'inherit')); passState(true); $('#pinTarget').classList.add('landed'); return; }
+gsap.registerPlugin(ScrollTrigger, MotionPathPlugin);
+
+/* Hero entrance */
+const ht = gsap.timeline({ defaults: { ease: 'expo.out' } });
+ht.from('.hero h1 .ln > span', { yPercent: 110, duration: 1.3, stagger: .12 }, .2)
+  .from('.hero .eyebrow, .hero .lead, .hero .acts, .hero .scroll, .hero .note', { autoAlpha: 0, y: 20, duration: 1, stagger: .08 }, .55)
+  .from('.hl3d', { autoAlpha: 0, duration: 1.6 }, 0)
+  .from('.top', { yPercent: -100, duration: .9 }, .3);
+const bt = gsap.timeline({ paused: true, defaults: { ease: 'expo.out' } });
+bt.from('.bhero h1 .ln > span', { yPercent: 110, duration: 1.2, stagger: .18 })
+  .from('.bhero .eyebrow, .bhero .lead, .bhero .acts', { autoAlpha: 0, y: 20, stagger: .08, duration: .9 }, .4)
+  .from('.tablet', { y: 80, autoAlpha: 0, rotateX: 12, transformPerspective: 1400, duration: 1.4 }, .2)
+  .from('[data-count]', { textContent: 0, snap: { textContent: 1 }, duration: 1.4, ease: 'power2.out' }, .8)
+  .fromTo('#dline', { strokeDasharray: 600, strokeDashoffset: 600 }, { strokeDashoffset: 0, duration: 1.6, ease: 'power2.inOut' }, .8);
+const playBiz = () => { if (document.body.dataset.audience === 'business') bt.restart(); };
+addEventListener('hashchange', playBiz); playBiz();
+
+/* Hero scroll: the pin lifts out of the symbol, copy drifts away */
+/* The pin leaves the logo, flies down the page and drops onto the café on Lane Maps */
+ScrollTrigger.create({ trigger: '.hero', start: 'top top', endTrigger: '.product', end: 'top top', scrub: .8,
+  onUpdate: (s) => { hero3d && hero3d.setFlight(s.progress); $('#pinTarget').classList.toggle('landed', s.progress > .97); } });
+gsap.to('.hero .wrap', { yPercent: 18, autoAlpha: .2, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
+
+/* Manifesto and business question: words light up as you read */
+$$('.words').forEach((p) => gsap.to(p.querySelectorAll('.w'), { color: '#0D1714', stagger: .1, ease: 'none', scrollTrigger: { trigger: p, start: 'top 75%', end: 'bottom 40%', scrub: true } }));
+
+/* Product: pin the phone, step through the three screens */
+const mm = gsap.matchMedia();
+ScrollTrigger.create({ trigger: '.product', start: 'top top', end: () => '+=' + Math.round(innerHeight * 2.6), pin: true, scrub: true, invalidateOnRefresh: true,
+  onUpdate: (s) => { const i = Math.min(2, Math.floor(s.progress * 3.2)); if (i !== showScreen.cur) { showScreen.cur = i; showScreen(i); } if (i === 2) passState(s.progress > .86); } });
+gsap.from('.phone', { y: 60, autoAlpha: 0, duration: 1.2, ease: 'expo.out', scrollTrigger: { trigger: '.product', start: 'top 85%', once: true } });
+
+/* Places: rows rise in; cursor-following photo on hover */
+gsap.from('.plist li', { y: 60, autoAlpha: 0, stagger: .07, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: '.plist', start: 'top 80%', once: true } });
+const fx = gsap.quickTo(floater, 'x', { duration: .5, ease: 'power3' }), fy = gsap.quickTo(floater, 'y', { duration: .5, ease: 'power3' });
+const imgs = $$('img', floater);
+$('#plist').addEventListener('pointermove', (e) => { fx(e.clientX + 200); fy(e.clientY); });
+$$('#plist li').forEach((li) => {
+  li.addEventListener('pointerenter', () => { imgs.forEach((im, j) => im.classList.toggle('on', j === +li.dataset.i)); gsap.to(floater, { autoAlpha: 1, scale: 1, rotate: -3, duration: .4, ease: 'power3.out' }); });
+});
+$('#plist').addEventListener('pointerleave', () => gsap.to(floater, { autoAlpha: 0, scale: .8, duration: .3 }));
+
+mm.add('(max-width: 960px)', () => { $$('#plist li').forEach((li) => ScrollTrigger.create({ trigger: li, start: 'top 58%', end: 'bottom 58%', toggleClass: 'act' })); });
+
+/* Vibes: the stars fade back, friends come forward */
+gsap.timeline({ scrollTrigger: { trigger: '.vs', start: 'top 75%', once: true } })
+  .from('.stars', { x: -40, autoAlpha: 0, duration: 1, ease: 'expo.out' })
+  .from('.friends', { x: 40, autoAlpha: 0, duration: 1, ease: 'expo.out' }, .15)
+  .from('.friends .av', { scale: 0, stagger: .1, duration: .6, ease: 'back.out(2)' }, .5)
+  .from('.quotes p', { y: 20, autoAlpha: 0, stagger: .12, duration: .7, ease: 'expo.out' }, .7);
+
+/* Passes: the stack fans out as you scroll */
+const cards = $$('#fan .fcard');
+mm.add('(max-width: 960px)', () => { gsap.set(cards, { scale: .8 }); });
+gsap.set(cards, { rotateX: 50, rotateZ: -6, y: (i) => 60 - i * 30, transformPerspective: 1600 });
+gsap.timeline({ scrollTrigger: { trigger: '.passes', start: 'top 75%', end: 'center center', scrub: 1 } })
+  .to(cards, { rotateX: 0, rotateZ: (i) => [-14, -4, 8][i], x: (i) => [-130, -10, 110][i], y: (i) => [40, -20, -60][i], '--sheen': '0%', ease: 'power2.out' });
+$('#fan').addEventListener('pointermove', (e) => { const r = e.currentTarget.getBoundingClientRect(); const px = (e.clientX - r.left) / r.width - .5; gsap.to(cards, { rotateY: px * 16, duration: .6, ease: 'power3' }); });
+$('#fan').addEventListener('pointerleave', () => gsap.to(cards, { rotateY: 0, duration: .8 }));
+
+/* Rides: the route draws and the auto drives it */
+gsap.timeline({ scrollTrigger: { trigger: '.citymap', start: 'top 70%', end: 'bottom 50%', scrub: 1 } })
+  .fromTo('#route', { strokeDasharray: 900, strokeDashoffset: 900 }, { strokeDashoffset: 0, ease: 'none' }, 0)
+  .to('#auto', { motionPath: { path: '#route', align: '#route', alignOrigin: [.5, .5] }, ease: 'none' }, 0);
+gsap.from('.rfacts li', { x: -24, autoAlpha: 0, stagger: .1, duration: .8, ease: 'expo.out', scrollTrigger: { trigger: '.rfacts', start: 'top 80%', once: true } });
+
+/* Local: the wheel turns with the page */
+gsap.to('#wg', { rotate: 120, transformOrigin: '0 0', ease: 'none', scrollTrigger: { trigger: '.local', start: 'top bottom', end: 'bottom top', scrub: true } });
+gsap.from('.roll li', { y: 30, autoAlpha: 0, stagger: .12, duration: .8, ease: 'expo.out', scrollTrigger: { trigger: '.roll', start: 'top 85%', once: true } });
+
+/* Finale: the wordmark builds letter by letter, like the logo animation kit */
+const letters = $$('#mark path[id^="letter"]');
+gsap.from(letters, { yPercent: 40, autoAlpha: 0, stagger: .06, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: '#mark', start: 'top 80%', once: true } });
+
+/* Business sections */
+gsap.timeline({ scrollTrigger: { trigger: '.chatwin', start: 'top 70%', once: true } })
+  .from('.chatwin', { y: 60, autoAlpha: 0, duration: 1, ease: 'expo.out' })
+  .from('.cw-msgs .m', { y: 14, autoAlpha: 0, stagger: .45, duration: .45, ease: 'power2.out' }, .5)
+  .from('#visitN', { textContent: 1, snap: { textContent: 1 }, duration: 1.2, ease: 'power2.out' }, .4)
+  .from('.cw-badges span, .pro-tag', { scale: .6, autoAlpha: 0, stagger: .12, duration: .5, ease: 'back.out(2)' }, .4);
+gsap.from('.vs2 tbody tr', { x: -20, autoAlpha: 0, stagger: .08, duration: .6, ease: 'expo.out', scrollTrigger: { trigger: '.vs2', start: 'top 80%', once: true } });
+gsap.from('.upsell', { y: 30, autoAlpha: 0, duration: .9, ease: 'expo.out', scrollTrigger: { trigger: '.upsell', start: 'top 85%', once: true } });
+gsap.from('.cg', { y: 50, autoAlpha: 0, stagger: .1, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: '.cgrid', start: 'top 80%', once: true } });
+gsap.from('.plan', { y: 50, autoAlpha: 0, stagger: .08, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: '.pgrid', start: 'top 80%', once: true } });
+})();
+</script>
+</body>
+</html>

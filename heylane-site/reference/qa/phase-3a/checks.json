@@ -1,0 +1,192 @@
+{
+  "category-discover-cafes": {
+    "390": {
+      "status": 200,
+      "h1": 1,
+      "pageHeight": 6366,
+      "horizontalOverflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "h1": 1,
+      "pageHeight": 5114,
+      "horizontalOverflow": 0,
+      "errors": []
+    },
+    "path": "/discover/cafes/",
+    "maxRunningDemos": 1,
+    "demos": 2
+  },
+  "industry-industries-cafes": {
+    "390": {
+      "status": 200,
+      "h1": 1,
+      "pageHeight": 5312,
+      "horizontalOverflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "h1": 1,
+      "pageHeight": 4337,
+      "horizontalOverflow": 0,
+      "errors": []
+    },
+    "path": "/business/industries/cafes/",
+    "maxRunningDemos": 1,
+    "demos": 1
+  },
+  "feature-lane-vibes": {
+    "390": {
+      "status": 200,
+      "h1": 1,
+      "pageHeight": 4729,
+      "horizontalOverflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "h1": 1,
+      "pageHeight": 3272,
+      "horizontalOverflow": 0,
+      "errors": []
+    },
+    "path": "/lane-vibes/",
+    "maxRunningDemos": 1,
+    "demos": 2
+  },
+  "feature-heylane-chat": {
+    "390": {
+      "status": 200,
+      "h1": 1,
+      "pageHeight": 4919,
+      "horizontalOverflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "h1": 1,
+      "pageHeight": 3486,
+      "horizontalOverflow": 0,
+      "errors": []
+    },
+    "path": "/business/heylane-chat/",
+    "maxRunningDemos": 1,
+    "demos": 1
+  },
+  "hub-discover": {
+    "390": {
+      "status": 200,
+      "h1": 1,
+      "pageHeight": 3591,
+      "horizontalOverflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "h1": 1,
+      "pageHeight": 3563,
+      "horizontalOverflow": 0,
+      "errors": []
+    },
+    "path": "/discover/",
+    "maxRunningDemos": 1,
+    "demos": 1
+  },
+  "hub-industries": {
+    "390": {
+      "status": 200,
+      "h1": 1,
+      "pageHeight": 3819,
+      "horizontalOverflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "h1": 1,
+      "pageHeight": 3271,
+      "horizontalOverflow": 0,
+      "errors": []
+    },
+    "path": "/business/industries/",
+    "maxRunningDemos": 1,
+    "demos": 1
+  },
+  "city-bhubaneswar": {
+    "390": {
+      "status": 200,
+      "h1": 1,
+      "pageHeight": 4779,
+      "horizontalOverflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "h1": 1,
+      "pageHeight": 4123,
+      "horizontalOverflow": 0,
+      "errors": []
+    },
+    "path": "/bhubaneswar/",
+    "maxRunningDemos": 1,
+    "demos": 1
+  },
+  "form-book-demo": {
+    "390": {
+      "status": 200,
+      "h1": 1,
+      "pageHeight": 3771,
+      "horizontalOverflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "h1": 1,
+      "pageHeight": 2624,
+      "horizontalOverflow": 0,
+      "errors": []
+    },
+    "path": "/business/book-demo/",
+    "maxRunningDemos": 1,
+    "demos": 1
+  },
+  "legal-privacy": {
+    "390": {
+      "status": 200,
+      "h1": 1,
+      "pageHeight": 2519,
+      "horizontalOverflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "h1": 1,
+      "pageHeight": 1868,
+      "horizontalOverflow": 0,
+      "errors": []
+    },
+    "path": "/privacy/",
+    "maxRunningDemos": 0,
+    "demos": 0
+  },
+  "about": {
+    "390": {
+      "status": 200,
+      "h1": 1,
+      "pageHeight": 6743,
+      "horizontalOverflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "h1": 1,
+      "pageHeight": 4691,
+      "horizontalOverflow": 0,
+      "errors": []
+    },
+    "path": "/business/about/",
+    "maxRunningDemos": 1,
+    "demos": 1
+  }
+}

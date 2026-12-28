@@ -1,0 +1,116 @@
+{
+  "customer/": {
+    "perf": 62,
+    "a11y": 93,
+    "bp": 100,
+    "seo": 69,
+    "LCP": "2.1 s",
+    "TBT": "4,100 ms",
+    "CLS": "0",
+    "fails": [
+      "mainthread-work-breakdown",
+      "bootup-time",
+      "valid-source-maps",
+      "aria-prohibited-attr",
+      "color-contrast",
+      "unused-css-rules",
+      "unused-javascript",
+      "is-crawlable",
+      "agent-accessibility-tree",
+      "bf-cache",
+      "document-latency-insight",
+      "forced-reflow-insight"
+    ]
+  },
+  "customer/discover/restaurants/": {
+    "perf": 72,
+    "a11y": 96,
+    "bp": 100,
+    "seo": 69,
+    "LCP": "8.1 s",
+    "TBT": "150 ms",
+    "CLS": "0",
+    "fails": [
+      "mainthread-work-breakdown",
+      "color-contrast",
+      "unused-css-rules",
+      "unused-javascript",
+      "is-crawlable",
+      "bf-cache",
+      "document-latency-insight",
+      "forced-reflow-insight",
+      "image-delivery-insight",
+      "legacy-javascript-insight",
+      "network-dependency-tree-insight",
+      "render-blocking-insight"
+    ]
+  },
+  "business/": {
+    "perf": 68,
+    "a11y": 94,
+    "bp": 100,
+    "seo": 69,
+    "LCP": "2.6 s",
+    "TBT": "1,090 ms",
+    "CLS": "0",
+    "fails": [
+      "mainthread-work-breakdown",
+      "bootup-time",
+      "aria-prohibited-attr",
+      "color-contrast",
+      "unused-javascript",
+      "is-crawlable",
+      "agent-accessibility-tree",
+      "bf-cache",
+      "document-latency-insight",
+      "forced-reflow-insight",
+      "image-delivery-insight",
+      "legacy-javascript-insight"
+    ]
+  },
+  "business/pricing/": {
+    "perf": 86,
+    "a11y": 96,
+    "bp": 100,
+    "seo": 66,
+    "LCP": "2.0 s",
+    "TBT": "430 ms",
+    "CLS": "0",
+    "fails": [
+      "mainthread-work-breakdown",
+      "bootup-time",
+      "color-contrast",
+      "unused-javascript",
+      "is-crawlable",
+      "bf-cache",
+      "document-latency-insight",
+      "forced-reflow-insight",
+      "legacy-javascript-insight",
+      "network-dependency-tree-insight",
+      "render-blocking-insight"
+    ]
+  },
+  "business/heylane-chat/": {
+    "perf": 87,
+    "a11y": 96,
+    "bp": 100,
+    "seo": 66,
+    "LCP": "1.8 s",
+    "TBT": "320 ms",
+    "CLS": "0.115",
+    "fails": [
+      "mainthread-work-breakdown",
+      "layout-shifts",
+      "color-contrast",
+      "unused-css-rules",
+      "unused-javascript",
+      "is-crawlable",
+      "bf-cache",
+      "cls-culprits-insight",
+      "document-latency-insight",
+      "forced-reflow-insight",
+      "legacy-javascript-insight",
+      "network-dependency-tree-insight"
+    ]
+  }
+}

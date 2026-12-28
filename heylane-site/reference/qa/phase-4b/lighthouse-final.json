@@ -1,0 +1,98 @@
+{
+  "customer/": {
+    "perf": 68,
+    "a11y": 100,
+    "bp": 100,
+    "seo": 100,
+    "LCP": "1.1 s",
+    "TBT": "4,500 ms",
+    "CLS": "0",
+    "fails": [
+      "mainthread-work-breakdown",
+      "bootup-time",
+      "valid-source-maps",
+      "unused-javascript",
+      "bf-cache",
+      "forced-reflow-insight",
+      "image-delivery-insight",
+      "legacy-javascript-insight",
+      "network-dependency-tree-insight",
+      "render-blocking-insight"
+    ]
+  },
+  "customer/discover/restaurants/": {
+    "perf": 79,
+    "a11y": 100,
+    "bp": 100,
+    "seo": 100,
+    "LCP": "4.7 s",
+    "TBT": "210 ms",
+    "CLS": "0",
+    "fails": [
+      "mainthread-work-breakdown",
+      "unused-javascript",
+      "bf-cache",
+      "forced-reflow-insight",
+      "image-delivery-insight",
+      "legacy-javascript-insight",
+      "network-dependency-tree-insight",
+      "render-blocking-insight"
+    ]
+  },
+  "business/": {
+    "perf": 62,
+    "a11y": 100,
+    "bp": 100,
+    "seo": 100,
+    "LCP": "3.8 s",
+    "TBT": "1,430 ms",
+    "CLS": "0",
+    "fails": [
+      "mainthread-work-breakdown",
+      "bootup-time",
+      "unused-javascript",
+      "bf-cache",
+      "forced-reflow-insight",
+      "image-delivery-insight",
+      "legacy-javascript-insight",
+      "network-dependency-tree-insight",
+      "render-blocking-insight"
+    ]
+  },
+  "business/pricing/": {
+    "perf": 89,
+    "a11y": 100,
+    "bp": 100,
+    "seo": 100,
+    "LCP": "1.1 s",
+    "TBT": "460 ms",
+    "CLS": "0",
+    "fails": [
+      "mainthread-work-breakdown",
+      "unused-javascript",
+      "bf-cache",
+      "forced-reflow-insight",
+      "legacy-javascript-insight",
+      "network-dependency-tree-insight",
+      "render-blocking-insight"
+    ]
+  },
+  "business/heylane-chat/": {
+    "perf": 89,
+    "a11y": 100,
+    "bp": 100,
+    "seo": 100,
+    "LCP": "1.0 s",
+    "TBT": "430 ms",
+    "CLS": "0",
+    "fails": [
+      "mainthread-work-breakdown",
+      "unused-javascript",
+      "bf-cache",
+      "forced-reflow-insight",
+      "legacy-javascript-insight",
+      "network-dependency-tree-insight",
+      "render-blocking-insight"
+    ]
+  }
+}

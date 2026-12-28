@@ -1,0 +1,126 @@
+{
+  "label": "after",
+  "base": "http://localhost:4174",
+  "when": "2026-11-07T07:11:44.399Z",
+  "runs": {
+    "customer-1440-cpu1": {
+      "seconds": 12.5,
+      "longTasks": 0,
+      "longTasksOver100": 0,
+      "longestTaskMs": 0,
+      "totalLongTaskMs": 0,
+      "frames": 1573,
+      "frameP50": 7,
+      "frameP95": 13.7,
+      "framesOver33": 17,
+      "framesOver50": 7,
+      "cls": 0,
+      "tapsAt4xCpu": []
+    },
+    "customer-1440-cpu4": {
+      "seconds": 9.7,
+      "longTasks": 3,
+      "longTasksOver100": 0,
+      "longestTaskMs": 65,
+      "totalLongTaskMs": 171,
+      "frames": 525,
+      "frameP50": 13.9,
+      "frameP95": 41.7,
+      "framesOver33": 78,
+      "framesOver50": 4,
+      "cls": 0
+    },
+    "customer-390-cpu1": {
+      "seconds": 7.2,
+      "longTasks": 0,
+      "longTasksOver100": 0,
+      "longestTaskMs": 0,
+      "totalLongTaskMs": 0,
+      "frames": 1035,
+      "frameP50": 7,
+      "frameP95": 7.1,
+      "framesOver33": 0,
+      "framesOver50": 0,
+      "cls": 0
+    },
+    "customer-390-cpu4": {
+      "seconds": 7.3,
+      "longTasks": 0,
+      "longTasksOver100": 0,
+      "longestTaskMs": 0,
+      "totalLongTaskMs": 0,
+      "frames": 1035,
+      "frameP50": 7,
+      "frameP95": 7.1,
+      "framesOver33": 0,
+      "framesOver50": 0,
+      "cls": 0
+    },
+    "business-1440-cpu1": {
+      "seconds": 12.2,
+      "longTasks": 0,
+      "longTasksOver100": 0,
+      "longestTaskMs": 0,
+      "totalLongTaskMs": 0,
+      "frames": 1693,
+      "frameP50": 7,
+      "frameP95": 7.1,
+      "framesOver33": 2,
+      "framesOver50": 2,
+      "cls": 0.0022,
+      "tapsAt4xCpu": [
+        {
+          "sel": "#industries [role=\"tab\"]:nth-of-type(3)",
+          "worstMs": 208
+        },
+        {
+          "sel": "#builder input[type=\"radio\"]:not(:checked)",
+          "worstMs": 136
+        },
+        {
+          "sel": "#plans summary, #plans [aria-controls]",
+          "worstMs": 104
+        }
+      ]
+    },
+    "business-1440-cpu4": {
+      "seconds": 11.3,
+      "longTasks": 9,
+      "longTasksOver100": 0,
+      "longestTaskMs": 78,
+      "totalLongTaskMs": 559,
+      "frames": 694,
+      "frameP50": 7.1,
+      "frameP95": 41.7,
+      "framesOver33": 95,
+      "framesOver50": 14,
+      "cls": 0.0022
+    },
+    "business-390-cpu1": {
+      "seconds": 8.5,
+      "longTasks": 0,
+      "longTasksOver100": 0,
+      "longestTaskMs": 0,
+      "totalLongTaskMs": 0,
+      "frames": 1225,
+      "frameP50": 7,
+      "frameP95": 7.1,
+      "framesOver33": 0,
+      "framesOver50": 0,
+      "cls": 0
+    },
+    "business-390-cpu4": {
+      "seconds": 8.6,
+      "longTasks": 0,
+      "longTasksOver100": 0,
+      "longestTaskMs": 0,
+      "totalLongTaskMs": 0,
+      "frames": 1238,
+      "frameP50": 7,
+      "frameP95": 7.1,
+      "framesOver33": 0,
+      "framesOver50": 0,
+      "cls": 0
+    }
+  }
+}

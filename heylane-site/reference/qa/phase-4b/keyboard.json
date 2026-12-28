@@ -1,0 +1,154 @@
+{
+  "checks": [
+    {
+      "name": "customer@1440: first Tab stop is \"Skip to content\"",
+      "ok": true,
+      "detail": "Skip to content"
+    },
+    {
+      "name": "customer@1440: skip link is visible when focused",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "customer@1440: skip link moves focus to main",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "customer@1440: 44 Tab stops all show a focus ring",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "business@1440: first Tab stop is \"Skip to content\"",
+      "ok": true,
+      "detail": "Skip to content"
+    },
+    {
+      "name": "business@1440: skip link is visible when focused",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "business@1440: skip link moves focus to main",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "business@1440: 44 Tab stops all show a focus ring",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "business@1440: tablist #1 (7 tabs) ArrowRight changes the selected tab",
+      "ok": true,
+      "detail": "Cafés -> Restaurants"
+    },
+    {
+      "name": "business@1440: tablist #1 selected tab controls an existing panel",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "customer@390: first Tab stop is \"Skip to content\"",
+      "ok": true,
+      "detail": "Skip to content"
+    },
+    {
+      "name": "customer@390: skip link is visible when focused",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "customer@390: skip link moves focus to main",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "customer@390: 43 Tab stops all show a focus ring",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "customer@390: menu opens with Enter",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "customer@390: focus moves into the menu",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "customer@390: Tab never leaves the open menu",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "customer@390: Escape closes the menu",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "customer@390: focus returns to the menu button",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "business@390: first Tab stop is \"Skip to content\"",
+      "ok": true,
+      "detail": "Skip to content"
+    },
+    {
+      "name": "business@390: skip link is visible when focused",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "business@390: skip link moves focus to main",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "business@390: 44 Tab stops all show a focus ring",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "business@390: menu opens with Enter",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "business@390: focus moves into the menu",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "business@390: Tab never leaves the open menu",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "business@390: Escape closes the menu",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "business@390: focus returns to the menu button",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "business@390: tablist #1 (7 tabs) ArrowRight changes the selected tab",
+      "ok": true,
+      "detail": "Cafés -> Restaurants"
+    },
+    {
+      "name": "business@390: tablist #1 selected tab controls an existing panel",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

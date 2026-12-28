@@ -1,0 +1,55 @@
+{
+  "pages": 40,
+  "serious_critical": 4,
+  "other": 0,
+  "violations": [
+    {
+      "page": "customer/",
+      "vp": "1440",
+      "reduced": false,
+      "id": "color-contrast",
+      "impact": "serious",
+      "nodes": 27,
+      "sample": [
+        "<span class=\"st-word relative inline-block\" style=\"opacity: 0.3;\">You’ve</span> :: Element has insufficient color contrast of 1.94 (foreground color: #afb1ad, background color: #f4f3ee, font size: 45.4pt (60.48px)",
+        "<span class=\"st-word relative inline-block\" style=\"opacity: 0.3;\">had</span> :: Element has insufficient color contrast of 1.94 (foreground color: #afb1ad, background color: #f4f3ee, font size: 45.4pt (60.48px)"
+      ]
+    },
+    {
+      "page": "business/",
+      "vp": "1440",
+      "reduced": false,
+      "id": "color-contrast",
+      "impact": "serious",
+      "nodes": 24,
+      "sample": [
+        "<span class=\"st-word relative inline-block\" style=\"opacity: 0.3;\">new</span> :: Element has insufficient color contrast of 1.94 (foreground color: #afb1ad, background color: #f4f3ee, font size: 45.4pt (60.48px)",
+        "<span class=\"st-word relative inline-block\" style=\"opacity: 0.3;\">customer</span> :: Element has insufficient color contrast of 1.94 (foreground color: #afb1ad, background color: #f4f3ee, font size: 45.4pt (60.48px)"
+      ]
+    },
+    {
+      "page": "customer/",
+      "vp": "390",
+      "reduced": false,
+      "id": "color-contrast",
+      "impact": "serious",
+      "nodes": 27,
+      "sample": [
+        "<span class=\"st-word relative inline-block\" style=\"opacity: 0.3;\">You’ve</span> :: Element has insufficient color contrast of 1.94 (foreground color: #afb1ad, background color: #f4f3ee, font size: 22.5pt (30px), f",
+        "<span class=\"st-word relative inline-block\" style=\"opacity: 0.3;\">had</span> :: Element has insufficient color contrast of 1.94 (foreground color: #afb1ad, background color: #f4f3ee, font size: 22.5pt (30px), f"
+      ]
+    },
+    {
+      "page": "business/",
+      "vp": "390",
+      "reduced": false,
+      "id": "color-contrast",
+      "impact": "serious",
+      "nodes": 24,
+      "sample": [
+        "<span class=\"st-word relative inline-block\" style=\"opacity: 0.3;\">new</span> :: Element has insufficient color contrast of 1.94 (foreground color: #afb1ad, background color: #f4f3ee, font size: 22.5pt (30px), f",
+        "<span class=\"st-word relative inline-block\" style=\"opacity: 0.3;\">customer</span> :: Element has insufficient color contrast of 1.94 (foreground color: #afb1ad, background color: #f4f3ee, font size: 22.5pt (30px), f"
+      ]
+    }
+  ]
+}

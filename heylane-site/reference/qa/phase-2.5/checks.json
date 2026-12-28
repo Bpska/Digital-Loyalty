@@ -1,0 +1,147 @@
+{
+  "sectionHeights": {
+    "customer": [
+      {
+        "id": "hero",
+        "h": 900,
+        "pinned": false
+      },
+      {
+        "id": "Why HeyLane",
+        "h": 697,
+        "pinned": false
+      },
+      {
+        "id": "how",
+        "h": 900,
+        "pinned": true
+      },
+      {
+        "id": "places",
+        "h": 1692,
+        "pinned": false
+      },
+      {
+        "id": "vibes",
+        "h": 1080,
+        "pinned": false
+      },
+      {
+        "id": "chat",
+        "h": 968,
+        "pinned": false
+      },
+      {
+        "id": "passes",
+        "h": 928,
+        "pinned": false
+      },
+      {
+        "id": "rides",
+        "h": 881,
+        "pinned": false
+      },
+      {
+        "id": "local-h",
+        "h": 1121,
+        "pinned": false
+      },
+      {
+        "id": "early",
+        "h": 732,
+        "pinned": false
+      }
+    ],
+    "business": [
+      {
+        "id": "hero",
+        "h": 900,
+        "pinned": false
+      },
+      {
+        "id": "The question",
+        "h": 621,
+        "pinned": false
+      },
+      {
+        "id": "why",
+        "h": 1221,
+        "pinned": false
+      },
+      {
+        "id": "tour",
+        "h": 900,
+        "pinned": true
+      },
+      {
+        "id": "industries",
+        "h": 1257,
+        "pinned": false
+      },
+      {
+        "id": "loop",
+        "h": 900,
+        "pinned": true
+      },
+      {
+        "id": "connect-h",
+        "h": 922,
+        "pinned": false
+      },
+      {
+        "id": "chat",
+        "h": 1113,
+        "pinned": false
+      },
+      {
+        "id": "builder",
+        "h": 815,
+        "pinned": false
+      },
+      {
+        "id": "plans",
+        "h": 2204,
+        "pinned": false
+      },
+      {
+        "id": "founding",
+        "h": 542,
+        "pinned": false
+      }
+    ]
+  },
+  "tooTall": [
+    "business plans 2204px"
+  ],
+  "maxRunning": {
+    "customer": 1,
+    "business": 1
+  },
+  "horizontalOverflow": {
+    "customer-390": 0,
+    "business-390": 0
+  },
+  "errors": [
+    "[/ 1440] console Failed to load resource: the server responded with a status of 404 (File not found)",
+    "[/ 1440] console Failed to load resource: the server responded with a status of 404 (File not found)",
+    "[/business/ 1440] console Failed to load resource: the server responded with a status of 404 (File not found)",
+    "[/business/ 1440] console Failed to load resource: the server responded with a status of 404 (File not found)",
+    "[/business/ 1440] console Failed to load resource: the server responded with a status of 404 (File not found)",
+    "[/business/ 1440] console Failed to load resource: the server responded with a status of 404 (File not found)",
+    "[/ 1440] console Failed to load resource: the server responded with a status of 404 (File not found)",
+    "[/ 1440] console Failed to load resource: the server responded with a status of 404 (File not found)",
+    "[/ 1440] console Failed to load resource: the server responded with a status of 404 (File not found)",
+    "[/ 1440] console Failed to load resource: the server responded with a status of 404 (File not found)",
+    "[/ 1440] console Failed to load resource: the server responded with a status of 404 (File not found)",
+    "[/ 390] console Failed to load resource: the server responded with a status of 404 (File not found)",
+    "[/ 390] console Failed to load resource: the server responded with a status of 404 (File not found)",
+    "[/business/ 1440] console Failed to load resource: the server responded with a status of 404 (File not found)",
+    "[/business/ 1440] console Failed to load resource: the server responded with a status of 404 (File not found)",
+    "[/business/ 1440] console Failed to load resource: the server responded with a status of 404 (File not found)",
+    "[/business/ 1440] console Failed to load resource: the server responded with a status of 404 (File not found)",
+    "[/business/ 1440] console Failed to load resource: the server responded with a status of 404 (File not found)",
+    "[/business/ 1440] console Failed to load resource: the server responded with a status of 404 (File not found)",
+    "[/business/ 390] console Failed to load resource: the server responded with a status of 404 (File not found)",
+    "[/business/ 390] console Failed to load resource: the server responded with a status of 404 (File not found)"
+  ]
+}

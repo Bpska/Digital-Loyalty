@@ -1,0 +1,14 @@
+node_modules
+.next
+.next-*
+out
+.git
+.github
+reference/qa
+reference/mock-v3
+skills-to-install
+.claude
+*.tsbuildinfo
+.env
+.env.*
+npm-debug.log*

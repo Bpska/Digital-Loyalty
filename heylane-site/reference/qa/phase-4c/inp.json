@@ -1,0 +1,37 @@
+[
+  {
+    "site": "customer",
+    "taps": [
+      "menu x2"
+    ],
+    "perTap": [],
+    "maxEventMs": 112,
+    "p75EventMs": 112,
+    "events": 63,
+    "longTasksOver50": 7,
+    "longestTaskMs": 98
+  },
+  {
+    "site": "business",
+    "taps": [
+      "menu x2",
+      "[role=\"tab\"] x6",
+      ".tour-step-btn x6",
+      "button[aria-expanded]:not(.header-menu-btn) x1"
+    ],
+    "perTap": [
+      "[role=\"tab\"][0]=56ms",
+      "[role=\"tab\"][1]=48ms",
+      "[role=\"tab\"][2]=48ms",
+      "[role=\"tab\"][3]=40ms",
+      "[role=\"tab\"][4]=40ms",
+      "[role=\"tab\"][5]=48ms",
+      "button[aria-expanded]:not(.header-menu-btn)[0]=88ms"
+    ],
+    "maxEventMs": 88,
+    "p75EventMs": 88,
+    "events": 29,
+    "longTasksOver50": 9,
+    "longestTaskMs": 177
+  }
+]

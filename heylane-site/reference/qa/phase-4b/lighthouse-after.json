@@ -1,0 +1,100 @@
+{
+  "customer/": {
+    "perf": 69,
+    "a11y": 96,
+    "bp": 100,
+    "seo": 100,
+    "LCP": "1.1 s",
+    "TBT": "4,000 ms",
+    "CLS": "0",
+    "fails": [
+      "mainthread-work-breakdown",
+      "bootup-time",
+      "valid-source-maps",
+      "color-contrast",
+      "unused-javascript",
+      "bf-cache",
+      "forced-reflow-insight",
+      "image-delivery-insight",
+      "legacy-javascript-insight",
+      "network-dependency-tree-insight",
+      "render-blocking-insight"
+    ]
+  },
+  "customer/discover/restaurants/": {
+    "perf": 75,
+    "a11y": 100,
+    "bp": 100,
+    "seo": 100,
+    "LCP": "4.7 s",
+    "TBT": "350 ms",
+    "CLS": "0",
+    "fails": [
+      "mainthread-work-breakdown",
+      "unused-javascript",
+      "bf-cache",
+      "forced-reflow-insight",
+      "image-delivery-insight",
+      "legacy-javascript-insight",
+      "network-dependency-tree-insight",
+      "render-blocking-insight"
+    ]
+  },
+  "business/": {
+    "perf": 65,
+    "a11y": 100,
+    "bp": 100,
+    "seo": 100,
+    "LCP": "3.4 s",
+    "TBT": "1,390 ms",
+    "CLS": "0",
+    "fails": [
+      "mainthread-work-breakdown",
+      "bootup-time",
+      "unused-javascript",
+      "bf-cache",
+      "forced-reflow-insight",
+      "image-delivery-insight",
+      "legacy-javascript-insight",
+      "network-dependency-tree-insight",
+      "render-blocking-insight"
+    ]
+  },
+  "business/pricing/": {
+    "perf": 83,
+    "a11y": 100,
+    "bp": 100,
+    "seo": 100,
+    "LCP": "1.0 s",
+    "TBT": "690 ms",
+    "CLS": "0",
+    "fails": [
+      "mainthread-work-breakdown",
+      "bootup-time",
+      "unused-javascript",
+      "bf-cache",
+      "forced-reflow-insight",
+      "legacy-javascript-insight",
+      "network-dependency-tree-insight",
+      "render-blocking-insight"
+    ]
+  },
+  "business/heylane-chat/": {
+    "perf": 91,
+    "a11y": 100,
+    "bp": 100,
+    "seo": 100,
+    "LCP": "1.0 s",
+    "TBT": "370 ms",
+    "CLS": "0",
+    "fails": [
+      "mainthread-work-breakdown",
+      "unused-javascript",
+      "bf-cache",
+      "forced-reflow-insight",
+      "legacy-javascript-insight",
+      "network-dependency-tree-insight",
+      "render-blocking-insight"
+    ]
+  }
+}

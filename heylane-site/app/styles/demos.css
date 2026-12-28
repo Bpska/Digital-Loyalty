@@ -1,0 +1,178 @@
+/* Product demos and pinned tours (phase 2.5, docs/08). Imported by app/layout.tsx after business.css. */
+
+@layer components {
+  /* ---------- Pinned tours: the step list (components/demos/PinnedSteps.tsx) ---------- */
+  .tour-steps {
+    display: grid;
+  }
+  .tour-step {
+    border-top: 1px solid var(--color-line);
+  }
+  .tour-step:last-child {
+    border-bottom: 1px solid var(--color-line);
+  }
+  .tour-step-btn {
+    display: grid;
+    width: 100%;
+    min-height: 44px;
+    grid-template-columns: 40px 1fr auto;
+    align-items: baseline;
+    gap: 12px;
+    padding-block: 14px;
+    text-align: left;
+    cursor: pointer;
+    /* Inactive steps stay at ink-2 (4.5:1 on paper); the number and the ink name mark the active one */
+    color: var(--color-ink-2);
+    transition: color 0.2s var(--ease-expo-out);
+  }
+  .tour-step-btn:hover {
+    color: var(--color-ink);
+  }
+  .tour-step.is-active .tour-step-btn {
+    color: var(--color-ink);
+  }
+  .tour-num {
+    font: 600 15px/1.4 var(--font-display);
+  }
+  .tour-step.is-active .tour-num {
+    color: var(--color-emerald-deep);
+  }
+  .tour-step-name {
+    display: block;
+    font: 600 20px/1.25 var(--font-display);
+    letter-spacing: -0.015em;
+  }
+  /* Every line stays shown (nothing animates height); only colour marks the active step */
+  .tour-step-line {
+    display: block;
+    margin-top: 2px;
+    font-size: 16px;
+    line-height: 1.45;
+  }
+  .tour-step.is-active .tour-step-line {
+    color: var(--color-ink-2);
+  }
+  .tour-num {
+    color: var(--color-ink-3);
+  }
+
+  /* On night grounds */
+  .on-night .tour-step {
+    border-color: rgb(255 255 255 / 0.12);
+  }
+  .on-night .tour-num {
+    color: rgb(255 255 255 / 0.66);
+  }
+  .on-night .tour-step-btn {
+    color: rgb(255 255 255 / 0.66);
+  }
+  .on-night .tour-step-btn:hover {
+    color: rgb(255 255 255 / 0.75);
+  }
+  .on-night .tour-step.is-active .tour-step-btn {
+    color: var(--color-white);
+  }
+  .on-night .tour-step.is-active .tour-num {
+    color: var(--color-gold);
+  }
+  .on-night .tour-step.is-active .tour-step-line {
+    color: rgb(255 255 255 / 0.72);
+  }
+
+  /* Pinned layout: one screen, copy beside the demo */
+  .tour {
+    display: flex;
+    align-items: center;
+    padding-top: calc(var(--header-h) + 24px);
+    padding-bottom: 32px;
+  }
+  .tour-grid {
+    display: grid;
+    gap: 20px;
+    width: 100%;
+  }
+  .tour-stage {
+    height: min(600px, calc(100svh - var(--header-h) - 230px));
+  }
+  @media (min-width: 960px) {
+    .tour-grid {
+      grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+      align-items: center;
+      gap: 64px;
+    }
+    .tour-stage {
+      height: min(620px, calc(100svh - var(--header-h) - 72px));
+    }
+  }
+  .tour.is-static {
+    padding-block: 96px;
+  }
+  .tour.is-static .tour-stage {
+    height: 560px;
+  }
+  @media (max-width: 959px) {
+    .tour.is-static .tour-stage {
+      height: auto;
+      aspect-ratio: 358 / 560;
+    }
+  }
+
+  /* Screens stacked in one window; the tour fades between them */
+  .tour-screen {
+    position: absolute;
+    inset: 0;
+  }
+  .tour-screen + .tour-screen {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  /* Demo pause control: the shared focus ring, no outline shift */
+  .demo-pause:focus-visible {
+    outline-offset: -2px;
+    border-radius: 999px;
+  }
+}
+
+@layer components {
+  .tour-rail {
+    transition:
+      background-color 0.3s var(--ease-expo-out),
+      color 0.3s var(--ease-expo-out);
+  }
+  .tour-rail.is-on {
+    background: var(--color-mint);
+    color: var(--color-emerald-deep);
+  }
+}
+
+@layer components {
+  /* Return-visit loop nodes */
+  .loop-node {
+    background: var(--color-night);
+    box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.3);
+    transition:
+      background-color 0.3s var(--ease-expo-out),
+      box-shadow 0.3s var(--ease-expo-out);
+  }
+  .loop-node.is-on {
+    background: var(--color-gold);
+    box-shadow: 0 0 0 4px var(--color-night);
+  }
+}
+
+@layer components {
+  /* A window that runs off the right edge of the screen (business hero, product tour) */
+  @media (min-width: 960px) {
+    .tour-bleed {
+      margin-right: calc((min(1320px, 100vw - 2 * var(--gutter)) - 100vw) / 2);
+    }
+  }
+  /* Phones: the tour window fills the width under the copy, capped by the screen height */
+  @media (max-width: 959px) {
+    .tour-bleed {
+      max-height: calc(100svh - var(--header-h) - 200px);
+      margin-inline: auto;
+    }
+  }
+}
