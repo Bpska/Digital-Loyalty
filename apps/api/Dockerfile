@@ -12,8 +12,8 @@ RUN npm ci --no-audit --no-fund && npm cache clean --force
 COPY tsconfig.base.json ./
 COPY apps/api apps/api
 COPY packages/contracts packages/contracts
-RUN npm run prisma:generate --workspace=@logisaar/api \
-    && npm run build --workspace=@logisaar/api \
+RUN NODE_OPTIONS="--max-old-space-size=2048" npm run prisma:generate --workspace=@logisaar/api \
+    && NODE_OPTIONS="--max-old-space-size=2048" npm run build --workspace=@logisaar/api \
     && npm cache clean --force
 
 ENV NODE_ENV=production
