@@ -13,6 +13,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:scanloyal_customer/core/analytics/customer_activity_tracker.dart';
 import 'package:scanloyal_customer/core/l10n/locale_provider.dart';
 import 'package:scanloyal_customer/core/location/user_location_provider.dart';
+import 'package:scanloyal_customer/core/preferences/nav_haptics_provider.dart';
 import 'package:scanloyal_customer/screens/category/cafe_location_sheet.dart';
 import 'package:scanloyal_customer/screens/auth/email_code_dialog.dart';
 import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
@@ -1177,6 +1178,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         ),
         _ProfileSwitchRow(
           icon: HeyLaneIconName.uiCircle,
+          materialIcon: Icons.vibration_rounded,
+          iconColor: HeyLaneColors.emerald,
+          title: context.tr('Navigation Vibration'),
+          value: ref.watch(navVibrationEnabledProvider),
+          textColor: textColor,
+          dividerColor: borderColor,
+          iconBg: iconBg,
+          onChanged: (val) async {
+            await ref.read(navVibrationEnabledProvider.notifier).setEnabled(val);
+            if (val) HapticFeedback.lightImpact();
+          },
+        ),
+        _ProfileSwitchRow(
+          icon: HeyLaneIconName.uiCircle,
           iconColor: HeyLaneColors.emerald,
           title: _tr('contacts', lang),
           value: _contactsOn,
@@ -1606,6 +1621,7 @@ class _ProfileRow extends StatelessWidget {
 
 class _ProfileSwitchRow extends StatelessWidget {
   final HeyLaneIconName icon;
+  final IconData? materialIcon;
   final Color iconColor;
   final String title;
   final bool value;
@@ -1616,6 +1632,7 @@ class _ProfileSwitchRow extends StatelessWidget {
 
   const _ProfileSwitchRow({
     required this.icon,
+    this.materialIcon,
     required this.iconColor,
     required this.title,
     required this.value,
@@ -1639,7 +1656,11 @@ class _ProfileSwitchRow extends StatelessWidget {
               color: iconBg,
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Center(child: HeyLaneIcon(icon, size: 18, color: iconColor)),
+            child: Center(
+              child: materialIcon != null
+                  ? Icon(materialIcon, size: 18, color: iconColor)
+                  : HeyLaneIcon(icon, size: 18, color: iconColor),
+            ),
           ),
           title: Text(title, style: HeyLaneType.body(color: textColor)),
           value: value,

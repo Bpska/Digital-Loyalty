@@ -4,6 +4,7 @@ import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/core/analytics/customer_activity_tracker.dart';
 import 'package:scanloyal_customer/core/layout/responsive_layout.dart';
+import 'package:scanloyal_customer/core/preferences/nav_haptics_provider.dart';
 import 'package:scanloyal_customer/features/chat/chat_providers.dart';
 import 'package:scanloyal_customer/widgets/heylane_floating_tab_bar.dart';
 import 'package:scanloyal_customer/shell/app_shell_controller.dart';
@@ -189,16 +190,16 @@ class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
                       ),
                     ),
                   );
+                  final navVibrationEnabled = ref.watch(navVibrationEnabledProvider);
                   return ValueListenableBuilder<bool>(
                     valueListenable: _tabBarScrollController.visibility,
                     builder: (context, visible, _) => HeyLaneFloatingTabBar(
                       activeTab: _currentTab,
                       visible: visible,
+                      enableHaptics: navVibrationEnabled,
                       unreadChatCount: unread,
                       onTabSelected: _onTabSelected,
-                      variant: _currentTab == HeyLaneTab.home
-                          ? TabBarGlassVariant.fallback
-                          : TabBarGlassVariant.day,
+                      variant: TabBarGlassVariant.day,
                     ),
                   );
                 },

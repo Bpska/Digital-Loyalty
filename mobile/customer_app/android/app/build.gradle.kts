@@ -36,10 +36,26 @@ android {
         if (localPropertiesFile.isFile) {
             localPropertiesFile.inputStream().use { localProperties.load(it) }
         }
+        fun readDotEnvKey(relativePath: String, vararg keys: String): String? {
+            val envFile = rootProject.file(relativePath)
+            if (!envFile.isFile) return null
+            val lines = envFile.readLines()
+            for (keyName in keys) {
+                val match = lines.firstOrNull { line ->
+                    val trimmed = line.trim()
+                    !trimmed.startsWith("#") && trimmed.startsWith("$keyName=")
+                } ?: continue
+                val value = match.substringAfter("=").trim().trim('"', '\'')
+                if (value.isNotEmpty()) return value
+            }
+            return null
+        }
         manifestPlaceholders["GOOGLE_MAPS_KEY"] = listOf(
             mapsDefine,
             System.getenv("GOOGLE_MAPS_KEY"),
             localProperties.getProperty("GOOGLE_MAPS_KEY"),
+            readDotEnvKey("../../../.env", "GOOGLE_MAPS_KEY"),
+            readDotEnvKey("../../../frontend/.env", "VITE_GOOGLE_MAPS_API_KEY", "GOOGLE_MAPS_KEY"),
         ).firstOrNull { !it.isNullOrBlank() }?.trim() ?: ""
         manifestPlaceholders["usesCleartextTraffic"] = "true"
     }

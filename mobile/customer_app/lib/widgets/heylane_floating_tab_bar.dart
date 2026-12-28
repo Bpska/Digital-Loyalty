@@ -113,6 +113,7 @@ class HeyLaneFloatingTabBar extends StatefulWidget {
   final int unreadChatCount;
   final TabBarGlassVariant variant;
   final bool visible;
+  final bool enableHaptics;
 
   const HeyLaneFloatingTabBar({
     super.key,
@@ -121,6 +122,7 @@ class HeyLaneFloatingTabBar extends StatefulWidget {
     this.unreadChatCount = 0,
     this.variant = TabBarGlassVariant.day,
     this.visible = true,
+    this.enableHaptics = true,
   });
 
   @override
@@ -270,77 +272,85 @@ class _HeyLaneFloatingTabBarState extends State<HeyLaneFloatingTabBar>
                       ),
                       child: ClipRRect(
                         borderRadius: HeyLaneRadius.borderFull,
-                        child: GlassContainer(
-                          width: currentWidth,
-                          height: barHeight,
-                          forceFallback: reduceTransparency,
-                          spec: HeyLaneGlassSpec(
-                            fill: barBackground,
-                            blur: blurSigma,
-                            saturate: saturateMultiplier,
-                            borderColor: innerEdge,
-                            borderWidth: 1.0,
-                          ),
-                          borderRadius: HeyLaneRadius.borderFull,
-                          child: Container(
-                            width: currentWidth,
-                            height: barHeight,
-                            padding: const EdgeInsets.all(innerPadding),
-                            decoration: BoxDecoration(
-                              borderRadius: HeyLaneRadius.borderFull,
-                              border: Border.all(
-                                color: outerHairline,
-                                width: 1.0,
+                        child: Stack(
+                          children: [
+                            Positioned.fill(
+                              child: GlassContainer(
+                                width: currentWidth,
+                                height: barHeight,
+                                forceFallback: reduceTransparency,
+                                spec: HeyLaneGlassSpec(
+                                  fill: barBackground,
+                                  blur: blurSigma,
+                                  saturate: saturateMultiplier,
+                                  borderColor: innerEdge,
+                                  borderWidth: 1.0,
+                                ),
+                                borderRadius: HeyLaneRadius.borderFull,
+                                child: const SizedBox.expand(),
                               ),
                             ),
-                            child: ClipRRect(
-                              borderRadius: HeyLaneRadius.borderFull,
-                              child: Stack(
-                                clipBehavior: Clip.hardEdge,
-                                children: [
-                                  Positioned(
-                                    left: 0,
-                                    top: 0,
-                                    bottom: 0,
-                                    width: fullInnerWidth,
-                                    child: Stack(
-                                      children: [
-                                        // Sliding lens pill behind active tab (morphs into circular Home pill on collapse)
-                                        AnimatedPositioned(
-                                          duration: disableAnimations
-                                              ? Duration.zero
-                                              : const Duration(
-                                                  milliseconds: 420,
-                                                ),
-                                          curve: Curves.easeOutCubic,
-                                          left: activeIndex * itemWidth,
-                                          top: 0,
-                                          bottom: 0,
-                                          width: itemWidth,
-                                          child: Transform.translate(
-                                            offset: Offset(
-                                              activeIndex == 0
-                                                  ? 0.0
-                                                  : -activeIndex *
-                                                        itemWidth *
-                                                        (1.0 - t),
-                                              0.0,
-                                            ),
-                                            child: Opacity(
-                                              opacity: activeIndex == 0
-                                                  ? 1.0
-                                                  : t,
-                                              child: Align(
-                                                alignment: Alignment.centerLeft,
-                                                child: SizedBox(
-                                                  width: lerpDouble(
-                                                    collapsedInner,
-                                                    itemWidth,
-                                                    t,
-                                                  )!,
-                                                  height: double.infinity,
-                                                  child: Container(
-                                                    decoration: BoxDecoration(
+                            Container(
+                              width: currentWidth,
+                              height: barHeight,
+                              margin: const EdgeInsets.all(1.0),
+                              padding: const EdgeInsets.all(innerPadding),
+                              decoration: BoxDecoration(
+                                borderRadius: HeyLaneRadius.borderFull,
+                                border: Border.all(
+                                  color: outerHairline,
+                                  width: 1.0,
+                                ),
+                              ),
+                              child: ClipRRect(
+                                borderRadius: HeyLaneRadius.borderFull,
+                                child: Stack(
+                                  clipBehavior: Clip.hardEdge,
+                                  children: [
+                                    Positioned(
+                                      left: 0,
+                                      top: 0,
+                                      bottom: 0,
+                                      width: fullInnerWidth,
+                                      child: Stack(
+                                        children: [
+                                          // Sliding lens pill behind active tab (morphs into circular Home pill on collapse)
+                                          AnimatedPositioned(
+                                            duration: disableAnimations
+                                                ? Duration.zero
+                                                : const Duration(
+                                                    milliseconds: 420,
+                                                  ),
+                                            curve: Curves.easeOutCubic,
+                                            left: activeIndex * itemWidth,
+                                            top: 0,
+                                            bottom: 0,
+                                            width: itemWidth,
+                                            child: Transform.translate(
+                                              offset: Offset(
+                                                activeIndex == 0
+                                                    ? 0.0
+                                                    : -activeIndex *
+                                                          itemWidth *
+                                                          (1.0 - t),
+                                                0.0,
+                                              ),
+                                              child: Opacity(
+                                                opacity: activeIndex == 0
+                                                    ? 1.0
+                                                    : t,
+                                                child: Align(
+                                                  alignment: Alignment.centerLeft,
+                                                  child: SizedBox(
+                                                    width: lerpDouble(
+                                                      collapsedInner,
+                                                      itemWidth,
+                                                      t,
+                                                    )!,
+                                                    height: double.infinity,
+                                                    child: Container(
+                                                      key: const ValueKey('floating-tab-pill'),
+                                                      decoration: BoxDecoration(
                                                       color: lensColor,
                                                       borderRadius:
                                                           HeyLaneRadius
@@ -405,7 +415,10 @@ class _HeyLaneFloatingTabBarState extends State<HeyLaneFloatingTabBar>
                                                   isNight: isNight,
                                                   badgeCount: badgeCount,
                                                   onTap: () {
-                                                    HapticFeedback.lightImpact();
+                                                    if (widget.enableHaptics &&
+                                                        tab != widget.activeTab) {
+                                                      HapticFeedback.lightImpact();
+                                                    }
                                                     widget.onTabSelected(tab);
                                                   },
                                                 );
@@ -468,14 +481,15 @@ class _HeyLaneFloatingTabBarState extends State<HeyLaneFloatingTabBar>
                                                 );
                                               })
                                               .toList(),
-                                        ),
-                                      ],
+                                          ),
+                                        ],
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
+                          ],
                         ),
                       ),
                     ),
