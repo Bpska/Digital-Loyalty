@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:scanloyal_customer/core/location/user_location_provider.dart';
 import 'package:scanloyal_customer/core/utils/time_format.dart';
@@ -231,6 +233,8 @@ class DirectoryPlaceCard extends StatelessWidget {
     required this.onToggleSave,
     required this.onTap,
     this.fallbackIcon,
+    this.stayModeFilter,
+    this.onSelectHourlyTier,
   });
 
   final NearbyBranch branch;
@@ -238,6 +242,39 @@ class DirectoryPlaceCard extends StatelessWidget {
   final VoidCallback onToggleSave;
   final VoidCallback onTap;
   final IconData? fallbackIcon;
+  final String? stayModeFilter;
+  final ValueChanged<int>? onSelectHourlyTier;
+
+  List<({int packHours, num tariffRate})> _parseHourlyTiers() {
+    final raw = branch.icons['hourlyTiers'];
+    if (raw != null && raw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) {
+          final parsed = <({int packHours, num tariffRate})>[];
+          for (final item in decoded) {
+            if (item is Map) {
+              final hrs = (item['packHours'] as num?)?.toInt() ?? 0;
+              final rate = num.tryParse(item['tariffRate']?.toString() ?? '') ?? 0;
+              if (hrs > 0 && rate > 0) {
+                parsed.add((packHours: hrs, tariffRate: rate));
+              }
+            }
+          }
+          if (parsed.isNotEmpty) {
+            parsed.sort((a, b) => a.packHours.compareTo(b.packHours));
+            return parsed;
+          }
+        }
+      } catch (_) {}
+    }
+    final fallbackRate = num.tryParse(branch.icons['hourlyStartingPrice'] ?? '') ?? 0;
+    final fallbackHours = int.tryParse(branch.icons['hourlyPackHours'] ?? '3') ?? 3;
+    if (branch.icons['stayHourly'] == 'true' && fallbackRate > 0) {
+      return [(packHours: fallbackHours, tariffRate: fallbackRate)];
+    }
+    return const [];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -441,14 +478,91 @@ class DirectoryPlaceCard extends StatelessWidget {
                               ],
                             ),
                           ],
-                          if (branch.icons['stayFullDay'] == 'true' ||
+                          if (stayModeFilter == 'hourly' &&
+                              branch.icons['stayHourly'] == 'true') ...[
+                            Builder(
+                              builder: (context) {
+                                final tiers = _parseHourlyTiers();
+                                if (tiers.isEmpty) return const SizedBox.shrink();
+                                return Padding(
+                                  padding: const EdgeInsets.only(top: 9),
+                                  child: Row(
+                                    children: [
+                                      for (var i = 0; i < tiers.length; i++) ...[
+                                        if (i > 0) const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Material(
+                                            color: context.heyLane.adaptive(
+                                              Colors.white,
+                                              HeyLaneAppearance.darkRaised,
+                                            ),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius: BorderRadius.circular(10),
+                                              side: BorderSide(
+                                                color: context.heyLane.adaptive(
+                                                  const Color(0xFFD6DDD9),
+                                                  HeyLaneAppearance.darkOutline,
+                                                ),
+                                              ),
+                                            ),
+                                            child: InkWell(
+                                              borderRadius: BorderRadius.circular(10),
+                                              onTap: onSelectHourlyTier != null
+                                                  ? () => onSelectHourlyTier!(tiers[i].packHours)
+                                                  : onTap,
+                                              child: Padding(
+                                                padding: const EdgeInsets.symmetric(
+                                                  vertical: 8,
+                                                  horizontal: 6,
+                                                ),
+                                                child: Column(
+                                                  mainAxisSize: MainAxisSize.min,
+                                                  children: [
+                                                    Text(
+                                                      '₹${tiers[i].tariffRate.toStringAsFixed(0)}',
+                                                      maxLines: 1,
+                                                      overflow: TextOverflow.ellipsis,
+                                                      style: TextStyle(
+                                                        fontFamily: 'Geist',
+                                                        fontSize: 14,
+                                                        fontWeight: FontWeight.w800,
+                                                        color: context.heyLane.adaptive(
+                                                          _ink,
+                                                          HeyLaneAppearance.darkText,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    const SizedBox(height: 1),
+                                                    Text(
+                                                      '${tiers[i].packHours}Hrs',
+                                                      style: TextStyle(
+                                                        fontFamily: 'Geist',
+                                                        fontSize: 11,
+                                                        fontWeight: FontWeight.w500,
+                                                        color: context.heyLane.muted,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                );
+                              },
+                            ),
+                          ] else if (branch.icons['stayFullDay'] == 'true' ||
                               branch.icons['stayHourly'] == 'true') ...[
                             const SizedBox(height: 7),
                             Wrap(
                               spacing: 6,
                               runSpacing: 6,
                               children: [
-                                if (branch.icons['stayFullDay'] == 'true')
+                                if (branch.icons['stayFullDay'] == 'true' &&
+                                    stayModeFilter != 'hourly')
                                   Container(
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 9,
@@ -522,7 +636,8 @@ class DirectoryPlaceCard extends StatelessWidget {
                                       ],
                                     ),
                                   ),
-                                if (branch.icons['stayHourly'] == 'true')
+                                if (branch.icons['stayHourly'] == 'true' &&
+                                    stayModeFilter != 'full_day')
                                   Container(
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 9,

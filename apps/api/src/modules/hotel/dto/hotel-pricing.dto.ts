@@ -24,7 +24,7 @@ export class CreateHotelQuoteDto {
   @ApiProperty({ type: [QuoteRoomDto] }) @IsArray() @ArrayMinSize(1) @ValidateNested({ each: true }) @Type(() => QuoteRoomDto) rooms!: QuoteRoomDto[];
   @ApiPropertyOptional() @IsOptional() @IsString() couponCode?: string;
   @ApiPropertyOptional({ enum: ['NIGHTLY', 'HOURLY'] }) @IsOptional() @IsIn(['NIGHTLY', 'HOURLY']) stayMode?: 'NIGHTLY' | 'HOURLY';
-  @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(24) packHours?: number;
+  @ApiPropertyOptional({ enum: [3, 6, 12] }) @IsOptional() @Type(() => Number) @IsInt() @IsIn([3, 6, 12]) packHours?: number;
   @ApiPropertyOptional() @IsOptional() @IsString() @Matches(/^([01]\d|2[0-3]):[0-5]\d$/) checkInTime?: string;
 }
 export class VerifyHotelQuoteDto { @ApiProperty() @IsString() @Length(64,64) signature!: string; }

@@ -8,6 +8,7 @@ export class RedisCacheService {
   private hits = 0;
   private misses = 0;
   private errors = 0;
+  private readonly inFlight = new Map<string, Promise<unknown>>();
 
   constructor(@Inject(REDIS_CACHE) private readonly redis: Redis) {}
 
@@ -107,7 +108,8 @@ export class RedisCacheService {
   }
 
   /**
-   * Wrap pattern: Try cache first, if miss execute fallback, cache result, and return.
+   * Stampede-safe wrap pattern: Try Redis cache first; coalesce concurrent misses
+   * onto a single in-flight fetcher promise, store result in Redis, and return.
    */
   async wrap<T>(key: string, ttlSeconds: number, fetcher: () => Promise<T>): Promise<T> {
     const cached = await this.get<T>(key);
@@ -115,11 +117,23 @@ export class RedisCacheService {
       return cached;
     }
 
-    const fresh = await fetcher();
-    if (fresh !== null && fresh !== undefined) {
-      await this.set(key, fresh, ttlSeconds);
+    const pending = this.inFlight.get(key) as Promise<T> | undefined;
+    if (pending) {
+      return pending;
     }
-    return fresh;
+
+    const work = (async () => {
+      const fresh = await fetcher();
+      if (fresh !== null && fresh !== undefined) {
+        await this.set(key, fresh, ttlSeconds);
+      }
+      return fresh;
+    })().finally(() => {
+      this.inFlight.delete(key);
+    });
+
+    this.inFlight.set(key, work);
+    return work;
   }
 
   effectiveness(): { hits: number; misses: number; errors: number; hitRate: number } {

@@ -1,0 +1,56 @@
+groups:
+  - name: heylane-uptime-and-slo
+    rules:
+      - alert: HeyLaneApiDown
+        expr: up{job="heylane-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "HeyLane API instance is down"
+          description: "Instance {{ $labels.instance }} has been unreachable for more than 1 minute."
+
+      - alert: HeyLaneReadinessFailing
+        expr: probe_success{job="heylane-readiness"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "HeyLane /api/v1/health/ready probe failing"
+          description: "Database or Redis readiness check failed for more than 1 minute."
+
+      - alert: HeyLaneHighErrorRate
+        expr: sum(rate(http_requests_total{status=~"5.."}[5m])) / clamp_min(sum(rate(http_requests_total[5m])), 1) > 0.01
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: "HeyLane API 5xx error rate above 1%"
+          description: "Sustained 5xx error rate exceeded 1% over the last 5 minutes."
+
+      - alert: HeyLaneHighP95Latency
+        expr: histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (le)) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "HeyLane API p95 latency above 500ms"
+          description: "p95 response latency exceeded 500ms for 5 consecutive minutes."
+
+      - alert: HeyLaneDeadLetterQueueNotEmpty
+        expr: heylane_dlq_waiting_jobs > 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "HeyLane dead-letter queue has failed jobs"
+          description: "{{ $value }} job(s) are waiting in heylane-background-jobs-dlq."
+
+      - alert: HeyLaneEventLoopLagHigh
+        expr: nodejs_eventloop_lag_p99_seconds > 0.25
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "HeyLane Node.js event loop lag above 250ms"
+          description: "Event loop p99 lag reached {{ $value }}s; consider scaling replicas."

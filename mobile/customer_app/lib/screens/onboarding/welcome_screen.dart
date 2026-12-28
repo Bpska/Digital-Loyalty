@@ -140,9 +140,10 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
 
           SafeArea(
             child: ResponsiveFormScroll(
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 48),
               child: Column(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                crossAxisAlignment: CrossAxisAlignment.center,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   // Top Row: Interactive Language toggle "English · ଓଡ଼ିଆ"
                   Align(
@@ -184,69 +185,74 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                     ),
                   ),
 
-                  const SizedBox(height: 20),
-
-                  // White HeyLane Ribbon Symbol — perfectly centered
-                  Center(
-                    child: SvgPicture.asset(
-                      'assets/logo-layers/ribbon-symbol-white.svg',
-                      width: 84,
-                      height: 64,
-                      fit: BoxFit.contain,
-                    ),
-                  ),
-
-                  const SizedBox(height: 28),
-
-                  // Display Headline
-                  Text(
-                    context.tr('Your city\nremembers you.'),
-                    textAlign: TextAlign.center,
-                    style: HeyLaneType.displayL(
-                      color: HeyLaneColors.textOnDark,
-                    ),
-                  ),
-
-                  const SizedBox(height: 14),
-
-                  // Value proposition
-                  Text(
-                    context.tr(
-                      'Perks, passes, and conversations at every neighborhood shop you love.',
-                    ),
-                    textAlign: TextAlign.center,
-                    style: HeyLaneType.body(
-                      color: HeyLaneColors.textSoftOnDark,
-                    ),
-                  ),
-
-                  const SizedBox(height: 24),
-
-                  // Primary CTA (Gold on dark)
-                  HeyLaneButton.primaryDark(
-                    label: context.tr('Get started'),
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const OnboardingScreen(),
+                  // Center Hero + CTA Stack grouped together so buttons sit comfortably above the bottom
+                  Padding(
+                    padding: const EdgeInsets.only(top: 24, bottom: 24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Center(
+                          child: SvgPicture.asset(
+                            'assets/logo-layers/ribbon-symbol-white.svg',
+                            width: 84,
+                            height: 64,
+                            fit: BoxFit.contain,
+                          ),
                         ),
-                      );
-                    },
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  // Secondary CTA (On-dark secondary)
-                  HeyLaneButton.onDarkSecondary(
-                    label: context.tr('I already have an account'),
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              const AuthScreen(initialIsRegister: false),
+                        const SizedBox(height: 28),
+                        Text(
+                          context.tr('Your city\nremembers you.'),
+                          textAlign: TextAlign.center,
+                          style: HeyLaneType.displayL(
+                            color: HeyLaneColors.textOnDark,
+                          ),
                         ),
-                      );
-                    },
+                        const SizedBox(height: 14),
+                        Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 320),
+                            child: Text(
+                              context.tr(
+                                'Perks, passes, and conversations at every neighborhood shop you love.',
+                              ),
+                              textAlign: TextAlign.center,
+                              style: HeyLaneType.body(
+                                color: HeyLaneColors.textSoftOnDark,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 36),
+
+                        // Primary CTA (Gold on dark)
+                        HeyLaneButton.primaryDark(
+                          label: context.tr('Get started'),
+                          onPressed: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const OnboardingScreen(),
+                              ),
+                            );
+                          },
+                        ),
+
+                        const SizedBox(height: 12),
+
+                        // Secondary CTA (On-dark secondary)
+                        HeyLaneButton.onDarkSecondary(
+                          label: context.tr('I already have an account'),
+                          onPressed: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    const AuthScreen(initialIsRegister: false),
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
                   ),
 
                   const SizedBox(height: 16),

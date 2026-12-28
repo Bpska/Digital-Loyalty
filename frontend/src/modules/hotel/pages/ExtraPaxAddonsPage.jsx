@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  AlertCircle,
   BedDouble,
   CheckCircle2,
   Clock,
@@ -16,6 +17,12 @@ import { safeErrorMessage } from '@/core/api/apiError';
 import { hotelApi } from '../api/hotelApi';
 import { HOTEL_EVENTS, hotelRealtimeBus } from '../hooks/useHotelRealtime';
 
+const DEFAULT_HOURLY_TIERS = [
+  { packHours: 3, enabled: false, tariffRate: 999 },
+  { packHours: 6, enabled: false, tariffRate: 1499 },
+  { packHours: 12, enabled: false, tariffRate: 2199 },
+];
+
 const DEFAULT_HOURLY_CONFIG = {
   enabled: false,
   packHours: 3,
@@ -23,6 +30,7 @@ const DEFAULT_HOURLY_CONFIG = {
   checkInWindowEnd: '20:00',
   turnaroundBufferMin: 30,
   tariffRate: 999,
+  tiers: DEFAULT_HOURLY_TIERS,
 };
 
 function formatTime12(hhmm = '08:00') {
@@ -82,7 +90,9 @@ export default function ExtraPaxAddonsPage({ initialTab = 'extra-pax', propertyI
               : [];
         setProperties(list);
         const saved = localStorage.getItem('klyro_selected_hotel_property_id');
-        setSelectedId(list.find((item) => item.id === saved)?.id || list[0]?.id || '');
+        const liveProp = list.find((item) => item.status === 'LIVE' && item.listedOnMarketplace !== false);
+        const preferred = list.find((item) => item.id === saved);
+        setSelectedId((preferred && preferred.status === 'LIVE' ? preferred.id : '') || liveProp?.id || preferred?.id || list[0]?.id || '');
         if (!list.length) setLoading(false);
       })
       .catch(() => {
@@ -140,17 +150,40 @@ export default function ExtraPaxAddonsPage({ initialTab = 'extra-pax', propertyI
             }));
 
       setConfigs(merged);
-      setHourlyConfig(
-        res.hourlyStayConfig
+      const rawHourlyList = Array.isArray(res.hourlyStayConfigs)
+        ? res.hourlyStayConfigs
+        : res.hourlyStayConfig
+          ? [res.hourlyStayConfig]
+          : [];
+      const primaryHourly = rawHourlyList.find((h) => h?.enabled) ?? rawHourlyList[0] ?? null;
+      const byHours = new Map(rawHourlyList.map((h) => [Number(h.packHours), h]));
+      const mergedTiers = [3, 6, 12].map((hrs) => {
+        const match = byHours.get(hrs);
+        const fallback = DEFAULT_HOURLY_TIERS.find((t) => t.packHours === hrs);
+        return match
           ? {
-              enabled: Boolean(res.hourlyStayConfig.enabled),
-              packHours: Number(res.hourlyStayConfig.packHours ?? 3),
-              checkInWindowStart: res.hourlyStayConfig.checkInWindowStart || '08:00',
-              checkInWindowEnd: res.hourlyStayConfig.checkInWindowEnd || '20:00',
-              turnaroundBufferMin: Number(res.hourlyStayConfig.turnaroundBufferMin ?? 30),
-              tariffRate: Number(res.hourlyStayConfig.tariffRate ?? 999),
+              packHours: hrs,
+              enabled: Boolean(match.enabled),
+              tariffRate: Number(match.tariffRate ?? fallback.tariffRate),
             }
-          : DEFAULT_HOURLY_CONFIG,
+          : { ...fallback };
+      });
+      setHourlyConfig(
+        primaryHourly
+          ? {
+              enabled: mergedTiers.some((t) => t.enabled),
+              packHours: mergedTiers.find((t) => t.enabled)?.packHours ?? 3,
+              checkInWindowStart: primaryHourly.checkInWindowStart || '08:00',
+              checkInWindowEnd: primaryHourly.checkInWindowEnd || '20:00',
+              turnaroundBufferMin: Number(primaryHourly.turnaroundBufferMin ?? 30),
+              tariffRate: Number(
+                mergedTiers.find((t) => t.enabled)?.tariffRate ??
+                  primaryHourly.tariffRate ??
+                  999,
+              ),
+              tiers: mergedTiers,
+            }
+          : { ...DEFAULT_HOURLY_CONFIG, tiers: DEFAULT_HOURLY_TIERS.map((t) => ({ ...t })) },
       );
       setLoadedPropertyId(propId);
     } catch (err) {
@@ -192,17 +225,34 @@ export default function ExtraPaxAddonsPage({ initialTab = 'extra-pax', propertyI
       return;
     }
 
+    if (savingHourly) {
+      const invalidTier = (hourlyConfig.tiers || []).find(
+        (t) => t.enabled && (!(Number(t.tariffRate) > 0)),
+      );
+      if (invalidTier) {
+        setError(`Enter a valid price (greater than ₹0) for the ${invalidTier.packHours}-hour tier.`);
+        return;
+      }
+    }
+
     setSaving(true);
     try {
       if (savingHourly) {
+        const tiersPayload = (hourlyConfig.tiers || DEFAULT_HOURLY_TIERS).map((t) => ({
+          packHours: Number(t.packHours),
+          enabled: Boolean(t.enabled),
+          tariffRate: Math.max(1, Number(t.tariffRate || 999)),
+        }));
+        const firstEnabled = tiersPayload.find((t) => t.enabled) ?? tiersPayload[0];
         await hotelApi.updateHourlyStays(
           {
-            enabled: Boolean(hourlyConfig.enabled),
-            packHours: Number(hourlyConfig.packHours),
+            enabled: tiersPayload.some((t) => t.enabled),
+            packHours: firstEnabled.packHours,
+            tariffRate: firstEnabled.tariffRate,
             checkInWindowStart: hourlyConfig.checkInWindowStart,
             checkInWindowEnd: hourlyConfig.checkInWindowEnd,
             turnaroundBufferMin: Number(hourlyConfig.turnaroundBufferMin),
-            tariffRate: Number(hourlyConfig.tariffRate),
+            tiers: tiersPayload,
           },
           activePropertyId,
         );
@@ -305,7 +355,7 @@ export default function ExtraPaxAddonsPage({ initialTab = 'extra-pax', propertyI
               >
                 {properties.map((item) => (
                   <option key={item.id} value={item.id}>
-                    {item.name}
+                    {item.name} {item.status === 'LIVE' && item.listedOnMarketplace !== false ? '(LIVE — App)' : '(DRAFT — Hidden)'}
                   </option>
                 ))}
               </select>
@@ -386,6 +436,35 @@ export default function ExtraPaxAddonsPage({ initialTab = 'extra-pax', propertyI
             );
           })}
         </div>
+
+        {/* Draft property warning */}
+        {(() => {
+          const activeProp = properties.find((p) => p.id === activePropertyId);
+          const liveProp = properties.find((p) => p.status === 'LIVE' && p.listedOnMarketplace !== false);
+          if (!activeProp || (activeProp.status === 'LIVE' && activeProp.listedOnMarketplace !== false)) return null;
+          return (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+              <div className="flex items-start gap-2.5">
+                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-amber-600" />
+                <div>
+                  <span className="font-bold">{activeProp.name}</span> is a <strong>DRAFT</strong> property and is <strong>hidden from the Customer App</strong>. Changes here will not appear in the app.
+                </div>
+              </div>
+              {liveProp && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    localStorage.setItem('klyro_selected_hotel_property_id', liveProp.id);
+                    setSelectedId(liveProp.id);
+                  }}
+                  className="shrink-0 rounded-lg bg-amber-600 hover:bg-amber-700 px-3 py-1.5 text-xs font-semibold text-white transition-colors"
+                >
+                  Switch to {liveProp.name} (LIVE)
+                </button>
+              )}
+            </div>
+          );
+        })()}
 
         {/* Loading Skeleton */}
         {loading ? (
@@ -594,116 +673,97 @@ export default function ExtraPaxAddonsPage({ initialTab = 'extra-pax', propertyI
               <div className="flex items-center justify-between border-b border-slate-100 pb-4">
                 <div>
                   <h2 className="text-base font-bold text-slate-900">
-                    Hourly Room Booking Configuration
+                    Hourly Room Booking Tiers
                   </h2>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Allow guests to book short day-use stays in the app and front desk.
+                    Enable any combination of 3h, 6h, and 12h stays with your own price per tier.
                   </p>
                 </div>
-                <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={hourlyConfig.enabled}
-                    onChange={(event) =>
-                      setHourlyConfig((prev) => ({
-                        ...prev,
-                        enabled: event.target.checked,
-                      }))
-                    }
-                    className="h-4 w-4 rounded accent-emerald-700"
-                  />
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-xs font-bold border ${
-                      hourlyConfig.enabled
-                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                        : 'bg-slate-100 text-slate-600 border-slate-200'
-                    }`}
-                  >
-                    {hourlyConfig.enabled ? 'Enabled' : 'Disabled'}
-                  </span>
-                </label>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-xs font-bold border ${
+                    (hourlyConfig.tiers || []).some((t) => t.enabled)
+                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                      : 'bg-slate-100 text-slate-600 border-slate-200'
+                  }`}
+                >
+                  {(hourlyConfig.tiers || []).filter((t) => t.enabled).length} of 3 Active
+                </span>
               </div>
 
-              {/* Pack Duration Cards + Custom Hour Number Input */}
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <label htmlFor="hourly-pack-hours" className="block text-xs font-semibold text-slate-700">
-                    Stay Duration (Hours)
-                  </label>
-                  <span className="text-[11px] font-medium text-slate-500">
-                    Shown live in the mobile app ({hourlyConfig.packHours}h)
-                  </span>
-                </div>
-                <div className="grid grid-cols-5 gap-2">
-                  {[2, 3, 4, 6, 12].map((hrs) => {
-                    const selected = Number(hourlyConfig.packHours) === hrs;
-                    return (
-                      <button
-                        key={hrs}
-                        type="button"
-                        onClick={() =>
-                          setHourlyConfig((prev) => ({ ...prev, packHours: hrs }))
-                        }
-                        className={`rounded-xl border py-2.5 px-2 text-center transition-all ${
-                          selected
-                            ? 'border-emerald-700 bg-emerald-50/70 ring-1 ring-emerald-700 text-emerald-900'
-                            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                        }`}
-                      >
-                        <div className="text-xs font-bold">{hrs}h</div>
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="flex items-center gap-3 pt-1">
-                  <input
-                    id="hourly-pack-hours"
-                    type="number"
-                    required
-                    min="1"
-                    max="24"
-                    step="1"
-                    value={hourlyConfig.packHours}
-                    onChange={(e) =>
-                      setHourlyConfig((prev) => ({
-                        ...prev,
-                        packHours: e.target.value,
-                      }))
-                    }
-                    className="w-28 rounded-lg border border-slate-200 px-3 py-2 text-sm font-bold text-slate-900 focus:border-emerald-700 focus:outline-none"
-                  />
-                  <span className="text-xs text-slate-500">
-                    Enter any duration from <strong>1 to 24 hours</strong> (updates Customer App &amp; Front Desk immediately).
-                  </span>
-                </div>
+              {/* Independent Tier Cards (3, 6, 12 Hours) */}
+              <div className="space-y-3">
+                {(hourlyConfig.tiers || DEFAULT_HOURLY_TIERS).map((tier, idx) => (
+                  <div
+                    key={tier.packHours}
+                    className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border p-4 transition-all ${
+                      tier.enabled
+                        ? 'border-emerald-300 bg-emerald-50/40'
+                        : 'border-slate-200 bg-slate-50/50'
+                    }`}
+                  >
+                    <label className="inline-flex items-center gap-3 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(tier.enabled)}
+                        onChange={(event) => {
+                          const checked = event.target.checked;
+                          setHourlyConfig((prev) => {
+                            const nextTiers = (prev.tiers || DEFAULT_HOURLY_TIERS).map((t, i) =>
+                              i === idx ? { ...t, enabled: checked } : t,
+                            );
+                            const active = nextTiers.find((t) => t.enabled);
+                            return {
+                              ...prev,
+                              tiers: nextTiers,
+                              enabled: Boolean(active),
+                              packHours: active?.packHours ?? 3,
+                              tariffRate: active?.tariffRate ?? prev.tariffRate,
+                            };
+                          });
+                        }}
+                        className="h-4 w-4 rounded accent-emerald-700"
+                      />
+                      <div>
+                        <div className="text-sm font-bold text-slate-900">
+                          {tier.packHours} Hours Stay
+                        </div>
+                        <div className="text-[11px] text-slate-500">
+                          {tier.enabled ? 'Shown in Customer App & Front Desk' : 'Hidden from guests'}
+                        </div>
+                      </div>
+                    </label>
+
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-semibold text-slate-500">₹</span>
+                      <input
+                        type="number"
+                        aria-label={`${tier.packHours} hour stay price`}
+                        min="1"
+                        max="99999999.99"
+                        step="0.01"
+                        value={tier.tariffRate}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setHourlyConfig((prev) => {
+                            const nextTiers = (prev.tiers || DEFAULT_HOURLY_TIERS).map((t, i) =>
+                              i === idx ? { ...t, tariffRate: val } : t,
+                            );
+                            const active = nextTiers.find((t) => t.enabled);
+                            return {
+                              ...prev,
+                              tiers: nextTiers,
+                              tariffRate: active?.tariffRate ?? val,
+                            };
+                          });
+                        }}
+                        className="w-32 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-emerald-800 focus:border-emerald-700 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                ))}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                <div>
-                  <label
-                    htmlFor="hourly-price"
-                    className="block font-semibold text-slate-700 mb-1"
-                  >
-                    Price per Stay (₹)
-                  </label>
-                  <input
-                    id="hourly-price"
-                    type="number"
-                    required
-                    min="1"
-                    max="99999999.99"
-                    step="0.01"
-                    value={hourlyConfig.tariffRate}
-                    onChange={(e) =>
-                      setHourlyConfig((prev) => ({
-                        ...prev,
-                        tariffRate: e.target.value,
-                      }))
-                    }
-                    className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm font-bold text-emerald-800 focus:border-emerald-700 focus:outline-none"
-                  />
-                </div>
-
                 <div>
                   <label
                     htmlFor="hourly-buffer"

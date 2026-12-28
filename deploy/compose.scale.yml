@@ -1,0 +1,24 @@
+# ─────────────────────────────────────────────────────────────────
+# HeyLane Horizontal Scaling Override (Multi-Replica Stateless API)
+# Usage: docker compose -f docker-compose.yml -f deploy/compose.scale.yml up -d --scale backend=4
+# ─────────────────────────────────────────────────────────────────
+services:
+  backend:
+    ports: !reset []
+    expose:
+      - "4000"
+    deploy:
+      mode: replicated
+      replicas: 4
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1G
+      update_config:
+        parallelism: 1
+        delay: 10s
+        failure_action: rollback
+        order: start-first
+      rollback_config:
+        parallelism: 1
+        order: start-first

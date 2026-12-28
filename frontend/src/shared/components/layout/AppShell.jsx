@@ -308,7 +308,7 @@ export default function AppShell() {
               ? 'p-0 overflow-hidden'
               : pathname.startsWith('/pos/') || pathname.startsWith('/billing/')
                 ? 'p-0 overflow-y-auto overflow-x-clip'
-                : 'px-3 sm:px-5 lg:px-6 py-4 md:py-5 overflow-x-clip'
+                : 'px-3 sm:px-5 lg:px-6 xl:px-8 py-4 md:py-5 lg:py-6 overflow-x-clip'
             }`}
         >
           <div
@@ -317,7 +317,7 @@ export default function AppShell() {
                 ? 'w-full flex-1 min-h-0 flex flex-col overflow-hidden'
                 : pathname.startsWith('/pos/') || pathname.startsWith('/billing/')
                   ? 'w-full h-full'
-                  : showBusinessBreadcrumbs ? 'w-full' : 'max-w-[1600px] w-full mx-auto'
+                  : 'max-w-[1640px] w-full mx-auto'
             }
           >
             {showBusinessBreadcrumbs && <BusinessBreadcrumbs category={activeCategory} className={pathname.startsWith('/pos/') || pathname.startsWith('/billing/') ? 'mx-3 mt-4 sm:mx-5 lg:mx-6' : ''} />}
@@ -415,9 +415,16 @@ export default function AppShell() {
               ? 'p-0 overflow-hidden h-screen max-h-screen'
               : pathname.startsWith('/pos/') || pathname.startsWith('/billing/')
                 ? 'p-0 overflow-y-auto overflow-x-clip flex-1 h-screen'
-                : 'p-4 md:p-6 overflow-x-clip flex-1'
+                : 'px-3 sm:px-5 lg:px-6 xl:px-8 py-4 md:py-6 overflow-x-clip flex-1'
             }`}
         >
+          <div
+            className={
+              pathname === '/pos/terminal' || pathname === '/pos/counter' || pathname.startsWith('/pos/') || pathname.startsWith('/billing/')
+                ? 'w-full flex-1 min-h-0 flex flex-col'
+                : 'max-w-[1640px] w-full mx-auto flex-1'
+            }
+          >
           {showBusinessBreadcrumbs && <BusinessBreadcrumbs category={activeCategory} className={pathname.startsWith('/pos/') || pathname.startsWith('/billing/') ? 'mx-4 mt-4 md:mx-6' : ''} />}
           <Outlet
             context={{
@@ -426,6 +433,7 @@ export default function AppShell() {
               onOpenNotifications: () => setNotificationsOpen(true),
             }}
           />
+          </div>
         </main>
         <BusinessIdFooter compact={pathname === '/pos/terminal' || pathname === '/pos/counter'} />
       </div>

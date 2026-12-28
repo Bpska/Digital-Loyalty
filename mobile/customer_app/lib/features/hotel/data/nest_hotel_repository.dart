@@ -162,6 +162,7 @@ final class NestHotelRepository implements HotelRepository {
     required String roomTypeId,
     required String checkIn,
     required int roomCount,
+    int? packHours,
   }) async {
     final response = await _api.dio.get<Map<String, dynamic>>(
       '/public/hotels/$propertyId/hourly-availability',
@@ -169,6 +170,7 @@ final class NestHotelRepository implements HotelRepository {
         'roomTypeId': roomTypeId,
         'checkIn': checkIn,
         'roomCount': roomCount,
+        if (packHours != null) 'packHours': packHours,
       },
       options: Options(extra: {'skipAuth': true}),
     );

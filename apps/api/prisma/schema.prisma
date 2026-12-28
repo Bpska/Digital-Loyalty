@@ -2842,6 +2842,7 @@ model HotelHourlyStayConfig {
   updatedAt           DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
   property            HotelProperty @relation(fields: [propertyId], references: [id], onDelete: Cascade)
 
+  @@unique([propertyId, packHours])
   @@index([propertyId])
   @@map("hourly_stay_configs")
 }

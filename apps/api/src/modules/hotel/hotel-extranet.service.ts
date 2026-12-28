@@ -1,4 +1,5 @@
-import { BadRequestException, HttpStatus, Injectable, NotImplementedException } from '@nestjs/common';
+import { BadRequestException, HttpStatus, Injectable, NotImplementedException, Optional } from '@nestjs/common';
+import { RedisCacheService } from '../../infrastructure/redis/redis-cache.service';
 import { createHash } from 'node:crypto';
 import { invalidHourly, lockHotelSchedule, requireUncommittedHourlyRoom } from './hotel-hourly-stays';
 import { frontDeskRevenueDates, hotelRevenuePeriod } from './hotel-revenue-period';
@@ -46,7 +47,10 @@ import type {
 
 @Injectable()
 export class HotelExtranetService {
-  constructor(private readonly db: TenantPrismaService) {}
+  constructor(
+    private readonly db: TenantPrismaService,
+    @Optional() private readonly cache?: RedisCacheService,
+  ) {}
 
   private async availabilityStatus(tx: Prisma.TransactionClient, businessId: string, propertyId: string, includeOverview: boolean) {
     const property = await tx.hotelProperty.findFirst({ where: { id: propertyId, businessId }, select: { timeZone: true, manualRoomsFull: true } });
@@ -393,12 +397,16 @@ export class HotelExtranetService {
   async getExtraPaxConfigs(businessId: string, propertyId?: string) {
     return this.db.forTenant(businessId, async (tx) => {
       const propId = await this.getActivePropertyId(tx, businessId, propertyId);
-      const [configs, roomTypes, hourly] = await Promise.all([
+      const [configs, roomTypes, hourlyList] = await Promise.all([
         tx.hotelExtraPaxConfig.findMany({ where: { propertyId: propId } }),
         tx.hotelRoomType.findMany({ where: { propertyId: propId } }),
-        tx.hotelHourlyStayConfig.findFirst({ where: { propertyId: propId } }),
+        tx.hotelHourlyStayConfig.findMany({
+          where: { propertyId: propId },
+          orderBy: { packHours: 'asc' },
+        }),
       ]);
-      return { configs, roomTypes, hourlyStayConfig: hourly };
+      const primaryHourly = hourlyList.find((h) => h.enabled) ?? hourlyList[0] ?? null;
+      return { configs, roomTypes, hourlyStayConfig: primaryHourly, hourlyStayConfigs: hourlyList };
     });
   }
 
@@ -440,35 +448,87 @@ export class HotelExtranetService {
   }
 
   async updateHourlyStayConfig(businessId: string, propertyId: string | undefined, dto: UpdateHourlyStayConfigDto) {
-    return this.db.forTenant(businessId, async (tx) => {
+    const saved = await this.db.forTenant(businessId, async (tx) => {
       const propId = await this.getActivePropertyId(tx, businessId, propertyId);
       await lockHotelSchedule(tx, propId);
-      const existing = await tx.hotelHourlyStayConfig.findFirst({ where: { propertyId: propId } });
-      const start = dto.checkInWindowStart ?? existing?.checkInWindowStart ?? '08:00';
-      const end = dto.checkInWindowEnd ?? existing?.checkInWindowEnd ?? '20:00';
+      const existingRows = await tx.hotelHourlyStayConfig.findMany({
+        where: { propertyId: propId },
+        orderBy: { packHours: 'asc' },
+      });
+      const base = existingRows.find((r) => r.enabled) ?? existingRows[0];
+      const start = dto.checkInWindowStart ?? base?.checkInWindowStart ?? '08:00';
+      const end = dto.checkInWindowEnd ?? base?.checkInWindowEnd ?? '20:00';
+      const buffer = dto.turnaroundBufferMin ?? base?.turnaroundBufferMin ?? 30;
       if (start > end) invalidHourly('Latest check-in must be at or after earliest check-in.');
-      const settings = {
-        enabled: dto.enabled,
-        packHours: dto.packHours ?? existing?.packHours ?? 3,
-        checkInWindowStart: start,
-        checkInWindowEnd: end,
-        turnaroundBufferMin: dto.turnaroundBufferMin ?? existing?.turnaroundBufferMin ?? 30,
-        tariffRate: dto.tariffRate ?? existing?.tariffRate ?? 999,
-      };
-      if (existing) {
-        return tx.hotelHourlyStayConfig.update({
-          where: { id: existing.id },
-          data: settings,
+
+      const tiersToSave =
+        Array.isArray(dto.tiers) && dto.tiers.length > 0
+          ? dto.tiers
+          : [
+              {
+                packHours: dto.packHours ?? base?.packHours ?? 3,
+                enabled: dto.enabled ?? base?.enabled ?? false,
+                tariffRate: dto.tariffRate ?? Number(base?.tariffRate ?? 999),
+              },
+            ];
+
+      const upserted = [];
+      for (const tier of tiersToSave) {
+        if (![3, 6, 12].includes(tier.packHours)) {
+          invalidHourly('Hourly tier must be 3, 6, or 12 hours.');
+        }
+        const existingTier = await tx.hotelHourlyStayConfig.findFirst({
+          where: { propertyId: propId, packHours: tier.packHours },
         });
+        const row = existingTier
+          ? await tx.hotelHourlyStayConfig.update({
+              where: { id: existingTier.id },
+              data: {
+                enabled: Boolean(tier.enabled),
+                tariffRate: tier.tariffRate,
+                checkInWindowStart: start,
+                checkInWindowEnd: end,
+                turnaroundBufferMin: buffer,
+              },
+            })
+          : await tx.hotelHourlyStayConfig.create({
+              data: {
+                id: uuidv7(),
+                propertyId: propId,
+                packHours: tier.packHours,
+                enabled: Boolean(tier.enabled),
+                tariffRate: tier.tariffRate,
+                checkInWindowStart: start,
+                checkInWindowEnd: end,
+                turnaroundBufferMin: buffer,
+              },
+            });
+        upserted.push(row);
       }
-      return tx.hotelHourlyStayConfig.create({
+      // Keep shared window/buffer synced across any untouched rows for this property.
+      await tx.hotelHourlyStayConfig.updateMany({
+        where: { propertyId: propId },
         data: {
-          id: uuidv7(),
-          propertyId: propId,
-          ...settings,
+          checkInWindowStart: start,
+          checkInWindowEnd: end,
+          turnaroundBufferMin: buffer,
         },
       });
+      return tx.hotelHourlyStayConfig.findMany({
+        where: { propertyId: propId },
+        orderBy: { packHours: 'asc' },
+      });
     });
+    if (this.cache) {
+      await Promise.all([
+        this.cache.delPattern('public:hotel:properties*'),
+        this.cache.delPattern('public:hotel:rooms:*'),
+      ]);
+    }
+    return {
+      hourlyStayConfig: saved.find((r) => r.enabled) ?? saved[0] ?? null,
+      hourlyStayConfigs: saved,
+    };
   }
 
   // ── Room Category Pricing & Optional Add-on Charges (AC, TV, Meals, etc.) ──

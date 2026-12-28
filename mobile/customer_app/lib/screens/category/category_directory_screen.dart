@@ -51,6 +51,9 @@ class _CategoryDirectoryScreenState
     extends ConsumerState<CategoryDirectoryScreen> {
   String _searchQuery = '';
   DirectoryFilterState _filterState = const DirectoryFilterState();
+  bool get _isStayDirectory =>
+      const {'stay', 'hotel', 'stays'}.contains(widget.categoryKey);
+
   String _stayBookingMode = 'all'; // all | full_day | hourly
 
   String _subtitleForKey(BuildContext context, String key) {
@@ -70,7 +73,7 @@ class _CategoryDirectoryScreenState
       widget.categoryKey == 'salon' ||
       widget.categoryKey == 'restaurant';
 
-  void _openBranchPlace(NearbyBranch b) {
+  void _openBranchPlace(NearbyBranch b, {int? selectedPackHours}) {
     AppShellController.pushNamed(
       context,
       '/place',
@@ -103,8 +106,11 @@ class _CategoryDirectoryScreenState
         'address': b.address,
         'latitude': b.latitude,
         'longitude': b.longitude,
-        if (widget.categoryKey == 'stay' && _stayBookingMode == 'hourly')
+        if (_isStayDirectory) 'stayModeFilter': _stayBookingMode,
+        if (_isStayDirectory && (_stayBookingMode == 'hourly' || selectedPackHours != null))
           'preferHourly': true,
+        if (_isStayDirectory && selectedPackHours != null)
+          'selectedPackHours': selectedPackHours,
       },
     );
   }
@@ -214,9 +220,13 @@ class _CategoryDirectoryScreenState
           .contains(_searchQuery);
     }).toList();
     final filteredBase = applyDirectoryFiltersAndSort(searchMatched, _filterState, savedIds);
-    final filteredMatching = widget.categoryKey == 'stay' && _stayBookingMode == 'hourly'
-        ? filteredBase.where((b) => b.icons['stayHourly'] == 'true').toList()
-        : filteredBase;
+    final filteredMatching = !_isStayDirectory
+        ? filteredBase
+        : _stayBookingMode == 'hourly'
+            ? filteredBase.where((b) => b.icons['stayHourly'] == 'true').toList()
+            : _stayBookingMode == 'full_day'
+                ? filteredBase.where((b) => b.icons['stayFullDay'] != 'false').toList()
+                : filteredBase;
     final searchHint = widget.categoryKey == 'stay'
         ? (cityLabel.isNotEmpty
             ? context.tr('Search hotels in {0}...', {'0': cityLabel})
@@ -263,7 +273,7 @@ class _CategoryDirectoryScreenState
                         savedCount: savedIds.length,
                         onChanged: (next) => setState(() => _filterState = next),
                       ),
-                      filterBar: widget.categoryKey == 'stay'
+                      filterBar: _isStayDirectory
                           ? _LiquidGlassStayModeBar(
                               selectedMode: _stayBookingMode,
                               hourlyCount: filteredBase
@@ -356,19 +366,29 @@ class _CategoryDirectoryScreenState
                           ),
                           const SizedBox(height: 16),
                           Text(
-                            _filterState.savedOnly
-                                ? context.tr('No saved places yet. Tap the bookmark icon on any card to save it.')
-                                : _filterState.activeFilterCount > 0
-                                    ? context.tr('No places match the active filters.')
-                                    : _searchQuery.isEmpty
-                                        ? context.tr('No registered {0} yet', {
-                                            '0': widget.categoryTitle.toLowerCase(),
-                                          })
-                                        : context.tr('No places match your search.'),
+                            _isStayDirectory && _stayBookingMode == 'hourly'
+                                ? context.tr('No hotels offering hourly stays yet.')
+                                : _isStayDirectory && _stayBookingMode == 'full_day'
+                                    ? context.tr('No hotels offering full-day stays yet.')
+                                    : _filterState.savedOnly
+                                        ? context.tr('No saved places yet. Tap the bookmark icon on any card to save it.')
+                                        : _filterState.activeFilterCount > 0
+                                            ? context.tr('No places match the active filters.')
+                                            : _searchQuery.isEmpty
+                                                ? context.tr('No registered {0} yet', {
+                                                    '0': widget.categoryTitle.toLowerCase(),
+                                                  })
+                                                : context.tr('No places match your search.'),
                             style: HeyLaneType.title3(color: context.heyLane.text),
                             textAlign: TextAlign.center,
                           ),
-                          if (_filterState.activeFilterCount > 0) ...[
+                          if (_isStayDirectory && _stayBookingMode != 'all') ...[
+                            const SizedBox(height: 10),
+                            TextButton(
+                              onPressed: () => setState(() => _stayBookingMode = 'all'),
+                              child: Text(context.tr('Show All Hotels')),
+                            ),
+                          ] else if (_filterState.activeFilterCount > 0) ...[
                             const SizedBox(height: 10),
                             TextButton(
                               onPressed: () => setState(
@@ -391,6 +411,13 @@ class _CategoryDirectoryScreenState
                           final b = matching[index];
                           return DirectoryPlaceCard(
                             branch: b,
+                            stayModeFilter: _isStayDirectory ? _stayBookingMode : null,
+                            onSelectHourlyTier: _isStayDirectory
+                                ? (hrs) {
+                                    HapticFeedback.selectionClick();
+                                    _openBranchPlace(b, selectedPackHours: hrs);
+                                  }
+                                : null,
                             isSaved: isBranchSaved(b, savedIds),
                             onToggleSave: () => toggleDirectorySavedBranch(ref, b),
                             onTap: () => _openBranchPlace(b),

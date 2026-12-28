@@ -10,7 +10,11 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       refetchOnWindowFocus: false,
-      retry: 1,
+      staleTime: 60_000,
+      gcTime: 10 * 60_000,
+      retry: (failureCount, error) =>
+        failureCount < 2 && (!error?.statusCode || error.statusCode >= 500),
+      retryDelay: (attempt) => Math.min(4000, 800 * 2 ** attempt),
     },
   },
 });

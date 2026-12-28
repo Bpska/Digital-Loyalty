@@ -72,7 +72,7 @@ class PushNotificationService {
 
   Future<void> _registerTokenWithBackend(String token) async {
     final api = _api;
-    if (api == null) return;
+    if (api == null || api.accessToken == null || api.accessToken!.isEmpty) return;
     try {
       final platform = Platform.isIOS ? 'IOS' : 'ANDROID';
       await api.dio.post(

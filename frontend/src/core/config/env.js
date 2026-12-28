@@ -18,8 +18,15 @@ const envSchema = z.object({
     .transform((val) => (val ? val.trim().replace(/\/+$/, '') : '')),
 });
 
+const FORBIDDEN_CLIENT_SECRET_KEY = /(SECRET|PRIVATE_KEY|SMTP_PASS|DATABASE_URL|ACCESS_SECRET)/i;
+
 function getRawEnv() {
   const metaEnv = typeof import.meta !== 'undefined' && import.meta.env ? import.meta.env : {};
+  for (const key of Object.keys(metaEnv)) {
+    if (key.startsWith('VITE_') && FORBIDDEN_CLIENT_SECRET_KEY.test(key)) {
+      console.error(`❌ Security violation: server secret "${key}" must NOT be exposed with VITE_ prefix!`);
+    }
+  }
   let resolvedApiUrl = metaEnv.VITE_API_URL || '/api/v1';
 
   // When loaded in browser behind Nginx (IP or domain), use same-origin /api/v1 to avoid cross-origin CORS blocks

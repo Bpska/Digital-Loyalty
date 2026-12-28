@@ -19,7 +19,6 @@ import 'package:scanloyal_customer/screens/search/search_page_placeholder.dart';
 import 'package:scanloyal_customer/screens/chat/chat_thread_page_placeholder.dart';
 import 'package:scanloyal_customer/screens/passes/pass_at_counter_page_placeholder.dart';
 import 'package:scanloyal_customer/screens/debug_design_system_screen.dart';
-import 'package:scanloyal_customer/widgets/lazy_tab_stack.dart';
 import 'package:scanloyal_customer/screens/passes_tab_placeholder_screen.dart';
 
 /// The primary HeyLane application shell.
@@ -41,12 +40,19 @@ class HeyLaneAppShell extends ConsumerStatefulWidget {
 
 class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
   late HeyLaneTab _currentTab;
+  PageController? _pageControllerInstance;
+  PageController get _pageController => _pageControllerInstance ??=
+      PageController(initialPage: HeyLaneTab.values.indexOf(_currentTab));
   late final TabBarScrollVisibilityController _tabBarScrollController;
+  bool _animatingToTab = false;
 
   @override
   void initState() {
     super.initState();
     _currentTab = widget.initialTab;
+    _pageControllerInstance = PageController(
+      initialPage: HeyLaneTab.values.indexOf(_currentTab),
+    );
     _tabBarScrollController = TabBarScrollVisibilityController();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
@@ -59,6 +65,7 @@ class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
 
   @override
   void dispose() {
+    _pageControllerInstance?.dispose();
     _tabBarScrollController.dispose();
     PushNotificationService.instance.markNavigationUnavailable();
     WidgetService.dispose();
@@ -66,6 +73,25 @@ class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
       AppShellController.onSelectTab = null;
     }
     super.dispose();
+  }
+
+  void _animateToTab(HeyLaneTab tab) {
+    final targetIndex = HeyLaneTab.values.indexOf(tab);
+    if (_pageController.hasClients) {
+      final currentPage = (_pageController.page ?? targetIndex.toDouble()).round();
+      if (currentPage != targetIndex) {
+        _animatingToTab = true;
+        _pageController
+            .animateToPage(
+              targetIndex,
+              duration: const Duration(milliseconds: 280),
+              curve: Curves.easeOutCubic,
+            )
+            .whenComplete(() {
+          _animatingToTab = false;
+        });
+      }
+    }
   }
 
   void _switchTabProgrammatically(
@@ -79,6 +105,7 @@ class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
     _tabBarScrollController.forceShow();
     if (_currentTab != tab) {
       setState(() => _currentTab = tab);
+      _animateToTab(tab);
     }
     if (tab == HeyLaneTab.laneMaps && focusLocation) {
       AppShellController.tabNavigatorKeys[tab]?.currentState?.popUntil(
@@ -116,6 +143,7 @@ class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
       }
     } else {
       setState(() => _currentTab = tab);
+      _animateToTab(tab);
       ref
           .read(customerActivityTrackerProvider)
           .onScreenChanged('Tab:${tab.name}');
@@ -140,6 +168,7 @@ class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
         if (_currentTab != HeyLaneTab.home) {
           _tabBarScrollController.forceShow();
           setState(() => _currentTab = HeyLaneTab.home);
+          _animateToTab(HeyLaneTab.home);
           return;
         }
         // If at root of home tab, pop the shell
@@ -159,15 +188,38 @@ class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
                 child: TabContentViewport(
                   child: NotificationListener<ScrollNotification>(
                     onNotification: _tabBarScrollController.handleNotification,
-                    child: LazyTabStack(
-                      index: HeyLaneTab.values.indexOf(_currentTab),
+                    child: PageView(
+                      controller: _pageController,
+                      physics: _currentTab == HeyLaneTab.laneMaps
+                          ? const NeverScrollableScrollPhysics()
+                          : const BouncingScrollPhysics(
+                              parent: PageScrollPhysics(),
+                            ),
+                      onPageChanged: (index) {
+                        if (_animatingToTab) return;
+                        final nextTab = HeyLaneTab.values[index];
+                        if (_currentTab != nextTab) {
+                          _tabBarScrollController.forceShow();
+                          setState(() => _currentTab = nextTab);
+                          ref
+                              .read(customerActivityTrackerProvider)
+                              .onScreenChanged('Tab:${nextTab.name}');
+                        }
+                      },
                       children: HeyLaneTab.values.map((tab) {
-                        return _TabNavigator(
-                          tab: tab,
-                          navigatorKey:
-                              AppShellController.tabNavigatorKeys[tab]!,
-                          scrollController:
-                              AppShellController.tabScrollControllers[tab]!,
+                        return _KeepAliveTabPage(
+                          child: TickerMode(
+                            enabled: tab == _currentTab,
+                            child: RepaintBoundary(
+                              child: _TabNavigator(
+                                tab: tab,
+                                navigatorKey:
+                                    AppShellController.tabNavigatorKeys[tab]!,
+                                scrollController:
+                                    AppShellController.tabScrollControllers[tab]!,
+                              ),
+                            ),
+                          ),
                         );
                       }).toList(),
                     ),
@@ -208,6 +260,26 @@ class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
         ),
       ),
     );
+  }
+}
+
+class _KeepAliveTabPage extends StatefulWidget {
+  final Widget child;
+  const _KeepAliveTabPage({required this.child});
+
+  @override
+  State<_KeepAliveTabPage> createState() => _KeepAliveTabPageState();
+}
+
+class _KeepAliveTabPageState extends State<_KeepAliveTabPage>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
   }
 }
 

@@ -121,6 +121,27 @@ export class OutboxDispatcherService implements OnModuleInit, OnModuleDestroy {
     };
   }
 
+  async listDeadLetterEvents(limit = 50) {
+    return this.prisma.outboxEvent.findMany({
+      where: { status: 'DEAD_LETTER' },
+      orderBy: { occurredAt: 'desc' },
+      take: limit,
+    });
+  }
+
+  async replayDeadLetterEvent(id: string): Promise<boolean> {
+    const updated = await this.prisma.outboxEvent.updateMany({
+      where: { id, status: 'DEAD_LETTER' },
+      data: {
+        status: 'PENDING',
+        attempts: 0,
+        availableAt: new Date(),
+        lastError: null,
+      },
+    });
+    return updated.count === 1;
+  }
+
   /**
    * Publish single event payload to subscribers.
    */

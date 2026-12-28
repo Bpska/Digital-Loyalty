@@ -131,7 +131,8 @@ export class HotelPricingService {
           orderBy: { sort: 'asc' as const },
           select: {
             id: true, name: true, description: true, bedType: true, sizeSqft: true,
-            baseOccupancy: true, maxAdults: true, maxOccupancy: true,
+            view: true, smoking: true,
+            baseOccupancy: true, maxAdults: true, maxChildren: true, maxOccupancy: true,
             ratePlans: {
               take: 1,
               where: { ratePlan: { isActive: true, channelVisibility: { in: ['ALL', 'MOBILE_APP'] as ('ALL' | 'MOBILE_APP')[] } } },
@@ -140,7 +141,10 @@ export class HotelPricingService {
                 id: true, name: true, mealPlan: true, adjustmentAmount: true,
               } } },
             },
-            extraPaxConfigs: { take: 1, select: { extraAdultCharge: true, extraMattressCharge: true } },
+            extraPaxConfigs: { take: 1, select: {
+              extraAdultCharge: true, extraMattressCharge: true,
+              freeChildAgeCutoff: true, earlyCheckInFee: true, lateCheckOutFee: true, feeType: true,
+            } },
             amenities: { select: { amenity: { select: { name: true } } } },
             mediaAssets: { where: { OR: [{ roomId: null }, { room: { status: 'ACTIVE' as const } }] }, orderBy: { sortOrder: 'asc' as const }, select: { id: true, url: true, caption: true, tag: true } },
             rooms: {
@@ -257,11 +261,19 @@ export class HotelPricingService {
           const basePrice = rateDay && rateDay.basePrice > 0 ? rateDay.basePrice : configuredBase > 0 ? configuredBase : null;
           const weekendRate = configuredWeekend > 0 ? configuredWeekend : basePrice;
           const extraAdultCharge = rateDay && rateDay.extraAdultPrice > 0 ? rateDay.extraAdultPrice : extraPax ? Number(extraPax.extraAdultCharge) : configuredExtraAdult > 0 ? configuredExtraAdult : null;
+          const firstRatePlan = roomType.ratePlans[0]?.ratePlan;
           return {
             id: roomType.id, name: roomType.name, description, bedType: roomType.bedType,
-            sizeSqft: roomType.sizeSqft, baseOccupancy: roomType.baseOccupancy,
-            maxAdults: roomType.maxAdults, maxOccupancy: roomType.maxOccupancy,
+            sizeSqft: roomType.sizeSqft, view: roomType.view, smoking: roomType.smoking,
+            baseOccupancy: roomType.baseOccupancy,
+            maxAdults: roomType.maxAdults, maxChildren: roomType.maxChildren, maxOccupancy: roomType.maxOccupancy,
             basePrice, weekendRate, extraAdultCharge,
+            extraMattressCharge: extraPax ? Number(extraPax.extraMattressCharge) : null,
+            freeChildAgeCutoff: extraPax?.freeChildAgeCutoff ?? null,
+            earlyCheckInFee: extraPax ? Number(extraPax.earlyCheckInFee) : null,
+            lateCheckOutFee: extraPax ? Number(extraPax.lateCheckOutFee) : null,
+            feeType: extraPax?.feeType ?? null,
+            mealPlan: firstRatePlan?.mealPlan ?? null,
             ratePlans: roomType.ratePlans,
             amenities: roomType.amenities,
             mediaAssets: normalizeMediaList(roomType.mediaAssets),
@@ -340,7 +352,16 @@ export class HotelPricingService {
       this.prisma.hotelPromotion.findMany({where:{propertyId,status:'ACTIVE',stayFrom:{lte:stayDates!.at(-1)!},stayTo:{gte:stayDates![0]!},bookingFrom:{lte:new Date()},bookingTo:{gte:new Date()}},orderBy:{priority:'asc'}}),
       this.prisma.hotelAccommodationTaxSlab.findMany({where:{propertyId,effectiveFrom:{lte:stayDates!.at(-1)!},OR:[{effectiveTo:null},{effectiveTo:{gte:stayDates![0]!}}]}}),
       this.tenants.forTenant<Array<{ id: string; name: string; roomTypeId: string | null; startDate: Date; endDate: Date; adjustmentType: string; adjustmentValue: Prisma.Decimal; minStayDays: number; updatedAt: Date }>>(property.businessId, tx => (tx as any).hotelSeasonalPricingRule.findMany({where:{propertyId,isActive:true,startDate:{lte:stayDates!.at(-1)!},endDate:{gte:stayDates![0]!},OR:[{roomTypeId:null},{roomTypeId:{in:roomTypeIds}}]}})),
-      isHourly ? this.prisma.hotelHourlyStayConfig.findFirst({where:{propertyId,enabled:true}}) : Promise.resolve(null),
+      isHourly
+        ? this.prisma.hotelHourlyStayConfig.findFirst({
+            where: {
+              propertyId,
+              enabled: true,
+              ...(dto.packHours ? { packHours: dto.packHours } : {}),
+            },
+            orderBy: { packHours: 'asc' },
+          })
+        : Promise.resolve(null),
     ]);
     const schedule = isHourly ? hourlySchedule(hourlyConfig, dto.checkIn, dto.checkInTime ?? '', property.timeZone, dto.packHours) : null;
     if (schedule || (!extension && await hourlySchedulingInUse(this.prisma, propertyId))) {

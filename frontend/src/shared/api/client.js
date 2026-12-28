@@ -11,6 +11,9 @@ export {
   API,
   safeApiCall,
   executeWithRetry,
+  cachedGet,
+  clearGetCache,
+  runParallelRequests,
   default,
 } from '@/core/api/httpClient';
 export { ApiError, safeErrorMessage } from '@/core/api/apiError';

@@ -22,6 +22,8 @@ class PlacePagePlaceholder extends StatelessWidget {
   final String? address;
   final double? latitude;
   final double? longitude;
+  final String? stayModeFilter;
+  final int? selectedPackHours;
 
   const PlacePagePlaceholder({
     super.key,
@@ -44,6 +46,8 @@ class PlacePagePlaceholder extends StatelessWidget {
     this.address,
     this.latitude,
     this.longitude,
+    this.stayModeFilter,
+    this.selectedPackHours,
   });
 
   @override
@@ -70,6 +74,8 @@ class PlacePagePlaceholder extends StatelessWidget {
     String? addr = address;
     double? lat = latitude;
     double? lng = longitude;
+    String? stayMode = stayModeFilter;
+    int? packHrs = selectedPackHours;
 
     if (args is Map<String, dynamic>) {
       bId = args['businessId'] as String? ?? bId;
@@ -91,6 +97,9 @@ class PlacePagePlaceholder extends StatelessWidget {
       addr = args['address'] as String? ?? addr;
       lat = (args['latitude'] as num?)?.toDouble() ?? lat;
       lng = (args['longitude'] as num?)?.toDouble() ?? lng;
+      stayMode = args['stayModeFilter'] as String? ??
+          ((args['preferHourly'] == true) ? 'hourly' : stayMode);
+      packHrs = (args['selectedPackHours'] as num?)?.toInt() ?? packHrs;
 
       if (args['coverPhotos'] is List) {
         photos = (args['coverPhotos'] as List)
@@ -127,6 +136,8 @@ class PlacePagePlaceholder extends StatelessWidget {
       address: addr,
       latitude: lat,
       longitude: lng,
+      stayModeFilter: stayMode,
+      selectedPackHours: packHrs,
     );
   }
 }

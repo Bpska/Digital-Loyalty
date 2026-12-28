@@ -1,0 +1,123 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: heylane-api
+  labels:
+    app: heylane-api
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: heylane-api
+  template:
+    metadata:
+      labels:
+        app: heylane-api
+    spec:
+      terminationGracePeriodSeconds: 35
+      containers:
+        - name: api
+          image: ghcr.io/bpska/heylane-api:latest
+          ports:
+            - containerPort: 4000
+              name: http
+          env:
+            - name: NODE_ENV
+              value: production
+            - name: PORT
+              value: "4000"
+            - name: FORCE_HTTPS
+              value: "true"
+            - name: MAX_INFLIGHT_REQUESTS
+              value: "1000"
+            - name: MAX_EVENT_LOOP_LAG_MS
+              value: "250"
+            - name: SHUTDOWN_TIMEOUT_MS
+              value: "25000"
+            - name: SHUTDOWN_DRAIN_DELAY_MS
+              value: "3000"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: heylane-api-secrets
+                  key: DATABASE_URL
+            - name: DATABASE_READ_URL
+              valueFrom:
+                secretKeyRef:
+                  name: heylane-api-secrets
+                  key: DATABASE_READ_URL
+                  optional: true
+            - name: REDIS_CACHE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: heylane-api-secrets
+                  key: REDIS_CACHE_URL
+            - name: REDIS_QUEUE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: heylane-api-secrets
+                  key: REDIS_QUEUE_URL
+            - name: OBJECT_STORAGE_ENDPOINT
+              valueFrom:
+                secretKeyRef:
+                  name: heylane-api-secrets
+                  key: OBJECT_STORAGE_ENDPOINT
+                  optional: true
+            - name: OBJECT_STORAGE_REGION
+              value: auto
+            - name: OBJECT_STORAGE_BUCKET
+              valueFrom:
+                secretKeyRef:
+                  name: heylane-api-secrets
+                  key: OBJECT_STORAGE_BUCKET
+                  optional: true
+            - name: OBJECT_STORAGE_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: heylane-api-secrets
+                  key: OBJECT_STORAGE_ACCESS_KEY_ID
+                  optional: true
+            - name: OBJECT_STORAGE_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: heylane-api-secrets
+                  key: OBJECT_STORAGE_SECRET_ACCESS_KEY
+                  optional: true
+            - name: OBJECT_STORAGE_PUBLIC_URL
+              valueFrom:
+                secretKeyRef:
+                  name: heylane-api-secrets
+                  key: OBJECT_STORAGE_PUBLIC_URL
+                  optional: true
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          livenessProbe:
+            httpGet:
+              path: /api/v1/health/live
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /api/v1/health/ready
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 2
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sh", "-c", "sleep 5"]

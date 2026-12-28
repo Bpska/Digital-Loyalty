@@ -1,7 +1,8 @@
 import React, { Suspense } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigationType } from 'react-router-dom';
 import Loader from '@/shared/components/Loader';
 import { ErrorBoundary } from '@/core/errors/ErrorBoundary';
+import { useGlobalKeyboardShortcuts } from '@/shared/hooks/useKeyboardNavigation';
 import { LandingGuard } from './app/routes/guards/LandingGuard';
 import { getKlyroRoutes } from './routes/klyroRoutes.jsx';
 import { useAuthStore } from '@/shared/store/authStore';
@@ -26,13 +27,60 @@ const PublicPlaceProfilePage = React.lazy(() => import('./modules/public-directo
 const CreatorAuth = React.lazy(() => import('./pages/creator-auth.jsx'));
 const CreatorDashboard = React.lazy(() => import('./pages/creator-dashboard.jsx'));
 
-// ── Scroll to top on route change ─────────────────────────────────
-function ScrollToTop() {
-  const { pathname } = useLocation();
+// ── Scroll Restoration & Global Keyboard Navigation ───────────────
+function ScrollRestorationManager() {
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  const scrollKey = `scroll:${location.key || location.pathname}`;
+
+  useGlobalKeyboardShortcuts();
+
   React.useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [pathname]);
+    let rafId = null;
+    const saveScroll = () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        try {
+          sessionStorage.setItem(scrollKey, String(Math.round(window.scrollY)));
+        } catch {
+          // Ignore storage quota errors
+        }
+      });
+    };
+
+    if (navigationType === 'POP') {
+      const saved = Number(sessionStorage.getItem(scrollKey) || 0);
+      if (Number.isFinite(saved) && saved > 0) {
+        requestAnimationFrame(() => window.scrollTo(0, saved));
+      }
+    } else {
+      window.scrollTo(0, 0);
+    }
+
+    window.addEventListener('scroll', saveScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', saveScroll);
+      if (rafId) cancelAnimationFrame(rafId);
+      try {
+        sessionStorage.setItem(scrollKey, String(Math.round(window.scrollY)));
+      } catch {
+        // Ignore storage quota errors
+      }
+    };
+  }, [scrollKey, navigationType]);
+
   return null;
+}
+
+function RoutedErrorBoundary({ children }) {
+  const { pathname } = useLocation();
+  return (
+    <ErrorBoundary key={pathname}>
+      <div key={pathname} className="animate-page-enter">
+        {children}
+      </div>
+    </ErrorBoundary>
+  );
 }
 
 // ── Loading fallback ──────────────────────────────────────────────
@@ -58,7 +106,12 @@ export default function App() {
   return (
     <ErrorBoundary isRoot>
       <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-        <ScrollToTop />
+        <a href="#main-content" className="skip-to-content">
+          Skip to main content
+        </a>
+        <ScrollRestorationManager />
+        <main id="main-content" tabIndex={-1} className="outline-none">
+        <RoutedErrorBoundary>
         <Suspense fallback={<PageLoader />}>
           <Routes>
             {/* Root Layout */}
@@ -116,6 +169,8 @@ export default function App() {
             </Route>
           </Routes>
         </Suspense>
+        </RoutedErrorBoundary>
+        </main>
       </BrowserRouter>
     </ErrorBoundary>
   );

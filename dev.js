@@ -29,6 +29,7 @@ console.log(`${BOLD}${MAGENTA}      🚀 Starting HeyLane ERP System            
 console.log(`${BOLD}${MAGENTA}====================================================${RESET}`);
 console.log(`${CYAN}• Backend API  :${RESET} ${apiOrigin} (Docs: ${apiOrigin}/docs)`);
 console.log(`${GREEN}• Frontend App :${RESET} http://localhost:3000`);
+console.log(`${YELLOW}• HeyLane Site :${RESET} http://localhost:3001`);
 console.log(`${MAGENTA}• Super Admin  :${RESET} http://localhost:5174`);
 console.log(`${YELLOW}Press Ctrl+C at any time to gracefully stop all services.${RESET}\n`);
 
@@ -64,8 +65,9 @@ function freePortIfBusy(port) {
 
 freePortIfBusy(Number(apiPort));
 freePortIfBusy(3000);
+freePortIfBusy(3001);
 
-const androidBridge = startAndroidApiBridge({ ports: [Number(apiPort), 3000, 5174] });
+const androidBridge = startAndroidApiBridge({ ports: [Number(apiPort), 3000, 3001, 5174] });
 
 const processes = [];
 
@@ -142,6 +144,15 @@ startService(
   npmCmd,
   ['run', 'dev'],
   path.join(__dirname, 'super-admin')
+);
+
+// 4. Start HeyLane Site (Next.js on port 3001)
+startService(
+  'HEYLANE-SITE',
+  YELLOW,
+  npmCmd,
+  ['run', 'dev'],
+  path.join(__dirname, 'heylane-site')
 );
 
 // Graceful Shutdown

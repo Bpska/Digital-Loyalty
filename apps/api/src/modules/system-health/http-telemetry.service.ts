@@ -205,6 +205,23 @@ export class HttpTelemetryService implements OnModuleInit, OnModuleDestroy {
     return sorted[idx] ?? 0;
   }
 
+  /**
+   * Returns an instant in-memory latency snapshot (p50, p95, p99) across active buckets.
+   */
+  getLiveLatencySnapshot(): { sampleSize: number; p50Ms: number; p95Ms: number; p99Ms: number } {
+    const samples: number[] = [];
+    for (const acc of this.minuteBuckets.values()) {
+      samples.push(...acc.latencies);
+    }
+    samples.sort((a, b) => a - b);
+    return {
+      sampleSize: samples.length,
+      p50Ms: this.percentile(samples, 50),
+      p95Ms: this.percentile(samples, 95),
+      p99Ms: this.percentile(samples, 99),
+    };
+  }
+
   async flush() {
     if (!this.minuteBuckets.size) return;
     const entries = [...this.minuteBuckets.entries()];

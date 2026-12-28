@@ -76,24 +76,78 @@ export const getAuthAccessToken = () => {
   return null;
 };
 
-// Request Interceptor: Attach Auth Token, Idempotency Keys, and Legacy Path Normalize
+// Short-TTL browser GET cache & in-flight deduplication maps
+const inFlightGets = new Map();
+const getResponseCache = new Map();
+const MAX_CACHE_ENTRIES = 200;
+
+function buildRequestKey(configOrUrl, params, baseURL) {
+  const url = typeof configOrUrl === 'string' ? configOrUrl : configOrUrl?.url || '';
+  const p = params ?? (typeof configOrUrl === 'object' ? configOrUrl?.params : undefined);
+  const b = baseURL ?? (typeof configOrUrl === 'object' ? configOrUrl?.baseURL : undefined) ?? API_URL;
+  return `${b || ''}|${url}|${p ? JSON.stringify(p) : ''}`;
+}
+
+function randomHex(byteLength) {
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const bytes = new Uint8Array(byteLength);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  return Array.from({ length: byteLength * 2 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
+}
+
+function readCookie(name) {
+  if (typeof document === 'undefined' || !document.cookie) return null;
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const match = document.cookie.match(new RegExp(`(?:^|;\\s*)${escaped}=([^;]*)`));
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
+/**
+ * Clears cached browser GET responses (all entries or those matching a URL prefix).
+ */
+export function clearGetCache(prefix = '') {
+  if (!prefix) {
+    getResponseCache.clear();
+    return;
+  }
+  for (const key of getResponseCache.keys()) {
+    if (key.includes(prefix)) {
+      getResponseCache.delete(key);
+    }
+  }
+}
+
+// Request Interceptor: Attach Auth Token, CSRF Token, Idempotency Keys, and Legacy Path Normalize
 httpClient.interceptors.request.use(
   (config) => {
+    const method = config.method?.toLowerCase() || '';
+
     // Normalization: redirect legacy businesses query to tenancy
-    if (config.method?.toLowerCase() === 'get') {
+    if (method === 'get') {
       if (/^\/businesses\/[^/]+$/.test(config.url || '')) {
         config.url = '/tenancy/current';
       }
     }
 
-    // Attach JWT Authorization header
+    // Attach JWT Authorization header & W3C OpenTelemetry traceparent
     const token = getAuthAccessToken();
-    if (token && config.headers) {
-      config.headers.Authorization = `Bearer ${token}`;
+    if (config.headers) {
+      if (token) {
+        config.headers.Authorization = `Bearer ${token}`;
+      }
+      if (!config.headers.traceparent) {
+        config.headers.traceparent = `00-${randomHex(16)}-${randomHex(8)}-01`;
+      }
     }
 
-    // Attach and preserve UUID Idempotency-Key for mutating requests across retries
-    if (['post', 'put', 'patch', 'delete'].includes(config.method?.toLowerCase() || '')) {
+    // Attach CSRF double-submit token, Idempotency-Key & invalidate GET cache on mutating requests
+    if (['post', 'put', 'patch', 'delete'].includes(method)) {
+      const csrfToken = readCookie('heylane_csrf');
+      if (csrfToken && config.headers && !config.headers['X-CSRF-Token']) {
+        config.headers['X-CSRF-Token'] = csrfToken;
+      }
       if (config.headers['idempotency-key']) {
         config.headers['Idempotency-Key'] = config.headers['idempotency-key'];
       }
@@ -104,12 +158,31 @@ httpClient.interceptors.request.use(
         config.headers['Idempotency-Key'] = config._idempotencyKey;
       }
       config.headers['idempotency-key'] = config.headers['Idempotency-Key'];
+      clearGetCache();
     }
 
     return config;
   },
   (error) => Promise.reject(ApiError.from(error))
 );
+
+// Deduplicate concurrent identical GET requests while keeping full Axios config compatibility
+const rawHttpGet = httpClient.get.bind(httpClient);
+httpClient.get = (url, config = {}) => {
+  if (config?.dedupe === false || config?.signal) {
+    return rawHttpGet(url, config);
+  }
+  const key = buildRequestKey(url, config?.params, config?.baseURL);
+  const existing = inFlightGets.get(key);
+  if (existing) {
+    return existing;
+  }
+  const promise = rawHttpGet(url, config).finally(() => {
+    inFlightGets.delete(key);
+  });
+  inFlightGets.set(key, promise);
+  return promise;
+};
 
 // Mutex & Queue for 401 refresh token deduplication
 let isRefreshing = false;
@@ -297,6 +370,51 @@ export async function executeWithRetry(operationFn, options = {}) {
       await new Promise((res) => setTimeout(res, delay));
     }
   }
+}
+
+/**
+ * Short-TTL browser GET cache built on top of the deduplicating httpClient.get.
+ */
+export async function cachedGet(url, config = {}, ttlMs = 30_000) {
+  const key = buildRequestKey(url, config?.params, config?.baseURL);
+  const now = Date.now();
+  const cached = getResponseCache.get(key);
+  if (cached && cached.expiresAt > now) {
+    return cached.data;
+  }
+  const data = await httpClient.get(url, config);
+  if (ttlMs > 0) {
+    if (getResponseCache.size >= MAX_CACHE_ENTRIES) {
+      const oldestKey = getResponseCache.keys().next().value;
+      if (oldestKey !== undefined) getResponseCache.delete(oldestKey);
+    }
+    getResponseCache.set(key, { data, expiresAt: now + ttlMs });
+  }
+  return data;
+}
+
+/**
+ * Runs multiple independent API calls in parallel using Promise.allSettled.
+ * @param {Array<() => Promise<any>>} tasks
+ */
+export async function runParallelRequests(tasks) {
+  const settled = await Promise.allSettled(tasks.map((task) => task()));
+  const results = [];
+  const errors = [];
+  for (const item of settled) {
+    if (item.status === 'fulfilled') {
+      results.push(item.value);
+      errors.push(null);
+    } else {
+      results.push(null);
+      errors.push(ApiError.from(item.reason));
+    }
+  }
+  return {
+    results,
+    errors,
+    allSucceeded: errors.every((err) => err === null),
+  };
 }
 
 // Aliases for clean adoption

@@ -14,6 +14,11 @@ import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
 import { isPrivateHotelUploadPath } from './common/http/private-upload-path';
 import { attachRequestContext } from './common/http/request-context.hook';
+import { registerCsrfProtection } from './common/http/csrf.hook';
+import { registerHttpCacheHeaders } from './common/http/http-cache.hook';
+import { registerBackpressureProtection } from './common/http/backpressure.hook';
+import { registerHttpCompression } from './common/http/compression.hook';
+import { registerOtelTracing } from './common/telemetry/otel-tracing.hook';
 import type { ContextualRequest } from './common/http/request-context';
 import type { Environment } from './config/environment';
 import { HttpTelemetryService } from './modules/system-health/http-telemetry.service';
@@ -21,19 +26,49 @@ import { HttpTelemetryService } from './modules/system-health/http-telemetry.ser
 export async function createApplication(): Promise<NestFastifyApplication> {
   const parsedHops = Number(process.env.TRUST_PROXY_HOPS ?? 1);
   const trustProxy = Number.isInteger(parsedHops) && parsedHops >= 0 ? parsedHops : 1;
+  const requestTimeoutMs = Math.max(5_000, Number(process.env.API_REQUEST_TIMEOUT_MS ?? 30_000));
   const adapter = new FastifyAdapter({
     bodyLimit: 52_428_800, // 50MB limit to support image uploads & branch profile media
     trustProxy,
     requestIdHeader: 'x-request-id',
+    connectionTimeout: 30_000,
+    requestTimeout: requestTimeoutMs,
+    keepAliveTimeout: 65_000,
   });
   const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter, {
     bufferLogs: true,
     rawBody: true,
   });
   app.useLogger(app.get(Logger));
-  await app.register(fastifyCookie as unknown as FastifyPluginAsync<FastifyCookieOptions>);
+  const isProd = process.env.NODE_ENV === 'production';
+  await app.register(fastifyCookie as unknown as FastifyPluginAsync<FastifyCookieOptions>, {
+    ...(process.env.COOKIE_SECRET ? { secret: process.env.COOKIE_SECRET } : {}),
+    parseOptions: {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: isProd,
+      path: '/',
+    },
+  });
   await app.register(fastifyHelmet as unknown as FastifyPluginAsync<FastifyHelmetOptions>, {
-    contentSecurityPolicy: process.env.NODE_ENV === 'production',
+    contentSecurityPolicy: isProd
+      ? {
+          directives: {
+            defaultSrc: ["'self'"],
+            baseUri: ["'self'"],
+            frameAncestors: ["'none'"],
+            objectSrc: ["'none'"],
+            scriptSrc: ["'self'"],
+            styleSrc: ["'self'", "'unsafe-inline'"],
+            imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
+            connectSrc: ["'self'", 'https:'],
+            fontSrc: ["'self'", 'data:', 'https:'],
+            upgradeInsecureRequests: [],
+          },
+        }
+      : false,
+    hsts: isProd ? { maxAge: 31536000, includeSubDomains: true, preload: true } : false,
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
     crossOriginResourcePolicy: { policy: 'cross-origin' },
   });
   const uploadsDir = join(process.cwd(), 'uploads');
@@ -127,6 +162,26 @@ export async function createApplication(): Promise<NestFastifyApplication> {
     'onRequest',
     attachRequestContext as unknown as onRequestAsyncHookHandler,
   );
+  // Enforce HTTPS behind TLS-terminating proxies in production (health probes exempt).
+  if (isProd && process.env.FORCE_HTTPS !== 'false') {
+    fastifyInstance.addHook('onRequest', async (req, reply) => {
+      const path = req.url.split('?')[0] ?? '';
+      if (path.startsWith('/api/v1/health')) return;
+      const proto = String(req.headers['x-forwarded-proto'] ?? '').split(',')[0]?.trim().toLowerCase();
+      if (proto === 'http') {
+        const host = String(req.headers.host ?? '');
+        if (req.method === 'GET' || req.method === 'HEAD') {
+          return reply.code(301).redirect(`https://${host}${req.url}`);
+        }
+        return reply.code(426).send({ error: { code: 'HTTPS_REQUIRED', message: 'HTTPS is required' } });
+      }
+    });
+  }
+  registerOtelTracing(fastifyInstance);
+  registerBackpressureProtection(fastifyInstance);
+  registerCsrfProtection(fastifyInstance);
+  registerHttpCacheHeaders(fastifyInstance);
+  registerHttpCompression(fastifyInstance);
   const httpTelemetry = app.get(HttpTelemetryService);
   fastifyInstance.addHook('onRoute', (routeOptions) => {
     const methods = Array.isArray(routeOptions.method) ? routeOptions.method : [routeOptions.method];
@@ -207,12 +262,16 @@ export async function createApplication(): Promise<NestFastifyApplication> {
       'x-device-id',
       'X-Platform',
       'x-platform',
+      'X-CSRF-Token',
+      'x-csrf-token',
+      'traceparent',
+      'tracestate',
       'Accept',
       'accept',
       'Origin',
       'origin',
     ],
-    exposedHeaders: ['MCP-Protocol-Version', 'Mcp-Session-Id'],
+    exposedHeaders: ['MCP-Protocol-Version', 'Mcp-Session-Id', 'X-CSRF-Token', 'ETag', 'x-trace-id', 'traceparent'],
   });
 
   if (isDev || process.env.ENABLE_SWAGGER === 'true') {

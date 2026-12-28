@@ -63,7 +63,9 @@ export class HotelBookingService implements OnModuleInit,OnModuleDestroy {
      }
      if (schedule) {
        if (schedule.startsAt.getTime() < Date.now() - 5 * 60_000) invalidHourly('Choose a start time that has not passed.');
-       const current = await tx.hotelHourlyStayConfig.findFirst({ where: { propertyId: quoted.propertyId, enabled: true } });
+       const current = await tx.hotelHourlyStayConfig.findFirst({
+        where: { propertyId: quoted.propertyId, enabled: true, packHours: schedule.packHours },
+      });
        const currentSchedule = hourlySchedule(current, request.checkIn, schedule.checkInTime, clock.timeZone, schedule.packHours);
        const quantity = request.rooms.reduce((sum, room) => sum + room.count, 0);
        if (currentSchedule.startsAt.getTime() !== schedule.startsAt.getTime() || currentSchedule.blocksUntil.getTime() !== schedule.blocksUntil.getTime() || !current?.tariffRate.mul(quantity).equals(quoted.subtotal)) invalidHourly('Hourly settings changed. Refresh the quote.');
@@ -251,19 +253,22 @@ export class HotelBookingService implements OnModuleInit,OnModuleDestroy {
 
  }
 
-  publicHourlyAvailability(propertyId: string, roomTypeId: string, checkIn: string, roomCount = 1) {
-    return this.hourlyAvailability(undefined, propertyId, roomTypeId, checkIn, undefined, 1, 0, roomCount);
+  publicHourlyAvailability(propertyId: string, roomTypeId: string, checkIn: string, roomCount = 1, packHours?: number) {
+    return this.hourlyAvailability(undefined, propertyId, roomTypeId, checkIn, undefined, 1, 0, roomCount, packHours);
   }
 
-  businessHourlyAvailability(businessId: string, propertyId: string, roomTypeId: string, checkIn: string, checkInTime?: string, adults = 1, children = 0, roomCount = 1) {
-    return this.hourlyAvailability(businessId, propertyId, roomTypeId, checkIn, checkInTime, adults, children, roomCount);
+  businessHourlyAvailability(businessId: string, propertyId: string, roomTypeId: string, checkIn: string, checkInTime?: string, adults = 1, children = 0, roomCount = 1, packHours?: number) {
+    return this.hourlyAvailability(businessId, propertyId, roomTypeId, checkIn, checkInTime, adults, children, roomCount, packHours);
   }
 
-  private async hourlyAvailability(businessId: string | undefined, propertyId: string, roomTypeId: string, checkIn: string, checkInTime: string | undefined, adults: number, children: number, roomCount: number) {
+  private async hourlyAvailability(businessId: string | undefined, propertyId: string, roomTypeId: string, checkIn: string, checkInTime: string | undefined, adults: number, children: number, roomCount: number, packHours?: number) {
     const property = await this.prisma.hotelProperty.findFirst({ where: { id: propertyId, ...(businessId ? { businessId } : { status: 'LIVE', listedOnMarketplace: true }) } });
     if (!property) this.notFound('Property');
     if (!businessId && property.manualRoomsFull) soldOutHourly();
-    const config = await this.prisma.hotelHourlyStayConfig.findFirst({ where: { propertyId, enabled: true } });
+    const config = await this.prisma.hotelHourlyStayConfig.findFirst({
+      where: { propertyId, enabled: true, ...(packHours ? { packHours } : {}) },
+      orderBy: { packHours: 'asc' },
+    });
     if (!config) return invalidHourly('Enable Hourly Stays for this property first.');
     const plan = await this.prisma.hotelRoomTypeRatePlan.findFirst({ where: { roomTypeId, roomType: { propertyId, isActive: true }, ratePlan: { propertyId, isActive: true, ...(!businessId ? { channelVisibility: { in: ['ALL', 'MOBILE_APP'] } } : {}) } }, orderBy: [{ ratePlan: { createdAt: 'asc' } }, { ratePlanId: 'asc' }] });
     if (!plan) return invalidHourly('Link an active rate plan to this room category before accepting hourly bookings.');
@@ -296,7 +301,16 @@ export class HotelBookingService implements OnModuleInit,OnModuleDestroy {
       if (!property) this.notFound('Property');
       await lockHotelSchedule(tx, property.id);
       const hourly = dto.stayMode === 'HOURLY';
-      const hourlyConfig = hourly ? await tx.hotelHourlyStayConfig.findFirst({ where: { propertyId: property.id, enabled: true } }) : null;
+      const hourlyConfig = hourly
+        ? await tx.hotelHourlyStayConfig.findFirst({
+            where: {
+              propertyId: property.id,
+              enabled: true,
+              ...(dto.packHours ? { packHours: dto.packHours } : {}),
+            },
+            orderBy: { packHours: 'asc' },
+          })
+        : null;
       const schedule = hourly ? hourlySchedule(hourlyConfig, dto.checkIn, dto.checkInTime ?? '', property.timeZone, dto.packHours) : null;
       if (schedule && schedule.startsAt.getTime() < Date.now() - 5 * 60_000) invalidHourly('Choose a start time that has not passed.');
       if (schedule && dto.autoCheckIn && schedule.startsAt > new Date()) invalidHourly('Instant check-in is available when the selected slot starts.');

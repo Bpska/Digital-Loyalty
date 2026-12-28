@@ -72,6 +72,8 @@ class PlacePageScreen extends ConsumerStatefulWidget {
   final int pointsNeeded;
   final bool showMenuFlag; // Feature flag for "People order" section (default: false per spec)
   final Map<String, dynamic>? previewProfile;
+  final String? stayModeFilter; // 'hourly' | 'full_day' | 'all' | null
+  final int? selectedPackHours;
 
   const PlacePageScreen({
     super.key,
@@ -99,6 +101,8 @@ class PlacePageScreen extends ConsumerStatefulWidget {
     this.pointsNeeded = 1000,
     this.showMenuFlag = false, // Proposed feature behind flag
     this.previewProfile,
+    this.stayModeFilter,
+    this.selectedPackHours,
   });
 
   @override
@@ -533,7 +537,9 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
           address: _effectiveAddress,
           phone: _effectivePhone,
           saved: _isSaved,
-          preferHourly: true,
+          preferHourly: widget.stayModeFilter == 'hourly',
+          stayModeFilter: widget.stayModeFilter,
+          selectedPackHours: widget.selectedPackHours,
           onEnquire: _openDirectChat,
           profilePolicies: _profileSection('policies'),
           propertyVibe: _profileSection('vibe'),
@@ -3373,6 +3379,8 @@ class HotelRoomsSelectionScreen extends StatelessWidget {
   final String? phone;
   final bool saved;
   final bool preferHourly;
+  final String? stayModeFilter;
+  final int? selectedPackHours;
   final VoidCallback? onEnquire;
   final Future<void> Function()? onShare;
   final Future<bool> Function()? onToggleSaved;
@@ -3388,6 +3396,8 @@ class HotelRoomsSelectionScreen extends StatelessWidget {
     this.phone,
     this.saved = false,
     this.preferHourly = false,
+    this.stayModeFilter,
+    this.selectedPackHours,
     this.onEnquire,
     this.onShare,
     this.onToggleSaved,
@@ -3405,6 +3415,8 @@ class HotelRoomsSelectionScreen extends StatelessWidget {
       phone: phone,
       saved: saved,
       preferHourly: preferHourly,
+      stayModeFilter: stayModeFilter,
+      selectedPackHours: selectedPackHours,
       onEnquire: onEnquire,
       reserveTabBarSpace: Navigator.of(context) != Navigator.of(context, rootNavigator: true),
       onShare: onShare,

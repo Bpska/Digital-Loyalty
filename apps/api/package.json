@@ -13,6 +13,7 @@
     "test": "jest --runInBand",
     "test:integration": "jest --config jest.integration.config.cjs --runInBand",
     "prisma:generate": "prisma generate",
+    "prisma:verify": "tsx scripts/verify-migrations.ts",
     "prisma:migrate:deploy": "prisma migrate deploy",
     "prisma:migrate:dev": "prisma migrate dev",
     "openapi:generate": "tsx scripts/generate-openapi.ts",

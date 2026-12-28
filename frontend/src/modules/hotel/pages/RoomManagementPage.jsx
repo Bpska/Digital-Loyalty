@@ -1169,57 +1169,6 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                       </CountBadge>
                     </div>
 
-                    {/* Room Type Photos & Video Preview */}
-                    {(() => {
-                      const photos = summary.mediaAssets.filter((m) => m.tag !== 'VIDEO');
-                      const videos = summary.mediaAssets.filter((m) => m.tag === 'VIDEO');
-                      if (photos.length === 0 && videos.length === 0) return null;
-                      const coverPhoto = photos.find((p) => p.isCover) || photos[0];
-                      return (
-                        <div
-                          role="button"
-                          tabIndex={0}
-                          onClick={() => setCategoryGallery({ type: rt, summary })}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              setCategoryGallery({ type: rt, summary });
-                            }
-                          }}
-                          className="w-full mb-3 rounded-xl overflow-hidden border border-slate-200 relative group text-left cursor-pointer"
-                        >
-                          {coverPhoto ? (
-                            <HotelMedia
-                              media={coverPhoto}
-                              alt={rt.name}
-                              className="w-full h-36 object-cover group-hover:scale-105 transition-transform duration-300"
-                            />
-                          ) : (
-                            <div className="w-full h-36 bg-slate-900 flex items-center justify-center text-white text-xs font-bold gap-2">
-                              <Video className="w-5 h-5 text-emerald-400" />
-                              <span>Watch Room Video</span>
-                            </div>
-                          )}
-                          <div className="absolute bottom-2 right-2 flex items-center gap-1.5">
-                            {photos.length > 0 && (
-                              <CountBadge count={photos.length} className="px-2 py-0.5 rounded-md bg-black/75 text-white text-[10px] font-bold flex items-center gap-1">
-                                <Images className="w-3 h-3" /> {photos.length} Photo{photos.length > 1 ? 's' : ''}
-                              </CountBadge>
-                            )}
-                            {videos.length > 0 && (
-                              <span className="px-2 py-0.5 rounded-md bg-emerald-600/90 text-white text-[10px] font-bold flex items-center gap-1">
-                                <Video className="w-3 h-3" /> Video
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })()}
-
-                    <p className="text-xs text-slate-500 line-clamp-2 mb-4">
-                      {rt.description || 'No category description added yet.'}
-                    </p>
-
                     {/* Capacity Specs */}
                     <div className="grid grid-cols-3 gap-2 py-2.5 px-3 rounded-xl bg-slate-50 border border-slate-100 text-center text-xs mb-4">
                       <div>

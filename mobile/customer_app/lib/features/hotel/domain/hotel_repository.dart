@@ -21,6 +21,7 @@ abstract interface class HotelRepository {
     required String roomTypeId,
     required String checkIn,
     required int roomCount,
+    int? packHours,
   });
 
   Future<HotelQuote> getQuote({

@@ -5,7 +5,8 @@ import { SoftwarePaymentsPage } from './app/payments/SoftwarePaymentsPage';
 import { PlatformBillingPage } from './app/billing/PlatformBillingPage';
 import { StaffPage } from './app/staff/StaffPage';
 import React, { useState } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { useAuth } from './store/authStore';
 import { api, apiError } from './lib/api';
 import { AppShell } from './components/layout/AppShell';
@@ -203,7 +204,9 @@ const WorkspaceHome = () => {
 };
 
 export const App = () => {
+  const { pathname } = useLocation();
   return (
+    <ErrorBoundary key={pathname}>
     <Routes>
       {/* Public Authentication Route */}
       <Route path="/login" element={<LoginPage />} />
@@ -253,6 +256,7 @@ export const App = () => {
       {/* Fallback */}
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
+    </ErrorBoundary>
   );
 };
 

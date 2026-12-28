@@ -1116,16 +1116,23 @@ export class IdentityService {
     const boundHash = createHash('sha256').update(`${resetToken}:${otp}`).digest('hex');
 
     if (user) {
-      await this.prisma.otpChallenge.create({
-        data: {
-          id: uuidv7(),
-          userId: user.id,
-          destination: email,
-          purpose: 'PASSWORD_RESET',
-          codeHash: boundHash,
-          expiresAt: new Date(Date.now() + 15 * 60 * 1000),
-        },
-      });
+      // Invalidate any previously issued unconsumed reset challenges so only the latest link/code works.
+      await this.prisma.$transaction([
+        this.prisma.otpChallenge.updateMany({
+          where: { userId: user.id, purpose: 'PASSWORD_RESET', consumedAt: null },
+          data: { consumedAt: new Date() },
+        }),
+        this.prisma.otpChallenge.create({
+          data: {
+            id: uuidv7(),
+            userId: user.id,
+            destination: email,
+            purpose: 'PASSWORD_RESET',
+            codeHash: boundHash,
+            expiresAt: new Date(Date.now() + 15 * 60 * 1000),
+          },
+        }),
+      ]);
     }
 
     return { success: true, resetToken };
@@ -1150,24 +1157,32 @@ export class IdentityService {
     }
 
     const passwordHash = await argon2.hash(dto.newPassword, { type: argon2.argon2id });
-    await this.prisma.$transaction([
-      this.prisma.user.update({
-        where: { id: challenge.userId },
-        data: { passwordHash },
-      }),
-      this.prisma.platformStaff.updateMany({
-        where: { userId: challenge.userId },
-        data: { mustChangePassword: false },
-      }),
-      this.prisma.otpChallenge.update({
-        where: { id: challenge.id },
+    await this.prisma.$transaction(async (tx) => {
+      // Atomic single-use claim prevents replay under concurrent requests.
+      const claimed = await tx.otpChallenge.updateMany({
+        where: { id: challenge.id, consumedAt: null, expiresAt: { gt: new Date() } },
         data: { consumedAt: new Date() },
-      }),
-      this.prisma.authSession.updateMany({
-        where: { userId: challenge.userId, revokedAt: null },
+      });
+      if (claimed.count !== 1) {
+        throw new DomainException(
+          ErrorCode.AUTH_INVALID_CREDENTIALS,
+          'Reset link or code has already been used or expired',
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+      await tx.user.update({
+        where: { id: challenge.userId! },
+        data: { passwordHash },
+      });
+      await tx.platformStaff.updateMany({
+        where: { userId: challenge.userId! },
+        data: { mustChangePassword: false },
+      });
+      await tx.authSession.updateMany({
+        where: { userId: challenge.userId!, revokedAt: null },
         data: { revokedAt: new Date(), revokeReason: 'password_reset' },
-      }),
-    ]);
+      });
+    });
 
     return { success: true, message: 'Password has been reset successfully. Please log in with your new password.' };
   }

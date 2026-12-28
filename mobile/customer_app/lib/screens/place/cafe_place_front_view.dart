@@ -234,7 +234,25 @@ class CafePlaceFrontView extends ConsumerStatefulWidget {
 }
 
 class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
-  int _selectedTab = 0; // 0: Overview, 1: Menu/Rooms/Services, 2: Photos, 3: Lane Vibe, 4: Passes
+  final GlobalKey _tabsAnchorKey = GlobalKey();
+  final GlobalKey _overviewSectionKey = GlobalKey();
+  final GlobalKey _catalogSectionKey = GlobalKey();
+  final GlobalKey _photosSectionKey = GlobalKey();
+  final GlobalKey _vibeSectionKey = GlobalKey();
+  final GlobalKey _passesSectionKey = GlobalKey();
+  final ValueNotifier<bool> _showStickyNavbar = ValueNotifier<bool>(false);
+  final ValueNotifier<int> _selectedTabNotifier = ValueNotifier<int>(0);
+  bool _programmaticScroll = false;
+  DateTime _lastScrollSpyAt = DateTime.fromMillisecondsSinceEpoch(0);
+  int get _selectedTab => _selectedTabNotifier.value; // 0: Overview, 1: Menu/Rooms/Services, 2: Photos, 3: Lane Vibe, 4: Passes
+
+  GlobalKey _sectionKeyFor(int index) => switch (index) {
+        1 => _catalogSectionKey,
+        2 => _photosSectionKey,
+        3 => _vibeSectionKey,
+        4 => _passesSectionKey,
+        _ => _overviewSectionKey,
+      };
   bool _aboutExpanded = false;
   List<Map<String, dynamic>> _menuItems = const [];
   bool _menuLoading = true;
@@ -242,6 +260,8 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
   String? _menuBranchId;
   String _menuCategoryFilter = 'All';
   List<Map<String, dynamic>> _hotelRooms = const [];
+  bool _hotelRoomsLoading = false;
+  bool _hotelRoomsFailed = false;
   bool _hotelRoomsFull = false;
   String? _hotelAnnouncement;
   List<Map<String, dynamic>> _salonServices = const [];
@@ -279,6 +299,8 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
 
   @override
   void dispose() {
+    _showStickyNavbar.dispose();
+    _selectedTabNotifier.dispose();
     _cancelToken?.cancel();
     super.dispose();
   }
@@ -301,6 +323,12 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
     if (widget.businessId.trim().isEmpty) return;
     _cancelToken?.cancel();
     _cancelToken = CancelToken();
+    if (mounted) {
+      setState(() {
+        _hotelRoomsLoading = _hotelRooms.isEmpty;
+        _hotelRoomsFailed = false;
+      });
+    }
     final api = ref.read(diningApiProvider);
     try {
       dynamic matched;
@@ -401,20 +429,43 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
             .trim();
         setState(() {
           _hotelRooms = parsed;
+          _hotelRoomsLoading = false;
+          _hotelRoomsFailed = false;
           _hotelRoomsFull = matched['manualRoomsFull'] == true || matched['roomsFull'] == true;
           _hotelAnnouncement = announcement.isEmpty ? null : announcement;
         });
+      } else if (mounted) {
+        setState(() {
+          _hotelRoomsLoading = false;
+          _hotelRoomsFailed = false;
+        });
       }
-    } catch (_) {}
+    } catch (err) {
+      if (err is DioException && CancelToken.isCancel(err)) return;
+      if (mounted) {
+        setState(() {
+          _hotelRoomsLoading = false;
+          _hotelRoomsFailed = _hotelRooms.isEmpty;
+        });
+      }
+    }
   }
 
   void _selectSection(int index) {
-    if (widget.frontKind == PlaceFrontKind.hotel && index == 1) {
-      widget.onBookPrimary?.call();
-      return;
+    FocusScope.of(context).unfocus();
+    _selectedTabNotifier.value = index;
+    final ctx = _sectionKeyFor(index).currentContext;
+    if (ctx != null) {
+      _programmaticScroll = true;
+      Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutCubic,
+        alignment: 0.14,
+      ).whenComplete(() {
+        _programmaticScroll = false;
+      });
     }
-    if (_selectedTab != index) FocusScope.of(context).unfocus();
-    setState(() => _selectedTab = index);
   }
 
   Future<void> _loadSalonServices() async {
@@ -657,6 +708,42 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
     );
   }
 
+  void _updateStickyNavbar(double topThreshold) {
+    final ctx = _tabsAnchorKey.currentContext;
+    if (ctx != null) {
+      final box = ctx.findRenderObject() as RenderBox?;
+      if (box != null && box.hasSize) {
+        final topY = box.localToGlobal(Offset.zero).dy;
+        final shouldPin = topY <= topThreshold;
+        if (_showStickyNavbar.value != shouldPin) {
+          _showStickyNavbar.value = shouldPin;
+        }
+      }
+    }
+
+    // Throttled zero-setState scroll-spy: updates only the tab bar ValueListenableBuilder
+    if (_programmaticScroll) return;
+    final now = DateTime.now();
+    if (now.difference(_lastScrollSpyAt).inMilliseconds < 70) return;
+    _lastScrollSpyAt = now;
+
+    final probeY = topThreshold + 90;
+    var active = 0;
+    for (var i = 0; i <= 4; i++) {
+      final secCtx = _sectionKeyFor(i).currentContext;
+      if (secCtx == null) continue;
+      final secBox = secCtx.findRenderObject() as RenderBox?;
+      if (secBox == null || !secBox.hasSize) continue;
+      final y = secBox.localToGlobal(Offset.zero).dy;
+      if (y <= probeY) {
+        active = i;
+      }
+    }
+    if (_selectedTabNotifier.value != active) {
+      _selectedTabNotifier.value = active;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = context.heyLane.isDark;
@@ -668,6 +755,7 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
     final topPad = MediaQuery.paddingOf(context).top;
     final bottomPadding = MediaQuery.paddingOf(context).bottom + 110;
     final heroHeight = 250 + topPad;
+    final stickyThreshold = topPad + 54;
 
     return ColoredBox(
       color: bgColor,
@@ -679,66 +767,145 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
             left: 0,
             right: 0,
             height: heroHeight,
-            child: _buildHeroCarousel(context, heroHeight: heroHeight),
+            child: RepaintBoundary(
+              child: _buildHeroCarousel(context, heroHeight: heroHeight),
+            ),
           ),
 
           // Scrollable details sheet slides smoothly UP over the fixed hero
-          SingleChildScrollView(
-            hitTestBehavior: HitTestBehavior.translucent,
-            physics: const BouncingScrollPhysics(
-              parent: AlwaysScrollableScrollPhysics(),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(height: heroHeight - 24),
-                Container(
-                  decoration: BoxDecoration(
-                    color: cardSurface,
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x1F000000),
-                        blurRadius: 20,
-                        offset: Offset(0, -4),
-                      ),
-                    ],
+          NotificationListener<ScrollNotification>(
+            onNotification: (notification) {
+              if (notification.metrics.axis == Axis.vertical) {
+                _updateStickyNavbar(stickyThreshold);
+              }
+              return false;
+            },
+            child: SingleChildScrollView(
+              hitTestBehavior: HitTestBehavior.translucent,
+              physics: const BouncingScrollPhysics(
+                parent: AlwaysScrollableScrollPhysics(),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(height: heroHeight - 24),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: cardSurface,
+                      borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x1F000000),
+                          blurRadius: 20,
+                          offset: Offset(0, -4),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _buildIdentityAndActions(
+                          context,
+                          primaryText: primaryText,
+                          mutedText: mutedText,
+                          borderColor: borderColor,
+                          cardSurface: cardSurface,
+                        ),
+                        KeyedSubtree(
+                          key: _tabsAnchorKey,
+                          child: _buildSectionTabs(
+                            context,
+                            primaryText: primaryText,
+                            mutedText: mutedText,
+                            borderColor: borderColor,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _buildIdentityAndActions(
+                  ColoredBox(
+                    color: bgColor,
+                    child: Padding(
+                      padding: EdgeInsets.only(bottom: bottomPadding),
+                      child: _buildSelectedTabBody(
                         context,
-                        primaryText: primaryText,
-                        mutedText: mutedText,
-                        borderColor: borderColor,
+                        bgColor: bgColor,
                         cardSurface: cardSurface,
-                      ),
-                      _buildSectionTabs(
-                        context,
                         primaryText: primaryText,
                         mutedText: mutedText,
                         borderColor: borderColor,
                       ),
-                    ],
+                    ),
                   ),
-                ),
-                ColoredBox(
-                  color: bgColor,
-                  child: Padding(
-                    padding: EdgeInsets.only(bottom: bottomPadding),
-                    child: _buildSelectedTabBody(
-                      context,
-                      bgColor: bgColor,
-                      cardSurface: cardSurface,
-                      primaryText: primaryText,
-                      mutedText: mutedText,
-                      borderColor: borderColor,
+                ],
+              ),
+            ),
+          ),
+
+          // Sticky top navbar (Back · Business Name · More + Section Tabs) when scrolled past tabs
+          ValueListenableBuilder<bool>(
+            valueListenable: _showStickyNavbar,
+            builder: (context, pinned, _) {
+              return Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: RepaintBoundary(
+                  child: IgnorePointer(
+                    ignoring: !pinned,
+                    child: AnimatedOpacity(
+                      opacity: pinned ? 1.0 : 0.0,
+                      duration: const Duration(milliseconds: 160),
+                      curve: Curves.easeOutCubic,
+                      child: Container(
+                      padding: EdgeInsets.only(top: topPad),
+                      decoration: BoxDecoration(
+                        color: cardSurface,
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x14000000),
+                            blurRadius: 12,
+                            offset: Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SizedBox(
+                            height: 54,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 58),
+                              child: Center(
+                                child: Text(
+                                  widget.placeName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontFamily: 'Geist',
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                    color: primaryText,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          _buildSectionTabs(
+                            context,
+                            primaryText: primaryText,
+                            mutedText: mutedText,
+                            borderColor: borderColor,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ],
-            ),
+                ),
+              );
+            },
           ),
 
           // Persistent top action buttons remain accessible even when scrolled up
@@ -1021,7 +1188,7 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         GestureDetector(
-                          onTap: () => setState(() => _selectedTab = 3),
+                          onTap: () => _selectSection(3),
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(
@@ -1237,10 +1404,14 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
                     constraints: const BoxConstraints(minHeight: 56),
                     child: FilledButton(
                       onPressed: () {
+                        if (widget.frontKind == PlaceFrontKind.hotel) {
+                          widget.onBookPrimary?.call();
+                          return;
+                        }
                         if (_selectedTab == 1) {
                           switch (widget.frontKind) {
                             case PlaceFrontKind.hotel:
-                              _selectSection(1);
+                              widget.onBookPrimary?.call();
                               break;
                             case PlaceFrontKind.salon:
                               widget.onOpenFullCatalog?.call();
@@ -1506,36 +1677,41 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: borderColor)),
       ),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        child: Row(
-          children: List.generate(tabs.length, (idx) {
-            final active = _selectedTab == idx;
-            return InkWell(
-              onTap: () => _selectSection(idx),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
-                decoration: BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(
-                      color: active ? _cafeForest : Colors.transparent,
-                      width: 2.5,
+      child: ValueListenableBuilder<int>(
+        valueListenable: _selectedTabNotifier,
+        builder: (context, selectedIdx, _) {
+          return SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(
+              children: List.generate(tabs.length, (idx) {
+                final active = selectedIdx == idx;
+                return InkWell(
+                  onTap: () => _selectSection(idx),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
+                    decoration: BoxDecoration(
+                      border: Border(
+                        bottom: BorderSide(
+                          color: active ? _cafeForest : Colors.transparent,
+                          width: 2.5,
+                        ),
+                      ),
+                    ),
+                    child: Text(
+                      tabs[idx],
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                        color: active ? _cafeForest : mutedText,
+                      ),
                     ),
                   ),
-                ),
-                child: Text(
-                  tabs[idx],
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                    color: active ? _cafeForest : mutedText,
-                  ),
-                ),
-              ),
-            );
-          }),
-        ),
+                );
+              }),
+            ),
+          );
+        },
       ),
     );
   }
@@ -1548,54 +1724,74 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
     required Color mutedText,
     required Color borderColor,
   }) {
-    switch (_selectedTab) {
-      case 1:
-        switch (widget.frontKind) {
-          case PlaceFrontKind.hotel:
-            return const SizedBox.shrink();
-          case PlaceFrontKind.salon:
-            return _buildSalonServicesTab(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // 0: Overview (includes horizontal Rooms strip for hotels, Menu/Services preview)
+        KeyedSubtree(
+          key: _overviewSectionKey,
+          child: _buildOverviewTab(
+            context,
+            bgColor: bgColor,
+            cardSurface: cardSurface,
+            primaryText: primaryText,
+            mutedText: mutedText,
+            borderColor: borderColor,
+          ),
+        ),
+
+        // 1: Full Catalog section inline (Salon Services / Café Menu; Hotels use the Rooms horizontal strip above anchored by _catalogSectionKey)
+        if (widget.frontKind == PlaceFrontKind.salon)
+          KeyedSubtree(
+            key: _catalogSectionKey,
+            child: _buildSalonServicesTab(
               context,
               cardSurface: cardSurface,
               primaryText: primaryText,
               mutedText: mutedText,
               borderColor: borderColor,
-            );
-          case PlaceFrontKind.cafe:
-            return _buildMenuTab(
+            ),
+          )
+        else if (widget.frontKind == PlaceFrontKind.cafe)
+          KeyedSubtree(
+            key: _catalogSectionKey,
+            child: _buildMenuTab(
               context,
               cardSurface: cardSurface,
               primaryText: primaryText,
               mutedText: mutedText,
               borderColor: borderColor,
-            );
-        }
-      case 2:
-        return _buildPhotosTab(context, primaryText: primaryText, mutedText: mutedText);
-      case 3:
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
-          child: widget.reviewSection,
-        );
-      case 4:
-        return _buildPassesTab(
-          context,
-          cardSurface: cardSurface,
-          primaryText: primaryText,
-          mutedText: mutedText,
-          borderColor: borderColor,
-        );
-      case 0:
-      default:
-        return _buildOverviewTab(
-          context,
-          bgColor: bgColor,
-          cardSurface: cardSurface,
-          primaryText: primaryText,
-          mutedText: mutedText,
-          borderColor: borderColor,
-        );
-    }
+            ),
+          ),
+
+        // 2: Photos section inline
+        KeyedSubtree(
+          key: _photosSectionKey,
+          child: _buildPhotosTab(context, primaryText: primaryText, mutedText: mutedText),
+        ),
+
+        // 3: Lane Vibe section inline
+        KeyedSubtree(
+          key: _vibeSectionKey,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+            child: widget.reviewSection,
+          ),
+        ),
+
+        // 4: Passes section inline
+        KeyedSubtree(
+          key: _passesSectionKey,
+          child: _buildPassesTab(
+            context,
+            cardSurface: cardSurface,
+            primaryText: primaryText,
+            mutedText: mutedText,
+            borderColor: borderColor,
+          ),
+        ),
+      ],
+    );
   }
 
   void _showAllFacilitiesSheet(BuildContext context) {
@@ -1697,7 +1893,7 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
     final visibleFacilities = widget.facilities.take(6).toList();
     final hasMoreFacilities = widget.facilities.length > 6;
     final visibleMenu = _menuItems.take(5).toList();
-    final visibleRooms = _hotelRooms.take(5).toList();
+    final visibleRooms = _hotelRooms;
     final visibleServices = _salonServices.take(5).toList();
     final visibleHighlights = widget.highlightImages.take(4).toList();
     final hasMoreHighlights = widget.highlightImages.length > 4;
@@ -2088,7 +2284,7 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(999),
                   child: InkWell(
-                    onTap: () => setState(() => _selectedTab = 4),
+                    onTap: () => _selectSection(4),
                     borderRadius: BorderRadius.circular(999),
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
@@ -2156,51 +2352,109 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
               ),
             ),
           ],
-          if (widget.frontKind == PlaceFrontKind.hotel && visibleRooms.isNotEmpty) ...[
+          if (widget.frontKind == PlaceFrontKind.hotel) ...[
             const SizedBox(height: 16),
-            _buildCatalogStripHeader(
-              title: context.tr('Rooms & Stays'),
-              onViewAll: () => _selectSection(1),
-              primaryText: primaryText,
-            ),
-            const SizedBox(height: 10),
-            SizedBox(
-              height: 114 + MediaQuery.textScalerOf(context).scale(94),
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: visibleRooms.length + 1,
-                separatorBuilder: (_, __) => const SizedBox(width: 10),
-                itemBuilder: (_, idx) {
-                  if (idx == visibleRooms.length) {
-                    return _buildViewAllStripCard(
-                      subtitle: '${_hotelRooms.length} rooms',
-                      onTap: () => _selectSection(1),
-                      mutedText: mutedText,
-                    );
-                  }
-                  final room = visibleRooms[idx];
-                  final imgs = (room['images'] as List?)?.whereType<String>().toList() ?? const <String>[];
-                  final img = imgs.isNotEmpty ? imgs.first : '';
-                  final name = room['name']?.toString() ?? 'Room';
-                  final price = room['pricePerNight'];
-                  final bed = room['bedType']?.toString() ?? '';
-                  return _buildPreviewSquareCard(
-                    imageUrl: img,
-                    title: name,
-                    subtitle: price is num
-                        ? '₹${price.toStringAsFixed(0)}/night'
-                        : (bed.isNotEmpty ? bed : context.tr('View details')),
-                    subtitleIsPrice: price is num,
-                    fallbackIcon: Icons.bed_outlined,
-                    cardSurface: cardSurface,
-                    primaryText: primaryText,
-                    mutedText: mutedText,
-                    borderColor: borderColor,
-                    onTap: () => _selectSection(1),
-                  );
-                },
+            KeyedSubtree(
+              key: _catalogSectionKey,
+              child: _buildCatalogStripHeader(
+                title: context.tr('Rooms & Stays'),
+                onViewAll: () => widget.onBookPrimary?.call(),
+                primaryText: primaryText,
               ),
             ),
+            const SizedBox(height: 10),
+            if (_hotelRoomsLoading)
+              SizedBox(
+                height: 154,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: 3,
+                  separatorBuilder: (_, __) => const SizedBox(width: 10),
+                  itemBuilder: (_, __) => Container(
+                    width: 164,
+                    decoration: BoxDecoration(
+                      color: cardSurface,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: borderColor),
+                    ),
+                  ),
+                ),
+              )
+            else if (_hotelRoomsFailed)
+              InkWell(
+                onTap: _loadHotelRooms,
+                borderRadius: BorderRadius.circular(14),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: cardSurface,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: borderColor),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.refresh_rounded, size: 18, color: _cafeForest),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          context.tr('Could not load rooms. Tap to retry.'),
+                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: primaryText),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else if (visibleRooms.isEmpty)
+              InkWell(
+                onTap: () => widget.onBookPrimary?.call(),
+                borderRadius: BorderRadius.circular(14),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: cardSurface,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: borderColor),
+                  ),
+                  child: Text(
+                    context.tr('Rooms will appear here once published. Tap to check booking.'),
+                    style: TextStyle(fontSize: 13.5, color: mutedText),
+                  ),
+                ),
+              )
+            else
+              SizedBox(
+                height: 114 + MediaQuery.textScalerOf(context).scale(94),
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: visibleRooms.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 10),
+                  itemBuilder: (_, idx) {
+                    final room = visibleRooms[idx];
+                    final imgs = (room['images'] as List?)?.whereType<String>().toList() ?? const <String>[];
+                    final img = imgs.isNotEmpty ? imgs.first : '';
+                    final name = room['name']?.toString() ?? 'Room';
+                    final price = room['pricePerNight'];
+                    final bed = room['bedType']?.toString() ?? '';
+                    return _buildPreviewSquareCard(
+                      imageUrl: img,
+                      title: name,
+                      subtitle: price is num
+                          ? '₹${price.toStringAsFixed(0)}/night'
+                          : (bed.isNotEmpty ? bed : context.tr('View details')),
+                      subtitleIsPrice: price is num,
+                      fallbackIcon: Icons.bed_outlined,
+                      cardSurface: cardSurface,
+                      primaryText: primaryText,
+                      mutedText: mutedText,
+                      borderColor: borderColor,
+                      onTap: () => widget.onBookPrimary?.call(),
+                    );
+                  },
+                ),
+              ),
           ] else if (widget.frontKind == PlaceFrontKind.salon && visibleServices.isNotEmpty) ...[
             const SizedBox(height: 16),
             _buildCatalogStripHeader(
@@ -2310,7 +2564,7 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
                       color: const Color(0xFFEAF3EE),
                       borderRadius: BorderRadius.circular(14),
                       child: InkWell(
-                        onTap: () => setState(() => _selectedTab = 2),
+                        onTap: () => _selectSection(2),
                         borderRadius: BorderRadius.circular(14),
                         child: Container(
                           width: 126,
@@ -2981,26 +3235,62 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: galleryMedia.length,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 10,
-              childAspectRatio: 1.1,
-            ),
-            itemBuilder: (_, idx) {
-              final url = galleryMedia[idx]['url']?.toString() ?? '';
-              return GestureDetector(
-                onTap: () => widget.onOpenMediaGallery(idx),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: HeyLaneNetworkImage(url: url, fit: BoxFit.cover),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${context.tr('Photos')} (${galleryMedia.length})',
+                  style: TextStyle(
+                    fontFamily: 'Bricolage Grotesque',
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: primaryText,
+                  ),
                 ),
-              );
-            },
+              ),
+              TextButton(
+                onPressed: () => widget.onOpenMediaGallery(0),
+                child: Text(
+                  context.tr('View all'),
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: _cafeForest,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 180,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              itemCount: galleryMedia.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 10),
+              itemBuilder: (_, idx) {
+                final url = galleryMedia[idx]['url']?.toString() ?? '';
+                return GestureDetector(
+                  onTap: () => widget.onOpenMediaGallery(idx),
+                  child: RepaintBoundary(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: SizedBox(
+                        width: 220,
+                        height: 180,
+                        child: HeyLaneNetworkImage(
+                          url: url,
+                          fit: BoxFit.cover,
+                          width: 220,
+                          height: 180,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
           ),
           const SizedBox(height: 16),
           widget.highlightsSection,

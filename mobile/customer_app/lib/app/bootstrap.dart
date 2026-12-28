@@ -5,7 +5,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/services/push_notification_service.dart';
-import 'package:scanloyal_customer/screens/onboarding/opening_animation_screen.dart';
+import 'package:scanloyal_customer/screens/onboarding/welcome_screen.dart';
 import 'package:scanloyal_customer/shell/app_shell_controller.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:drift/native.dart';
@@ -136,16 +136,20 @@ Future<void> bootstrap(AppEnvironment environment, {Widget? rootWidget}) async {
     aOptions: AndroidOptions(resetOnError: true),
   );
   final sessionStore = SecureSessionStore(storage);
-  final api = ApiClient(
+  late final ApiClient api;
+  api = ApiClient(
     environment: environment,
     sessionStore: sessionStore,
     onSessionExpired: () async {
+      // Only redirect to WelcomeScreen if the user was actually in an active
+      // authenticated shell; never replay OpeningAnimationScreen during login
+      // or startup session restoration.
+      if (api.accessToken == null || api.accessToken!.isEmpty) return;
+      api.accessToken = null;
       final nav = AppShellController.shellNavigatorKey.currentState;
       if (nav != null) {
         nav.pushAndRemoveUntil(
-          MaterialPageRoute(
-            builder: (_) => const OpeningAnimationScreen(isReturningUser: false),
-          ),
+          MaterialPageRoute(builder: (_) => const WelcomeScreen()),
           (_) => false,
         );
       }

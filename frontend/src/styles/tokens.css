@@ -20,9 +20,9 @@
   /* ── 2. Accent Saffron (EXCLUSIVELY Loyalty / Points / Coins / Stamps) ── */
   --accent-loyalty: 38 92% 50%;        /* #F59E0B - Saffron */
   --loyalty: 38 92% 50%;
-  --loyalty-foreground: 0 0% 100%;
+  --loyalty-foreground: 26 83% 14%;   /* WCAG AA >= 7:1 contrast on Saffron */
   --loyalty-container: 48 96% 89%;    /* #FEF3C7 - Warm amber tint */
-  --on-loyalty-container: 26 83% 31%; /* #92400E */
+  --on-loyalty-container: 26 83% 24%; /* Darker amber text */
 
   /* ── 3. Typography & Neutrals ── */
   --text-primary: 221 39% 17%;        /* #1F2937 - Charcoal body headings & metrics */
@@ -56,21 +56,21 @@
   --destructive-container: 0 86% 94%;
   --on-destructive-container: 0 74% 42%;
 
-  --status-success: 142 71% 45%;      /* #16A34A - "Paid"/"Delivered" badges only */
-  --success: 142 71% 45%;
+  --status-success: 142 72% 29%;      /* WCAG AA emerald-green for badges/text */
+  --success: 142 72% 29%;
   --success-foreground: 0 0% 100%;
   --success-container: 138 76% 92%;
-  --on-success-container: 144 70% 29%;
+  --on-success-container: 144 70% 22%;
 
   --warning: 38 92% 44%;
-  --warning-foreground: 0 0% 100%;
+  --warning-foreground: 26 83% 14%;   /* WCAG AA contrast on amber */
   --warning-container: 48 96% 89%;
-  --on-warning-container: 32 81% 29%;
+  --on-warning-container: 32 81% 22%;
 
-  --info: 217 91% 60%;
+  --info: 221 83% 47%;
   --info-foreground: 0 0% 100%;
   --info-container: 214 95% 93%;
-  --on-info-container: 224 76% 48%;
+  --on-info-container: 224 76% 36%;
 
   /* ── 6. Chart Series (Harmonized to Emerald & Muted Sequence) ── */
   --chart-1: 165 100% 25%;            /* #007F5F - Primary Emerald */
@@ -95,10 +95,13 @@
   --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.03);
   --shadow-drawer: -8px 0 24px -4px rgba(0, 0, 0, 0.08);
 
-  /* ── Desktop Spacing Scale ── */
+  /* ── Desktop Spacing & Motion Tokens ── */
   --sidebar-width: 248px;
   --topbar-height: 56px;
   --drawer-width: 560px;
+  --duration-fast: 150ms;
+  --duration-normal: 250ms;
+  --focus-ring-width: 2px;
 }
 
 /* ── Dark Mode Token Overrides (WCAG AA Compliant) ── */

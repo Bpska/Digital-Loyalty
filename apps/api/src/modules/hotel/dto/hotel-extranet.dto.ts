@@ -84,13 +84,20 @@ export class UpdateExtraPaxConfigDto {
   @ApiPropertyOptional({ default: 'FLAT' }) @IsOptional() @IsString() feeType?: string;
 }
 
-export class UpdateHourlyStayConfigDto {
+export class HourlyStayTierDto {
+  @ApiProperty({ enum: [3, 6, 12] }) @Type(() => Number) @IsInt() @IsIn([3, 6, 12]) packHours!: number;
   @ApiProperty() @IsBoolean() enabled!: boolean;
-  @ApiPropertyOptional({ default: 3 }) @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(24) packHours?: number;
+  @ApiProperty({ default: 999 }) @Type(() => Number) @IsNumber({ maxDecimalPlaces: 2 }) @Min(0.01) @Max(99999999.99) tariffRate!: number;
+}
+
+export class UpdateHourlyStayConfigDto {
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() enabled?: boolean;
+  @ApiPropertyOptional({ default: 3, enum: [3, 6, 12] }) @IsOptional() @Type(() => Number) @IsInt() @IsIn([3, 6, 12]) packHours?: number;
   @ApiPropertyOptional({ default: '08:00' }) @IsOptional() @Matches(/^(?:[01]\d|2[0-3]):[0-5]\d$/) checkInWindowStart?: string;
   @ApiPropertyOptional({ default: '20:00' }) @IsOptional() @Matches(/^(?:[01]\d|2[0-3]):[0-5]\d$/) checkInWindowEnd?: string;
   @ApiPropertyOptional({ default: 30 }) @IsOptional() @IsInt() @Min(0) @Max(1440) turnaroundBufferMin?: number;
   @ApiPropertyOptional({ default: 999 }) @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0.01) @Max(99999999.99) tariffRate?: number;
+  @ApiPropertyOptional({ type: [HourlyStayTierDto] }) @IsOptional() @IsArray() @ArrayMaxSize(3) @ValidateNested({ each: true }) @Type(() => HourlyStayTierDto) tiers?: HourlyStayTierDto[];
 }
 
 export class UpdateStopSellDto {

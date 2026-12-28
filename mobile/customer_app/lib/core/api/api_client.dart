@@ -107,6 +107,7 @@ final class _AuthInterceptor extends Interceptor {
   final Future<void> Function(TokenPair tokens) setTokens;
   final SessionExpired onSessionExpired;
   Future<String?>? _refreshFuture;
+  bool _handlingExpiry = false;
 
   @override
   Future<void> onError(
@@ -119,6 +120,15 @@ final class _AuthInterceptor extends Interceptor {
         request.extra['authRefreshTried'] == true ||
         request.extra['retriedAfterRefresh'] == true ||
         request.path.endsWith('/auth/refresh')) {
+      handler.next(error);
+      return;
+    }
+
+    final hadAuthHeader = request.headers['Authorization'] != null;
+    final storedRefresh = await sessionStore.readRefreshToken();
+    final hadSession =
+        hadAuthHeader || (storedRefresh != null && storedRefresh.isNotEmpty);
+    if (!hadSession) {
       handler.next(error);
       return;
     }
@@ -137,7 +147,14 @@ final class _AuthInterceptor extends Interceptor {
     }
     if (token == null) {
       await sessionStore.clearSession();
-      await onSessionExpired();
+      if (!_handlingExpiry) {
+        _handlingExpiry = true;
+        try {
+          await onSessionExpired();
+        } finally {
+          _handlingExpiry = false;
+        }
+      }
       handler.next(error);
       return;
     }

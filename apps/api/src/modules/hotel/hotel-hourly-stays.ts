@@ -49,7 +49,7 @@ export function soldOutHourly(message = 'No room is available for the selected t
 
 export function hourlySchedule(config: HotelHourlyStayConfig | null, day: string, checkInTime: string, timeZone: string, packHours?: number): HourlySchedule {
   if (!config?.enabled) return invalidHourly('Hourly stays are disabled for this property.');
-  if (!Number.isInteger(config.packHours) || config.packHours < 1 || config.packHours > 24 || Number(config.tariffRate) <= 0) return invalidHourly('Configure an hourly pack and tariff first.');
+  if (![3, 6, 12].includes(config.packHours) || Number(config.tariffRate) <= 0) return invalidHourly('Configure a 3, 6, or 12 hour pack and tariff first.');
   if (packHours !== undefined && packHours !== config.packHours) return invalidHourly('The hourly pack changed. Select the current pack and try again.');
   const checkInMinute = minuteOfDay(checkInTime);
   if (checkInMinute < minuteOfDay(config.checkInWindowStart) || checkInMinute > minuteOfDay(config.checkInWindowEnd)) {

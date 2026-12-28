@@ -731,7 +731,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
     const todayDateOnly = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
     const hotelProps = allCandidateBizIds.length
       ? await this.prisma.hotelProperty.findMany({
-        where: { businessId: { in: allCandidateBizIds } },
+        where: { businessId: { in: allCandidateBizIds }, status: 'LIVE', listedOnMarketplace: true },
         select: {
           businessId: true,
           hourlyStayConfigs: {
@@ -750,24 +750,37 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
 
     const hotelStayIconsByBizId = new Map<string, Record<string, string>>();
     for (const prop of hotelProps) {
-      const enabledHourly = prop.hourlyStayConfigs || [];
-      const minHourly = enabledHourly
-        .map((c) => ({ hours: Number(c.packHours || 3), rate: Number(c.tariffRate || 0) }))
-        .filter((c) => c.rate > 0)
-        .sort((a, b) => a.rate - b.rate)[0];
+      const enabledHourly = (prop.hourlyStayConfigs || [])
+        .map((c) => ({ packHours: Number(c.packHours || 3), tariffRate: Number(c.tariffRate || 0) }))
+        .filter((c) => [3, 6, 12].includes(c.packHours) && c.tariffRate > 0)
+        .sort((a, b) => a.packHours - b.packHours);
+      const minHourly = [...enabledHourly].sort((a, b) => a.tariffRate - b.tariffRate)[0];
       const minFullDay = (prop.rateDays || [])
         .map((rd) => Number(rd.basePrice || 0))
         .filter((p) => p > 0)
         .sort((a, b) => a - b)[0];
       const existing = hotelStayIconsByBizId.get(prop.businessId);
-      const hasHourly = Boolean(enabledHourly.length > 0 || existing?.stayHourly === 'true');
+      const existingTiers: Array<{ packHours: number; tariffRate: number }> = existing?.hourlyTiers
+        ? (() => { try { return JSON.parse(existing.hourlyTiers); } catch { return []; } })()
+        : [];
+      const tierMap = new Map<number, number>();
+      for (const t of existingTiers) tierMap.set(t.packHours, t.tariffRate);
+      for (const t of enabledHourly) {
+        const prev = tierMap.get(t.packHours);
+        if (prev === undefined || t.tariffRate < prev) tierMap.set(t.packHours, Math.round(t.tariffRate));
+      }
+      const mergedTiers = Array.from(tierMap.entries())
+        .map(([packHours, tariffRate]) => ({ packHours, tariffRate }))
+        .sort((a, b) => a.packHours - b.packHours);
+      const hasHourly = Boolean(mergedTiers.length > 0 || existing?.stayHourly === 'true');
       hotelStayIconsByBizId.set(prop.businessId, {
         stayFullDay: 'true',
         stayHourly: hasHourly ? 'true' : 'false',
+        ...(mergedTiers.length > 0 ? { hourlyTiers: JSON.stringify(mergedTiers) } : {}),
         ...(minHourly
           ? {
-            hourlyPackHours: String(minHourly.hours),
-            hourlyStartingPrice: String(Math.round(minHourly.rate)),
+            hourlyPackHours: String(minHourly.packHours),
+            hourlyStartingPrice: String(Math.round(minHourly.tariffRate)),
           }
           : existing?.hourlyStartingPrice
             ? {
@@ -834,9 +847,11 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
         vibeTags: customTags,
         icons: {
           ...(meta.categoryIcon ? { categoryIcon: String(meta.categoryIcon) } : {}),
-          ...(bType === 'HOTEL'
-            ? (hotelStayIconsByBizId.get(b.businessId) ?? { stayFullDay: 'true', stayHourly: 'false' })
-            : {}),
+          ...(hotelStayIconsByBizId.has(b.businessId)
+            ? hotelStayIconsByBizId.get(b.businessId)!
+            : bType === 'HOTEL'
+              ? { stayFullDay: 'true', stayHourly: 'false' }
+              : {}),
         },
         ...(latitude === undefined || longitude === undefined ? {} : { distanceKm: this.distanceKm(latitude, longitude, coords.lat, coords.lng) }),
       };
@@ -872,9 +887,10 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
         isOpen: null,
         vibeScore: 0,
         vibeTags: [],
-        icons:
-          bType === 'HOTEL'
-            ? (hotelStayIconsByBizId.get(biz.id) ?? { stayFullDay: 'true', stayHourly: 'false' })
+        icons: hotelStayIconsByBizId.has(biz.id)
+          ? hotelStayIconsByBizId.get(biz.id)!
+          : bType === 'HOTEL'
+            ? { stayFullDay: 'true', stayHourly: 'false' }
             : {},
         ...(latitude === undefined || longitude === undefined ? {} : { distanceKm: this.distanceKm(latitude, longitude, coords.lat, coords.lng) }),
       };

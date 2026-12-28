@@ -33,6 +33,8 @@ typedef _RoomDetailSelection = ({
   bool hourlyEnabled,
   int packHours,
   double hourlyTariff,
+  List<({int packHours, double tariffRate})> hourlyTiers,
+  String? stayModeFilter,
   DateTime arrival,
   DateTime departure,
   String mode,
@@ -98,6 +100,8 @@ class HotelBookingSuite extends ConsumerStatefulWidget {
   final Future<void> Function()? onShare;
   final Future<bool> Function()? onToggleSaved;
   final bool preferHourly;
+  final String? stayModeFilter; // 'hourly' | 'full_day' | 'all' | null
+  final int? selectedPackHours;
   final bool reserveTabBarSpace;
   final VoidCallback? onEnquire;
   final Map<String, dynamic> profilePolicies;
@@ -115,6 +119,8 @@ class HotelBookingSuite extends ConsumerStatefulWidget {
     this.onShare,
     this.onToggleSaved,
     this.preferHourly = false,
+    this.stayModeFilter,
+    this.selectedPackHours,
     this.reserveTabBarSpace = false,
     this.onEnquire,
     this.profilePolicies = const {},
@@ -135,6 +141,8 @@ class HotelBookingSuite extends ConsumerStatefulWidget {
        address = null,
        phone = null,
        preferHourly = false,
+       stayModeFilter = null,
+       selectedPackHours = null,
        onShare = null,
        onEnquire = null;
 
@@ -175,6 +183,13 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
   bool _didLoadStayModes = false;
   int _hourlyPackHours = 3;
   double _hourlyTariffRate = 0;
+  List<({int packHours, double tariffRate})> _hourlyTiers = const [];
+
+  String? get _effectiveStayModeFilter =>
+      widget._detail != null ? widget._detail!.stayModeFilter : widget.stayModeFilter;
+
+  bool get _isHourlyOnlyMode => _effectiveStayModeFilter == 'hourly';
+  bool get _isFullDayOnlyMode => _effectiveStayModeFilter == 'full_day';
   String? _propertyCheckIn;
   String? _propertyCheckOut;
   List<String> _propertyAmenities = const [];
@@ -197,11 +212,16 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
       _propertyCheckIn = detail.propertyCheckIn;
       _propertyCheckOut = detail.propertyCheckOut;
       _hourlyEnabled = detail.hourlyEnabled;
-      _hourlyPackHours = detail.packHours;
+      _hourlyTiers = detail.hourlyTiers;
+      _hourlyPackHours = const [3, 6, 12].contains(detail.packHours) ? detail.packHours : 3;
       _hourlyTariffRate = detail.hourlyTariff;
       _checkInDate = detail.arrival;
       _checkOutDate = detail.departure;
-      _stayMode = detail.mode;
+      _stayMode = detail.stayModeFilter == 'hourly'
+          ? 'HOURLY'
+          : detail.stayModeFilter == 'full_day'
+              ? 'NIGHTLY'
+              : detail.mode;
       _hourlyCheckInTime = detail.startTime;
       _adultsCount = detail.adults;
       _roomsCount = detail.rooms;
@@ -315,15 +335,35 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
               .toSet()
               .toList();
           final hourlyRaw = matched['hourlyStayConfigs'] is List ? matched['hourlyStayConfigs'] as List : const [];
-          final enabledHourly = hourlyRaw.whereType<Map>().cast<Map>().where((h) => h['enabled'] == true).toList();
+          final enabledHourly = hourlyRaw
+              .whereType<Map>()
+              .cast<Map>()
+              .where((h) => h['enabled'] == true)
+              .map((h) {
+                final hrs = (h['packHours'] as num?)?.toInt() ?? 0;
+                final rate = double.tryParse(h['tariffRate']?.toString() ?? '0') ?? 0;
+                return (packHours: hrs, tariffRate: rate);
+              })
+              .where((t) => const [3, 6, 12].contains(t.packHours) && t.tariffRate > 0)
+              .toList()
+            ..sort((a, b) => a.packHours.compareTo(b.packHours));
           if (enabledHourly.isNotEmpty) {
-            final h = enabledHourly.first;
             _hourlyEnabled = true;
-            _hourlyPackHours = (h['packHours'] as num?)?.toInt() ?? 3;
-            _hourlyTariffRate = double.tryParse(h['tariffRate']?.toString() ?? '0') ?? 0;
-            if (widget.preferHourly && !_didLoadStayModes) _stayMode = 'HOURLY';
+            _hourlyTiers = enabledHourly;
+            final preferredTier = widget.selectedPackHours != null
+                ? enabledHourly.where((t) => t.packHours == widget.selectedPackHours).firstOrNull
+                : null;
+            final activeTier = preferredTier ?? enabledHourly.first;
+            _hourlyPackHours = activeTier.packHours;
+            _hourlyTariffRate = activeTier.tariffRate;
+            if (_isFullDayOnlyMode) {
+              _stayMode = 'NIGHTLY';
+            } else if ((_isHourlyOnlyMode || widget.preferHourly) && !_didLoadStayModes) {
+              _stayMode = 'HOURLY';
+            }
           } else {
             _hourlyEnabled = false;
+            _hourlyTiers = const [];
             _stayMode = 'NIGHTLY';
           }
           _didLoadStayModes = true;
@@ -341,8 +381,6 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
                   (firstPlan is Map ? (firstPlan['basePrice'] ?? firstPlan['price']) : null) ??
                   (nestedPlan is Map ? (nestedPlan['basePrice'] ?? nestedPlan['price']) : null);
               final price = rawPrice is num ? rawPrice : num.tryParse(rawPrice?.toString() ?? '');
-              final rawDesc = (rt['description'] ?? '').toString();
-              final cleanDesc = rawDesc.replaceAll(RegExp(r'\n?<!--PRICING_CONFIG:.*?-->'), '').trim();
               final ratePlanId = firstPlan is Map
                   ? (firstPlan['ratePlanId'] ?? (nestedPlan is Map ? nestedPlan['id'] : null))
                   : (nestedPlan is Map ? nestedPlan['id'] : null);
@@ -364,34 +402,68 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
 
               final categoryImages = parseImages(rt['mediaAssets'] is List ? rt['mediaAssets'] as List : const []);
               final categoryAmenities = parseAmenities(rt['amenities'] is List ? rt['amenities'] as List : const []);
-              final individualRooms = (rt['rooms'] is List ? rt['rooms'] as List : const []).whereType<Map>().toList();
+              final individualRooms = (rt['rooms'] is List ? rt['rooms'] as List : const [])
+                  .whereType<Map>()
+                  .where((room) => room['status']?.toString().toUpperCase() != 'INACTIVE')
+                  .toList();
 
-              final roomImages = individualRooms.expand((room) {
-                final media = room['mediaAssets'];
-                return room['usesOwnMedia'] == true && media is List
-                    ? parseImages(media)
-                    : const <String>[];
-              });
-              final roomAmenities = individualRooms.map((room) {
-                final amenities = room['amenities'];
-                return parseAmenities(amenities is List ? amenities : const []).toSet();
-              });
-              final sharedAmenities = roomAmenities.isEmpty
-                  ? <String>{}
-                  : roomAmenities.reduce((a, b) => a.intersection(b));
-              expanded.add({
-                'id': rt['id'],
-                'ratePlanId': ratePlanId,
-                'name': rt['name'] ?? '',
-                'description': cleanDesc,
+              final mealPlan = nestedPlan is Map ? nestedPlan['mealPlan'] : rt['mealPlan'];
+              final commonRoomFields = <String, dynamic>{
                 'bedType': rt['bedType'] ?? '',
                 'sizeSqft': rt['sizeSqft'],
+                'view': rt['view'],
+                'smoking': rt['smoking'],
+                'baseOccupancy': rt['baseOccupancy'],
                 'maxAdults': rt['maxAdults'],
+                'maxChildren': rt['maxChildren'],
                 'maxOccupancy': rt['maxOccupancy'],
                 'pricePerNight': price,
-                'images': {...roomImages, ...categoryImages}.toList(),
-                'amenities': {...categoryAmenities, ...sharedAmenities}.toList(),
-              });
+                'mealPlan': mealPlan,
+                'extraAdultCharge': rt['extraAdultCharge'],
+                'extraMattressCharge': rt['extraMattressCharge'],
+                'freeChildAgeCutoff': rt['freeChildAgeCutoff'],
+                'earlyCheckInFee': rt['earlyCheckInFee'],
+                'lateCheckOutFee': rt['lateCheckOutFee'],
+                'feeType': rt['feeType'],
+              };
+
+              if (individualRooms.isNotEmpty) {
+                for (final room in individualRooms) {
+                  final roomMedia = room['mediaAssets'] is List
+                      ? parseImages(room['mediaAssets'] as List)
+                      : const <String>[];
+                  final roomOwnAmenities = room['amenities'] is List
+                      ? parseAmenities(room['amenities'] as List)
+                      : const <String>[];
+                  final roomNum = room['number']?.toString().trim() ?? '';
+                  final catName = (rt['name'] ?? '').toString().trim();
+                  expanded.add({
+                    'id': rt['id'],
+                    'roomId': room['id'],
+                    'roomNumber': roomNum,
+                    'floor': room['floor'],
+                    'categoryName': catName,
+                    'ratePlanId': ratePlanId,
+                    'name': roomNum.isNotEmpty ? 'Room $roomNum' : catName,
+                    'description': '',
+                    ...commonRoomFields,
+                    'images': roomMedia.isNotEmpty ? roomMedia : categoryImages,
+                    'amenities': {...roomOwnAmenities, ...categoryAmenities}.toList(),
+                  });
+                }
+              } else {
+                final catName = (rt['name'] ?? '').toString().trim();
+                expanded.add({
+                  'id': rt['id'],
+                  'categoryName': catName,
+                  'ratePlanId': ratePlanId,
+                  'name': catName,
+                  'description': '',
+                  ...commonRoomFields,
+                  'images': categoryImages,
+                  'amenities': categoryAmenities,
+                });
+              }
             }
             _roomOptions = expanded;
           } else {
@@ -465,22 +537,29 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
       final checkIn = _checkInDate.toIso8601String().substring(0, 10);
       if (hourly && refreshTimes) {
         final slots = await repository.getHourlyStartTimes(
-          propertyId: _propertyId!, roomTypeId: roomTypeId,
-          checkIn: checkIn, roomCount: _roomsCount,
+          propertyId: _propertyId!,
+          roomTypeId: roomTypeId,
+          checkIn: checkIn,
+          roomCount: _roomsCount,
+          packHours: _hourlyPackHours,
         );
         if (!mounted || requestVersion != _quoteRequestVersion) return;
-        setState(() {
-          _availableHourlyStarts = slots;
-          if (slots.isEmpty) {
+        if (slots.isEmpty) {
+          setState(() {
+            _availableHourlyStarts = const [];
             _hourlyCheckInTime = null;
             _isPricing = false;
             _priceError = 'No hourly times are available for this room category and date.';
-          } else if (!slots.contains(_hourlyCheckInTime)) {
-            _hourlyCheckInTime = null;
-            _isPricing = false;
-          }
+          });
+          return;
+        }
+        final resolvedTime = slots.contains(_hourlyCheckInTime)
+            ? _hourlyCheckInTime!
+            : slots.first;
+        setState(() {
+          _availableHourlyStarts = slots;
+          _hourlyCheckInTime = resolvedTime;
         });
-        if (_hourlyCheckInTime == null || slots.isEmpty) return;
       }
       final quote = await repository.getQuote(
         propertyId: _propertyId!,
@@ -710,6 +789,7 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
             room: room, bookingRules: _bookingRules, propertyId: propertyId,
             propertyCheckIn: _propertyCheckIn, propertyCheckOut: _propertyCheckOut,
             hourlyEnabled: _hourlyEnabled, packHours: _hourlyPackHours, hourlyTariff: _hourlyTariffRate,
+            hourlyTiers: _hourlyTiers, stayModeFilter: _effectiveStayModeFilter,
             arrival: _checkInDate, departure: _checkOutDate, mode: _stayMode,
             startTime: _hourlyCheckInTime, adults: _adultsCount, rooms: _roomsCount,
             onBooked: () => booked = true,
@@ -997,6 +1077,8 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
           )),
         ],
         const SizedBox(height: 14),
+        _buildRoomExtraSection(room),
+        const SizedBox(height: 14),
         _buildRoomPolicies(),
       ],
     );
@@ -1028,6 +1110,115 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
     ),
     child: child,
   );
+
+  String _formatMealPlan(Object? raw) {
+    final value = raw?.toString().trim().toUpperCase() ?? '';
+    return switch (value) {
+      'ROOM_ONLY' => context.tr('Room Only'),
+      'BREAKFAST' || 'BB' => context.tr('Breakfast Included'),
+      'HALF_BOARD' || 'HB' => context.tr('Breakfast & Dinner'),
+      'FULL_BOARD' || 'FB' => context.tr('All Meals Included'),
+      _ => value.isEmpty ? '' : value.replaceAll('_', ' '),
+    };
+  }
+
+  String _formatFeeValue(num? value, String? feeType) {
+    if (value == null || value <= 0) return '';
+    if (feeType?.toUpperCase() == 'PERCENT') {
+      final pct = value % 1 == 0 ? value.toInt().toString() : value.toStringAsFixed(1);
+      return '$pct%';
+    }
+    return _catalogMoney(value);
+  }
+
+  Widget _buildRoomExtraSection(Map<String, dynamic> room) {
+    final appearance = context.heyLane;
+    final category = room['categoryName']?.toString().trim() ?? '';
+    final floor = room['floor']?.toString().trim() ?? '';
+    final view = room['view']?.toString().trim() ?? '';
+    final mealPlan = _formatMealPlan(room['mealPlan']);
+    final smoking = room['smoking'];
+    final baseOcc = room['baseOccupancy'] as num?;
+    final maxAdults = room['maxAdults'] as num?;
+    final maxChildren = room['maxChildren'] as num?;
+    final extraAdult = room['extraAdultCharge'] as num?;
+    final extraMattress = room['extraMattressCharge'] as num?;
+    final freeChildAge = room['freeChildAgeCutoff'] as num?;
+    final earlyFee = room['earlyCheckInFee'] as num?;
+    final lateFee = room['lateCheckOutFee'] as num?;
+    final feeType = room['feeType']?.toString();
+
+    final rows = <(IconData, String, String)>[
+      if (category.isNotEmpty)
+        (Icons.category_outlined, context.tr('Room Category'), category),
+      if (floor.isNotEmpty)
+        (Icons.layers_outlined, context.tr('Floor'), floor),
+      if (view.isNotEmpty)
+        (Icons.balcony_outlined, context.tr('Room View'), view),
+      if (mealPlan.isNotEmpty)
+        (Icons.restaurant_outlined, context.tr('Meal Plan'), mealPlan),
+      if (smoking is bool)
+        (
+          smoking ? Icons.smoking_rooms_outlined : Icons.smoke_free_rounded,
+          context.tr('Smoking Policy'),
+          context.tr(smoking ? 'Smoking Allowed' : 'Non-Smoking Room'),
+        ),
+      if (baseOcc != null || maxAdults != null || maxChildren != null)
+        (
+          Icons.groups_outlined,
+          context.tr('Guest Capacity'),
+          [
+            if (baseOcc != null) context.tr('Base: {0}', {'0': baseOcc.toInt()}),
+            if (maxAdults != null) context.tr('Max Adults: {0}', {'0': maxAdults.toInt()}),
+            if (maxChildren != null && maxChildren > 0) context.tr('Max Children: {0}', {'0': maxChildren.toInt()}),
+          ].join(' · '),
+        ),
+      if (extraAdult != null && extraAdult > 0)
+        (Icons.person_add_alt_1_outlined, context.tr('Extra Adult Charge'), '${_catalogMoney(extraAdult)} / ${context.tr('night')}'),
+      if (extraMattress != null && extraMattress > 0)
+        (Icons.single_bed_outlined, context.tr('Extra Mattress / Bed'), '${_catalogMoney(extraMattress)} / ${context.tr('night')}'),
+      if (freeChildAge != null && freeChildAge > 0)
+        (Icons.child_care_outlined, context.tr('Child Policy'), context.tr('Children up to {0} yrs stay free', {'0': freeChildAge.toInt()})),
+      if ((earlyFee != null && earlyFee > 0) || (lateFee != null && lateFee > 0))
+        (
+          Icons.schedule_outlined,
+          context.tr('Early Check-In / Late Check-Out'),
+          [
+            if (earlyFee != null && earlyFee > 0) '${context.tr('Early Check-In')}: ${_formatFeeValue(earlyFee, feeType)}',
+            if (lateFee != null && lateFee > 0) '${context.tr('Late Check-Out')}: ${_formatFeeValue(lateFee, feeType)}',
+          ].join('\n'),
+        ),
+    ];
+
+    if (rows.isEmpty) return const SizedBox.shrink();
+
+    return Material(
+      color: appearance.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(15),
+        side: BorderSide(color: appearance.border),
+      ),
+      child: ExpansionTile(
+        initiallyExpanded: true,
+        tilePadding: const EdgeInsets.symmetric(horizontal: 11),
+        shape: const Border(),
+        collapsedShape: const Border(),
+        leading: Icon(Icons.info_outline_rounded, color: appearance.accent),
+        title: Text(context.tr('Extra Details & Add-Ons'), style: HeyLaneType.title3(color: appearance.text)),
+        children: [
+          for (final (icon, title, value) in rows) ...[
+            Divider(height: 1, indent: 11, endIndent: 11, color: appearance.border),
+            ListTile(
+              dense: true,
+              leading: Icon(icon, size: 19, color: appearance.accent),
+              title: Text(title, style: HeyLaneType.label(color: appearance.text)),
+              subtitle: Text(value, style: HeyLaneType.bodyS(color: appearance.secondaryText)),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 
   Widget _buildRoomPolicies() {
     final appearance = context.heyLane;
@@ -1326,7 +1517,7 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
             Expanded(child: Text(context.tr(roomDetails ? 'Choose Your Stay' : 'Select Your Stay'), style: HeyLaneType.title2(color: appearance.text))),
           ],
         ),
-        if (roomDetails) ...[
+        if (roomDetails && !_isHourlyOnlyMode && !_isFullDayOnlyMode) ...[
           const SizedBox(height: 10),
           Row(
             children: [
@@ -1363,6 +1554,70 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
             ],
           ),
         ],
+        if (hourly && _hourlyTiers.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Text(
+            context.tr('Choose stay duration'),
+            style: HeyLaneType.label(color: appearance.text),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              for (var i = 0; i < _hourlyTiers.length; i++) ...[
+                if (i > 0) const SizedBox(width: 8),
+                Expanded(
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () {
+                      final tier = _hourlyTiers[i];
+                      if (_hourlyPackHours == tier.packHours) return;
+                      _changeStay(() {
+                        _hourlyPackHours = tier.packHours;
+                        _hourlyTariffRate = tier.tariffRate;
+                      });
+                    },
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+                      decoration: BoxDecoration(
+                        color: _hourlyPackHours == _hourlyTiers[i].packHours
+                            ? appearance.accent.withValues(alpha: 0.12)
+                            : appearance.surface,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: _hourlyPackHours == _hourlyTiers[i].packHours
+                              ? appearance.accent
+                              : appearance.border,
+                          width: _hourlyPackHours == _hourlyTiers[i].packHours ? 1.6 : 1,
+                        ),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            _catalogMoney(_hourlyTiers[i].tariffRate),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: HeyLaneType.label(
+                              color: _hourlyPackHours == _hourlyTiers[i].packHours
+                                  ? appearance.accent
+                                  : appearance.text,
+                            ).copyWith(fontWeight: FontWeight.w800),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${_hourlyTiers[i].packHours}Hrs',
+                            style: HeyLaneType.caption(color: appearance.muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
         const SizedBox(height: 9),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1382,7 +1637,9 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
               flex: hourly ? 4 : 3,
               child: _stayFilter(
                 icon: Icons.people_outline_rounded,
-                label: context.tr(_adultsCount == 1 ? '{0} Guest' : '{0} Guests', {'0': _adultsCount}),
+                label: _roomsCount > 1
+                    ? '${context.tr(_adultsCount == 1 ? '{0} Guest' : '{0} Guests', {'0': _adultsCount})} · $_roomsCount ${context.tr('Rooms')}'
+                    : context.tr(_adultsCount == 1 ? '{0} Guest' : '{0} Guests', {'0': _adultsCount}),
                 onTap: _editGuests,
               ),
             ),
@@ -1503,7 +1760,14 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
             children: [
               Icon(icon, color: appearance.accent, size: 17),
               const SizedBox(width: 4),
-              Expanded(child: Text(label, style: HeyLaneType.caption(color: appearance.text), maxLines: 2)),
+              Expanded(
+                child: Text(
+                  label,
+                  style: HeyLaneType.caption(color: appearance.text).copyWith(fontWeight: FontWeight.w600),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
               if (onTap != null) Icon(Icons.expand_more_rounded, size: 15, color: appearance.accent),
             ],
           ),
@@ -1527,9 +1791,17 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(context.tr('Guests and rooms'), style: HeyLaneType.title2(color: context.heyLane.text)),
+                const SizedBox(height: 12),
                 _guestStepper('Adult', 'Adults', adults, 10, (value) => update(() => adults = value)),
                 _guestStepper('Room', 'Rooms', rooms, 5, (value) => update(() => rooms = value)),
-                FilledButton(onPressed: () => Navigator.pop(context, (adults, rooms)), child: Text(context.tr('Apply'))),
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: () => Navigator.pop(context, (adults, rooms)),
+                    child: Text(context.tr('Apply')),
+                  ),
+                ),
               ],
             ),
           ),
@@ -1577,17 +1849,27 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
     final selected = _selectedRoomIndex == entry.key;
     final hasRatePlan = room['ratePlanId']?.toString().isNotEmpty == true;
     return _HotelRoomTile(
-      key: ValueKey('hotel-room-${room['id']}'),
+      key: ValueKey('hotel-room-${room['roomId'] ?? room['id']}'),
       name: _roomName(room),
       room: room,
       selected: selected,
       hourly: _stayMode == 'HOURLY',
-      hourlyRate: _hourlyEnabled && hasRatePlan && _hourlyTariffRate > 0 ? _hourlyTariffRate : null,
+      hourlyRate: !_isFullDayOnlyMode && _hourlyEnabled && hasRatePlan && _hourlyTariffRate > 0 ? _hourlyTariffRate : null,
       packHours: _hourlyPackHours,
-      nightlyRate: hasRatePlan ? room['pricePerNight'] as num? : null,
+      hourlyTiers: !_isFullDayOnlyMode && _hourlyEnabled && hasRatePlan ? _hourlyTiers : const [],
+      nightlyRate: !_isHourlyOnlyMode && hasRatePlan ? room['pricePerNight'] as num? : null,
+      hideFullDay: _isHourlyOnlyMode,
       liveTotal: selected ? _priceQuote?.grandTotal : null,
       onOpen: () => _openRoom(entry.key),
       onSelect: () => _selectRoom(entry.key),
+      onSelectTier: (tier) {
+        _changeStay(() {
+          _selectedRoomIndex = entry.key;
+          _stayMode = 'HOURLY';
+          _hourlyPackHours = tier.packHours;
+          _hourlyTariffRate = tier.tariffRate;
+        });
+      },
     );
   }
 
@@ -2115,10 +2397,13 @@ class _HotelRoomTile extends StatelessWidget {
     required this.hourly,
     required this.hourlyRate,
     required this.packHours,
+    this.hourlyTiers = const [],
     required this.nightlyRate,
+    this.hideFullDay = false,
     required this.liveTotal,
     required this.onOpen,
     required this.onSelect,
+    this.onSelectTier,
   });
 
   final String name;
@@ -2127,10 +2412,13 @@ class _HotelRoomTile extends StatelessWidget {
   final bool hourly;
   final num? hourlyRate;
   final int packHours;
+  final List<({int packHours, double tariffRate})> hourlyTiers;
   final num? nightlyRate;
+  final bool hideFullDay;
   final num? liveTotal;
   final VoidCallback onOpen;
   final VoidCallback onSelect;
+  final ValueChanged<({int packHours, double tariffRate})>? onSelectTier;
 
   @override
   Widget build(BuildContext context) {
@@ -2185,170 +2473,222 @@ class _HotelRoomTile extends StatelessWidget {
       ],
     );
 
-    final rates = Wrap(
-      spacing: 10,
-      runSpacing: 5,
-      children: [
-        if (hourlyRate != null)
-          _rate(
+    final priceBoxes = <Widget>[
+      if (hourlyTiers.isNotEmpty)
+        for (final tier in hourlyTiers)
+          Expanded(
+            child: _priceBox(
+              context,
+              amount: selected && hourly && packHours == tier.packHours && liveTotal != null
+                  ? liveTotal
+                  : tier.tariffRate,
+              label: '${tier.packHours}Hrs',
+              highlighted: selected && hourly && packHours == tier.packHours,
+              onTap: onSelectTier != null ? () => onSelectTier!(tier) : onOpen,
+            ),
+          )
+      else if (hourlyRate != null)
+        Expanded(
+          child: _priceBox(
             context,
-            context.tr('Hourly'),
-            hourly && liveTotal != null ? liveTotal : hourlyRate,
-            hourly && liveTotal != null
-                ? context.tr('Total')
-                : context.tr('/ {0} hr', {'0': packHours}),
-            highlighted: hourly,
+            amount: selected && hourly && liveTotal != null ? liveTotal : hourlyRate,
+            label: '${packHours}Hrs',
+            highlighted: selected && hourly,
+            onTap: onOpen,
           ),
-        _rate(
-          context,
-          context.tr('Full Day'),
-          !hourly && liveTotal != null ? liveTotal : nightlyRate,
-          !hourly && liveTotal != null
-              ? context.tr('Total')
-              : context.tr('From / night'),
-          highlighted: !hourly,
         ),
-      ],
-    );
+      if (!hideFullDay && nightlyRate != null)
+        Expanded(
+          child: _priceBox(
+            context,
+            amount: selected && !hourly && liveTotal != null ? liveTotal : nightlyRate,
+            label: context.tr('Full Day'),
+            highlighted: selected && !hourly,
+            onTap: onSelect,
+          ),
+        ),
+    ];
 
     return Material(
       color: appearance.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(17),
+        borderRadius: BorderRadius.circular(18),
         side: BorderSide(
           color: selected ? appearance.accent : appearance.border,
-          width: selected ? 1.4 : 1,
+          width: selected ? 1.8 : 1,
         ),
       ),
+      elevation: 0,
       child: InkWell(
         onTap: onOpen,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final wide =
-                  constraints.maxWidth >=
-                  MediaQuery.textScalerOf(context).scale(520);
-              final photo = ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: SizedBox(
-                  width: wide ? 140 : 82,
-                  height: wide ? 112 : 82,
-                  child: photos.isNotEmpty
-                      ? HeyLaneNetworkImage(
-                          url: photos.first,
-                          fit: BoxFit.cover,
-                          fallbackIcon: HeyLaneIconName.catStay,
-                        )
-                      : ColoredBox(
-                          color: appearance.surfaceMuted,
-                          child: Icon(
-                            Icons.bed_outlined,
-                            size: 29,
-                            color: appearance.muted,
-                          ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Large full-width hero photo banner (reference-style card)
+            SizedBox(
+              height: 205,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (photos.isNotEmpty)
+                    PageView.builder(
+                      itemCount: photos.length,
+                      itemBuilder: (_, idx) => HeyLaneNetworkImage(
+                        url: photos[idx],
+                        fit: BoxFit.cover,
+                        fallbackIcon: HeyLaneIconName.catStay,
+                      ),
+                    )
+                  else
+                    ColoredBox(
+                      color: appearance.surfaceMuted,
+                      child: Center(
+                        child: Icon(
+                          Icons.bed_outlined,
+                          size: 44,
+                          color: appearance.muted,
                         ),
-                ),
-              );
-              final selectRoom = IconButton(
-                tooltip: selected
-                    ? context.tr('Selected room')
-                    : context.tr('Select {0}', {'0': name}),
-                onPressed: selected ? null : onSelect,
-                color: appearance.muted,
-                disabledColor: appearance.accent,
-                icon: Icon(
-                  selected
-                      ? Icons.radio_button_checked_rounded
-                      : Icons.radio_button_unchecked_rounded,
-                ),
-              );
-              if (wide) {
-                return Row(
-                  children: [
-                    photo,
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          description,
-                          if (amenities.isNotEmpty) ...[
-                            const SizedBox(height: 8),
-                            amenityLabels,
-                          ],
-                        ],
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Flexible(child: rates),
-                    selectRoom,
-                  ],
-                );
-              }
-              return Column(
+                  // Photo count badge (bottom-right)
+                  if (photos.length > 1)
+                    Positioned(
+                      bottom: 10,
+                      right: 10,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.62),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.photo_library_outlined,
+                              size: 12,
+                              color: Colors.white,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              '${photos.length}',
+                              style: const TextStyle(
+                                fontFamily: 'Geist',
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+
+            // Room details & bordered side-by-side price boxes
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      photo,
-                      const SizedBox(width: 10),
                       Expanded(child: description),
-                      selectRoom,
+                      const SizedBox(width: 8),
+                      InkWell(
+                        onTap: onOpen,
+                        borderRadius: BorderRadius.circular(8),
+                        child: Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: appearance.border),
+                          ),
+                          child: Icon(
+                            Icons.info_outline_rounded,
+                            size: 18,
+                            color: appearance.text,
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                   if (amenities.isNotEmpty) ...[
                     const SizedBox(height: 10),
                     amenityLabels,
                   ],
-                  const SizedBox(height: 10),
-                  rates,
+                  if (priceBoxes.isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        for (var i = 0; i < priceBoxes.length; i++) ...[
+                          if (i > 0) const SizedBox(width: 8),
+                          priceBoxes[i],
+                        ],
+                      ],
+                    ),
+                  ],
                 ],
-              );
-            },
-          ),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _rate(
-    BuildContext context,
-    String label,
-    num? amount,
-    String unit, {
+  Widget _priceBox(
+    BuildContext context, {
+    required num? amount,
+    required String label,
     required bool highlighted,
+    required VoidCallback onTap,
   }) {
     final appearance = context.heyLane;
-    final style = HeyLaneType.bodyS(color: appearance.muted);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: highlighted ? appearance.selection : appearance.surfaceMuted,
-            borderRadius: BorderRadius.circular(7),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-            child: Text(
-              label,
-              style: HeyLaneType.bodyS(
-                color: highlighted ? appearance.accent : appearance.text,
+    return Material(
+      color: highlighted ? appearance.selection : appearance.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(
+          color: highlighted ? appearance.accent : appearance.border,
+          width: highlighted ? 1.5 : 1,
+        ),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                amount != null ? _catalogMoney(amount) : '—',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: HeyLaneType.title3(
+                  color: highlighted ? appearance.accent : appearance.text,
+                ).copyWith(fontWeight: FontWeight.w800),
               ),
-            ),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: HeyLaneType.bodyS(color: appearance.muted),
+              ),
+            ],
           ),
         ),
-        Text(
-          amount == null ? context.tr('Check rate') : _catalogMoney(amount),
-          style: HeyLaneType.title3(
-            color: highlighted ? appearance.accent : appearance.text,
-          ),
-        ),
-        if (amount != null) Text(unit, style: style),
-      ],
+      ),
     );
   }
 }
