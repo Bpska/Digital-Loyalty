@@ -1,0 +1,11 @@
+/
+/bhubaneswar/
+/cafes-restaurants/
+/get-app/
+/hotels/
+/lane-maps/
+/lane-vibes/
+/privacy/
+/rides/
+/safety/
+/terms/

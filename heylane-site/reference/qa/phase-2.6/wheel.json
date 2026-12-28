@@ -1,0 +1,24 @@
+{
+  "native": {
+    "lerp 0.1 (before)": {
+      "refreshHz": 144,
+      "firstMoveMs": 25,
+      "t50": 134,
+      "t90": 403,
+      "t99": 773,
+      "notchFinal": 500,
+      "streamSentPx": 3600,
+      "streamLagAt100msPx": 140
+    },
+    "duration 1.0 + easeOutExpo (after)": {
+      "refreshHz": 144,
+      "firstMoveMs": 27,
+      "t50": 122,
+      "t90": 353,
+      "t99": 671,
+      "notchFinal": 500,
+      "streamSentPx": 3600,
+      "streamLagAt100msPx": 118
+    }
+  }
+}

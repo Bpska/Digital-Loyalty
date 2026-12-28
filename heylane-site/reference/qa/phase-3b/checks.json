@@ -1,0 +1,1602 @@
+{
+  "customer:home": {
+    "360": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "390": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "surface": "customer",
+    "path": "/",
+    "title": "HeyLane | Your neighbourhood. All connected.",
+    "h1": [
+      "Your city\nremembers you"
+    ],
+    "description": "Discover local businesses, earn eligible rewards and enjoy membership benefits with HeyLane. Launching in Bhubaneswar, Odisha.",
+    "canonical": "https://heylane.com/",
+    "robots": "noindex, nofollow",
+    "h1Count": 1,
+    "sitemap": {
+      "title": "HeyLane | Your neighbourhood. All connected.",
+      "h1": "Your neighbourhood.All connected.",
+      "description": "Discover local businesses, earn eligible rewards and enjoy membership benefits with HeyLane. Launching in Bhubaneswar, Odisha.",
+      "indexing": "Index only after production launch approval"
+    },
+    "titleMatch": true,
+    "h1Match": false,
+    "descMatch": true,
+    "todo": 0,
+    "banned": [],
+    "demos": 3,
+    "maxRunningDemos": 1
+  },
+  "customer:discover": {
+    "360": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "390": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "surface": "customer",
+    "path": "/discover/",
+    "title": "Discover your neighbourhood | HeyLane",
+    "h1": [
+      "Everyday places. New possibilities"
+    ],
+    "description": "Explore cafés, restaurants, accommodation, grocery shops, pharmacies, clinics and salons in one connected ecosystem.",
+    "canonical": "https://heylane.com/discover/",
+    "robots": "noindex, nofollow",
+    "h1Count": 1,
+    "sitemap": {
+      "title": "Discover your neighbourhood | HeyLane",
+      "h1": "Everyday places.New possibilities.",
+      "description": "Explore cafés, restaurants, accommodation, grocery shops, pharmacies, clinics and salons in one connected ecosystem.",
+      "indexing": "Index only after production launch approval"
+    },
+    "titleMatch": true,
+    "h1Match": true,
+    "descMatch": true,
+    "todo": 0,
+    "banned": [],
+    "demos": 1,
+    "maxRunningDemos": 1
+  },
+  "customer:rewards": {
+    "360": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "390": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "surface": "customer",
+    "path": "/rewards/",
+    "title": "Points, rewards & membership passes | HeyLane",
+    "h1": [
+      "Your regular places. More rewarding"
+    ],
+    "description": "Understand business-specific points, rewards and membership passes. Choose benefits from participating local businesses.",
+    "canonical": "https://heylane.com/rewards/",
+    "robots": "noindex, nofollow",
+    "h1Count": 1,
+    "sitemap": {
+      "title": "Points, rewards & membership passes | HeyLane",
+      "h1": "Your regular places.More rewarding.",
+      "description": "Understand business-specific points, rewards and membership passes. Choose benefits from participating local businesses.",
+      "indexing": "Index only after production launch approval"
+    },
+    "titleMatch": true,
+    "h1Match": true,
+    "descMatch": true,
+    "todo": 0,
+    "banned": [],
+    "demos": 2,
+    "maxRunningDemos": 1
+  },
+  "customer:lane-maps": {
+    "360": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "390": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "surface": "customer",
+    "path": "/lane-maps/",
+    "title": "Lane Maps | Local discovery in Bhubaneswar",
+    "h1": [
+      "Your next favourite. Closer than you think"
+    ],
+    "description": "Explore participating businesses near you in Bhubaneswar with Lane Maps. Discover a place and message the business directly.",
+    "canonical": "https://heylane.com/lane-maps/",
+    "robots": "noindex, nofollow",
+    "h1Count": 1,
+    "sitemap": {
+      "title": "Lane Maps | Local discovery in Bhubaneswar",
+      "h1": "Your next favourite.Closer than you think.",
+      "description": "Explore participating businesses near you in Bhubaneswar with Lane Maps. Discover a place and message the business directly.",
+      "indexing": "Index only after production launch approval"
+    },
+    "titleMatch": true,
+    "h1Match": true,
+    "descMatch": true,
+    "todo": 0,
+    "banned": [],
+    "demos": 2,
+    "maxRunningDemos": 1
+  },
+  "customer:lane-vibes": {
+    "360": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "390": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "surface": "customer",
+    "path": "/lane-vibes/",
+    "title": "Lane Vibes | Familiar opinions, better local choices",
+    "h1": [
+      "Familiar opinions. Your kind of place"
+    ],
+    "description": "Discover businesses through contacts-first vibe ratings, with all community reviews available too.",
+    "canonical": "https://heylane.com/lane-vibes/",
+    "robots": "noindex, nofollow",
+    "h1Count": 1,
+    "sitemap": {
+      "title": "Lane Vibes | Familiar opinions, better local choices",
+      "h1": "Familiar opinions.Your kind of place.",
+      "description": "Discover businesses through contacts-first vibe ratings, with all community reviews available too.",
+      "indexing": "Index only after production launch approval"
+    },
+    "titleMatch": true,
+    "h1Match": true,
+    "descMatch": true,
+    "todo": 0,
+    "banned": [],
+    "demos": 2,
+    "maxRunningDemos": 1
+  },
+  "customer:rides": {
+    "360": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "390": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "surface": "customer",
+    "path": "/rides/",
+    "title": "HeyLane Rides | A new way around your neighbourhood",
+    "h1": [
+      "More of your city. Less getting in the way"
+    ],
+    "description": "Explore planned auto and bike rides, clear fare details and in-ride safety tools from HeyLane in Bhubaneswar.",
+    "canonical": "https://heylane.com/rides/",
+    "robots": "noindex, nofollow",
+    "h1Count": 1,
+    "sitemap": {
+      "title": "HeyLane Rides | A new way around your neighbourhood",
+      "h1": "More of your city.Less getting in the way.",
+      "description": "Explore planned auto and bike rides, clear fare details and in-ride safety tools from HeyLane in Bhubaneswar.",
+      "indexing": "Index only after production launch approval"
+    },
+    "titleMatch": true,
+    "h1Match": true,
+    "descMatch": true,
+    "todo": 0,
+    "banned": [],
+    "demos": 1,
+    "maxRunningDemos": 1
+  },
+  "customer:safety": {
+    "360": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "390": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "surface": "customer",
+    "path": "/safety/",
+    "title": "Ride safety tools | HeyLane",
+    "h1": [
+      "Help should stay within reach"
+    ],
+    "description": "Explore planned SOS, trip sharing and trusted-contact tools in the HeyLane ride experience.",
+    "canonical": "https://heylane.com/safety/",
+    "robots": "noindex, nofollow",
+    "h1Count": 1,
+    "sitemap": {
+      "title": "Ride safety tools | HeyLane",
+      "h1": "Help should staywithin reach.",
+      "description": "Explore planned SOS, trip sharing and trusted-contact tools in the HeyLane ride experience.",
+      "indexing": "Index only after production launch approval"
+    },
+    "titleMatch": true,
+    "h1Match": true,
+    "descMatch": true,
+    "todo": 0,
+    "banned": [],
+    "demos": 2,
+    "maxRunningDemos": 1
+  },
+  "customer:get-app": {
+    "360": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "390": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "surface": "customer",
+    "path": "/get-app/",
+    "title": "HeyLane app availability | Bhubaneswar, Odisha",
+    "h1": [
+      "Your neighbourhood. Coming together"
+    ],
+    "description": "Check official app access and the HeyLane rollout, starting in Bhubaneswar and expanding across Odisha within one year.",
+    "canonical": "https://heylane.com/get-app/",
+    "robots": "noindex, nofollow",
+    "h1Count": 1,
+    "sitemap": {
+      "title": "HeyLane app availability | Bhubaneswar, Odisha",
+      "h1": "Your neighbourhood.Coming together.",
+      "description": "Check official app access and the HeyLane rollout, starting in Bhubaneswar and expanding across Odisha within one year.",
+      "indexing": "noindex"
+    },
+    "titleMatch": true,
+    "h1Match": true,
+    "descMatch": true,
+    "todo": 0,
+    "banned": [],
+    "demos": 1,
+    "maxRunningDemos": 1
+  },
+  "customer:bhubaneswar": {
+    "360": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "390": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "surface": "customer",
+    "path": "/bhubaneswar/",
+    "title": "HeyLane in Bhubaneswar, Odisha, India",
+    "h1": [
+      "Local businesses. Stronger neighbourhoods"
+    ],
+    "description": "A connected local ecosystem for Bhubaneswar: discover businesses, rewards, membership programmes and familiar opinions.",
+    "canonical": "https://heylane.com/bhubaneswar/",
+    "robots": "noindex, nofollow",
+    "h1Count": 1,
+    "sitemap": {
+      "title": "HeyLane in Bhubaneswar, Odisha, India",
+      "h1": "Local businesses.Stronger neighbourhoods.",
+      "description": "A connected local ecosystem for Bhubaneswar: discover businesses, rewards, membership programmes and familiar opinions.",
+      "indexing": "Index only after production launch approval"
+    },
+    "titleMatch": true,
+    "h1Match": true,
+    "descMatch": true,
+    "todo": 0,
+    "banned": [],
+    "demos": 1,
+    "maxRunningDemos": 1
+  },
+  "customer:discover-cafes": {
+    "360": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "390": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "surface": "customer",
+    "path": "/discover/cafes/",
+    "title": "Cafés in Bhubaneswar | HeyLane",
+    "h1": [
+      "Your coffee spot. Your kind of people"
+    ],
+    "description": "Your coffee spot. Your kind of people. Explore participating cafés through Lane Maps, Lane Vibes and direct conversations.",
+    "canonical": "https://heylane.com/discover/cafes/",
+    "robots": "noindex, nofollow",
+    "h1Count": 1,
+    "sitemap": {
+      "title": "Cafés in Bhubaneswar | HeyLane",
+      "h1": "Your coffee spot. Your kind of people.",
+      "description": "Your coffee spot. Your kind of people. Explore participating cafés through Lane Maps, Lane Vibes and direct conversations.",
+      "indexing": "Index only after production launch approval"
+    },
+    "titleMatch": true,
+    "h1Match": true,
+    "descMatch": true,
+    "todo": 0,
+    "banned": [],
+    "demos": 2,
+    "maxRunningDemos": 1
+  },
+  "customer:discover-restaurants": {
+    "360": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "390": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "surface": "customer",
+    "path": "/discover/restaurants/",
+    "title": "Restaurants in Bhubaneswar | HeyLane",
+    "h1": [
+      "Good food, with people who get you"
+    ],
+    "description": "Good food, with people who get you. Explore participating restaurants through Lane Maps, Lane Vibes and direct conversations.",
+    "canonical": "https://heylane.com/discover/restaurants/",
+    "robots": "noindex, nofollow",
+    "h1Count": 1,
+    "sitemap": {
+      "title": "Restaurants in Bhubaneswar | HeyLane",
+      "h1": "Good food, with people who get you.",
+      "description": "Good food, with people who get you. Explore participating restaurants through Lane Maps, Lane Vibes and direct conversations.",
+      "indexing": "Index only after production launch approval"
+    },
+    "titleMatch": true,
+    "h1Match": true,
+    "descMatch": true,
+    "todo": 0,
+    "banned": [],
+    "demos": 2,
+    "maxRunningDemos": 1
+  },
+  "customer:discover-accommodation": {
+    "360": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "390": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "surface": "customer",
+    "path": "/discover/accommodation/",
+    "title": "Accommodation in Bhubaneswar | HeyLane",
+    "h1": [
+      "Find a stay that feels right"
+    ],
+    "description": "Find a stay that feels right. Explore participating accommodation through Lane Maps, Lane Vibes and direct conversations.",
+    "canonical": "https://heylane.com/discover/accommodation/",
+    "robots": "noindex, nofollow",
+    "h1Count": 1,
+    "sitemap": {
+      "title": "Accommodation in Bhubaneswar | HeyLane",
+      "h1": "Find a stay that feels right.",
+      "description": "Find a stay that feels right. Explore participating accommodation through Lane Maps, Lane Vibes and direct conversations.",
+      "indexing": "Index only after production launch approval"
+    },
+    "titleMatch": true,
+    "h1Match": true,
+    "descMatch": true,
+    "todo": 0,
+    "banned": [],
+    "demos": 2,
+    "maxRunningDemos": 1
+  },
+  "customer:discover-grocery-kirana": {
+    "360": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "390": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "surface": "customer",
+    "path": "/discover/grocery-kirana/",
+    "title": "Grocery & Kirana in Bhubaneswar | HeyLane",
+    "h1": [
+      "Everyday essentials. Familiar faces"
+    ],
+    "description": "Everyday essentials. Familiar faces. Explore participating grocery & kirana through Lane Maps, Lane Vibes and direct conversations.",
+    "canonical": "https://heylane.com/discover/grocery-kirana/",
+    "robots": "noindex, nofollow",
+    "h1Count": 1,
+    "sitemap": {
+      "title": "Grocery & Kirana in Bhubaneswar | HeyLane",
+      "h1": "Everyday essentials. Familiar faces.",
+      "description": "Everyday essentials. Familiar faces. Explore participating grocery & kirana through Lane Maps, Lane Vibes and direct conversations.",
+      "indexing": "Index only after production launch approval"
+    },
+    "titleMatch": true,
+    "h1Match": true,
+    "descMatch": true,
+    "todo": 0,
+    "banned": [],
+    "demos": 2,
+    "maxRunningDemos": 1
+  },
+  "customer:discover-pharmacies": {
+    "360": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "390": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "surface": "customer",
+    "path": "/discover/pharmacies/",
+    "title": "Pharmacies in Bhubaneswar | HeyLane",
+    "h1": [
+      "Know the local pharmacy before you visit"
+    ],
+    "description": "Know the local pharmacy before you visit. Explore participating pharmacies through Lane Maps, Lane Vibes and direct conversations.",
+    "canonical": "https://heylane.com/discover/pharmacies/",
+    "robots": "noindex, nofollow",
+    "h1Count": 1,
+    "sitemap": {
+      "title": "Pharmacies in Bhubaneswar | HeyLane",
+      "h1": "Know the local pharmacy before you visit.",
+      "description": "Know the local pharmacy before you visit. Explore participating pharmacies through Lane Maps, Lane Vibes and direct conversations.",
+      "indexing": "Index only after production launch approval"
+    },
+    "titleMatch": true,
+    "h1Match": true,
+    "descMatch": true,
+    "todo": 0,
+    "banned": [],
+    "demos": 2,
+    "maxRunningDemos": 1
+  },
+  "customer:discover-clinics": {
+    "360": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "390": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "surface": "customer",
+    "path": "/discover/clinics/",
+    "title": "Clinics in Bhubaneswar | HeyLane",
+    "h1": [
+      "Find a clinic. Start a conversation"
+    ],
+    "description": "Find a clinic. Start a conversation. Explore participating clinics through Lane Maps, Lane Vibes and direct conversations.",
+    "canonical": "https://heylane.com/discover/clinics/",
+    "robots": "noindex, nofollow",
+    "h1Count": 1,
+    "sitemap": {
+      "title": "Clinics in Bhubaneswar | HeyLane",
+      "h1": "Find a clinic. Start a conversation.",
+      "description": "Find a clinic. Start a conversation. Explore participating clinics through Lane Maps, Lane Vibes and direct conversations.",
+      "indexing": "Index only after production launch approval"
+    },
+    "titleMatch": true,
+    "h1Match": true,
+    "descMatch": true,
+    "todo": 0,
+    "banned": [],
+    "demos": 2,
+    "maxRunningDemos": 1
+  },
+  "customer:discover-salons": {
+    "360": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "390": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "surface": "customer",
+    "path": "/discover/salons/",
+    "title": "Salons in Bhubaneswar | HeyLane",
+    "h1": [
+      "Find your look. Find your people"
+    ],
+    "description": "Find your look. Find your people. Explore participating salons through Lane Maps, Lane Vibes and direct conversations.",
+    "canonical": "https://heylane.com/discover/salons/",
+    "robots": "noindex, nofollow",
+    "h1Count": 1,
+    "sitemap": {
+      "title": "Salons in Bhubaneswar | HeyLane",
+      "h1": "Find your look. Find your people.",
+      "description": "Find your look. Find your people. Explore participating salons through Lane Maps, Lane Vibes and direct conversations.",
+      "indexing": "Index only after production launch approval"
+    },
+    "titleMatch": true,
+    "h1Match": true,
+    "descMatch": true,
+    "todo": 0,
+    "banned": [],
+    "demos": 2,
+    "maxRunningDemos": 1
+  },
+  "customer:privacy": {
+    "360": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "390": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "surface": "customer",
+    "path": "/privacy/",
+    "title": "Website privacy | HeyLane",
+    "h1": [
+      "Website privacy"
+    ],
+    "description": "How this HeyLane marketing website handles your data and choices.",
+    "canonical": "https://heylane.com/privacy/",
+    "robots": "noindex, nofollow",
+    "h1Count": 1,
+    "sitemap": {
+      "title": "Website privacy | HeyLane",
+      "h1": "Website privacy",
+      "description": "How this HeyLane marketing website handles your data and choices.",
+      "indexing": "noindex"
+    },
+    "titleMatch": true,
+    "h1Match": true,
+    "descMatch": true,
+    "todo": 0,
+    "banned": [],
+    "demos": 0,
+    "maxRunningDemos": 0
+  },
+  "customer:terms": {
+    "360": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "390": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "surface": "customer",
+    "path": "/terms/",
+    "title": "Website terms | HeyLane",
+    "h1": [
+      "Website terms"
+    ],
+    "description": "Terms for using this HeyLane marketing website and its illustrative previews.",
+    "canonical": "https://heylane.com/terms/",
+    "robots": "noindex, nofollow",
+    "h1Count": 1,
+    "sitemap": {
+      "title": "Website terms | HeyLane",
+      "h1": "Website terms",
+      "description": "Terms for using this HeyLane marketing website and its illustrative previews.",
+      "indexing": "noindex"
+    },
+    "titleMatch": true,
+    "h1Match": true,
+    "descMatch": true,
+    "todo": 0,
+    "banned": [],
+    "demos": 0,
+    "maxRunningDemos": 0
+  },
+  "business:home": {
+    "360": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "390": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "surface": "business",
+    "path": "/",
+    "title": "HeyLane Business | Run your business. Build the next visit.",
+    "h1": [
+      "First visit.\nFifth visit.\nFiftieth."
+    ],
+    "description": "Billing, inventory, industry tools, Lane Maps and customer loyalty for local businesses in Bhubaneswar, Odisha.",
+    "canonical": "https://business.heylane.com/",
+    "robots": "noindex, nofollow",
+    "h1Count": 1,
+    "sitemap": {
+      "title": "HeyLane Business | Run your business. Build the next visit.",
+      "h1": "Run your business.Build the next visit.",
+      "description": "Billing, inventory, industry tools, Lane Maps and customer loyalty for local businesses in Bhubaneswar, Odisha.",
+      "indexing": "Index only after production launch approval"
+    },
+    "titleMatch": true,
+    "h1Match": false,
+    "descMatch": true,
+    "todo": 0,
+    "banned": [],
+    "demos": 4,
+    "maxRunningDemos": 1
+  },
+  "business:platform": {
+    "360": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "390": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "surface": "business",
+    "path": "/platform/",
+    "title": "Business tools, discovery & loyalty | HeyLane Platform",
+    "h1": [
+      "Run the day. Connect the next visit"
+    ],
+    "description": "Understand HeyLane billing, inventory, customer profiles, direct inbox, rewards, memberships and retention reports.",
+    "canonical": "https://business.heylane.com/platform/",
+    "robots": "noindex, nofollow",
+    "h1Count": 1,
+    "sitemap": {
+      "title": "Business tools, discovery & loyalty | HeyLane Platform",
+      "h1": "Run the day.Connect the next visit.",
+      "description": "Understand HeyLane billing, inventory, customer profiles, direct inbox, rewards, memberships and retention reports.",
+      "indexing": "Index only after production launch approval"
+    },
+    "titleMatch": true,
+    "h1Match": true,
+    "descMatch": true,
+    "todo": 0,
+    "banned": [],
+    "demos": 2,
+    "maxRunningDemos": 1
+  },
+  "business:loyalty": {
+    "360": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "390": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "surface": "business",
+    "path": "/loyalty/",
+    "title": "Customer loyalty, rewards & memberships | HeyLane Business",
+    "h1": [
+      "A visit is good. A return is better"
+    ],
+    "description": "Create business-specific points, rewards and time-limited member passes with your own benefits and minimum-bill conditions.",
+    "canonical": "https://business.heylane.com/loyalty/",
+    "robots": "noindex, nofollow",
+    "h1Count": 1,
+    "sitemap": {
+      "title": "Customer loyalty, rewards & memberships | HeyLane Business",
+      "h1": "A visit is good.A return is better.",
+      "description": "Create business-specific points, rewards and time-limited member passes with your own benefits and minimum-bill conditions.",
+      "indexing": "Index only after production launch approval"
+    },
+    "titleMatch": true,
+    "h1Match": true,
+    "descMatch": true,
+    "todo": 0,
+    "banned": [],
+    "demos": 2,
+    "maxRunningDemos": 1
+  },
+  "business:industries": {
+    "360": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "390": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "surface": "business",
+    "path": "/industries/",
+    "title": "Software for your business type | HeyLane",
+    "h1": [
+      "Your business. Your way of working"
+    ],
+    "description": "Explore tools for cafés, restaurants, accommodation, grocery and kirana stores, pharmacies, clinics and salons.",
+    "canonical": "https://business.heylane.com/industries/",
+    "robots": "noindex, nofollow",
+    "h1Count": 1,
+    "sitemap": {
+      "title": "Software for your business type | HeyLane",
+      "h1": "Your business.Your way of working.",
+      "description": "Explore tools for cafés, restaurants, accommodation, grocery and kirana stores, pharmacies, clinics and salons.",
+      "indexing": "Index only after production launch approval"
+    },
+    "titleMatch": true,
+    "h1Match": true,
+    "descMatch": true,
+    "todo": 0,
+    "banned": [],
+    "demos": 1,
+    "maxRunningDemos": 1
+  },
+  "business:industries-cafes": {
+    "360": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "390": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "surface": "business",
+    "path": "/industries/cafes/",
+    "title": "Cafés software in Bhubaneswar | HeyLane Business",
+    "h1": [
+      "From the first coffee to a familiar face"
+    ],
+    "description": "From the first coffee to a familiar face. Explore relevant daily tools, local discovery and customer relationships.",
+    "canonical": "https://business.heylane.com/industries/cafes/",
+    "robots": "noindex, nofollow",
+    "h1Count": 1,
+    "sitemap": {
+      "title": "Cafés software in Bhubaneswar | HeyLane Business",
+      "h1": "From the first coffee to a familiar face.",
+      "description": "From the first coffee to a familiar face. Explore relevant daily tools, local discovery and customer relationships.",
+      "indexing": "Index only after production launch approval"
+    },
+    "titleMatch": true,
+    "h1Match": true,
+    "descMatch": true,
+    "todo": 0,
+    "banned": [],
+    "demos": 1,
+    "maxRunningDemos": 1
+  },
+  "business:industries-restaurants": {
+    "360": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "390": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "surface": "business",
+    "path": "/industries/restaurants/",
+    "title": "Restaurants software in Bhubaneswar | HeyLane Business",
+    "h1": [
+      "Keep service moving. Keep guests coming back"
+    ],
+    "description": "Keep service moving. Keep guests coming back. Explore relevant daily tools, local discovery and customer relationships.",
+    "canonical": "https://business.heylane.com/industries/restaurants/",
+    "robots": "noindex, nofollow",
+    "h1Count": 1,
+    "sitemap": {
+      "title": "Restaurants software in Bhubaneswar | HeyLane Business",
+      "h1": "Keep service moving. Keep guests coming back.",
+      "description": "Keep service moving. Keep guests coming back. Explore relevant daily tools, local discovery and customer relationships.",
+      "indexing": "Index only after production launch approval"
+    },
+    "titleMatch": true,
+    "h1Match": true,
+    "descMatch": true,
+    "todo": 0,
+    "banned": [],
+    "demos": 1,
+    "maxRunningDemos": 1
+  },
+  "business:industries-accommodation": {
+    "360": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "390": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "surface": "business",
+    "path": "/industries/accommodation/",
+    "title": "Accommodation software in Bhubaneswar | HeyLane Business",
+    "h1": [
+      "One place for the stay. More reasons to return"
+    ],
+    "description": "One place for the stay. More reasons to return. Explore relevant daily tools, local discovery and customer relationships.",
+    "canonical": "https://business.heylane.com/industries/accommodation/",
+    "robots": "noindex, nofollow",
+    "h1Count": 1,
+    "sitemap": {
+      "title": "Accommodation software in Bhubaneswar | HeyLane Business",
+      "h1": "One place for the stay. More reasons to return.",
+      "description": "One place for the stay. More reasons to return. Explore relevant daily tools, local discovery and customer relationships.",
+      "indexing": "Index only after production launch approval"
+    },
+    "titleMatch": true,
+    "h1Match": true,
+    "descMatch": true,
+    "todo": 0,
+    "banned": [],
+    "demos": 1,
+    "maxRunningDemos": 1
+  },
+  "business:industries-grocery-kirana": {
+    "360": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "390": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "surface": "business",
+    "path": "/industries/grocery-kirana/",
+    "title": "Grocery & Kirana software in Bhubaneswar | HeyLane Business",
+    "h1": [
+      "Everyday shopping. Lasting customer relationships"
+    ],
+    "description": "Everyday shopping. Lasting customer relationships. Explore relevant daily tools, local discovery and customer relationships.",
+    "canonical": "https://business.heylane.com/industries/grocery-kirana/",
+    "robots": "noindex, nofollow",
+    "h1Count": 1,
+    "sitemap": {
+      "title": "Grocery & Kirana software in Bhubaneswar | HeyLane Business",
+      "h1": "Everyday shopping. Lasting customer relationships.",
+      "description": "Everyday shopping. Lasting customer relationships. Explore relevant daily tools, local discovery and customer relationships.",
+      "indexing": "Index only after production launch approval"
+    },
+    "titleMatch": true,
+    "h1Match": true,
+    "descMatch": true,
+    "todo": 0,
+    "banned": [],
+    "demos": 1,
+    "maxRunningDemos": 1
+  },
+  "business:industries-pharmacies": {
+    "360": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "390": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "surface": "business",
+    "path": "/industries/pharmacies/",
+    "title": "Pharmacies software in Bhubaneswar | HeyLane Business",
+    "h1": [
+      "Keep your pharmacy organised and connected"
+    ],
+    "description": "Keep your pharmacy organised and connected. Explore relevant daily tools, local discovery and customer relationships.",
+    "canonical": "https://business.heylane.com/industries/pharmacies/",
+    "robots": "noindex, nofollow",
+    "h1Count": 1,
+    "sitemap": {
+      "title": "Pharmacies software in Bhubaneswar | HeyLane Business",
+      "h1": "Keep your pharmacy organised and connected.",
+      "description": "Keep your pharmacy organised and connected. Explore relevant daily tools, local discovery and customer relationships.",
+      "indexing": "Index only after production launch approval"
+    },
+    "titleMatch": true,
+    "h1Match": true,
+    "descMatch": true,
+    "todo": 0,
+    "banned": [],
+    "demos": 1,
+    "maxRunningDemos": 1
+  },
+  "business:industries-clinics": {
+    "360": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "390": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "surface": "business",
+    "path": "/industries/clinics/",
+    "title": "Clinics software in Bhubaneswar | HeyLane Business",
+    "h1": [
+      "Help people find your clinic and reach your team"
+    ],
+    "description": "Help people find your clinic and reach your team. Explore relevant daily tools, local discovery and customer relationships.",
+    "canonical": "https://business.heylane.com/industries/clinics/",
+    "robots": "noindex, nofollow",
+    "h1Count": 1,
+    "sitemap": {
+      "title": "Clinics software in Bhubaneswar | HeyLane Business",
+      "h1": "Help people find your clinic and reach your team.",
+      "description": "Help people find your clinic and reach your team. Explore relevant daily tools, local discovery and customer relationships.",
+      "indexing": "Index only after production launch approval"
+    },
+    "titleMatch": true,
+    "h1Match": true,
+    "descMatch": true,
+    "todo": 0,
+    "banned": [],
+    "demos": 1,
+    "maxRunningDemos": 1
+  },
+  "business:industries-salons": {
+    "360": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "390": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "surface": "business",
+    "path": "/industries/salons/",
+    "title": "Salons software in Bhubaneswar | HeyLane Business",
+    "h1": [
+      "Make a great first visit the start of many"
+    ],
+    "description": "Make a great first visit the start of many. Explore relevant daily tools, local discovery and customer relationships.",
+    "canonical": "https://business.heylane.com/industries/salons/",
+    "robots": "noindex, nofollow",
+    "h1Count": 1,
+    "sitemap": {
+      "title": "Salons software in Bhubaneswar | HeyLane Business",
+      "h1": "Make a great first visit the start of many.",
+      "description": "Make a great first visit the start of many. Explore relevant daily tools, local discovery and customer relationships.",
+      "indexing": "Index only after production launch approval"
+    },
+    "titleMatch": true,
+    "h1Match": true,
+    "descMatch": true,
+    "todo": 0,
+    "banned": [],
+    "demos": 1,
+    "maxRunningDemos": 1
+  },
+  "business:pricing": {
+    "360": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "390": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "surface": "business",
+    "path": "/pricing/",
+    "title": "Lane Base, Growth, Pro & Custom | HeyLane Pricing",
+    "h1": [
+      "Your tools today. Room for tomorrow"
+    ],
+    "description": "Compare HeyLane plans. Lane Pro is ₹12,000 per year with 1,000 loyalty customers, 200 members and local offer visibility up to 15 km.",
+    "canonical": "https://business.heylane.com/pricing/",
+    "robots": "noindex, nofollow",
+    "h1Count": 1,
+    "sitemap": {
+      "title": "Lane Base, Growth, Pro & Custom | HeyLane Pricing",
+      "h1": "Your tools today.Room for tomorrow.",
+      "description": "Compare HeyLane plans. Lane Pro is ₹12,000 per year with 1,000 loyalty customers, 200 members and local offer visibility up to 15 km.",
+      "indexing": "Index only after production launch approval"
+    },
+    "titleMatch": true,
+    "h1Match": true,
+    "descMatch": true,
+    "todo": 0,
+    "banned": [],
+    "demos": 1,
+    "maxRunningDemos": 1
+  },
+  "business:heylane-chat": {
+    "360": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "390": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "surface": "business",
+    "path": "/heylane-chat/",
+    "title": "Direct customer inbox | HeyLane Business",
+    "h1": [
+      "Keep the conversation. Inside HeyLane"
+    ],
+    "description": "Keep business enquiries and customer conversations inside HeyLane, without switching to WhatsApp.",
+    "canonical": "https://business.heylane.com/heylane-chat/",
+    "robots": "noindex, nofollow",
+    "h1Count": 1,
+    "sitemap": {
+      "title": "Direct customer inbox | HeyLane Business",
+      "h1": "Keep the conversation. Inside HeyLane.",
+      "description": "Keep business enquiries and customer conversations inside HeyLane, without switching to WhatsApp.",
+      "indexing": "Index only after production launch approval"
+    },
+    "titleMatch": true,
+    "h1Match": true,
+    "descMatch": true,
+    "todo": 0,
+    "banned": [],
+    "demos": 1,
+    "maxRunningDemos": 1
+  },
+  "business:solutions-pos-billing": {
+    "360": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "390": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "surface": "business",
+    "path": "/solutions/pos-billing/",
+    "title": "POS & billing software in Bhubaneswar | HeyLane",
+    "h1": [
+      "Keep the counter moving. Keep the day clear"
+    ],
+    "description": "Bring billing, everyday operations and relevant industry tools together for your local business.",
+    "canonical": "https://business.heylane.com/solutions/pos-billing/",
+    "robots": "noindex, nofollow",
+    "h1Count": 1,
+    "sitemap": {
+      "title": "POS & billing software in Bhubaneswar | HeyLane",
+      "h1": "Keep the counter moving. Keep the day clear.",
+      "description": "Bring billing, everyday operations and relevant industry tools together for your local business.",
+      "indexing": "Index only after production launch approval"
+    },
+    "titleMatch": true,
+    "h1Match": true,
+    "descMatch": true,
+    "todo": 0,
+    "banned": [],
+    "demos": 2,
+    "maxRunningDemos": 1
+  },
+  "business:solutions-inventory-management": {
+    "360": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "390": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "surface": "business",
+    "path": "/solutions/inventory-management/",
+    "title": "Inventory management software in Bhubaneswar | HeyLane",
+    "h1": [
+      "Know your stock. Plan your next step"
+    ],
+    "description": "Keep stock, bills and sales reports connected for your business with HeyLane.",
+    "canonical": "https://business.heylane.com/solutions/inventory-management/",
+    "robots": "noindex, nofollow",
+    "h1Count": 1,
+    "sitemap": {
+      "title": "Inventory management software in Bhubaneswar | HeyLane",
+      "h1": "Know your stock. Plan your next step.",
+      "description": "Keep stock, bills and sales reports connected for your business with HeyLane.",
+      "indexing": "Index only after production launch approval"
+    },
+    "titleMatch": true,
+    "h1Match": true,
+    "descMatch": true,
+    "todo": 0,
+    "banned": [],
+    "demos": 1,
+    "maxRunningDemos": 1
+  },
+  "business:partners-riders": {
+    "360": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "390": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "surface": "business",
+    "path": "/partners/riders/",
+    "title": "Ride with HeyLane | Driver partner model",
+    "h1": [
+      "One monthly platform fee. Your rides. Your earnings"
+    ],
+    "description": "Explore the planned fixed monthly platform subscription for driver partners, with no per-trip platform commission.",
+    "canonical": "https://business.heylane.com/partners/riders/",
+    "robots": "noindex, nofollow",
+    "h1Count": 1,
+    "sitemap": {
+      "title": "Ride with HeyLane | Driver partner model",
+      "h1": "One monthly platform fee. Your rides. Your earnings.",
+      "description": "Explore the planned fixed monthly platform subscription for driver partners, with no per-trip platform commission.",
+      "indexing": "Index only after production launch approval"
+    },
+    "titleMatch": true,
+    "h1Match": true,
+    "descMatch": true,
+    "todo": 0,
+    "banned": [],
+    "demos": 1,
+    "maxRunningDemos": 1
+  },
+  "business:locations-bhubaneswar": {
+    "360": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "390": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "surface": "business",
+    "path": "/locations/bhubaneswar/",
+    "title": "Business software in Bhubaneswar, Odisha | HeyLane",
+    "h1": [
+      "Local businesses. Stronger neighbourhoods"
+    ],
+    "description": "HeyLane starts with local businesses in Bhubaneswar, with an Odisha expansion planned within one year.",
+    "canonical": "https://business.heylane.com/locations/bhubaneswar/",
+    "robots": "noindex, nofollow",
+    "h1Count": 1,
+    "sitemap": {
+      "title": "Business software in Bhubaneswar, Odisha | HeyLane",
+      "h1": "Local businesses. Stronger neighbourhoods.",
+      "description": "HeyLane starts with local businesses in Bhubaneswar, with an Odisha expansion planned within one year.",
+      "indexing": "Index only after production launch approval"
+    },
+    "titleMatch": true,
+    "h1Match": true,
+    "descMatch": true,
+    "todo": 0,
+    "banned": [],
+    "demos": 1,
+    "maxRunningDemos": 1
+  },
+  "business:about": {
+    "360": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "390": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "surface": "business",
+    "path": "/about/",
+    "title": "About HeyLane | Local businesses, stronger neighbourhoods",
+    "h1": [
+      "Local businesses. Stronger neighbourhoods"
+    ],
+    "description": "HeyLane connects local discovery, business operations and customer relationships in one neighbourhood ecosystem.",
+    "canonical": "https://business.heylane.com/about/",
+    "robots": "noindex, nofollow",
+    "h1Count": 1,
+    "sitemap": {
+      "title": "About HeyLane | Local businesses, stronger neighbourhoods",
+      "h1": "Local businesses.Stronger neighbourhoods.",
+      "description": "HeyLane connects local discovery, business operations and customer relationships in one neighbourhood ecosystem.",
+      "indexing": "Index only after production launch approval"
+    },
+    "titleMatch": true,
+    "h1Match": true,
+    "descMatch": true,
+    "todo": 0,
+    "banned": [],
+    "demos": 1,
+    "maxRunningDemos": 1
+  },
+  "business:book-demo": {
+    "360": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "390": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "surface": "business",
+    "path": "/book-demo/",
+    "title": "Plan your HeyLane demo",
+    "h1": [
+      "Let’s find your lane"
+    ],
+    "description": "Prepare a demo enquiry for the tools, loyalty and membership programme your business needs.",
+    "canonical": "https://business.heylane.com/book-demo/",
+    "robots": "noindex, nofollow",
+    "h1Count": 1,
+    "sitemap": {
+      "title": "Plan your HeyLane demo",
+      "h1": "Let’s findyour lane.",
+      "description": "Prepare a demo enquiry for the tools, loyalty and membership programme your business needs.",
+      "indexing": "noindex"
+    },
+    "titleMatch": true,
+    "h1Match": true,
+    "descMatch": true,
+    "todo": 0,
+    "banned": [],
+    "demos": 1,
+    "maxRunningDemos": 1
+  },
+  "business:get-started": {
+    "360": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "390": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "surface": "business",
+    "path": "/get-started/",
+    "title": "Get started with HeyLane Business",
+    "h1": [
+      "Let’s find your lane"
+    ],
+    "description": "Choose your business category and prepare your HeyLane onboarding enquiry.",
+    "canonical": "https://business.heylane.com/get-started/",
+    "robots": "noindex, nofollow",
+    "h1Count": 1,
+    "sitemap": {
+      "title": "Get started with HeyLane Business",
+      "h1": "Let’s findyour lane.",
+      "description": "Choose your business category and prepare your HeyLane onboarding enquiry.",
+      "indexing": "noindex"
+    },
+    "titleMatch": true,
+    "h1Match": true,
+    "descMatch": true,
+    "todo": 0,
+    "banned": [],
+    "demos": 1,
+    "maxRunningDemos": 1
+  },
+  "business:privacy": {
+    "360": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "390": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "surface": "business",
+    "path": "/privacy/",
+    "title": "Website privacy | HeyLane Business",
+    "h1": [
+      "Website privacy"
+    ],
+    "description": "Information about website data and demo enquiries.",
+    "canonical": "https://business.heylane.com/privacy/",
+    "robots": "noindex, nofollow",
+    "h1Count": 1,
+    "sitemap": {
+      "title": "Website privacy | HeyLane Business",
+      "h1": "Website privacy",
+      "description": "Information about website data and demo enquiries.",
+      "indexing": "noindex"
+    },
+    "titleMatch": true,
+    "h1Match": true,
+    "descMatch": true,
+    "todo": 0,
+    "banned": [],
+    "demos": 0,
+    "maxRunningDemos": 0
+  },
+  "business:terms": {
+    "360": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "390": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "1440": {
+      "status": 200,
+      "overflow": 0,
+      "errors": []
+    },
+    "surface": "business",
+    "path": "/terms/",
+    "title": "Website terms | HeyLane Business",
+    "h1": [
+      "Website terms"
+    ],
+    "description": "Marketing website terms, illustrative examples and commercial details.",
+    "canonical": "https://business.heylane.com/terms/",
+    "robots": "noindex, nofollow",
+    "h1Count": 1,
+    "sitemap": {
+      "title": "Website terms | HeyLane Business",
+      "h1": "Website terms",
+      "description": "Marketing website terms, illustrative examples and commercial details.",
+      "indexing": "noindex"
+    },
+    "titleMatch": true,
+    "h1Match": true,
+    "descMatch": true,
+    "todo": 0,
+    "banned": [],
+    "demos": 0,
+    "maxRunningDemos": 0
+  }
+}

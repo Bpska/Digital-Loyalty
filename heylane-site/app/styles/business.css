@@ -1,0 +1,98 @@
+/* Business home page (phase 2). Imported by app/layout.tsx after home.css.
+   Entrances reuse .rise-in / .rise-lines from home.css; reduced motion collapses every
+   animation here to its final state (globals.css). */
+
+@layer components {
+  /* ---------- Hero ---------- */
+  .bhero-grid {
+    display: grid;
+    gap: 56px;
+    min-height: 100vh;
+    min-height: 100svh;
+    align-content: end;
+    padding-top: calc(var(--header-h) + 56px);
+    padding-bottom: 64px;
+  }
+  @media (min-width: 960px) {
+    .bhero-grid {
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+      align-items: center;
+      align-content: center;
+      padding-top: calc(var(--header-h) + 40px);
+      padding-bottom: 80px;
+    }
+  }
+  /* Visits adding up: quiet, brighter, full white */
+  .bhero-title [data-line]:nth-child(1) {
+    color: rgb(255 255 255 / 0.5);
+  }
+  .bhero-title [data-line]:nth-child(2) {
+    color: rgb(255 255 255 / 0.74);
+  }
+
+  /* The hero demo bleeds to the right edge of the screen (the hero clips it) */
+  @media (min-width: 960px) {
+    .bhero-demo {
+      /* --container uses %, which would resolve against this column, so rebuild it from vw */
+      margin-right: calc((min(1320px, 100vw - 2 * var(--gutter)) - 100vw) / 2);
+    }
+  }
+
+  /* ---------- Industry tabs: the row scrolls on phones, with a 24px fade on the right ---------- */
+  @media (max-width: 599px) {
+    .industry-tabs {
+      scrollbar-width: none;
+      mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+    }
+    .industry-tabs::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  /* ---------- Pass builder: the preview rests at an angle, flat on hover or focus ---------- */
+  .builder-stage {
+    perspective: 1400px;
+  }
+  .builder-pass {
+    transform: rotateX(8deg) rotateY(-14deg);
+    transition: transform 0.6s var(--ease-expo-out);
+  }
+  .builder-stage:hover .builder-pass,
+  .builder-stage:focus-within .builder-pass {
+    transform: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .builder-pass {
+      transform: none;
+    }
+  }
+
+  /* ---------- Connect: the facts as large type ---------- */
+  .connect-k {
+    font-family: var(--font-display);
+    font-weight: 650;
+    font-size: 48px;
+    line-height: 1;
+    letter-spacing: -0.035em;
+  }
+  @media (min-width: 960px) {
+    .connect-k {
+      font-size: 56px;
+    }
+  }
+
+  /* ---------- Compare table: sticky first column while it scrolls sideways ---------- */
+  .compare-sticky {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--color-card);
+  }
+  @media (max-width: 959px) {
+    .compare-sticky {
+      min-width: 148px;
+      max-width: 40vw;
+      box-shadow: 1px 0 0 var(--color-line);
+    }
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "customerDesktop": {
+    "wheelDegAtEntry": 0,
+    "wheelDegAtTop": 63
+  },
+  "customerMobile": {
+    "wheelDegAtEntry": 0,
+    "wheelDegAtTop": 66
+  },
+  "header": {
+    "bar": "all 0s",
+    "logos": [
+      "all 0s",
+      "all 0s",
+      "all 0s",
+      "all 0s"
+    ],
+    "cta": "transform 0.18s"
+  },
+  "pricing": {
+    "mobile": {
+      "visualOrder": [
+        "Lane Pro",
+        "Lane Base",
+        "Lane Growth",
+        "Custom"
+      ],
+      "proFirst": true,
+      "mismatches": [],
+      "bestValue": true,
+      "delta": true,
+      "strip": true,
+      "mostPopular": false,
+      "strike": 0
+    },
+    "desktop": {
+      "visualOrder": [
+        "Lane Base",
+        "Lane Growth",
+        "Lane Pro",
+        "Custom"
+      ],
+      "proFirst": false,
+      "mismatches": [],
+      "bestValue": true,
+      "delta": true,
+      "strip": true,
+      "mostPopular": false,
+      "strike": 0
+    }
+  },
+  "behaviour": {
+    "tabs": {
+      "selected": "Stays",
+      "focused": "Stays",
+      "visiblePanelH3": "One place for the stay. More reasons to return",
+      "sub": "Hotels · Guest houses · Homestays"
+    },
+    "builder": "Your caféMember pass · 3 monthsA free dessert every visitNo minimum bill2,000 pts"
+  },
+  "overflow360": {
+    "scrollWidth": 360,
+    "clientWidth": 360,
+    "offenders": [
+      "div.mt-10 flex flex-col items-start gap-6 rounded-3xl bg-night p"
+    ]
+  }
+}

@@ -1,0 +1,535 @@
+/* Customer home page and the shared pieces it introduced (phase 1).
+   Imported by app/layout.tsx after globals.css. */
+
+/* ---------------------------------------------------------------
+   Pointer vs touch. The scroll cue, the "Move your cursor" note and
+   hover-only copy are dropped on touch devices (07-KNOWN-ISSUES.md).
+   --------------------------------------------------------------- */
+@media not all and (hover: hover) and (pointer: fine) {
+  .hover-only,
+  .hover-only-inline {
+    display: none !important;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .touch-only-inline {
+    display: none !important;
+  }
+}
+
+/* ---------------------------------------------------------------
+   Entrances in CSS (no JavaScript needed, so the hero paints at once).
+   Reduced motion: the global rule in globals.css collapses them to the final state.
+   --------------------------------------------------------------- */
+@keyframes rise-line {
+  from {
+    transform: translateY(105%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes header-in {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes pin-pop {
+  0% {
+    scale: 0.6;
+  }
+  60% {
+    scale: 1.12;
+  }
+  100% {
+    scale: 1;
+  }
+}
+
+@layer components {
+  .line-mask {
+    overflow: hidden;
+    /* room for descenders inside the clip */
+    padding-bottom: 0.1em;
+    margin-bottom: -0.1em;
+  }
+  .rise-lines .line-mask > span {
+    animation: rise-line 1.1s var(--ease-expo-out) both;
+    animation-delay: calc(0.12s + var(--i, 0) * 0.12s);
+  }
+  .rise-in {
+    animation: rise-in 1s var(--ease-expo-out) both;
+    animation-delay: var(--d, 0s);
+  }
+  /* Home page only: the header slides in with the hero */
+  body:has(#hero) .site-header .header-bar {
+    animation: header-in 0.9s var(--ease-expo-out) 0.05s both;
+  }
+
+  /* ---------- Hero ---------- */
+  .hero-grid {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    min-height: 100vh;
+    min-height: 100svh;
+    align-items: end;
+    padding-top: calc(var(--header-h) + 36svh);
+    padding-bottom: 64px;
+  }
+  .hero-stage {
+    position: absolute;
+    inset-inline: 0;
+    top: var(--header-h);
+    height: 36svh;
+    display: grid;
+    place-items: center;
+  }
+  .hero-fallback {
+    /* Matches the 3D ribbon: 72% of the width on mobile, 38% on desktop, capped at 560px and
+       by the stage height (HeroSymbol.tsx) */
+    width: min(560px, 72vw, 36svh * 1.25) !important;
+    height: auto !important;
+    transition: opacity 0.6s var(--ease-expo-out);
+  }
+  html.has-3d .hero-fallback {
+    opacity: 0;
+  }
+  @media (min-width: 960px) {
+    .hero-grid {
+      /* The stage is exactly as wide as the ribbon (HeroSymbol.tsx); the copy takes the rest */
+      grid-template-columns: minmax(0, 1fr) min(560px, 38vw);
+      column-gap: 40px;
+      align-items: center;
+      padding-top: var(--header-h);
+      padding-bottom: 64px;
+    }
+    .hero-stage {
+      position: relative;
+      inset: auto;
+      height: min(72svh, 640px);
+    }
+    .hero-fallback {
+      width: min(560px, 38vw, min(72svh, 640px) * 1.25) !important;
+    }
+  }
+
+  /* ---------- Product section (HowItWorks) ---------- */
+  .phone-view {
+    position: absolute;
+    inset: 0;
+  }
+  .phone-view + .phone-view {
+    opacity: 0;
+    visibility: hidden;
+  }
+  .how-title {
+    max-width: 14ch;
+    margin-bottom: 48px;
+  }
+  .how-steps {
+    display: grid;
+  }
+  .how-step {
+    border-top: 1px solid var(--color-line);
+    /* Inactive steps stay readable (4.5:1 for the body text, phase 4b); the number badge marks the active one */
+    opacity: 0.88;
+    transition: opacity 0.4s var(--ease-expo-out);
+  }
+  .how-step.is-active {
+    opacity: 1;
+  }
+  .how-step-btn {
+    display: grid;
+    width: 100%;
+    grid-template-columns: 56px 1fr;
+    gap: 20px;
+    padding-block: 24px;
+    text-align: left;
+  }
+  button.how-step-btn {
+    cursor: pointer;
+    border-radius: 12px;
+  }
+  .how-num {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    border-radius: 999px;
+    font: 600 20px/1 var(--font-display);
+    background: var(--color-card);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+    transition:
+      background-color 0.3s var(--ease-expo-out),
+      color 0.3s var(--ease-expo-out);
+  }
+  .how-step.is-active .how-num {
+    background: var(--color-emerald);
+    color: var(--color-white);
+    box-shadow: none;
+  }
+  .how-step-title {
+    font-size: var(--fs-h3);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+  .how-step-body {
+    margin-top: 8px;
+    max-width: 42ch;
+  }
+  .phone-fit {
+    height: min(800px, calc(100svh - var(--header-h) - 104px));
+    aspect-ratio: 390 / 800;
+  }
+  @media (min-width: 960px) {
+    .how-grid {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      column-gap: clamp(48px, 7vw, 112px);
+      align-items: center;
+      height: 100%;
+      padding-top: var(--header-h);
+    }
+    .how.is-static .how-grid {
+      min-height: 100svh;
+      padding-block: calc(var(--header-h) + 48px) 96px;
+    }
+  }
+  @media (max-width: 959px) {
+    .how.is-pinned .how-grid {
+      display: flex;
+      height: 100%;
+      flex-direction: column;
+      gap: 14px;
+      padding-top: calc(var(--header-h) + 20px);
+      padding-bottom: 16px;
+    }
+    .how.is-pinned .how-copy {
+      display: contents;
+    }
+    .how.is-pinned .how-title {
+      order: 1;
+      max-width: none;
+      margin: 0;
+      font-size: 36px;
+    }
+    .how.is-pinned .how-phone {
+      order: 2;
+      display: flex;
+      min-height: 0;
+      flex: 1;
+      flex-direction: column;
+    }
+    .how.is-pinned .phone-fit {
+      width: 100%;
+      height: auto;
+      min-height: 0;
+      flex: 1;
+      aspect-ratio: auto;
+    }
+    .how.is-pinned .how-phone > p {
+      margin-top: 6px;
+    }
+    .how.is-pinned .how-steps {
+      position: relative;
+      order: 3;
+      height: 124px;
+      flex: none;
+    }
+    .how.is-pinned .how-step {
+      position: absolute;
+      inset: 0;
+      border: 0;
+      opacity: 0;
+    }
+    .how.is-pinned .how-step.is-active {
+      opacity: 1;
+    }
+    .how.is-pinned .how-step-btn {
+      grid-template-columns: 32px 1fr;
+      gap: 12px;
+      padding: 0;
+    }
+    .how.is-pinned .how-num {
+      width: 32px;
+      height: 32px;
+      font-size: 15px;
+    }
+    .how.is-pinned .how-step-body {
+      margin-top: 4px;
+    }
+    .how.is-static .how-grid {
+      padding-block: 96px;
+    }
+    .how.is-static .how-phone {
+      margin-top: 40px;
+    }
+    .how.is-static .phone-fit {
+      width: 100%;
+      height: min(72svh, 640px);
+      aspect-ratio: auto;
+    }
+  }
+
+  /* The café marker. With 3D active, the 2D pin hides until the 3D pin exits, and the
+     label and contact shadow follow the landing timeline (--land-label, --land-shadow). */
+  .map-pin-label {
+    transform-origin: left bottom;
+  }
+  html.has-3d .map-pin:not(.is-out) .map-pin-2d {
+    opacity: 0;
+  }
+  html.has-3d .map-pin.is-out .map-pin-2d {
+    animation: pin-pop 0.45s var(--ease-expo-out);
+  }
+  html.has-3d .map-pin-label {
+    opacity: var(--land-label, 0);
+    transform: translateY(calc((1 - var(--land-label, 0)) * 6px)) scale(calc(0.9 + 0.1 * var(--land-label, 0)));
+  }
+  html.has-3d .map-pin-shadow {
+    opacity: var(--land-shadow, 0);
+    transform: scale(var(--land-shadow, 0));
+  }
+  @media (prefers-reduced-motion: reduce) {
+    /* :not(.is-out) matches the specificity of the 3D rule above */
+    html.has-3d .map-pin:not(.is-out) .map-pin-2d,
+    html.has-3d .map-pin-label,
+    html.has-3d .map-pin-shadow {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  /* ---------- Places ---------- */
+  .category-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 72px 1fr;
+    align-items: center;
+    column-gap: 16px;
+    row-gap: 4px;
+    padding-block: 18px;
+    border-bottom: 1px solid rgb(255 255 255 / 0.14);
+  }
+  .category-thumb {
+    grid-row: span 2;
+    width: 72px;
+    height: 72px;
+    border-radius: 14px;
+    object-fit: cover;
+    transition: transform 0.4s var(--ease-expo-out);
+  }
+  .category-name {
+    font-size: clamp(32px, 6vw, 88px);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    transition:
+      color 0.3s var(--ease-expo-out),
+      transform 0.4s var(--ease-expo-out);
+  }
+  .category-line {
+    color: rgb(255 255 255 / 0.66);
+  }
+  .category-row.is-active .category-name {
+    color: var(--color-gold);
+  }
+  .category-row.is-active .category-thumb {
+    transform: scale(1.12) rotate(-3deg);
+  }
+  .category-floater {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 30;
+    width: 360px;
+    aspect-ratio: 4 / 3;
+    margin: -135px 0 0 -180px;
+    overflow: hidden;
+    border-radius: 20px;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transform: scale(0.85);
+    box-shadow: var(--shadow-float);
+  }
+  @media (min-width: 960px) and (hover: hover) and (pointer: fine) {
+    .category-row {
+      grid-template-columns: 1fr auto;
+      padding-block: 22px;
+    }
+    .category-thumb {
+      display: none;
+    }
+    .category-line {
+      max-width: 30ch;
+      text-align: right;
+    }
+    .category-row.is-hovered .category-name {
+      color: var(--color-gold);
+      transform: translateX(16px);
+    }
+  }
+  @media not all and (min-width: 960px) and (hover: hover) and (pointer: fine) {
+    .category-floater {
+      display: none;
+    }
+  }
+
+  /* ---------- Pass cards ---------- */
+  .pass-material {
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+  }
+  .pass-material.is-light {
+    box-shadow: inset 0 0 0 1px rgb(13 23 20 / 0.06);
+  }
+  /* Grain and the 4% lane-ribbon micro-pattern: components/art/EnamelTexture.tsx */
+  .pass-name {
+    font-size: var(--pass-name, 26px);
+    line-height: 1.1;
+  }
+  .pass-kind {
+    margin-top: 2px;
+    font-size: var(--pass-kind, 14px);
+  }
+  .pass-benefit {
+    font-size: var(--pass-benefit, 21px);
+    line-height: 1.2;
+  }
+  .pass-footer {
+    font-size: var(--pass-footer, 13px);
+  }
+  /* Embossed: a hairline highlight below and shade above, no glow */
+  .pass-emboss svg {
+    width: auto !important;
+    height: var(--pass-emboss, 30px) !important;
+    opacity: 0.92;
+    filter: drop-shadow(0 1px 0 rgb(255 255 255 / 0.18)) drop-shadow(0 -1px 0 rgb(0 0 0 / 0.22));
+  }
+  .pass-material.is-light .pass-emboss svg {
+    filter: drop-shadow(0 1px 0 rgb(255 255 255 / 0.7)) drop-shadow(0 -1px 0 rgb(13 23 20 / 0.12));
+  }
+
+  /* Fan: sizes and offsets in container units so it never overflows (07-KNOWN-ISSUES.md).
+     --x, --y are cqw numbers and --r degrees; this is the final (fanned) state. */
+  .pass-fan {
+    position: relative;
+    width: 100%;
+    max-width: 660px;
+    margin-inline: auto;
+    aspect-ratio: 660 / 480;
+    container-type: inline-size;
+  }
+  .pass-fan-card {
+    --cw: 60cqw;
+    position: absolute !important;
+    top: 50%;
+    left: 50%;
+    width: var(--cw);
+    height: calc(var(--cw) * 0.625);
+    margin: calc(var(--cw) * -0.3125) 0 0 calc(var(--cw) * -0.5);
+    padding: calc(var(--cw) * 0.065);
+    border-radius: calc(var(--cw) * 0.065);
+    --pass-name: max(16px, calc(var(--cw) * 0.065));
+    --pass-kind: max(12px, calc(var(--cw) * 0.035));
+    --pass-benefit: max(15px, calc(var(--cw) * 0.0525));
+    --pass-footer: max(12px, calc(var(--cw) * 0.0325));
+    --pass-emboss: calc(var(--cw) * 0.075);
+    transform: translate(calc(var(--x) * 1cqw), calc(var(--y) * 1cqw)) rotate(calc(var(--r) * 1deg));
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.1),
+      0 40px 80px -30px rgb(13 23 20 / 0.4);
+    will-change: transform;
+  }
+  .pass-fan-card:nth-child(1) {
+    --x: -19.7;
+    --y: 6;
+    --r: -14;
+  }
+  .pass-fan-card:nth-child(2) {
+    --x: -1.5;
+    --y: -3;
+    --r: -4;
+  }
+  .pass-fan-card:nth-child(3) {
+    --x: 16.7;
+    --y: -9;
+    --r: 8;
+  }
+  @media (max-width: 599px) {
+    .pass-fan {
+      aspect-ratio: 1 / 0.84;
+    }
+    .pass-fan-card {
+      --cw: 72cqw;
+    }
+    .pass-fan-card:nth-child(1) {
+      --x: -9;
+      --y: 9;
+      --r: -9;
+    }
+    .pass-fan-card:nth-child(2) {
+      --x: 0;
+      --y: 0;
+      --r: -3;
+    }
+    .pass-fan-card:nth-child(3) {
+      --x: 9;
+      --y: -10;
+      --r: 6;
+    }
+  }
+}
+
+/* ---------- Made in Bhubaneswar (Local.tsx) ----------
+   The city's name, outlined, sized to fill the column (container units). Emerald hairline on
+   paper: no new colours. The Konark wheel (components/art/KonarkWheel.tsx) sits beside it on
+   desktop and below it on mobile. */
+@layer components {
+  .local-city {
+    container-type: inline-size;
+  }
+  .local-city-word {
+    display: block;
+    /* 11 letters of Bricolage Grotesque fill the container at ≈ 17.4cqi; 16.9 leaves room for
+       the stroke and the final "r" (it touched the right edge at 390 in phase 1) */
+    font-size: 16.9cqi;
+    line-height: 0.9;
+    letter-spacing: -0.035em;
+    white-space: nowrap;
+    /* The variable font's glyphs have overlapping contours, which a plain stroke shows as lines
+       inside the letters. Stroke first, then fill with the section colour: the fill hides the inner
+       half of the stroke (and every overlap), leaving a clean 1.5px outline. */
+    color: var(--color-paper);
+    -webkit-text-stroke: 3px var(--color-emerald);
+    paint-order: stroke fill;
+    will-change: transform;
+  }
+  @media (max-width: 599px) {
+    .local-city-word {
+      -webkit-text-stroke-width: 2px;
+    }
+  }
+  .local-wheel {
+    width: min(78vw, 340px);
+    will-change: transform;
+  }
+  @media (min-width: 960px) {
+    .local-wheel {
+      width: clamp(300px, 27vw, 400px);
+    }
+  }
+}

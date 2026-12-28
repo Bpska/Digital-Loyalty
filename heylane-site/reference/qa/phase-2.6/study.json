@@ -1,0 +1,920 @@
+{
+  "390": {
+    "env": {
+      "htmlClass": "google_sans_flex_18a1855e-module__rX4Nqq__variable google_sans_code_f545e08f-module__whGjwG__variable antialiased js enter-ready",
+      "scrollBehavior": "auto",
+      "lenisClass": false,
+      "lenisGlobal": false,
+      "gsapGlobal": true,
+      "scripts": [
+        "0mu1qslb0zv9i.js?dpl=dpl_p6tE71r3jRSWDdmahXrJaf8t29eg",
+        "0vg8had~vl2n4.js?dpl=dpl_p6tE71r3jRSWDdmahXrJaf8t29eg",
+        "06yzkcsizbcwv.js?dpl=dpl_p6tE71r3jRSWDdmahXrJaf8t29eg",
+        "turbopack-0xjr6bt9fxpcz.js?dpl=dpl_p6tE71r3jRSWDdmahXrJaf8t29eg",
+        "0ang8ia4206gq.js?dpl=dpl_p6tE71r3jRSWDdmahXrJaf8t29eg",
+        "0d3shmwh5_nmn.js?dpl=dpl_p6tE71r3jRSWDdmahXrJaf8t29eg",
+        "0laspc3p.6ea4.js?dpl=dpl_p6tE71r3jRSWDdmahXrJaf8t29eg",
+        "053f4d_jk_k79.js?dpl=dpl_p6tE71r3jRSWDdmahXrJaf8t29eg"
+      ],
+      "height": 18421
+    },
+    "transitions": [
+      {
+        "key": "background-color, color, box-shadow, transform | 0.2s, 0.2s, 0.3s, 0.3s | cubic-bezier(0.2, 0.8, 0.2, 1), cubic-bezier(0.2, 0.8, 0.2, 1), cubic-bezier(0.25, 1, 0.5, 1), cubic-bezier(0.25, 1, 0.5, 1) | delay 0s, 0s, 0s, 0s",
+        "n": 23,
+        "tag": "a"
+      },
+      {
+        "key": "transform, box-shadow | 0.3s, 0.3s | cubic-bezier(0.25, 1, 0.5, 1), cubic-bezier(0.25, 1, 0.5, 1) | delay 0s, 0s",
+        "n": 12,
+        "tag": "img"
+      },
+      {
+        "key": "color, background-color, filter | 0.3s, 0.3s, 0.3s | ease, ease, ease | delay 0s, 0s, 0s",
+        "n": 11,
+        "tag": "a"
+      },
+      {
+        "key": "opacity, transform | 0.9s, 0.9s | cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.16, 1, 0.3, 1) | delay 0.21s",
+        "n": 11,
+        "tag": "div"
+      },
+      {
+        "key": "color | 0.2s | cubic-bezier(0.2, 0.8, 0.2, 1) | delay 0s",
+        "n": 11,
+        "tag": "a"
+      },
+      {
+        "key": "opacity, transform | 0.9s, 0.9s | cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.16, 1, 0.3, 1) | delay 0s",
+        "n": 10,
+        "tag": "span"
+      },
+      {
+        "key": "opacity, transform | 0.9s, 0.9s | cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.16, 1, 0.3, 1) | delay 0.28s",
+        "n": 8,
+        "tag": "div"
+      },
+      {
+        "key": "background-color, color, box-shadow | 0.2s, 0.2s, 0.2s | cubic-bezier(0.2, 0.8, 0.2, 1), cubic-bezier(0.2, 0.8, 0.2, 1), cubic-bezier(0.2, 0.8, 0.2, 1) | delay 0s, 0s, 0s",
+        "n": 7,
+        "tag": "button"
+      },
+      {
+        "key": "opacity, transform | 0.9s, 0.9s | cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.16, 1, 0.3, 1) | delay 0.14s",
+        "n": 7,
+        "tag": "span"
+      },
+      {
+        "key": "background-color | 0.2s | cubic-bezier(0.2, 0.8, 0.2, 1) | delay 0s",
+        "n": 6,
+        "tag": "a"
+      },
+      {
+        "key": "opacity, transform | 0.24s, 0.48s | ease, cubic-bezier(0.16, 1, 0.3, 1) | delay 0s, 0s",
+        "n": 6,
+        "tag": "span"
+      },
+      {
+        "key": "opacity | 0.42s | ease | delay 0s",
+        "n": 6,
+        "tag": "span"
+      },
+      {
+        "key": "opacity, transform | 0.9s, 0.9s | cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.16, 1, 0.3, 1) | delay 0.35s",
+        "n": 6,
+        "tag": "div"
+      },
+      {
+        "key": "background-size | 0.2s | cubic-bezier(0.2, 0.8, 0.2, 1) | delay 0s",
+        "n": 6,
+        "tag": "a"
+      },
+      {
+        "key": "opacity, transform | 0.9s, 0.9s | cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.16, 1, 0.3, 1) | delay 0.42s",
+        "n": 5,
+        "tag": "div"
+      },
+      {
+        "key": "color | 0.3s | ease | delay 0s",
+        "n": 5,
+        "tag": "span"
+      },
+      {
+        "key": "background-color, box-shadow, color, transform | 0.2s, 0.2s, 0.2s, 0.09s | cubic-bezier(0.2, 0.8, 0.2, 1), cubic-bezier(0.2, 0.8, 0.2, 1), cubic-bezier(0.2, 0.8, 0.2, 1), cubic-bezier(0.2, 0.8, 0.2, 1) | delay 0s, 0s, 0s, 0s",
+        "n": 4,
+        "tag": "a"
+      },
+      {
+        "key": "opacity, transform | 0.9s, 0.9s | cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.16, 1, 0.3, 1) | delay 0.07s",
+        "n": 3,
+        "tag": "span"
+      },
+      {
+        "key": "opacity | 0.24s | ease | delay 0s",
+        "n": 3,
+        "tag": "span"
+      },
+      {
+        "key": "opacity, transform | 0.9s, 0.9s | cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.16, 1, 0.3, 1) | delay 0.49s",
+        "n": 3,
+        "tag": "li"
+      },
+      {
+        "key": "filter | 0.3s | ease | delay 0s",
+        "n": 2,
+        "tag": "img"
+      },
+      {
+        "key": "border-color, transform | 0.2s, 0.09s | cubic-bezier(0.2, 0.8, 0.2, 1), cubic-bezier(0.2, 0.8, 0.2, 1) | delay 0s, 0s",
+        "n": 2,
+        "tag": "button"
+      },
+      {
+        "key": "opacity, transform, background-color, color | 0.9s, 0.9s, 0.2s, 0.2s | cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.2, 0.8, 0.2, 1), cubic-bezier(0.2, 0.8, 0.2, 1) | delay 0.14s, 0.14s, 0s, 0s",
+        "n": 2,
+        "tag": "a"
+      },
+      {
+        "key": "opacity, transform, background-color, color | 0.9s, 0.9s, 0.2s, 0.2s | cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.2, 0.8, 0.2, 1), cubic-bezier(0.2, 0.8, 0.2, 1) | delay 0.21s, 0.21s, 0s, 0s",
+        "n": 2,
+        "tag": "a"
+      },
+      {
+        "key": "opacity, transform, background-color, color | 0.9s, 0.9s, 0.2s, 0.2s | cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.2, 0.8, 0.2, 1), cubic-bezier(0.2, 0.8, 0.2, 1) | delay 0.28s, 0.28s, 0s, 0s",
+        "n": 2,
+        "tag": "a"
+      },
+      {
+        "key": "opacity, transform, background-color, color | 0.9s, 0.9s, 0.2s, 0.2s | cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.2, 0.8, 0.2, 1), cubic-bezier(0.2, 0.8, 0.2, 1) | delay 0.35s, 0.35s, 0s, 0s",
+        "n": 2,
+        "tag": "a"
+      },
+      {
+        "key": "color, background-color, box-shadow | 0.3s, 0.3s, 0.3s | ease, ease, ease | delay 0s, 0s, 0s",
+        "n": 1,
+        "tag": "a"
+      },
+      {
+        "key": "opacity, transform | 0.12s, 0.12s | ease, ease | delay 0s, 0s",
+        "n": 1,
+        "tag": "div"
+      },
+      {
+        "key": "clip-path | 0.52s | cubic-bezier(0.16, 1, 0.3, 1) | delay 0s",
+        "n": 1,
+        "tag": "span"
+      },
+      {
+        "key": "opacity, transform, background-color, color | 0.9s, 0.9s, 0.2s, 0.2s | cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.2, 0.8, 0.2, 1), cubic-bezier(0.2, 0.8, 0.2, 1) | delay 0.07s, 0.07s, 0s, 0s",
+        "n": 1,
+        "tag": "a"
+      }
+    ],
+    "scrollAnimations": [
+      {
+        "k": "opacity | 900ms | cubic-bezier(0.16, 1, 0.3, 1)",
+        "n": 145
+      },
+      {
+        "k": "transform | 900ms | cubic-bezier(0.16, 1, 0.3, 1)",
+        "n": 137
+      },
+      {
+        "k": "hero-breathe | 16000ms | linear",
+        "n": 18
+      },
+      {
+        "k": "hero-ember | 22000ms | linear",
+        "n": 18
+      },
+      {
+        "k": "tab-swap | 340ms | linear",
+        "n": 18
+      },
+      {
+        "k": "undefined | 280ms | cubic-bezier(0.215, 0.61, 0.355, 1)",
+        "n": 12
+      },
+      {
+        "k": "color | 300ms | ease",
+        "n": 6
+      },
+      {
+        "k": "opacity | 350ms | ease",
+        "n": 4
+      },
+      {
+        "k": "background-color | 300ms | ease",
+        "n": 4
+      },
+      {
+        "k": "filter | 300ms | ease",
+        "n": 2
+      },
+      {
+        "k": "box-shadow | 300ms | ease",
+        "n": 2
+      },
+      {
+        "k": "translate | 280ms | cubic-bezier(0.65, 0, 0.35, 1)",
+        "n": 2
+      }
+    ],
+    "tapToPaint": {
+      "label": "",
+      "twoFramesMs": 9
+    }
+  },
+  "1440": {
+    "env": {
+      "htmlClass": "google_sans_flex_18a1855e-module__rX4Nqq__variable google_sans_code_f545e08f-module__whGjwG__variable antialiased js enter-ready lenis is-smooth",
+      "scrollBehavior": "auto",
+      "lenisClass": true,
+      "lenisGlobal": true,
+      "gsapGlobal": true,
+      "scripts": [
+        "0mu1qslb0zv9i.js?dpl=dpl_p6tE71r3jRSWDdmahXrJaf8t29eg",
+        "0vg8had~vl2n4.js?dpl=dpl_p6tE71r3jRSWDdmahXrJaf8t29eg",
+        "06yzkcsizbcwv.js?dpl=dpl_p6tE71r3jRSWDdmahXrJaf8t29eg",
+        "turbopack-0xjr6bt9fxpcz.js?dpl=dpl_p6tE71r3jRSWDdmahXrJaf8t29eg",
+        "0ang8ia4206gq.js?dpl=dpl_p6tE71r3jRSWDdmahXrJaf8t29eg",
+        "0d3shmwh5_nmn.js?dpl=dpl_p6tE71r3jRSWDdmahXrJaf8t29eg",
+        "0laspc3p.6ea4.js?dpl=dpl_p6tE71r3jRSWDdmahXrJaf8t29eg",
+        "053f4d_jk_k79.js?dpl=dpl_p6tE71r3jRSWDdmahXrJaf8t29eg"
+      ],
+      "height": 18318
+    },
+    "wheel": {
+      "delta": 500,
+      "final": 500,
+      "firstMoveMs": 22,
+      "t50": 112,
+      "t90": 333,
+      "t99": 645,
+      "frames": 306
+    },
+    "transitions": [
+      {
+        "key": "background-color, color, box-shadow, transform | 0.2s, 0.2s, 0.3s, 0.3s | cubic-bezier(0.2, 0.8, 0.2, 1), cubic-bezier(0.2, 0.8, 0.2, 1), cubic-bezier(0.25, 1, 0.5, 1), cubic-bezier(0.25, 1, 0.5, 1) | delay 0s, 0s, 0s, 0s",
+        "n": 23,
+        "tag": "a"
+      },
+      {
+        "key": "transform, box-shadow | 0.3s, 0.3s | cubic-bezier(0.25, 1, 0.5, 1), cubic-bezier(0.25, 1, 0.5, 1) | delay 0s, 0s",
+        "n": 12,
+        "tag": "img"
+      },
+      {
+        "key": "color, background-color, filter | 0.3s, 0.3s, 0.3s | ease, ease, ease | delay 0s, 0s, 0s",
+        "n": 11,
+        "tag": "a"
+      },
+      {
+        "key": "opacity, transform | 0.9s, 0.9s | cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.16, 1, 0.3, 1) | delay 0.21s",
+        "n": 11,
+        "tag": "div"
+      },
+      {
+        "key": "color | 0.2s | cubic-bezier(0.2, 0.8, 0.2, 1) | delay 0s",
+        "n": 11,
+        "tag": "a"
+      },
+      {
+        "key": "opacity, transform | 0.9s, 0.9s | cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.16, 1, 0.3, 1) | delay 0s",
+        "n": 10,
+        "tag": "span"
+      },
+      {
+        "key": "opacity, transform | 0.9s, 0.9s | cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.16, 1, 0.3, 1) | delay 0.28s",
+        "n": 8,
+        "tag": "div"
+      },
+      {
+        "key": "background-color, color, box-shadow | 0.2s, 0.2s, 0.2s | cubic-bezier(0.2, 0.8, 0.2, 1), cubic-bezier(0.2, 0.8, 0.2, 1), cubic-bezier(0.2, 0.8, 0.2, 1) | delay 0s, 0s, 0s",
+        "n": 7,
+        "tag": "button"
+      },
+      {
+        "key": "opacity, transform | 0.9s, 0.9s | cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.16, 1, 0.3, 1) | delay 0.14s",
+        "n": 7,
+        "tag": "span"
+      },
+      {
+        "key": "background-color | 0.2s | cubic-bezier(0.2, 0.8, 0.2, 1) | delay 0s",
+        "n": 6,
+        "tag": "a"
+      },
+      {
+        "key": "opacity, transform | 0.24s, 0.48s | ease, cubic-bezier(0.16, 1, 0.3, 1) | delay 0s, 0s",
+        "n": 6,
+        "tag": "span"
+      },
+      {
+        "key": "opacity | 0.42s | ease | delay 0s",
+        "n": 6,
+        "tag": "span"
+      },
+      {
+        "key": "opacity, transform | 0.9s, 0.9s | cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.16, 1, 0.3, 1) | delay 0.35s",
+        "n": 6,
+        "tag": "div"
+      },
+      {
+        "key": "background-size | 0.2s | cubic-bezier(0.2, 0.8, 0.2, 1) | delay 0s",
+        "n": 6,
+        "tag": "a"
+      },
+      {
+        "key": "opacity, transform | 0.9s, 0.9s | cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.16, 1, 0.3, 1) | delay 0.42s",
+        "n": 5,
+        "tag": "div"
+      },
+      {
+        "key": "color | 0.3s | ease | delay 0s",
+        "n": 5,
+        "tag": "span"
+      },
+      {
+        "key": "background-color, box-shadow, color, transform | 0.2s, 0.2s, 0.2s, 0.09s | cubic-bezier(0.2, 0.8, 0.2, 1), cubic-bezier(0.2, 0.8, 0.2, 1), cubic-bezier(0.2, 0.8, 0.2, 1), cubic-bezier(0.2, 0.8, 0.2, 1) | delay 0s, 0s, 0s, 0s",
+        "n": 4,
+        "tag": "a"
+      },
+      {
+        "key": "opacity, transform | 0.9s, 0.9s | cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.16, 1, 0.3, 1) | delay 0.07s",
+        "n": 3,
+        "tag": "span"
+      },
+      {
+        "key": "opacity | 0.24s | ease | delay 0s",
+        "n": 3,
+        "tag": "span"
+      },
+      {
+        "key": "opacity, transform | 0.9s, 0.9s | cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.16, 1, 0.3, 1) | delay 0.49s",
+        "n": 3,
+        "tag": "li"
+      },
+      {
+        "key": "filter | 0.3s | ease | delay 0s",
+        "n": 2,
+        "tag": "img"
+      },
+      {
+        "key": "border-color, transform | 0.2s, 0.09s | cubic-bezier(0.2, 0.8, 0.2, 1), cubic-bezier(0.2, 0.8, 0.2, 1) | delay 0s, 0s",
+        "n": 2,
+        "tag": "button"
+      },
+      {
+        "key": "opacity, transform, background-color, color | 0.9s, 0.9s, 0.2s, 0.2s | cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.2, 0.8, 0.2, 1), cubic-bezier(0.2, 0.8, 0.2, 1) | delay 0.14s, 0.14s, 0s, 0s",
+        "n": 2,
+        "tag": "a"
+      },
+      {
+        "key": "opacity, transform, background-color, color | 0.9s, 0.9s, 0.2s, 0.2s | cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.2, 0.8, 0.2, 1), cubic-bezier(0.2, 0.8, 0.2, 1) | delay 0.21s, 0.21s, 0s, 0s",
+        "n": 2,
+        "tag": "a"
+      },
+      {
+        "key": "opacity, transform, background-color, color | 0.9s, 0.9s, 0.2s, 0.2s | cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.2, 0.8, 0.2, 1), cubic-bezier(0.2, 0.8, 0.2, 1) | delay 0.28s, 0.28s, 0s, 0s",
+        "n": 2,
+        "tag": "a"
+      },
+      {
+        "key": "opacity, transform, background-color, color | 0.9s, 0.9s, 0.2s, 0.2s | cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.2, 0.8, 0.2, 1), cubic-bezier(0.2, 0.8, 0.2, 1) | delay 0.35s, 0.35s, 0s, 0s",
+        "n": 2,
+        "tag": "a"
+      },
+      {
+        "key": "color, background-color, box-shadow | 0.3s, 0.3s, 0.3s | ease, ease, ease | delay 0s, 0s, 0s",
+        "n": 1,
+        "tag": "a"
+      },
+      {
+        "key": "opacity, transform | 0.12s, 0.12s | ease, ease | delay 0s, 0s",
+        "n": 1,
+        "tag": "div"
+      },
+      {
+        "key": "clip-path | 0.52s | cubic-bezier(0.16, 1, 0.3, 1) | delay 0s",
+        "n": 1,
+        "tag": "span"
+      },
+      {
+        "key": "opacity, transform, background-color, color | 0.9s, 0.9s, 0.2s, 0.2s | cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.2, 0.8, 0.2, 1), cubic-bezier(0.2, 0.8, 0.2, 1) | delay 0.07s, 0.07s, 0s, 0s",
+        "n": 1,
+        "tag": "a"
+      }
+    ],
+    "hover": [
+      {
+        "x": 422.46875,
+        "y": 43,
+        "label": "Taste Skill",
+        "tag": "a",
+        "anims": [
+          {
+            "prop": "hero-breathe",
+            "dur": 16000,
+            "ease": "linear"
+          },
+          {
+            "prop": "hero-ember",
+            "dur": 22000,
+            "ease": "linear"
+          },
+          {
+            "prop": "tab-swap",
+            "dur": 340,
+            "ease": "linear"
+          }
+        ],
+        "press": {
+          "tag": "a",
+          "transform": "none",
+          "dur": "0.3s, 0.3s, 0.3s",
+          "ease": "ease, ease, ease"
+        }
+      },
+      {
+        "x": 613.125,
+        "y": 43,
+        "label": "Docs",
+        "tag": "a",
+        "anims": [
+          {
+            "prop": "color",
+            "dur": 300,
+            "ease": "ease"
+          },
+          {
+            "prop": "transform",
+            "dur": 140,
+            "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+          },
+          {
+            "prop": "hero-breathe",
+            "dur": 16000,
+            "ease": "linear"
+          },
+          {
+            "prop": "hero-ember",
+            "dur": 22000,
+            "ease": "linear"
+          },
+          {
+            "prop": "tab-swap",
+            "dur": 340,
+            "ease": "linear"
+          }
+        ],
+        "press": {
+          "tag": "a",
+          "transform": "none",
+          "dur": "0.3s, 0.3s, 0.3s",
+          "ease": "ease, ease, ease"
+        }
+      },
+      {
+        "x": 675.6875,
+        "y": 43,
+        "label": "Guide",
+        "tag": "a",
+        "anims": [
+          {
+            "prop": "color",
+            "dur": 300,
+            "ease": "ease"
+          },
+          {
+            "prop": "transform",
+            "dur": 140,
+            "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+          },
+          {
+            "prop": "hero-breathe",
+            "dur": 16000,
+            "ease": "linear"
+          },
+          {
+            "prop": "hero-ember",
+            "dur": 22000,
+            "ease": "linear"
+          },
+          {
+            "prop": "tab-swap",
+            "dur": 340,
+            "ease": "linear"
+          }
+        ],
+        "press": {
+          "tag": "a",
+          "transform": "none",
+          "dur": "0.3s, 0.3s, 0.3s",
+          "ease": "ease, ease, ease"
+        }
+      },
+      {
+        "x": 758.6171875,
+        "y": 43,
+        "label": "Changelog",
+        "tag": "a",
+        "anims": [
+          {
+            "prop": "color",
+            "dur": 300,
+            "ease": "ease"
+          },
+          {
+            "prop": "transform",
+            "dur": 140,
+            "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+          },
+          {
+            "prop": "hero-breathe",
+            "dur": 16000,
+            "ease": "linear"
+          },
+          {
+            "prop": "hero-ember",
+            "dur": 22000,
+            "ease": "linear"
+          },
+          {
+            "prop": "tab-swap",
+            "dur": 340,
+            "ease": "linear"
+          }
+        ],
+        "press": {
+          "tag": "a",
+          "transform": "none",
+          "dur": "0.3s, 0.3s, 0.3s",
+          "ease": "ease, ease, ease"
+        }
+      },
+      {
+        "x": 836.015625,
+        "y": 43,
+        "label": "Blog",
+        "tag": "a",
+        "anims": [
+          {
+            "prop": "color",
+            "dur": 300,
+            "ease": "ease"
+          },
+          {
+            "prop": "transform",
+            "dur": 140,
+            "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+          },
+          {
+            "prop": "hero-breathe",
+            "dur": 16000,
+            "ease": "linear"
+          },
+          {
+            "prop": "hero-ember",
+            "dur": 22000,
+            "ease": "linear"
+          },
+          {
+            "prop": "tab-swap",
+            "dur": 340,
+            "ease": "linear"
+          }
+        ],
+        "press": {
+          "tag": "a",
+          "transform": "none",
+          "dur": "0.3s, 0.3s, 0.3s",
+          "ease": "ease, ease, ease"
+        }
+      },
+      {
+        "x": 1024.421875,
+        "y": 43,
+        "label": "Taste Skill on GitHub, 1",
+        "tag": "a",
+        "anims": [
+          {
+            "prop": "background-color",
+            "dur": 300,
+            "ease": "ease"
+          },
+          {
+            "prop": "hero-breathe",
+            "dur": 16000,
+            "ease": "linear"
+          },
+          {
+            "prop": "hero-ember",
+            "dur": 22000,
+            "ease": "linear"
+          },
+          {
+            "prop": "tab-swap",
+            "dur": 340,
+            "ease": "linear"
+          }
+        ],
+        "press": {
+          "tag": "span",
+          "transform": "none",
+          "dur": "0s",
+          "ease": "ease"
+        }
+      },
+      {
+        "x": 720,
+        "y": 99,
+        "label": "Docs",
+        "tag": "a",
+        "anims": [
+          {
+            "prop": "hero-breathe",
+            "dur": 16000,
+            "ease": "linear"
+          },
+          {
+            "prop": "hero-ember",
+            "dur": 22000,
+            "ease": "linear"
+          },
+          {
+            "prop": "tab-swap",
+            "dur": 340,
+            "ease": "linear"
+          }
+        ],
+        "press": {
+          "tag": "div",
+          "transform": "none",
+          "dur": "0s",
+          "ease": "ease"
+        }
+      },
+      {
+        "x": 720,
+        "y": 145,
+        "label": "Guide",
+        "tag": "a",
+        "anims": [
+          {
+            "prop": "hero-breathe",
+            "dur": 16000,
+            "ease": "linear"
+          },
+          {
+            "prop": "hero-ember",
+            "dur": 22000,
+            "ease": "linear"
+          },
+          {
+            "prop": "tab-swap",
+            "dur": 340,
+            "ease": "linear"
+          }
+        ],
+        "press": {
+          "tag": "div",
+          "transform": "none",
+          "dur": "0s",
+          "ease": "ease"
+        }
+      },
+      {
+        "x": 720,
+        "y": 191,
+        "label": "Changelog",
+        "tag": "a",
+        "anims": [
+          {
+            "prop": "hero-breathe",
+            "dur": 16000,
+            "ease": "linear"
+          },
+          {
+            "prop": "hero-ember",
+            "dur": 22000,
+            "ease": "linear"
+          },
+          {
+            "prop": "tab-swap",
+            "dur": 340,
+            "ease": "linear"
+          }
+        ],
+        "press": {
+          "tag": "div",
+          "transform": "none",
+          "dur": "0s",
+          "ease": "ease"
+        }
+      },
+      {
+        "x": 720,
+        "y": 237,
+        "label": "Blog",
+        "tag": "a",
+        "anims": [
+          {
+            "prop": "hero-breathe",
+            "dur": 16000,
+            "ease": "linear"
+          },
+          {
+            "prop": "hero-ember",
+            "dur": 22000,
+            "ease": "linear"
+          },
+          {
+            "prop": "tab-swap",
+            "dur": 340,
+            "ease": "linear"
+          }
+        ],
+        "press": {
+          "tag": "div",
+          "transform": "matrix(1, 0, 0, 1, 0, 4.2778)",
+          "dur": "0s",
+          "ease": "ease"
+        }
+      },
+      {
+        "x": 720,
+        "y": 283,
+        "label": "TasteCode",
+        "tag": "a",
+        "anims": [
+          {
+            "prop": "hero-breathe",
+            "dur": 16000,
+            "ease": "linear"
+          },
+          {
+            "prop": "hero-ember",
+            "dur": 22000,
+            "ease": "linear"
+          },
+          {
+            "prop": "tab-swap",
+            "dur": 340,
+            "ease": "linear"
+          }
+        ],
+        "press": {
+          "tag": "div",
+          "transform": "none",
+          "dur": "0s",
+          "ease": "ease"
+        }
+      },
+      {
+        "x": 634.7109375,
+        "y": 68.93405151367188,
+        "label": "$npx skills add Leonxlnx",
+        "tag": "button",
+        "anims": [
+          {
+            "prop": "hero-breathe",
+            "dur": 16000,
+            "ease": "linear"
+          },
+          {
+            "prop": "hero-ember",
+            "dur": 22000,
+            "ease": "linear"
+          },
+          {
+            "prop": "tab-swap",
+            "dur": 340,
+            "ease": "linear"
+          }
+        ],
+        "press": {
+          "tag": "p",
+          "transform": "matrix(1, 0, 0, 1, 0, -45.5556)",
+          "dur": "0s",
+          "ease": "ease"
+        }
+      },
+      {
+        "x": 918.1875,
+        "y": 68.93405151367188,
+        "label": "Read the docs",
+        "tag": "a",
+        "anims": [
+          {
+            "prop": "hero-breathe",
+            "dur": 16000,
+            "ease": "linear"
+          },
+          {
+            "prop": "hero-ember",
+            "dur": 22000,
+            "ease": "linear"
+          },
+          {
+            "prop": "tab-swap",
+            "dur": 340,
+            "ease": "linear"
+          }
+        ],
+        "press": {
+          "tag": "p",
+          "transform": "matrix(1, 0, 0, 1, 0, -45.5556)",
+          "dur": "0s",
+          "ease": "ease"
+        }
+      },
+      {
+        "x": 572.71875,
+        "y": 219.55905151367188,
+        "label": "Coffee shop",
+        "tag": "button",
+        "anims": [
+          {
+            "prop": "hero-breathe",
+            "dur": 16000,
+            "ease": "linear"
+          },
+          {
+            "prop": "hero-ember",
+            "dur": 22000,
+            "ease": "linear"
+          },
+          {
+            "prop": "tab-swap",
+            "dur": 340,
+            "ease": "linear"
+          }
+        ],
+        "press": {
+          "tag": "div",
+          "transform": "none",
+          "dur": "0s",
+          "ease": "ease"
+        }
+      }
+    ],
+    "scrollAnimations": [
+      {
+        "k": "opacity | 900ms | cubic-bezier(0.16, 1, 0.3, 1)",
+        "n": 163
+      },
+      {
+        "k": "transform | 900ms | cubic-bezier(0.16, 1, 0.3, 1)",
+        "n": 154
+      },
+      {
+        "k": "hero-breathe | 16000ms | linear",
+        "n": 18
+      },
+      {
+        "k": "hero-ember | 22000ms | linear",
+        "n": 18
+      },
+      {
+        "k": "tab-swap | 340ms | linear",
+        "n": 18
+      },
+      {
+        "k": "color | 300ms | ease",
+        "n": 16
+      },
+      {
+        "k": "undefined | 280ms | cubic-bezier(0.215, 0.61, 0.355, 1)",
+        "n": 6
+      },
+      {
+        "k": "opacity | 350ms | ease",
+        "n": 4
+      },
+      {
+        "k": "filter | 300ms | ease",
+        "n": 2
+      },
+      {
+        "k": "background-color | 300ms | ease",
+        "n": 2
+      },
+      {
+        "k": "box-shadow | 300ms | ease",
+        "n": 2
+      },
+      {
+        "k": "translate | 280ms | cubic-bezier(0.65, 0, 0.35, 1)",
+        "n": 2
+      },
+      {
+        "k": "color | 236.64512118450142ms | ease",
+        "n": 1
+      }
+    ],
+    "tapToPaint": {
+      "label": "$npx skills add Leon",
+      "twoFramesMs": 8
+    }
+  }
+}

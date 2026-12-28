@@ -1,0 +1,69 @@
+{
+  "geometryDesktop": {
+    "vh": 900,
+    "hero": 0,
+    "manifesto": 900,
+    "pinStart": 1597,
+    "pinEnd": 4297,
+    "places": 5196.65625,
+    "vibes": 6616.25,
+    "passes": 7759.46875,
+    "rides": 8648.71875,
+    "local": 9513.484375,
+    "early": 10468.359375,
+    "footer": 11200.328125,
+    "max": 10739
+  },
+  "geometryMobile": {
+    "vh": 844,
+    "hero": 0,
+    "manifesto": 934.609375,
+    "pinStart": 1435,
+    "pinEnd": 3967,
+    "places": 4811.46875,
+    "vibes": 6111.046875,
+    "passes": 7512.078125,
+    "rides": 8621.46875,
+    "local": 9533.96875,
+    "early": 10456.46875,
+    "footer": 11034.375,
+    "max": 11049
+  },
+  "reducedPinnedDesktop": 0,
+  "reducedPinnedMobile": 0,
+  "overflow360": {
+    "scrollWidth": 360,
+    "clientWidth": 360,
+    "offenders": []
+  },
+  "framesDesktop": {
+    "frames": 863,
+    "avgMs": 6.95,
+    "fps": 143.8,
+    "p95Ms": 7,
+    "over33": 0
+  },
+  "framesMobile4x": {
+    "frames": 709,
+    "avgMs": 8.47,
+    "fps": 118,
+    "p95Ms": 14,
+    "over33": 0
+  },
+  "landingDesktop": {
+    "label": {
+      "opacity": 1,
+      "insideLeft": 237.8,
+      "insideRight": 8,
+      "widthDesign": 116.2
+    }
+  },
+  "landingMobile": {
+    "label": {
+      "opacity": 1,
+      "insideLeft": 237.8,
+      "insideRight": 8,
+      "widthDesign": 116.2
+    }
+  }
+}

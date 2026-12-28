@@ -1,0 +1,144 @@
+[
+  {
+    "name": "firefox-1440",
+    "errors": [],
+    "heroCanvas": true,
+    "overflowX": 0,
+    "pinned": true,
+    "storySamples": [
+      {
+        "phoneTop": 117,
+        "active": 2
+      },
+      {
+        "phoneTop": 117,
+        "active": 0
+      },
+      {
+        "phoneTop": 117,
+        "active": 2
+      },
+      {
+        "phoneTop": 117,
+        "active": 1
+      }
+    ],
+    "phoneHeldStill": true,
+    "stepsAdvance": true,
+    "headerTop": 0,
+    "wheelSamples": [
+      0,
+      164,
+      269,
+      328,
+      360,
+      378,
+      390,
+      398,
+      402,
+      405,
+      406,
+      407
+    ],
+    "smoothWheel": true
+  },
+  {
+    "name": "firefox-390",
+    "errors": [],
+    "heroCanvas": true,
+    "overflowX": 0,
+    "pinned": true,
+    "storySamples": [
+      {
+        "phoneTop": 176,
+        "active": 1
+      },
+      {
+        "phoneTop": 176,
+        "active": 0
+      },
+      {
+        "phoneTop": 176,
+        "active": 2
+      },
+      {
+        "phoneTop": 176,
+        "active": 0
+      }
+    ],
+    "phoneHeldStill": true,
+    "stepsAdvance": true,
+    "headerTop": 0
+  },
+  {
+    "name": "webkit-1440",
+    "errors": [],
+    "heroCanvas": true,
+    "overflowX": 0,
+    "pinned": true,
+    "storySamples": [
+      {
+        "phoneTop": 117,
+        "active": 2
+      },
+      {
+        "phoneTop": 117,
+        "active": 0
+      },
+      {
+        "phoneTop": 117,
+        "active": 2
+      },
+      {
+        "phoneTop": 117,
+        "active": 1
+      }
+    ],
+    "phoneHeldStill": true,
+    "stepsAdvance": true,
+    "headerTop": 0,
+    "wheelSamples": [
+      0,
+      198,
+      333,
+      403,
+      438,
+      467,
+      482,
+      488,
+      494,
+      496,
+      497,
+      498
+    ],
+    "smoothWheel": true
+  },
+  {
+    "name": "webkit-iphone14",
+    "errors": [],
+    "heroCanvas": true,
+    "overflowX": 0,
+    "pinned": true,
+    "storySamples": [
+      {
+        "phoneTop": 176,
+        "active": 1
+      },
+      {
+        "phoneTop": 176,
+        "active": 0
+      },
+      {
+        "phoneTop": 176,
+        "active": 2
+      },
+      {
+        "phoneTop": 176,
+        "active": 1
+      }
+    ],
+    "phoneHeldStill": true,
+    "stepsAdvance": true,
+    "headerTop": 0
+  }
+]

@@ -1,0 +1,218 @@
+{
+  "customer/": {
+    "jsKB": 510.7,
+    "scripts": 19,
+    "three": true,
+    "chunks": {
+      "0pvd12p41s3xh.js": 1.9,
+      "3_xxga8hgvslv.js": 8.3,
+      "turbopack-077hmtqrhcoji.js": 4.3,
+      "3o8ftkx5_8yck.js": 70.1,
+      "0efhhjz98-8_-.js [gsap+ST+lenis]": 6.5,
+      "1hs_rf2dzpdf5.js": 44.8,
+      "3t9tun03q8nqr.js": 11.2,
+      "2ue-8pby7fc3s.js [CustomEase]": 13.2,
+      "3k08eswesed87.js [MotionPath]": 11,
+      "0-law77-p8wea.js": 14.3,
+      "1puskjdmb79c3.js": 10.3,
+      "1ekn8-8lvv-rh.js [gsap+ST]": 43.9,
+      "1h4soq6aev_2s.js": 12.4,
+      "1y5z3sg57x4zi.js [lenis]": 5.3,
+      "1x12s25l5rev7.js [gsap+ST]": 0.2,
+      "32r8ipzblajvq.js [three]": 6.4,
+      "0d6g069f9f-ob.js [three]": 234.2,
+      "38cxjqgjvop8y.js": 0.6,
+      "1e93_4umfc8u2.js": 11.6
+    }
+  },
+  "customer/discover/restaurants/": {
+    "jsKB": 243.8,
+    "scripts": 14,
+    "three": false,
+    "chunks": {
+      "0pvd12p41s3xh.js": 1.9,
+      "3_xxga8hgvslv.js": 8.3,
+      "0efhhjz98-8_-.js [gsap+ST+lenis]": 6.5,
+      "3o8ftkx5_8yck.js": 70.1,
+      "17oe5-y43yj_y.js": 10.4,
+      "turbopack-077hmtqrhcoji.js": 4.3,
+      "1hs_rf2dzpdf5.js": 44.8,
+      "0-law77-p8wea.js": 14.3,
+      "3k08eswesed87.js [MotionPath]": 11,
+      "1puskjdmb79c3.js": 10.3,
+      "1h4soq6aev_2s.js": 12.4,
+      "1ekn8-8lvv-rh.js [gsap+ST]": 43.9,
+      "1y5z3sg57x4zi.js [lenis]": 5.3,
+      "1x12s25l5rev7.js [gsap+ST]": 0.2
+    }
+  },
+  "customer/discover/cafes/": {
+    "jsKB": 243.8,
+    "scripts": 14,
+    "three": false,
+    "chunks": {
+      "0pvd12p41s3xh.js": 1.9,
+      "3_xxga8hgvslv.js": 8.3,
+      "turbopack-077hmtqrhcoji.js": 4.3,
+      "3o8ftkx5_8yck.js": 70.1,
+      "0efhhjz98-8_-.js [gsap+ST+lenis]": 6.5,
+      "1hs_rf2dzpdf5.js": 44.8,
+      "17oe5-y43yj_y.js": 10.4,
+      "0-law77-p8wea.js": 14.3,
+      "3k08eswesed87.js [MotionPath]": 11,
+      "1puskjdmb79c3.js": 10.3,
+      "1h4soq6aev_2s.js": 12.4,
+      "1ekn8-8lvv-rh.js [gsap+ST]": 43.9,
+      "1y5z3sg57x4zi.js [lenis]": 5.3,
+      "1x12s25l5rev7.js [gsap+ST]": 0.2
+    }
+  },
+  "customer/lane-vibes/": {
+    "jsKB": 243.8,
+    "scripts": 14,
+    "three": false,
+    "chunks": {
+      "0pvd12p41s3xh.js": 1.9,
+      "3_xxga8hgvslv.js": 8.3,
+      "turbopack-077hmtqrhcoji.js": 4.3,
+      "3o8ftkx5_8yck.js": 70.1,
+      "17oe5-y43yj_y.js": 10.4,
+      "0-law77-p8wea.js": 14.3,
+      "1hs_rf2dzpdf5.js": 44.8,
+      "3k08eswesed87.js [MotionPath]": 11,
+      "0efhhjz98-8_-.js [gsap+ST+lenis]": 6.5,
+      "1puskjdmb79c3.js": 10.3,
+      "1h4soq6aev_2s.js": 12.4,
+      "1ekn8-8lvv-rh.js [gsap+ST]": 43.9,
+      "1y5z3sg57x4zi.js [lenis]": 5.3,
+      "1x12s25l5rev7.js [gsap+ST]": 0.2
+    }
+  },
+  "customer/privacy/": {
+    "jsKB": 243.8,
+    "scripts": 14,
+    "three": false,
+    "chunks": {
+      "0pvd12p41s3xh.js": 1.9,
+      "3_xxga8hgvslv.js": 8.3,
+      "turbopack-077hmtqrhcoji.js": 4.3,
+      "3o8ftkx5_8yck.js": 70.1,
+      "17oe5-y43yj_y.js": 10.4,
+      "0-law77-p8wea.js": 14.3,
+      "3k08eswesed87.js [MotionPath]": 11,
+      "0efhhjz98-8_-.js [gsap+ST+lenis]": 6.5,
+      "1hs_rf2dzpdf5.js": 44.8,
+      "1puskjdmb79c3.js": 10.3,
+      "1h4soq6aev_2s.js": 12.4,
+      "1ekn8-8lvv-rh.js [gsap+ST]": 43.9,
+      "1x12s25l5rev7.js [gsap+ST]": 0.2,
+      "1y5z3sg57x4zi.js [lenis]": 5.3
+    }
+  },
+  "business/": {
+    "jsKB": 257.8,
+    "scripts": 15,
+    "three": false,
+    "chunks": {
+      "0pvd12p41s3xh.js": 1.9,
+      "3_xxga8hgvslv.js": 8.3,
+      "turbopack-077hmtqrhcoji.js": 4.3,
+      "0efhhjz98-8_-.js [gsap+ST+lenis]": 6.5,
+      "3o8ftkx5_8yck.js": 70.1,
+      "3t9tun03q8nqr.js": 11.2,
+      "1hs_rf2dzpdf5.js": 44.8,
+      "2ue-8pby7fc3s.js [CustomEase]": 13.2,
+      "3k08eswesed87.js [MotionPath]": 11,
+      "0-law77-p8wea.js": 14.3,
+      "1e5-uum3w-om1.js": 10.3,
+      "1ekn8-8lvv-rh.js [gsap+ST]": 43.9,
+      "1h4soq6aev_2s.js": 12.4,
+      "1y5z3sg57x4zi.js [lenis]": 5.3,
+      "1x12s25l5rev7.js [gsap+ST]": 0.2
+    }
+  },
+  "business/pricing/": {
+    "jsKB": 243.8,
+    "scripts": 14,
+    "three": false,
+    "chunks": {
+      "0pvd12p41s3xh.js": 1.9,
+      "3_xxga8hgvslv.js": 8.3,
+      "turbopack-077hmtqrhcoji.js": 4.3,
+      "3o8ftkx5_8yck.js": 70.1,
+      "0efhhjz98-8_-.js [gsap+ST+lenis]": 6.5,
+      "17oe5-y43yj_y.js": 10.4,
+      "1hs_rf2dzpdf5.js": 44.8,
+      "0-law77-p8wea.js": 14.3,
+      "3k08eswesed87.js [MotionPath]": 11,
+      "1e5-uum3w-om1.js": 10.3,
+      "1h4soq6aev_2s.js": 12.4,
+      "1ekn8-8lvv-rh.js [gsap+ST]": 43.9,
+      "1y5z3sg57x4zi.js [lenis]": 5.3,
+      "1x12s25l5rev7.js [gsap+ST]": 0.2
+    }
+  },
+  "business/heylane-chat/": {
+    "jsKB": 243.8,
+    "scripts": 14,
+    "three": false,
+    "chunks": {
+      "0pvd12p41s3xh.js": 1.9,
+      "3_xxga8hgvslv.js": 8.3,
+      "0efhhjz98-8_-.js [gsap+ST+lenis]": 6.5,
+      "3o8ftkx5_8yck.js": 70.1,
+      "turbopack-077hmtqrhcoji.js": 4.3,
+      "17oe5-y43yj_y.js": 10.4,
+      "1hs_rf2dzpdf5.js": 44.8,
+      "0-law77-p8wea.js": 14.3,
+      "3k08eswesed87.js [MotionPath]": 11,
+      "1e5-uum3w-om1.js": 10.3,
+      "1h4soq6aev_2s.js": 12.4,
+      "1ekn8-8lvv-rh.js [gsap+ST]": 43.9,
+      "1y5z3sg57x4zi.js [lenis]": 5.3,
+      "1x12s25l5rev7.js [gsap+ST]": 0.2
+    }
+  },
+  "business/about/": {
+    "jsKB": 243.8,
+    "scripts": 14,
+    "three": false,
+    "chunks": {
+      "0pvd12p41s3xh.js": 1.9,
+      "3_xxga8hgvslv.js": 8.3,
+      "3o8ftkx5_8yck.js": 70.1,
+      "turbopack-077hmtqrhcoji.js": 4.3,
+      "0efhhjz98-8_-.js [gsap+ST+lenis]": 6.5,
+      "17oe5-y43yj_y.js": 10.4,
+      "1hs_rf2dzpdf5.js": 44.8,
+      "0-law77-p8wea.js": 14.3,
+      "3k08eswesed87.js [MotionPath]": 11,
+      "1e5-uum3w-om1.js": 10.3,
+      "1h4soq6aev_2s.js": 12.4,
+      "1ekn8-8lvv-rh.js [gsap+ST]": 43.9,
+      "1y5z3sg57x4zi.js [lenis]": 5.3,
+      "1x12s25l5rev7.js [gsap+ST]": 0.2
+    }
+  },
+  "business/privacy/": {
+    "jsKB": 243.8,
+    "scripts": 14,
+    "three": false,
+    "chunks": {
+      "0pvd12p41s3xh.js": 1.9,
+      "3_xxga8hgvslv.js": 8.3,
+      "3o8ftkx5_8yck.js": 70.1,
+      "turbopack-077hmtqrhcoji.js": 4.3,
+      "0efhhjz98-8_-.js [gsap+ST+lenis]": 6.5,
+      "17oe5-y43yj_y.js": 10.4,
+      "0-law77-p8wea.js": 14.3,
+      "1hs_rf2dzpdf5.js": 44.8,
+      "3k08eswesed87.js [MotionPath]": 11,
+      "1e5-uum3w-om1.js": 10.3,
+      "1h4soq6aev_2s.js": 12.4,
+      "1ekn8-8lvv-rh.js [gsap+ST]": 43.9,
+      "1y5z3sg57x4zi.js [lenis]": 5.3,
+      "1x12s25l5rev7.js [gsap+ST]": 0.2
+    }
+  }
+}

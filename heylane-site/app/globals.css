@@ -1,0 +1,331 @@
+@import 'tailwindcss';
+
+/* ---------------------------------------------------------------
+   HeyLane tokens (docs/03-DESIGN.md). Only these colours exist.
+   --------------------------------------------------------------- */
+@theme {
+  --color-*: initial;
+  --color-night: #0b3328;
+  --color-night-2: #0f3e31;
+  --color-emerald: #007f5f;
+  --color-emerald-deep: #00684e;
+  --color-mint: #ddede4;
+  --color-paper: #f4f3ee;
+  --color-card: #ffffff;
+  --color-ink: #0d1714;
+  --color-ink-2: #4a5651;
+  --color-ink-3: #5e6964;
+  --color-line: #dee2dc;
+  --color-gold: #f5b321;
+  --color-gold-deep: #8f6200;
+  --color-sos: #b53832;
+  --color-white: #ffffff;
+  --color-black: #000000;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --breakpoint-*: initial;
+  --breakpoint-sm: 600px;
+  --breakpoint-md: 960px;
+  --breakpoint-lg: 1180px;
+  --breakpoint-xl: 1500px;
+
+  --radius-control: 12px;
+  --radius-control-lg: 14px;
+  --radius-card: 24px;
+  --radius-card-lg: 32px;
+  --radius-phone: 62px;
+  --radius-pill: 999px;
+
+  /* Neutral, soft; only under floating objects (phone, passes, chat window) */
+  --shadow-float: 0 1px 2px rgb(13 23 20 / 0.06), 0 12px 32px -8px rgb(13 23 20 / 0.14), 0 40px 80px -24px rgb(13 23 20 / 0.18);
+
+  --ease-expo-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-power2-in-out: cubic-bezier(0.45, 0, 0.55, 1);
+  --ease-power2-out: cubic-bezier(0.5, 1, 0.89, 1);
+
+  --spacing: 4px;
+}
+
+@theme inline {
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+
+  --text-hero: var(--fs-hero);
+  --text-hero--line-height: 0.92;
+  --text-hero--letter-spacing: -0.025em;
+  --text-h2: var(--fs-h2);
+  --text-h2--line-height: 0.98;
+  --text-h2--letter-spacing: -0.02em;
+  --text-statement: var(--fs-statement);
+  --text-statement--line-height: 1.1;
+  --text-statement--letter-spacing: -0.02em;
+  --text-h3: var(--fs-h3);
+  --text-h3--line-height: 1.15;
+  --text-h3--letter-spacing: -0.02em;
+  --text-lead: var(--fs-lead);
+  --text-lead--line-height: 1.55;
+  --text-body: var(--fs-body);
+  --text-body--line-height: 1.6;
+  --text-label: var(--fs-label);
+  --text-label--line-height: 1.4;
+}
+
+/* Responsive type scale. Mobile first; values from 03-DESIGN.md → Type */
+:root {
+  /* Hero h1, mobile: 44–60px, each phrase on one line (03-DESIGN.md → Type; owner decision).
+     Applies to both heroes. Lines never wrap (HeadingLines), so below 600px the size follows
+     the hero's own content width (cqi; put `@container` on the hero content box): the longest
+     line, "remembers you", is about 6.93em wide, so 14.2cqi always fits. That gives 44px at
+     360, about 48px at 390 and 53px at 430, capped at 60px. Without a container, cqi falls
+     back to the viewport. */
+  --fs-hero: clamp(44px, 14.2cqi, 60px);
+  --fs-h2: 40px;
+  --fs-statement: 30px;
+  --fs-h3: 22px;
+  --fs-lead: 18px;
+  --fs-body: 16px;
+  --fs-label: 13px;
+
+  --header-h: 64px;
+  --gutter: 20px;
+  --container: calc(100% - 2 * var(--gutter));
+}
+
+@media (min-width: 600px) {
+  :root {
+    /* Also capped by the hero's own width (cqi, @container on the hero copy) so "remembers you"
+       never runs into the 3D symbol beside it */
+    --fs-hero: min(clamp(60px, 7.6vw, 128px), 14.2cqi);
+    --fs-h2: clamp(40px, 5.2vw, 84px);
+    --fs-statement: clamp(32px, 4.2vw, 68px);
+    --fs-h3: 24px;
+    --gutter: 40px;
+    --container: min(1320px, 100% - 2 * var(--gutter));
+  }
+}
+
+@media (min-width: 960px) {
+  :root {
+    --fs-h3: clamp(24px, 2.2vw, 32px);
+    --fs-lead: 20px;
+    --fs-body: 17px;
+    --fs-label: 14px;
+    --header-h: 80px;
+  }
+}
+
+/* ---------------------------------------------------------------
+   Base
+   --------------------------------------------------------------- */
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-padding-top: var(--header-h);
+  }
+
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--fs-body);
+    line-height: 1.6;
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    font-weight: 650;
+    font-optical-sizing: auto;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-gold);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+
+  [data-theme='night'] :focus-visible,
+  .on-night :focus-visible {
+    outline-color: var(--color-gold);
+  }
+
+  ::selection {
+    background: var(--color-gold);
+    color: var(--color-ink);
+  }
+}
+
+/* Lenis (https://github.com/darkroomengineering/lenis) */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
+}
+.lenis [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+/* ---------------------------------------------------------------
+   Utilities
+   --------------------------------------------------------------- */
+@utility container-hl {
+  width: var(--container);
+  margin-inline: auto;
+}
+
+@utility section-pad {
+  padding-block: 96px;
+  @media (min-width: 960px) {
+    padding-block: 144px;
+  }
+}
+
+/* Full-viewport pinned sections: svh, so mobile address bars never resize them mid-pin */
+@utility h-pin {
+  height: 100vh;
+  height: 100svh;
+}
+
+@utility min-h-pin {
+  min-height: 100vh;
+  min-height: 100svh;
+}
+
+@utility nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@utility skip-link {
+  position: absolute;
+  left: 16px;
+  top: -100px;
+  z-index: 100;
+  &:focus {
+    top: 12px;
+  }
+}
+
+
+/* ---------------------------------------------------------------
+   Motion scale (docs/04-MOTION.md → Motion scale; mirrors `motion` in lib/gsap.ts).
+   Hover and press 120–180ms · links 200ms · tabs and disclosure 220–320ms.
+   --------------------------------------------------------------- */
+:root {
+  --dur-hover: 150ms;
+  --dur-press-down: 90ms;
+  --dur-press-up: 160ms;
+  --dur-link: 200ms;
+  --dur-tab: 300ms;
+}
+
+@layer components {
+  /* Hover, press and release. Press scales to 0.97 in 90ms and springs back in 160ms.
+     Tailwind v4 scales with the `scale` property, so that is what transitions here. */
+  .hl-press {
+    transition:
+      background-color var(--dur-hover) var(--ease-expo-out),
+      color var(--dur-hover) var(--ease-expo-out),
+      box-shadow var(--dur-hover) var(--ease-expo-out),
+      opacity var(--dur-hover) var(--ease-expo-out),
+      scale var(--dur-press-up) var(--ease-expo-out);
+  }
+  .hl-press:active {
+    scale: 0.97;
+    transition-duration: var(--dur-hover), var(--dur-hover), var(--dur-hover), var(--dur-hover), var(--dur-press-down);
+  }
+  /* Link underline that draws in from the left in 200ms */
+  .link-draw {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    background-size: 0% 1.5px;
+    transition:
+      background-size var(--dur-link) var(--ease-expo-out),
+      opacity var(--dur-hover) var(--ease-expo-out);
+  }
+  .link-draw:hover,
+  .link-draw:focus-visible {
+    background-size: 100% 1.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------------------------------------------------------------
+   Header themes (components/layout/Header.tsx)
+   paper: solid paper with a hairline · night: transparent at the top,
+   solid night once scrolled. Theme classes come from ScrollTrigger.
+   --------------------------------------------------------------- */
+@layer components {
+.site-header .header-bar {
+  color: var(--color-ink);
+  /* Fully opaque: no 3D content shows through once scrolled (phase-1 review) */
+  background-color: var(--color-paper);
+  box-shadow: 0 1px 0 var(--color-line);
+  /* Theme switches are instant: a crossfade between night and paper read as a washed-out
+     header in the phase-1 recording (REVIEW re-review, carry-over). No transitions here. */
+}
+.site-header:not(.is-scrolled):not(.is-night) .header-bar {
+  box-shadow: none;
+}
+.site-header.is-night .header-bar {
+  color: var(--color-white);
+  background-color: var(--color-night);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.08);
+}
+.site-header.is-night:not(.is-scrolled) .header-bar {
+  background-color: transparent;
+  box-shadow: none;
+}
+.site-header .logo-dark {
+  opacity: 0;
+}
+.site-header.is-night .logo-dark {
+  opacity: 1;
+}
+.site-header.is-night .logo-light {
+  opacity: 0;
+}
+.site-header .header-link {
+  min-height: 44px;
+  align-items: center;
+  display: inline-flex;
+  opacity: 0.78;
+  transition: opacity var(--dur-hover) var(--ease-expo-out), background-size var(--dur-link) var(--ease-expo-out);
+}
+.site-header .header-link:hover {
+  opacity: 1;
+}
+.site-header .header-menu-btn:hover {
+  background-color: color-mix(in srgb, currentColor 8%, transparent);
+}
+}
+
+/* The header CTA keeps its press scale but swaps colours instantly with the theme
+   (unlayered, so it wins over the Button utilities) */
+.site-header .header-cta {
+  transition-property: transform;
+}

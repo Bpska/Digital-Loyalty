@@ -1,0 +1,59 @@
+{
+  "base": "http://localhost:4174",
+  "when": "2026-11-07T09:48:17.407Z",
+  "tabTap": {
+    "cpu1": {
+      "medianMs": 0,
+      "worstMs": 16,
+      "all": [
+        16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "cpu4": {
+      "medianMs": 40,
+      "worstMs": 48,
+      "all": [
+        48,
+        32,
+        40,
+        40,
+        40,
+        32,
+        32,
+        32
+      ]
+    }
+  },
+  "plansSectionHeight1440": 1427,
+  "frames4x": {
+    "customer": {
+      "frames": 629,
+      "framesOver33": 24,
+      "bySection": {
+        "section": 2,
+        "how": 10,
+        "places": 7,
+        "chat": 1,
+        "passes": 4
+      }
+    },
+    "business": {
+      "frames": 687,
+      "framesOver33": 20,
+      "bySection": {
+        "hero": 1,
+        "section": 2,
+        "tour": 12,
+        "loop": 3,
+        "plans": 2
+      }
+    }
+  }
+}

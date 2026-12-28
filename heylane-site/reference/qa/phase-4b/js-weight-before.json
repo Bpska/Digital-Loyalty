@@ -1,0 +1,52 @@
+{
+  "customer/": {
+    "jsKB": 517.2,
+    "scripts": 16,
+    "three": false
+  },
+  "customer/discover/restaurants/": {
+    "jsKB": 252.3,
+    "scripts": 10,
+    "three": false
+  },
+  "customer/discover/cafes/": {
+    "jsKB": 252.3,
+    "scripts": 10,
+    "three": false
+  },
+  "customer/lane-vibes/": {
+    "jsKB": 252.3,
+    "scripts": 10,
+    "three": false
+  },
+  "customer/privacy/": {
+    "jsKB": 252.3,
+    "scripts": 10,
+    "three": false
+  },
+  "business/": {
+    "jsKB": 264.4,
+    "scripts": 12,
+    "three": false
+  },
+  "business/pricing/": {
+    "jsKB": 252.3,
+    "scripts": 10,
+    "three": false
+  },
+  "business/heylane-chat/": {
+    "jsKB": 252.3,
+    "scripts": 10,
+    "three": false
+  },
+  "business/about/": {
+    "jsKB": 252.3,
+    "scripts": 10,
+    "three": false
+  },
+  "business/privacy/": {
+    "jsKB": 252.3,
+    "scripts": 10,
+    "three": false
+  }
+}

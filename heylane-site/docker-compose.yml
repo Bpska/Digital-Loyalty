@@ -1,0 +1,29 @@
+# Same service name, container name and published ports as before the redesign, so the host nginx needs no change:
+#   2997 -> 80 (host-header routing), 2999 -> 3000 (customer), 2998 -> 3001 (business)
+# Command: docker compose up -d --build
+#
+# Preview next to the live site (separate folder on the VPS): copy .env.preview.example to .env and run the same command.
+# It only changes the ports and the container name (defaults below are the live values).
+services:
+  heylane-site:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_INDEXING: ${NEXT_PUBLIC_INDEXING:-on}
+        NEXT_PUBLIC_EARLY_ACCESS_ENDPOINT: ${NEXT_PUBLIC_EARLY_ACCESS_ENDPOINT:-}
+        NEXT_PUBLIC_DEMO_ENDPOINT: ${NEXT_PUBLIC_DEMO_ENDPOINT:-}
+    container_name: ${HEYLANE_CONTAINER_NAME:-heylane_site}
+    restart: unless-stopped
+    ports:
+      - "${HEYLANE_PORT_HOSTS:-2997}:80"
+      - "${HEYLANE_PORT_CUSTOMER:-2999}:3000"
+      - "${HEYLANE_PORT_BUSINESS:-2998}:3001"
+    environment:
+      - NODE_ENV=production
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:3000/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
