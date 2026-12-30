@@ -3524,6 +3524,19 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
     return { success: true, status: statusItem };
   }
 
+  async deleteChatThread(threadId: string, businessId?: string) {
+    const state = await this.readLaneChatState(businessId);
+    const before = state.threads.length;
+    state.threads = state.threads.filter((t: any) => t.id !== threadId);
+    if (state.threads.length !== before) {
+      await this.saveLaneChatState(businessId, state);
+      this.chatEvents$.next({
+        data: { type: 'THREAD_DELETED', threadId, ...(businessId ? { businessId } : {}) },
+      });
+    }
+    return { success: true, deletedId: threadId };
+  }
+
   async deleteChatStatus(id: string, businessId?: string) {
     const state = await this.readLaneChatState(businessId);
     const removed = state.statuses.filter((s: any) => s.id === id);

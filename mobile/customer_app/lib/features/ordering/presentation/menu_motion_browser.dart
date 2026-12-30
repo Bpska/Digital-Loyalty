@@ -352,127 +352,255 @@ class _MenuMotionBrowserState extends State<MenuMotionBrowser>
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
-      backgroundColor: context.heyLane.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 14),
-                  decoration: BoxDecoration(
-                    color: context.heyLane.border,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        final isDark = ctx.heyLane.isDark;
+        final glassColors = isDark
+            ? const [Color(0xD91A2521), Color(0xCC0F1614)]
+            : const [Color(0xDEFFFFFF), Color(0xC9EDF5F1)];
+        final innerGlassFill = isDark
+            ? Colors.white.withValues(alpha: 0.08)
+            : Colors.white.withValues(alpha: 0.62);
+        final glassBorder = isDark
+            ? Colors.white.withValues(alpha: 0.18)
+            : Colors.white.withValues(alpha: 0.92);
+        return ClipRRect(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(30),
+                ),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: glassColors,
+                ),
+                border: Border(
+                  top: BorderSide(color: glassBorder, width: 1.4),
                 ),
               ),
-              Row(
-                children: [
-                  const Icon(Icons.menu_book_rounded, size: 20, color: HeyLaneColors.emerald),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Menu & Filters',
-                      style: HeyLaneType.title3(color: context.heyLane.text),
-                    ),
-                  ),
-                  if (_category != 'All' || _dietFilter != 'ALL')
-                    TextButton(
-                      onPressed: () {
-                        _filter(() {
-                          _category = 'All';
-                          _dietFilter = 'ALL';
-                        });
-                        Navigator.of(ctx).pop();
-                      },
-                      child: const Text('Reset'),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Text('Dietary', style: HeyLaneType.label(color: context.heyLane.muted)),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                children: [
-                  ChoiceChip(
-                    label: const Text('All'),
-                    selected: _dietFilter == 'ALL',
-                    onSelected: (_) {
-                      _filter(() => _dietFilter = 'ALL');
-                      Navigator.of(ctx).pop();
-                    },
-                  ),
-                  ChoiceChip(
-                    label: const Text('Veg'),
-                    selected: _dietFilter == 'VEG',
-                    onSelected: (_) {
-                      _filter(() => _dietFilter = 'VEG');
-                      Navigator.of(ctx).pop();
-                    },
-                  ),
-                  ChoiceChip(
-                    label: const Text('Non-Veg'),
-                    selected: _dietFilter == 'NON_VEG',
-                    onSelected: (_) {
-                      _filter(() => _dietFilter = 'NON_VEG');
-                      Navigator.of(ctx).pop();
-                    },
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Text('Categories', style: HeyLaneType.label(color: context.heyLane.muted)),
-              const SizedBox(height: 8),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 280),
-                child: ListView(
-                  shrinkWrap: true,
-                  children: categories.map((cat) {
-                    final selected = cat == _category;
-                    final count = categoryCounts[cat] ?? 0;
-                    return ListTile(
-                      dense: true,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 6),
-                      title: Text(
-                        cat,
-                        style: HeyLaneType.body(color: context.heyLane.text).copyWith(
-                          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 42,
+                          height: 4.5,
+                          margin: const EdgeInsets.only(bottom: 16),
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? Colors.white.withValues(alpha: 0.35)
+                                : Colors.black.withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
                         ),
                       ),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
+                      Row(
                         children: [
-                          Text(
-                            '$count',
-                            style: HeyLaneType.caption(color: context.heyLane.muted),
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: HeyLaneColors.emerald.withValues(
+                                alpha: 0.14,
+                              ),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Icon(
+                              Icons.menu_book_rounded,
+                              size: 18,
+                              color: HeyLaneColors.emerald,
+                            ),
                           ),
-                          if (selected) ...[
-                            const SizedBox(width: 8),
-                            const Icon(Icons.check_circle, size: 18, color: HeyLaneColors.emerald),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Menu & Filters',
+                              style: HeyLaneType.title3(
+                                color: ctx.heyLane.text,
+                              ),
+                            ),
+                          ),
+                          if (_category != 'All' || _dietFilter != 'ALL')
+                            TextButton(
+                              onPressed: () {
+                                _filter(() {
+                                  _category = 'All';
+                                  _dietFilter = 'ALL';
+                                });
+                                Navigator.of(ctx).pop();
+                              },
+                              child: const Text('Reset'),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Dietary',
+                        style: HeyLaneType.label(color: ctx.heyLane.muted),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          for (final entry in const [
+                            ('ALL', 'All'),
+                            ('VEG', 'Veg'),
+                            ('NON_VEG', 'Non-Veg'),
+                          ]) ...[
+                            Expanded(
+                              child: Padding(
+                                padding: EdgeInsets.only(
+                                  right: entry.$1 == 'NON_VEG' ? 0 : 8,
+                                ),
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(999),
+                                  onTap: () {
+                                    _filter(() => _dietFilter = entry.$1);
+                                    Navigator.of(ctx).pop();
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 10,
+                                    ),
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: _dietFilter == entry.$1
+                                          ? HeyLaneColors.emerald
+                                          : innerGlassFill,
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(
+                                        color: _dietFilter == entry.$1
+                                            ? HeyLaneColors.emerald
+                                            : glassBorder,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      entry.$2,
+                                      style: TextStyle(
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: _dietFilter == entry.$1
+                                            ? Colors.white
+                                            : ctx.heyLane.text,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
                           ],
                         ],
                       ),
-                      onTap: () {
-                        _filter(() => _category = cat);
-                        Navigator.of(ctx).pop();
-                      },
-                    );
-                  }).toList(),
+                      const SizedBox(height: 18),
+                      Text(
+                        'Categories',
+                        style: HeyLaneType.label(color: ctx.heyLane.muted),
+                      ),
+                      const SizedBox(height: 8),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: 290),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: innerGlassFill,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: glassBorder),
+                          ),
+                          child: ListView.separated(
+                            shrinkWrap: true,
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            itemCount: categories.length,
+                            separatorBuilder: (_, __) => Divider(
+                              height: 1,
+                              indent: 14,
+                              endIndent: 14,
+                              color: glassBorder.withValues(alpha: 0.6),
+                            ),
+                            itemBuilder: (_, idx) {
+                              final cat = categories.elementAt(idx);
+                              final selected = cat == _category;
+                              final count = categoryCounts[cat] ?? 0;
+                              return InkWell(
+                                borderRadius: BorderRadius.circular(14),
+                                onTap: () {
+                                  _filter(() => _category = cat);
+                                  Navigator.of(ctx).pop();
+                                },
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 12,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          cat,
+                                          style: HeyLaneType.body(
+                                            color: selected
+                                                ? HeyLaneColors.emerald
+                                                : ctx.heyLane.text,
+                                          ).copyWith(
+                                            fontWeight: selected
+                                                ? FontWeight.w700
+                                                : FontWeight.w500,
+                                          ),
+                                        ),
+                                      ),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 3,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: selected
+                                              ? HeyLaneColors.emerald
+                                                    .withValues(alpha: 0.14)
+                                              : ctx.heyLane.surface
+                                                    .withValues(alpha: 0.7),
+                                          borderRadius:
+                                              BorderRadius.circular(999),
+                                        ),
+                                        child: Text(
+                                          '$count',
+                                          style: HeyLaneType.caption(
+                                            color: selected
+                                                ? HeyLaneColors.emerald
+                                                : ctx.heyLane.muted,
+                                          ).copyWith(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                      if (selected) ...[
+                                        const SizedBox(width: 8),
+                                        const Icon(
+                                          Icons.check_circle_rounded,
+                                          size: 19,
+                                          color: HeyLaneColors.emerald,
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -972,78 +1100,128 @@ class _MenuProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: context.heyLane.surface,
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            AspectRatio(
-              aspectRatio: wideCard ? 1.55 : 1.05,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Positioned.fill(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(9),
+    final isDark = context.heyLane.isDark;
+    final category = (item['categoryName'] ?? item['category'] ?? '')
+        .toString()
+        .trim();
+    return Container(
+      decoration: BoxDecoration(
+        color: context.heyLane.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: isDark
+              ? Colors.white.withValues(alpha: 0.08)
+              : const Color(0xFFE5ECE8),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AspectRatio(
+                aspectRatio: wideCard ? 1.55 : 1.08,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned.fill(
                       child: ColoredBox(
-                        color: const Color(0xFFF5F7FB),
+                        color: isDark
+                            ? const Color(0xFF1A2421)
+                            : const Color(0xFFF3F6F4),
                         child: _MenuPhoto(
                           url: item['imageUrl']?.toString() ?? '',
-                          fit: BoxFit.contain,
+                          fit: BoxFit.cover,
                         ),
                       ),
                     ),
-                  ),
-                  Positioned(top: 8, right: 8, child: _FoodSymbol(item: item)),
-                  Positioned(bottom: -8, right: 0, child: quantity),
-                  if (item['isSwitchEligible'] == true)
                     Positioned(
-                      top: 0,
-                      left: 0,
+                      top: 8,
+                      right: 8,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 3,
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.9),
+                          borderRadius: BorderRadius.circular(6),
                         ),
-                        decoration: const BoxDecoration(
-                          color: Color(0xFF102245),
-                          borderRadius: BorderRadius.only(
-                            topLeft: Radius.circular(9),
-                            bottomRight: Radius.circular(7),
+                        child: _FoodSymbol(item: item),
+                      ),
+                    ),
+                    if (item['isSwitchEligible'] == true)
+                      Positioned(
+                        top: 8,
+                        left: 8,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
                           ),
-                        ),
-                        child: const Text(
-                          'SWITCH',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            color: Colors.white,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF102245),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: const Text(
+                            'SWITCH',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.3,
+                              color: Colors.white,
+                            ),
                           ),
                         ),
                       ),
+                    Positioned(bottom: 8, right: 8, child: quantity),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item['name']?.toString() ?? '',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.2,
+                        height: 1.22,
+                        color: context.heyLane.text,
+                      ),
                     ),
-                ],
+                    if (category.isNotEmpty) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        category,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: context.heyLane.muted,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 6),
+                    _CompactMenuPrice(item: item),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              item['name']?.toString() ?? '',
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.2,
-                height: 1.3,
-                color: context.heyLane.text,
-              ),
-            ),
-            const SizedBox(height: 4),
-            _CompactMenuPrice(item: item),
-            const SizedBox(height: 5),
-          ],
+            ],
+          ),
         ),
       ),
     );

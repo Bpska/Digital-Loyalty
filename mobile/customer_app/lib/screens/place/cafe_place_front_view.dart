@@ -152,6 +152,7 @@ class CafePlaceFrontView extends ConsumerStatefulWidget {
   final double? longitude;
   final bool? isOpen;
   final String openingHours;
+  final Map<String, String> weeklyHours;
   final List<String> photos;
   final List<String> highlightImages;
   final List<Map<String, dynamic>> resolvedMedia;
@@ -199,6 +200,7 @@ class CafePlaceFrontView extends ConsumerStatefulWidget {
     this.longitude,
     this.isOpen,
     required this.openingHours,
+    this.weeklyHours = const {},
     required this.photos,
     this.highlightImages = const [],
     required this.resolvedMedia,
@@ -243,6 +245,7 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
   final ValueNotifier<bool> _showStickyNavbar = ValueNotifier<bool>(false);
   final ValueNotifier<int> _selectedTabNotifier = ValueNotifier<int>(0);
   bool _programmaticScroll = false;
+  bool _hoursExpanded = false;
   DateTime _lastScrollSpyAt = DateTime.fromMillisecondsSinceEpoch(0);
   int get _selectedTab => _selectedTabNotifier.value; // 0: Overview, 1: Menu/Rooms/Services, 2: Photos, 3: Lane Vibe, 4: Passes
 
@@ -1273,124 +1276,6 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
             ],
           ),
 
-          const SizedBox(height: 12),
-
-          // Address + Distance + Directions Pill
-          Row(
-            children: [
-              Icon(Icons.location_on_outlined, size: 16, color: primaryText),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text(
-                  [
-                    if (shortAddr.isNotEmpty) shortAddr,
-                    if (widget.distanceLabel != null && widget.distanceLabel!.isNotEmpty)
-                      widget.distanceLabel!.replaceFirst(' from you', ''),
-                  ].join(' · '),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: primaryText,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Material(
-                color: _cafeForest,
-                borderRadius: BorderRadius.circular(999),
-                child: InkWell(
-                  onTap: widget.onOpenChat,
-                  borderRadius: BorderRadius.circular(999),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.chat_bubble_outline_rounded, size: 14, color: Colors.white),
-                        SizedBox(width: 4),
-                        Text(
-                          'Chat',
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Material(
-                color: const Color(0xFFEAF3EE),
-                borderRadius: BorderRadius.circular(999),
-                child: InkWell(
-                  onTap: widget.onDirections,
-                  borderRadius: BorderRadius.circular(999),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: const Color(0xFFC5DFD0)),
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.near_me_outlined, size: 14, color: _cafeForest),
-                        SizedBox(width: 4),
-                        Text(
-                          'Directions',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: _cafeForest,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-
-          // Expandable Description
-          if (widget.about.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            InkWell(
-              onTap: () => setState(() => _aboutExpanded = !_aboutExpanded),
-              borderRadius: BorderRadius.circular(8),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Text(
-                      widget.about,
-                      maxLines: _aboutExpanded ? null : 2,
-                      overflow: _aboutExpanded ? TextOverflow.visible : TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 15,
-                        height: 1.4,
-                        color: primaryText.withValues(alpha: 0.88),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  Icon(
-                    _aboutExpanded
-                        ? Icons.keyboard_arrow_up_rounded
-                        : Icons.keyboard_arrow_down_rounded,
-                    size: 20,
-                    color: mutedText,
-                  ),
-                ],
-              ),
-            ),
-          ],
-
           const SizedBox(height: 14),
 
           // Primary actions get a full row so their labels can wrap.
@@ -1467,109 +1352,113 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
                     ),
                   ),
                 ),
-                const SizedBox(width: 6),
-                Expanded(
-                  flex: 13,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 56),
-                    child: Material(
-                      color: _cafeCtaYellow,
-                      borderRadius: BorderRadius.circular(999),
-                      child: InkWell(
-                        onTap: () {
-                          switch (widget.frontKind) {
-                            case PlaceFrontKind.hotel:
-                              _selectSection(1);
-                              break;
-                            case PlaceFrontKind.salon:
-                              (widget.onBookPrimary ?? widget.onOpenFullCatalog)
-                                  ?.call();
-                              break;
-                            case PlaceFrontKind.cafe:
-                              _openTableMenu(order: true);
-                              break;
-                          }
-                        },
+                if (widget.frontKind != PlaceFrontKind.cafe) ...[
+                  const SizedBox(width: 6),
+                  Expanded(
+                    flex: 13,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 56),
+                      child: Material(
+                        color: _cafeCtaYellow,
                         borderRadius: BorderRadius.circular(999),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(color: _cafeCtaYellowBorder),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                switch (widget.frontKind) {
-                                  PlaceFrontKind.hotel =>
-                                    Icons.king_bed_outlined,
-                                  PlaceFrontKind.salon =>
-                                    Icons.event_available_rounded,
-                                  PlaceFrontKind.cafe =>
-                                    Icons.qr_code_2_rounded,
-                                },
-                                size: 19,
-                                color: _cafeInk,
-                              ),
-                              const SizedBox(width: 5),
-                              Flexible(
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      switch (widget.frontKind) {
-                                        PlaceFrontKind.hotel => context.tr(
-                                          'Book Room',
-                                        ),
-                                        PlaceFrontKind.salon => context.tr(
-                                          'Book Slot',
-                                        ),
-                                        PlaceFrontKind.cafe => context.tr(
-                                          'Scan QR',
-                                        ),
-                                      },
-                                      style: const TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w800,
-                                        color: _cafeInk,
-                                        height: 1.05,
-                                      ),
-                                    ),
-                                    Text(
-                                      switch (widget.frontKind) {
-                                        PlaceFrontKind.hotel => context.tr(
-                                          'Check Dates & Book',
-                                        ),
-                                        PlaceFrontKind.salon => context.tr(
-                                          'Instant Appointment',
-                                        ),
-                                        PlaceFrontKind.cafe => context.tr(
-                                          'Order at Table',
-                                        ),
-                                      },
-                                      style: const TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w600,
-                                        color: Color(0xFF3E4C44),
-                                        height: 1.05,
-                                      ),
-                                    ),
-                                  ],
+                        child: InkWell(
+                          onTap: () {
+                            switch (widget.frontKind) {
+                              case PlaceFrontKind.hotel:
+                                _selectSection(1);
+                                break;
+                              case PlaceFrontKind.salon:
+                                (widget.onBookPrimary ??
+                                        widget.onOpenFullCatalog)
+                                    ?.call();
+                                break;
+                              case PlaceFrontKind.cafe:
+                                _openTableMenu(order: true);
+                                break;
+                            }
+                          },
+                          borderRadius: BorderRadius.circular(999),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(color: _cafeCtaYellowBorder),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  switch (widget.frontKind) {
+                                    PlaceFrontKind.hotel =>
+                                      Icons.king_bed_outlined,
+                                    PlaceFrontKind.salon =>
+                                      Icons.event_available_rounded,
+                                    PlaceFrontKind.cafe =>
+                                      Icons.qr_code_2_rounded,
+                                  },
+                                  size: 19,
+                                  color: _cafeInk,
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 5),
+                                Flexible(
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        switch (widget.frontKind) {
+                                          PlaceFrontKind.hotel => context.tr(
+                                            'Book Room',
+                                          ),
+                                          PlaceFrontKind.salon => context.tr(
+                                            'Book Slot',
+                                          ),
+                                          PlaceFrontKind.cafe => context.tr(
+                                            'Scan QR',
+                                          ),
+                                        },
+                                        style: const TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w800,
+                                          color: _cafeInk,
+                                          height: 1.05,
+                                        ),
+                                      ),
+                                      Text(
+                                        switch (widget.frontKind) {
+                                          PlaceFrontKind.hotel => context.tr(
+                                            'Check Dates & Book',
+                                          ),
+                                          PlaceFrontKind.salon => context.tr(
+                                            'Instant Appointment',
+                                          ),
+                                          PlaceFrontKind.cafe => context.tr(
+                                            'Order at Table',
+                                          ),
+                                        },
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                          color: Color(0xFF3E4C44),
+                                          height: 1.05,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
@@ -1610,6 +1499,19 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
                   onTap: widget.onShare,
                 ),
               ),
+              if (widget.frontKind == PlaceFrontKind.cafe) ...[
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _compactContactAction(
+                    icon: Icons.qr_code_2_rounded,
+                    label: context.tr('Order'),
+                    cardSurface: cardSurface,
+                    borderColor: borderColor,
+                    primaryText: _cafeForest,
+                    onTap: () => _openTableMenu(order: true),
+                  ),
+                ),
+              ],
             ],
           ),
         ],
@@ -1790,6 +1692,84 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
             borderColor: borderColor,
           ),
         ),
+
+        // About section at the bottom of the business profile (4 lines + Show more)
+        if (widget.about.trim().isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: cardSurface,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: borderColor),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    context.tr('About'),
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: primaryText,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final textStyle = TextStyle(
+                        fontSize: 14.5,
+                        height: 1.5,
+                        color: primaryText.withValues(alpha: 0.88),
+                      );
+                      final painter = TextPainter(
+                        text: TextSpan(text: widget.about.trim(), style: textStyle),
+                        maxLines: 4,
+                        textDirection: Directionality.of(context),
+                      )..layout(maxWidth: constraints.maxWidth);
+                      final overflows = painter.didExceedMaxLines;
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.about.trim(),
+                            maxLines: _aboutExpanded ? null : 4,
+                            overflow: _aboutExpanded
+                                ? TextOverflow.visible
+                                : TextOverflow.ellipsis,
+                            style: textStyle,
+                          ),
+                          if (overflows) ...[
+                            const SizedBox(height: 8),
+                            InkWell(
+                              onTap: () =>
+                                  setState(() => _aboutExpanded = !_aboutExpanded),
+                              borderRadius: BorderRadius.circular(6),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 2),
+                                child: Text(
+                                  context.tr(
+                                    _aboutExpanded ? 'Show less' : 'Show more',
+                                  ),
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: _cafeForest,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -1895,7 +1875,7 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
     final visibleMenu = _menuItems.take(5).toList();
     final visibleRooms = _hotelRooms;
     final visibleServices = _salonServices.take(5).toList();
-    final visibleHighlights = widget.highlightImages.take(4).toList();
+    final visibleHighlights = widget.highlightImages;
     final hasMoreHighlights = widget.highlightImages.length > 4;
 
     return Padding(
@@ -1985,55 +1965,181 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
             const SizedBox(height: 12),
           ],
 
-          // 2. Compact Info Card + Larger Mini Map Row
+          // 2a. Full-width Mini Map Card
           SizedBox(
-            height: 64 + MediaQuery.textScalerOf(context).scale(105),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  flex: 9,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: cardSurface,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: borderColor),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: [
-                        InkWell(
-                          onTap: widget.onOpenHoursSheet,
-                          borderRadius: BorderRadius.circular(6),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
+            width: double.infinity,
+            height: 176,
+            child: Builder(
+              builder: (context) {
+                final hasValidCoords = widget.latitude != null &&
+                    widget.longitude != null &&
+                    !(widget.latitude == 0 && widget.longitude == 0);
+                final mapsConfigured =
+                    (ref.watch(googleMapsConfiguredProvider).value ?? false) ||
+                    kGoogleMapsKey.isNotEmpty;
+                final isDark = context.heyLane.isDark;
+                return Container(
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? const Color(0xFF19221F)
+                        : const Color(0xFFECEFE9),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: borderColor),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (hasValidCoords && mapsConfigured)
+                        GoogleMap(
+                          key: ValueKey(
+                            'cafe-mini-map-${widget.latitude}-${widget.longitude}-${isDark ? 'dark' : 'day'}',
+                          ),
+                          initialCameraPosition: CameraPosition(
+                            target: LatLng(widget.latitude!, widget.longitude!),
+                            zoom: 15.0,
+                          ),
+                          style: isDark
+                              ? heylaneGoogleMapNightStyle
+                              : heylaneGoogleMapDayStyle,
+                          gestureRecognizers:
+                              <Factory<OneSequenceGestureRecognizer>>{
+                            Factory<OneSequenceGestureRecognizer>(
+                              EagerGestureRecognizer.new,
+                            ),
+                          },
+                          zoomControlsEnabled: false,
+                          scrollGesturesEnabled: false,
+                          zoomGesturesEnabled: false,
+                          rotateGesturesEnabled: false,
+                          tiltGesturesEnabled: false,
+                          myLocationButtonEnabled: false,
+                          mapToolbarEnabled: false,
+                          onTap: (_) => widget.onOpenFullMap(),
+                          markers: {
+                            Marker(
+                              markerId: const MarkerId('cafe-pin'),
+                              position: LatLng(
+                                widget.latitude!,
+                                widget.longitude!,
+                              ),
+                              icon: BitmapDescriptor.defaultMarkerWithHue(
+                                BitmapDescriptor.hueGreen,
+                              ),
+                            ),
+                          },
+                        )
+                      else
+                        HeyLaneStreetTileMap(
+                          center: hasValidCoords
+                              ? LatLng(widget.latitude!, widget.longitude!)
+                              : null,
+                          zoom: 15.0,
+                          isDark: isDark,
+                          onMapTap: hasValidCoords
+                              ? widget.onOpenFullMap
+                              : widget.onDirections,
+                        ),
+                      Positioned(
+                        left: 10,
+                        right: 10,
+                        bottom: 10,
+                        child: Material(
+                          color: Colors.white.withValues(alpha: 0.96),
+                          borderRadius: BorderRadius.circular(999),
+                          elevation: 1,
+                          child: InkWell(
+                            onTap: widget.onDirections,
+                            borderRadius: BorderRadius.circular(999),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 7,
+                              ),
+                              child: Row(
                                 children: [
-                                  Icon(Icons.access_time_rounded, size: 14, color: primaryText),
+                                  const Icon(
+                                    Icons.location_on_outlined,
+                                    size: 15,
+                                    color: _cafeForest,
+                                  ),
                                   const SizedBox(width: 5),
-                                  Flexible(
+                                  Expanded(
                                     child: Text(
-                                      context.tr('Today'),
-                                      style: TextStyle(
-                                        fontSize: 14,
+                                      shortAddr.isNotEmpty
+                                          ? shortAddr
+                                          : context.tr('Open map'),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 13.5,
                                         fontWeight: FontWeight.w700,
-                                        color: primaryText,
+                                        color: _cafeInk,
                                       ),
                                     ),
                                   ),
-                                  const SizedBox(width: 2),
-                                  Icon(Icons.keyboard_arrow_down_rounded, size: 15, color: mutedText),
+                                  const Icon(
+                                    Icons.chevron_right_rounded,
+                                    size: 16,
+                                    color: _cafeInk,
+                                  ),
                                 ],
                               ),
-                              const SizedBox(height: 2),
-                              Padding(
-                                padding: const EdgeInsets.only(left: 19),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+
+          const SizedBox(height: 10),
+
+          // 2b. Separate Full-width Timings, Phone & Website Card
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: cardSurface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: borderColor),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                InkWell(
+                  onTap: () =>
+                      setState(() => _hoursExpanded = !_hoursExpanded),
+                  borderRadius: BorderRadius.circular(8),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.access_time_rounded,
+                          size: 18,
+                          color: primaryText,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Text(
+                                context.tr('Today'),
+                                style: TextStyle(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: primaryText,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Flexible(
                                 child: Text(
                                   widget.openingHours,
-                                  maxLines: 2,
+                                  maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontSize: 14,
@@ -2045,187 +2151,210 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
                             ],
                           ),
                         ),
-                        if (widget.phone.isNotEmpty)
-                          InkWell(
-                            onTap: widget.onCall,
-                            borderRadius: BorderRadius.circular(6),
-                            child: Row(
-                              children: [
-                                Icon(Icons.phone_outlined, size: 14, color: primaryText),
-                                const SizedBox(width: 5),
-                                Expanded(
-                                  child: Text(
-                                    widget.phone,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w600,
-                                      color: primaryText,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
+                        AnimatedRotation(
+                          turns: _hoursExpanded ? 0.5 : 0.0,
+                          duration: const Duration(milliseconds: 200),
+                          child: Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            size: 20,
+                            color: mutedText,
                           ),
-                        if (websiteText.isNotEmpty)
-                          InkWell(
-                            onTap: _openWebsite,
-                            borderRadius: BorderRadius.circular(6),
-                            child: Row(
-                              children: [
-                                Icon(Icons.language_outlined, size: 14, color: primaryText),
-                                const SizedBox(width: 5),
-                                Expanded(
-                                  child: Text(
-                                    websiteText,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w600,
-                                      color: _cafeForest,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          )
-                        else
-                          InkWell(
-                            onTap: widget.onOpenChat,
-                            borderRadius: BorderRadius.circular(6),
-                            child: Row(
-                              children: [
-                                const Icon(Icons.chat_bubble_outline_rounded, size: 14, color: _cafeForest),
-                                const SizedBox(width: 5),
-                                Expanded(
-                                  child: Text(
-                                    switch (widget.frontKind) {
-                                      PlaceFrontKind.hotel => context.tr('Message Hotel'),
-                                      PlaceFrontKind.salon => context.tr('Message Salon'),
-                                      PlaceFrontKind.cafe => context.tr('Message Café'),
-                                    },
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
-                                      color: _cafeForest,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                        ),
                       ],
                     ),
                   ),
                 ),
-                const SizedBox(width: 9),
-                Expanded(
-                  flex: 13,
-                  child: Builder(
-                    builder: (context) {
-                      final hasValidCoords = widget.latitude != null &&
-                          widget.longitude != null &&
-                          !(widget.latitude == 0 && widget.longitude == 0);
-                      final mapsConfigured =
-                          (ref.watch(googleMapsConfiguredProvider).value ?? false) ||
-                          kGoogleMapsKey.isNotEmpty;
-                      final isDark = context.heyLane.isDark;
-                      return Container(
-                        decoration: BoxDecoration(
-                          color: isDark ? const Color(0xFF19221F) : const Color(0xFFECEFE9),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: borderColor),
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            if (hasValidCoords && mapsConfigured)
-                              GoogleMap(
-                                key: ValueKey('cafe-mini-map-${widget.latitude}-${widget.longitude}-${isDark ? 'dark' : 'day'}'),
-                                initialCameraPosition: CameraPosition(
-                                  target: LatLng(widget.latitude!, widget.longitude!),
-                                  zoom: 15.0,
-                                ),
-                                style: isDark ? heylaneGoogleMapNightStyle : heylaneGoogleMapDayStyle,
-                                gestureRecognizers: <Factory<OneSequenceGestureRecognizer>>{
-                                  Factory<OneSequenceGestureRecognizer>(
-                                    EagerGestureRecognizer.new,
-                                  ),
-                                },
-                                zoomControlsEnabled: false,
-                                scrollGesturesEnabled: false,
-                                zoomGesturesEnabled: false,
-                                rotateGesturesEnabled: false,
-                                tiltGesturesEnabled: false,
-                                myLocationButtonEnabled: false,
-                                mapToolbarEnabled: false,
-                                onTap: (_) => widget.onOpenFullMap(),
-                                markers: {
-                                  Marker(
-                                    markerId: const MarkerId('cafe-pin'),
-                                    position: LatLng(widget.latitude!, widget.longitude!),
-                                    icon: BitmapDescriptor.defaultMarkerWithHue(
-                                      BitmapDescriptor.hueGreen,
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment.topCenter,
+                  child: !_hoursExpanded
+                      ? const SizedBox.shrink()
+                      : Padding(
+                          padding: const EdgeInsets.only(top: 6, left: 28),
+                          child: Column(
+                            children: [
+                              for (var i = 0; i < 7; i++)
+                                () {
+                                  const days = [
+                                    'Monday',
+                                    'Tuesday',
+                                    'Wednesday',
+                                    'Thursday',
+                                    'Friday',
+                                    'Saturday',
+                                    'Sunday',
+                                  ];
+                                  final day = days[i];
+                                  final isToday =
+                                      i == DateTime.now().weekday - 1;
+                                  final hours = widget.weeklyHours[day] ??
+                                      widget.openingHours;
+                                  return Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 6,
                                     ),
-                                  ),
-                                },
-                              )
-                            else
-                              HeyLaneStreetTileMap(
-                                center: hasValidCoords
-                                    ? LatLng(widget.latitude!, widget.longitude!)
-                                    : null,
-                                zoom: 15.0,
-                                isDark: isDark,
-                                onMapTap: hasValidCoords ? widget.onOpenFullMap : widget.onDirections,
-                              ),
-                        Positioned(
-                          left: 6,
-                          right: 6,
-                          bottom: 6,
-                          child: Material(
-                            color: Colors.white.withValues(alpha: 0.96),
-                            borderRadius: BorderRadius.circular(999),
-                            elevation: 1,
-                            child: InkWell(
-                              onTap: widget.onDirections,
-                              borderRadius: BorderRadius.circular(999),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                                child: Row(
-                                  children: [
-                                    const Icon(Icons.location_on_outlined, size: 13, color: _cafeForest),
-                                    const SizedBox(width: 3),
-                                    Expanded(
-                                      child: Text(
-                                        shortAddr.isNotEmpty ? shortAddr : context.tr('Open map'),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w700,
-                                          color: _cafeInk,
+                                    decoration: BoxDecoration(
+                                      color: isToday
+                                          ? _cafeForest.withValues(alpha: 0.09)
+                                          : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            isToday
+                                                ? '$day · ${context.tr('Today')}'
+                                                : day,
+                                            style: TextStyle(
+                                              fontSize: 13.5,
+                                              fontWeight: isToday
+                                                  ? FontWeight.w700
+                                                  : FontWeight.w500,
+                                              color: isToday
+                                                  ? _cafeForest
+                                                  : primaryText,
+                                            ),
+                                          ),
                                         ),
-                                      ),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          hours,
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: isToday
+                                                ? FontWeight.w700
+                                                : FontWeight.w600,
+                                            color: isToday
+                                                ? _cafeForest
+                                                : mutedText,
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                    const Icon(Icons.chevron_right_rounded, size: 14, color: _cafeInk),
-                                  ],
-                                ),
+                                  );
+                                }(),
+                            ],
+                          ),
+                        ),
+                ),
+                if (widget.phone.isNotEmpty) ...[
+                  Divider(height: 16, thickness: 1, color: borderColor),
+                  InkWell(
+                    onTap: widget.onCall,
+                    borderRadius: BorderRadius.circular(8),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.phone_outlined,
+                            size: 18,
+                            color: primaryText,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              widget.phone,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w600,
+                                color: primaryText,
                               ),
                             ),
                           ),
-                        ),
-                          ],
-                        ),
-                      );
-                    },
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            size: 18,
+                            color: mutedText,
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
+                ],
+                Divider(height: 16, thickness: 1, color: borderColor),
+                if (websiteText.isNotEmpty)
+                  InkWell(
+                    onTap: _openWebsite,
+                    borderRadius: BorderRadius.circular(8),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.language_outlined,
+                            size: 18,
+                            color: primaryText,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              websiteText,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w600,
+                                color: _cafeForest,
+                              ),
+                            ),
+                          ),
+                          Icon(
+                            Icons.open_in_new_rounded,
+                            size: 16,
+                            color: mutedText,
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                else
+                  InkWell(
+                    onTap: widget.onOpenChat,
+                    borderRadius: BorderRadius.circular(8),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.chat_bubble_outline_rounded,
+                            size: 18,
+                            color: _cafeForest,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              switch (widget.frontKind) {
+                                PlaceFrontKind.hotel =>
+                                  context.tr('Message Hotel'),
+                                PlaceFrontKind.salon =>
+                                  context.tr('Message Salon'),
+                                PlaceFrontKind.cafe =>
+                                  context.tr('Message Café'),
+                              },
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w700,
+                                color: _cafeForest,
+                              ),
+                            ),
+                          ),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            size: 18,
+                            color: mutedText,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -2556,7 +2685,8 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
               height: 100 + MediaQuery.textScalerOf(context).scale(52),
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
-                itemCount: visibleHighlights.length + (hasMoreHighlights ? 1 : 0),
+                physics: const BouncingScrollPhysics(),
+                itemCount: visibleHighlights.length,
                 separatorBuilder: (_, __) => const SizedBox(width: 10),
                 itemBuilder: (_, idx) {
                   if (idx == visibleHighlights.length) {
@@ -3013,8 +3143,9 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _catalogActions(
-            browse: OutlinedButton.icon(
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
               onPressed: () => _openTableMenu(order: false),
               style: OutlinedButton.styleFrom(
                 foregroundColor: _cafeForest,
@@ -3027,19 +3158,6 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
               ),
               icon: const Icon(Icons.menu_book_outlined, size: 17),
               label: Text(context.tr('Full Interactive Menu')),
-            ),
-            primary: FilledButton.icon(
-              onPressed: () => _openTableMenu(order: true),
-              style: FilledButton.styleFrom(
-                backgroundColor: _cafeForest,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              icon: const Icon(Icons.qr_code_2_rounded, size: 17),
-              label: Text(context.tr('Order at Table')),
             ),
           ),
           if (categories.length > 1) ...[
@@ -3093,102 +3211,111 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
               ),
             )
           else
-            ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: filtered.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 10),
-              itemBuilder: (_, idx) {
-                final item = filtered[idx];
-                final img =
-                    (item['imageUrl'] ??
-                            item['image'] ??
-                            item['photoUrl'] ??
-                            '')
-                        .toString()
-                        .trim();
-                final name = item['name']?.toString() ?? '';
-                final desc = item['description']?.toString().trim() ?? '';
-                final cat = item['categoryName']?.toString().trim() ?? '';
-                final price = _menuPriceLabel(item['price']);
-                return InkWell(
-                  onTap: () => _openTableMenu(order: false),
-                  borderRadius: BorderRadius.circular(14),
-                  child: Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: cardSurface,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: borderColor),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
-                          child: SizedBox(
-                            width: 74,
-                            height: 74,
-                            child: img.isNotEmpty
-                                ? HeyLaneNetworkImage(
-                                    url: img,
-                                    fit: BoxFit.cover,
-                                  )
-                                : Container(
-                                    color: const Color(0xFFF0EDE4),
-                                    alignment: Alignment.center,
-                                    child: const Icon(
-                                      Icons.restaurant_menu_rounded,
-                                      color: _cafeForest,
+            () {
+              final previewItems = filtered.take(5).toList();
+              return GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: previewItems.length,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  crossAxisSpacing: 10,
+                  mainAxisSpacing: 10,
+                  childAspectRatio: 0.78,
+                ),
+                itemBuilder: (_, idx) {
+                  final item = previewItems[idx];
+                  final img = (item['imageUrl'] ??
+                          item['image'] ??
+                          item['photoUrl'] ??
+                          '')
+                      .toString()
+                      .trim();
+                  final name = item['name']?.toString() ?? '';
+                  final desc = item['description']?.toString().trim() ?? '';
+                  final cat = item['categoryName']?.toString().trim() ?? '';
+                  final price = _menuPriceLabel(item['price']);
+                  return InkWell(
+                    onTap: () => _openTableMenu(order: false),
+                    borderRadius: BorderRadius.circular(14),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: cardSurface,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: borderColor),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: SizedBox(
+                              width: double.infinity,
+                              child: img.isNotEmpty
+                                  ? HeyLaneNetworkImage(
+                                      url: img,
+                                      fit: BoxFit.cover,
+                                    )
+                                  : Container(
+                                      color: const Color(0xFFF0EDE4),
+                                      alignment: Alignment.center,
+                                      child: const Icon(
+                                        Icons.restaurant_menu_rounded,
+                                        color: _cafeForest,
+                                        size: 32,
+                                      ),
                                     ),
-                                  ),
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                name,
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w700,
-                                  color: primaryText,
-                                ),
-                              ),
-                              if (desc.isNotEmpty || cat.isNotEmpty) ...[
-                                const SizedBox(height: 3),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
                                 Text(
-                                  desc.isNotEmpty ? desc : cat,
-                                  maxLines: 3,
+                                  name,
+                                  maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    fontSize: 15,
-                                    color: mutedText,
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: primaryText,
                                   ),
                                 ),
-                              ],
-                              if (price != null) ...[
-                                const SizedBox(height: 6),
-                                Text(
-                                  price,
-                                  style: TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w800,
-                                    color: context.heyLane.accent,
+                                if (cat.isNotEmpty || desc.isNotEmpty) ...[
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    cat.isNotEmpty ? cat : desc,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      color: mutedText,
+                                    ),
                                   ),
-                                ),
+                                ],
+                                if (price != null) ...[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    price,
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w800,
+                                      color: context.heyLane.accent,
+                                    ),
+                                  ),
+                                ],
                               ],
-                            ],
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                );
-              },
-            ),
+                  );
+                },
+              );
+            }(),
         ],
       ),
     );
@@ -3292,8 +3419,6 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
               },
             ),
           ),
-          const SizedBox(height: 16),
-          widget.highlightsSection,
         ],
       ),
     );

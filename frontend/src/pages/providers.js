@@ -1,5 +1,5 @@
 import React from 'react';
-const _jsxFileName = "src\\pages\\providers.tsx";"use client";
+const _jsxFileName = "src\\pages\\providers.tsx"; "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -33,7 +33,7 @@ export default function ClientProviders({
 
   useEffect(() => {
     if (!mounted) return;
-    
+
     const applyTheme = () => {
       // Force disable dark mode by removing the "dark" class unconditionally
       document.documentElement.classList.remove("dark");
@@ -52,7 +52,7 @@ export default function ClientProviders({
     window.addEventListener("auth-changed", handleAuthChanged);
     window.addEventListener("storage", handleAuthChanged);
     window.addEventListener("theme-changed", applyTheme);
-    
+
     // Listen for matchMedia changes for system theme
     const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
     mediaQuery.addEventListener("change", applyTheme);
@@ -66,15 +66,11 @@ export default function ClientProviders({
   }, [checkSession, mounted]);
 
   if (!mounted || !initialized) {
-    return (
-      React.createElement('div', { className: "flex min-h-screen items-center justify-center bg-background"    , __self: this, __source: {fileName: _jsxFileName, lineNumber: 48}}
-        , React.createElement(Loader)
-      )
-    );
+    return React.createElement(Loader, { __self: this, __source: { fileName: _jsxFileName, lineNumber: 48 } });
   }
 
   return (
-    React.createElement(QueryClientProvider, { client: queryClient, __self: this, __source: {fileName: _jsxFileName, lineNumber: 55}}
+    React.createElement(QueryClientProvider, { client: queryClient, __self: this, __source: { fileName: _jsxFileName, lineNumber: 55 } }
       , children
     )
   );

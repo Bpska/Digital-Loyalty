@@ -7,6 +7,8 @@ import { useAuthStore } from '@/shared/store/authStore';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 import { getCategoryLandingRoute } from '@/config/sidebarConfig';
 import { redirectToCategorySubdomainIfNeeded } from '@/config/panelSubdomains';
+import { normalizeGstin, validateGstin } from '@/shared/utils/gstin';
+import BusinessLocationPicker, { validCoordinates } from '@/modules/settings/components/BusinessLocationPicker';
 import HeyLaneAuthBrand from '../components/HeyLaneAuthBrand';
 import '../styles/heylane-auth.css';
 
@@ -29,9 +31,9 @@ const CATEGORIES = [
   { id: 'cafe', label: 'Café', icon: '/assets/icons/duotone/cat-cafe.svg', canonical: 'CAFE' },
   { id: 'restaurant', label: 'Restaurant', icon: '/assets/icons/duotone/cat-restaurant.svg', canonical: 'RESTAURANT' },
   { id: 'stay', label: 'Stay', icon: '/assets/icons/duotone/cat-stay.svg', canonical: 'HOTEL' },
-  { id: 'grocery', label: 'Grocery & Kirana', icon: '/assets/icons/duotone/cat-grocery.svg', canonical: 'KIRANA' },
-  { id: 'pharmacy', label: 'Pharmacy', icon: '/assets/icons/duotone/cat-pharmacy.svg', canonical: 'PHARMACY' },
-  { id: 'salon', label: 'Salon', icon: '/assets/icons/duotone/cat-salon.svg', canonical: 'SALON' },
+  { id: 'grocery', label: 'Grocery & Kirana', icon: '/assets/icons/duotone/cat-grocery.svg', canonical: 'KIRANA', comingSoon: true },
+  { id: 'pharmacy', label: 'Pharmacy', icon: '/assets/icons/duotone/cat-pharmacy.svg', canonical: 'PHARMACY', comingSoon: true },
+  { id: 'salon', label: 'Salon', icon: '/assets/icons/duotone/cat-salon.svg', canonical: 'SALON', comingSoon: true },
 ];
 
 const RESTAURANT_SUB_TYPES = [
@@ -138,7 +140,16 @@ export default function RegisterBusinessPage() {
   const [restaurantType, setRestaurantType] = useState('restro_cafe');
   const [businessName, setBusinessName] = useState('');
   const [address, setAddress] = useState('');
+  const [showMapPicker, setShowMapPicker] = useState(false);
+  const [locationData, setLocationData] = useState({
+    latitude: '',
+    longitude: '',
+    city: '',
+    state: '',
+    postalCode: '',
+  });
   const [gstin, setGstin] = useState('');
+  const [gstErr, setGstErr] = useState('');
   const [locating, setLocating] = useState(false);
   const [bnErr, setBnErr] = useState(false);
 
@@ -147,6 +158,7 @@ export default function RegisterBusinessPage() {
   const [phone, setPhone] = useState(() => String(location.state?.phone || ''));
   const [email, setEmail] = useState('');
   const [referralCode, setReferralCode] = useState('');
+  const [showReferral, setShowReferral] = useState(false);
   const [nmErr, setNmErr] = useState(false);
   const [phErr, setPhErr] = useState(false);
   const [emErr, setEmErr] = useState(false);
@@ -174,6 +186,7 @@ export default function RegisterBusinessPage() {
 
   // Field refs
   const bnRef = useRef(null);
+  const gstRef = useRef(null);
   const nmRef = useRef(null);
   const phRef = useRef(null);
   const emRef = useRef(null);
@@ -223,12 +236,42 @@ export default function RegisterBusinessPage() {
     const trimmed = v.trim();
     return trimmed.length >= 2 && !/\d/.test(trimmed) && /^[\p{L}\s.'-]+$/u.test(trimmed);
   };
-  const validPh = (v) => {
-    const digits = v.replace(/\D/g, '');
-    return digits.length >= 10 && digits.length <= 11 && !/^0+$/.test(digits);
+  const validPh = (v) => /^[0-9]{10}$/.test(String(v || '')) && v !== '0000000000';
+  const getPhError = (v) => {
+    const raw = String(v || '');
+    if (!raw) return 'Enter a valid 10-digit mobile number.';
+    if (/[^0-9]/.test(raw)) return 'Only numbers (0-9) are allowed. No letters, spaces, or special characters.';
+    if (raw.length !== 10 || raw === '0000000000') return 'Enter a valid 10-digit mobile number.';
+    return '';
   };
-  const validEm = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
-  const validPw = (v) => v.length >= 8;
+  const validEm = (v) => {
+    const trimmed = String(v || '').trim();
+    if (!trimmed || trimmed.includes('..')) return false;
+    return /^[a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?@(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$/.test(trimmed);
+  };
+  const getEmError = (v) => {
+    const trimmed = String(v || '').trim();
+    if (!trimmed) return 'Enter a valid email like name@yourbusiness.in.';
+    if (/\s/.test(trimmed) || /[^a-zA-Z0-9.@_-]/.test(trimmed)) {
+      return 'Email cannot contain spaces or special characters (only letters, numbers, ., _, -, and @).';
+    }
+    if (!trimmed.includes('@')) return 'Email must include "@", e.g. name@yourbusiness.in.';
+    if (!validEm(trimmed)) return 'Enter a valid email like name@yourbusiness.in.';
+    return '';
+  };
+  const validPw = (v) =>
+    /^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9\s]).{8,128}$/.test(String(v || ''));
+  const getPwError = (v) => {
+    const val = String(v || '');
+    const missing = [];
+    if (val.length < 8) missing.push('at least 8 characters');
+    if (!/[A-Z]/.test(val)) missing.push('1 uppercase letter (A-Z)');
+    if (!/[a-z]/.test(val)) missing.push('1 lowercase letter (a-z)');
+    if (!/[0-9]/.test(val)) missing.push('1 number (0-9)');
+    if (!/[^A-Za-z0-9\s]/.test(val)) missing.push('1 special character (!@#$%...)');
+    if (missing.length === 0) return '';
+    return `Password needs: ${missing.join(', ')}.`;
+  };
   const validPw2 = (v) => v === password && v.length > 0;
 
   const handleUseLocation = () => {
@@ -266,8 +309,14 @@ export default function RegisterBusinessPage() {
     e.preventDefault();
     const ok = validBn(businessName);
     setBnErr(!ok);
+    const gstCheck = validateGstin(gstin);
+    setGstErr(gstCheck.error);
     if (!ok) {
       bnRef.current?.focus();
+      return;
+    }
+    if (!gstCheck.valid) {
+      gstRef.current?.focus();
       return;
     }
     showStep(2);
@@ -385,6 +434,15 @@ export default function RegisterBusinessPage() {
             ...(resolvedPlanId ? { planId: resolvedPlanId } : {}),
             ...(resolvedPlanCode ? { planCode: resolvedPlanCode } : {}),
             ...(gstin.trim() ? { gstin: gstin.trim().toUpperCase() } : {}),
+            ...(validCoordinates(locationData.latitude, locationData.longitude)
+              ? {
+                  latitude: Number(locationData.latitude),
+                  longitude: Number(locationData.longitude),
+                }
+              : {}),
+            ...(locationData.city ? { city: locationData.city } : {}),
+            ...(locationData.state ? { state: locationData.state } : {}),
+            ...(locationData.postalCode ? { postalCode: locationData.postalCode } : {}),
           }
         );
 
@@ -432,6 +490,7 @@ export default function RegisterBusinessPage() {
       email,
       emailChallenge,
       gstin,
+      locationData,
       name,
       navigate,
       password,
@@ -654,12 +713,26 @@ export default function RegisterBusinessPage() {
                           type="radio"
                           name="cat"
                           value={c.id}
-                          checked={cat === c.id}
-                          onChange={() => setCat(c.id)}
+                          checked={!c.comingSoon && cat === c.id}
+                          disabled={Boolean(c.comingSoon)}
+                          onChange={() => {
+                            if (!c.comingSoon) setCat(c.id);
+                          }}
                         />
                         <span className="cat-box">
                           <img src={c.icon} alt="" />
                           <span>{t(c.label)}</span>
+                          {c.comingSoon && (
+                            <span
+                              className="soon"
+                              style={{
+                                boxShadow: 'none',
+                                marginLeft: '2px',
+                                padding: '0 8px',
+                                background: 'var(--hl-gold-tint)',
+                              }}
+                            >{t("SOON")}</span>
+                          )}
                         </span>
                       </label>
                     ))}
@@ -764,25 +837,91 @@ export default function RegisterBusinessPage() {
                         onChange={(e) => setAddress(e.target.value)}
                       />
                     </div>
-                    <button type="button" className="loc" id="loc" onClick={handleUseLocation}>
-                      <img src="/assets/icons/duotone/ui-locate.svg" alt="" />
-                      <span>{locating ? t("Locating...") : t("Use my current location")}</span>
-                    </button>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center', marginTop: '8px' }}>
+                      <button type="button" className="loc" id="loc" onClick={handleUseLocation} style={{ marginTop: 0 }}>
+                        <img src="/assets/icons/duotone/ui-locate.svg" alt="" />
+                        <span>{locating ? t("Locating...") : t("Use my current location")}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="loc"
+                        id="pick-map"
+                        onClick={() => setShowMapPicker((open) => !open)}
+                        style={{ marginTop: 0 }}
+                      >
+                        <img src="/assets/icons/duotone/ui-place.svg" alt="" />
+                        <span>{showMapPicker ? t("Hide map") : t("Pick on map")}</span>
+                      </button>
+                    </div>
+                    {validCoordinates(locationData.latitude, locationData.longitude) && (
+                      <p style={{ marginTop: '6px', fontSize: '12.5px', color: '#0f766e', fontWeight: 500 }}>
+                        {t('Location selected')}: {address.trim() || locationData.city || t('Pinned on Lane Map')}
+                      </p>
+                    )}
+                    {showMapPicker && (
+                      <div style={{ marginTop: '12px' }}>
+                        <BusinessLocationPicker
+                          latitude={locationData.latitude}
+                          longitude={locationData.longitude}
+                          address={address}
+                          onChange={(patch) => {
+                            setLocationData((prev) => ({
+                              ...prev,
+                              ...(patch.latitude !== undefined ? { latitude: patch.latitude } : {}),
+                              ...(patch.longitude !== undefined ? { longitude: patch.longitude } : {}),
+                              ...(patch.city ? { city: patch.city } : {}),
+                              ...(patch.state ? { state: patch.state } : {}),
+                              ...(patch.postalCode ? { postalCode: patch.postalCode } : {}),
+                            }));
+                            if (patch.addressLine1 || patch.city) {
+                              const formatted = [patch.addressLine1, patch.city, patch.state, patch.postalCode]
+                                .filter(Boolean)
+                                .join(', ');
+                              if (formatted) setAddress(formatted);
+                            }
+                          }}
+                        />
+                      </div>
+                    )}
                   </div>
 
                   <div className="fld">
                     <label htmlFor="gst">{t("GSTIN")}{' '}<span className="opt">{t("(optional)")}</span></label>
-                    <div className="field">
+                    <div className={`field${gstErr ? ' err' : ''}`}>
                       <input
                         id="gst"
+                        ref={gstRef}
                         maxLength={15}
                         autoComplete="off"
-                        placeholder={t("15-digit GSTIN for Tax Invoice (if GST registered)")}
+                        placeholder={t("e.g. 21ABCDE1234F1Z5 (15-char GSTIN)")}
                         value={gstin}
-                        onChange={(e) => setGstin(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 15))}
+                        onChange={(e) => {
+                          const cleaned = normalizeGstin(e.target.value);
+                          setGstin(cleaned);
+                          if (!cleaned) {
+                            setGstErr('');
+                          } else if (cleaned.length === 15) {
+                            setGstErr(validateGstin(cleaned).error);
+                          } else {
+                            setGstErr('');
+                          }
+                        }}
+                        onBlur={() => {
+                          if (gstin) setGstErr(validateGstin(gstin).error);
+                        }}
                         style={{ textTransform: 'uppercase' }}
                       />
                     </div>
+                    {gstErr ? (
+                      <p className="msg show" role="alert">
+                        <img src="/assets/icons/duotone/ui-info.svg" alt="" />
+                        <span>{t(gstErr)}</span>
+                      </p>
+                    ) : gstin.length === 15 && validateGstin(gstin).valid ? (
+                      <p style={{ marginTop: '6px', fontSize: '12.5px', color: '#0f766e', fontWeight: 500 }}>
+                        {t('Valid GSTIN')} · {validateGstin(gstin).stateName} ({validateGstin(gstin).stateCode})
+                      </p>
+                    ) : null}
                   </div>
 
                   <div className="btns one">
@@ -843,24 +982,28 @@ export default function RegisterBusinessPage() {
                         type="tel"
                         inputMode="numeric"
                         autoComplete="tel-national"
-                        maxLength={11}
-                        placeholder="10 or 11-digit number"
+                        maxLength={10}
+                        placeholder="10-digit mobile number"
                         value={phone}
                         onBlur={() => {
                           if (phone || touched.ph) setPhErr(!validPh(phone));
                         }}
                         onChange={(e) => {
-                          const cleaned = e.target.value.replace(/\D/g, '').slice(0, 11);
+                          const raw = e.target.value.slice(0, 10);
                           setTouched((t) => ({ ...t, ph: true }));
-                          setPhone(cleaned);
-                          if (validPh(cleaned)) setPhErr(false);
+                          setPhone(raw);
+                          if (/[^0-9]/.test(raw)) {
+                            setPhErr(true);
+                          } else if (validPh(raw)) {
+                            setPhErr(false);
+                          }
                         }}
                         aria-describedby="ph-h ph-e"
                       />
                     </div>
                     <p className={`msg${phErr ? ' show' : ''}`} id="ph-e" role="alert">
                       <img src="/assets/icons/duotone/ui-info.svg" alt="" />
-                      <span>{t("Enter a valid 10 or 11-digit mobile number.")}</span>
+                      <span>{t(getPhError(phone))}</span>
                     </p>
                     <p className="help" id="ph-h">{t('You can use this mobile number to sign in later.')}</p>
                   </div>
@@ -880,38 +1023,63 @@ export default function RegisterBusinessPage() {
                           if (email || touched.em) setEmErr(!validEm(email));
                         }}
                         onChange={(e) => {
+                          const val = e.target.value;
                           setTouched((t) => ({ ...t, em: true }));
-                          setEmail(e.target.value);
-                          if (validEm(e.target.value)) setEmErr(false);
+                          setEmail(val);
+                          if (/\s/.test(val) || /[^a-zA-Z0-9.@_-]/.test(val)) {
+                            setEmErr(true);
+                          } else if (validEm(val)) {
+                            setEmErr(false);
+                          }
                         }}
                         aria-describedby="em-e"
                       />
                     </div>
                     <p className={`msg${emErr ? ' show' : ''}`} id="em-e" role="alert">
                       <img src="/assets/icons/duotone/ui-info.svg" alt="" />
-                      <span>{t("Enter an email like name@yourbusiness.in.")}</span>
+                      <span>{t(getEmError(email))}</span>
                     </p>
                   </div>
 
-                  <details className="demo ref-link" style={{ border: 0, marginTop: '6px' }}>
-                    <summary style={{ minHeight: '44px' }}>
-                      <span className="lab link" style={{ textDecoration: 'none' }}>{t("Have a referral code?")}</span>
-                    </summary>
-                    <div className="fld" style={{ marginTop: '4px' }}>
-                      <label htmlFor="rf">{t("Referral code")}{' '}<span className="opt">{t("(optional)")}</span>
-                      </label>
-                      <div className="field">
-                        <input
-                          id="rf"
-                          autoComplete="off"
-                          placeholder={t("Code")}
-                          value={referralCode}
-                          onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
-                          style={{ textTransform: 'uppercase' }}
-                        />
+                  <div className="ref-link" style={{ width: '100%', marginTop: '6px' }}>
+                    <button
+                      type="button"
+                      className="link"
+                      aria-expanded={showReferral}
+                      onClick={() => setShowReferral((open) => !open)}
+                      style={{
+                        background: 'none',
+                        border: 0,
+                        padding: '8px 0',
+                        minHeight: '40px',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        textDecoration: 'none',
+                        fontSize: '14px',
+                        fontWeight: 600,
+                      }}
+                    >
+                      <span>{showReferral ? t("Hide referral code") : t("Have a referral code?")}</span>
+                    </button>
+                    {showReferral && (
+                      <div className="fld" style={{ marginTop: '4px', width: '100%' }}>
+                        <label htmlFor="rf">{t("Referral code")}{' '}<span className="opt">{t("(optional)")}</span>
+                        </label>
+                        <div className="field" style={{ width: '100%' }}>
+                          <input
+                            id="rf"
+                            autoComplete="off"
+                            placeholder={t("Code")}
+                            value={referralCode}
+                            onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+                            style={{ textTransform: 'uppercase', width: '100%' }}
+                          />
+                        </div>
                       </div>
-                    </div>
-                  </details>
+                    )}
+                  </div>
 
                   <div className="btns">
                     <button className="btn ghost" type="button" onClick={() => showStep(1)}>
@@ -971,10 +1139,10 @@ export default function RegisterBusinessPage() {
                       </span>
                       <b id="mlabel">{t(pwStrength.label)}</b>
                     </div>
-                    <p className="help" id="pw-h">{t("At least 8 characters. Add a capital letter, a number and a symbol to make it stronger.")}</p>
+                    <p className="help" id="pw-h">{t("Minimum 8 characters with at least 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character.")}</p>
                     <p className={`msg${pwErr ? ' show' : ''}`} id="pw-e" role="alert">
                       <img src="/assets/icons/duotone/ui-info.svg" alt="" />
-                      <span>{t("Use at least 8 characters.")}</span>
+                      <span>{t(getPwError(password) || 'Use at least 8 characters.')}</span>
                     </p>
                   </div>
 

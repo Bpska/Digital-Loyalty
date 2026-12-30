@@ -78,6 +78,7 @@ export class CustomerController {
   @Public()
   @Sse('chat/stream') chatStream(): Observable<MessageEvent> { return this.customer.chatEvents$.asObservable(); }
   @Get('chat/threads/:id') getChatThread(@CurrentPrincipal() p: AuthPrincipal, @Param('id') id: string) { return this.customer.authorizeChatThread(id, p); }
+  @Delete('chat/threads/:id') async deleteChatThread(@CurrentPrincipal() p: AuthPrincipal, @Param('id') id: string) { const { thread } = await this.customer.authorizeChatThread(id, p); return this.customer.deleteChatThread(id, thread.businessId); }
   @Post('chat/threads') createChatThread(@CurrentPrincipal() p: AuthPrincipal, @Body() body: { businessId?: string; customerId?: string; customerName: string; customerPhone?: string; channel?: string; initialMessage?: string; sender?: 'BUSINESS' | 'CUSTOMER'; senderName?: string }) { return this.customer.createAuthenticatedChatThread(p, body); }
   @Post('chat/threads/:id/messages') async sendChatMessage(@CurrentPrincipal() p: AuthPrincipal, @Param('id') id: string, @Body() body: { businessId?: string; text: string; sender?: 'BUSINESS' | 'CUSTOMER'; senderName?: string; type?: string; metadata?: Record<string, unknown> }) { const { thread } = await this.customer.authorizeChatThread(id, p); return this.customer.sendChatMessage(id, { ...body, businessId: thread.businessId, sender: p.businessId === thread.businessId && body.sender !== 'CUSTOMER' ? 'BUSINESS' : 'CUSTOMER' }); }
 

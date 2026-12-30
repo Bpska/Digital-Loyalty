@@ -1761,8 +1761,14 @@ export function getSidebarGroupsForCategory(category = 'CAFE', modules = {}) {
         label: brandFoodPanelText(item.label, norm),
       })),
     }));
-  } else if (norm === 'CAFE' || norm.includes('CAFE') || norm.includes('COFFEE')) {
-    categoryGroups = CAFE_SIDEBAR_GROUPS;
+  } else if (norm === 'CAFE' || norm.includes('CAFE') || norm.includes('COFFEE') || norm.includes('BAKERY')) {
+    categoryGroups = CAFE_SIDEBAR_GROUPS.map((group) => ({
+      ...group,
+      items: (group.items || []).map((item) => ({
+        ...item,
+        path: typeof item.path === 'string' ? item.path.replace(/^\/restaurant(\/|$)/, '/cafe$1') : item.path,
+      })),
+    }));
   } else if (isHotelStayCategory(norm)) {
     categoryGroups = HOTEL_SIDEBAR_GROUPS;
   } else if (norm === 'PHARMACY' || norm.includes('PHARMACY') || norm.includes('CHEMIST') || norm.includes('DRUG')) {
@@ -1777,8 +1783,10 @@ export function getSidebarGroupsForCategory(category = 'CAFE', modules = {}) {
 
   // Always promote Discovery & City Pulse at the top of the sidebar alongside primary modules
   const isBrandedRestroGroup = isRestroCafeCategory(norm) || isRestroHotelCategory(norm);
+  const isPureCafeGroup = !isBrandedRestroGroup && (norm === 'CAFE' || norm.includes('CAFE') || norm.includes('COFFEE') || norm.includes('BAKERY'));
   const useUnifiedProfile =
     isBrandedRestroGroup ||
+    isPureCafeGroup ||
     [SALON_SIDEBAR_GROUPS, CAFE_SIDEBAR_GROUPS, RESTAURANT_SIDEBAR_GROUPS, HOTEL_SIDEBAR_GROUPS].includes(categoryGroups);
   const discovery = useUnifiedProfile
     ? { ...DISCOVERY_SIDEBAR_GROUP, items: DISCOVERY_SIDEBAR_GROUP.items.filter((item) => item.id !== 'own-heylane-page') }
@@ -1807,7 +1815,7 @@ export function getCategoryLandingRoute(category = 'CAFE') {
     return '/restaurant/dashboard';
   }
   if (norm === 'CAFE' || norm.includes('CAFE') || norm.includes('COFFEE') || norm.includes('BAKERY')) {
-    return '/restaurant/dashboard';
+    return '/cafe/dashboard';
   }
   if (norm === 'PHARMACY' || norm.includes('PHARMACY') || norm.includes('CHEMIST') || norm.includes('DRUG')) {
     return '/pharmacy/dashboard';

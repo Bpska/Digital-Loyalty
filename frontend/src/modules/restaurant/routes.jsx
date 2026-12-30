@@ -41,25 +41,37 @@ export function getRestaurantAppRoutes() {
   return (
     <>
       <Route path="/restaurant/weekly-report" element={<BusinessWeeklyReportPage kind="CAFE" />} />
-      <Route path="/cafe/weekly-report" element={<Navigate to="/restaurant/weekly-report" replace />} />
+      <Route path="/cafe/weekly-report" element={<BusinessWeeklyReportPage kind="CAFE" />} />
       <Route path="/restaurant/finance/revenue" element={<CafeFinancePage />} />
       <Route path="/restaurant/finance/average-order-value" element={<CafeFinancePage metric="averageOrderValue" />} />
       <Route path="/restaurant/finance" element={<Navigate to="/restaurant/finance/revenue" replace />} />
+      <Route path="/cafe/finance/revenue" element={<CafeFinancePage />} />
+      <Route path="/cafe/finance/average-order-value" element={<CafeFinancePage metric="averageOrderValue" />} />
+      <Route path="/cafe/finance" element={<Navigate to="/cafe/finance/revenue" replace />} />
       <Route path="/restaurant/staff" element={<SalonAllStaffPage />} />
       <Route path="/restaurant/staff/new" element={<SalonAddStaffPage />} />
       <Route path="/restaurant/staff/attendance" element={<SalonStaffAttendancePage />} />
       <Route path="/restaurant/staff/salary" element={<SalonStaffSalaryPage />} />
       <Route path="/restaurant/staff/salary/:staffId" element={<SalonStaffSalaryDetailsPage />} />
+      <Route path="/cafe/staff" element={<SalonAllStaffPage />} />
+      <Route path="/cafe/staff/new" element={<SalonAddStaffPage />} />
+      <Route path="/cafe/staff/attendance" element={<SalonStaffAttendancePage />} />
+      <Route path="/cafe/staff/salary" element={<SalonStaffSalaryPage />} />
+      <Route path="/cafe/staff/salary/:staffId" element={<SalonStaffSalaryDetailsPage />} />
       <Route path="/restaurant" element={<Navigate to="/restaurant/dashboard" replace />} />
       <Route path="/restaurant/dashboard" element={<RestaurantDashboardPage />} />
-      <Route path="/cafe" element={<Navigate to="/restaurant/dashboard" replace />} />
+      <Route path="/cafe" element={<Navigate to="/cafe/dashboard" replace />} />
       <Route path="/cafe/dashboard" element={<RestaurantDashboardPage />} />
       <Route path="/restaurant/tables" element={<TablesPage />} />
-      <Route path="/cafe/tables" element={<Navigate to="/restaurant/tables" replace />} />
+      <Route path="/cafe/tables" element={<TablesPage />} />
       <Route path="/restaurant/live-orders" element={<LiveOrdersKanban />} />
+      <Route path="/cafe/live-orders" element={<LiveOrdersKanban />} />
       <Route path="/restaurant/kds" element={<KitchenDisplayPage />} />
+      <Route path="/cafe/kds" element={<KitchenDisplayPage />} />
       <Route path="/restaurant/recipes" element={<RestaurantRecipesPage />} />
+      <Route path="/cafe/recipes" element={<RestaurantRecipesPage />} />
       <Route path="/restaurant/erp-sync" element={<RestaurantErpSyncPage />} />
+      <Route path="/cafe/erp-sync" element={<RestaurantErpSyncPage />} />
     </>
   );
 }

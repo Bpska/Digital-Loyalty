@@ -132,6 +132,13 @@ final chatFeedStreamProvider = StreamProvider.autoDispose<Map<String, dynamic>>(
   },
 );
 
+bool hasChatMessages(Map<String, dynamic> thread) {
+  final last = thread['lastMessage']?.toString().trim() ?? '';
+  if (last.isNotEmpty) return true;
+  final messages = thread['messages'];
+  return messages is List && messages.isNotEmpty;
+}
+
 final chatListStreamProvider =
     Provider.autoDispose<AsyncValue<List<Map<String, dynamic>>>>((ref) {
       return ref.watch(chatFeedStreamProvider).whenData((feed) {
@@ -140,6 +147,7 @@ final chatListStreamProvider =
           return raw
               .whereType<Map>()
               .map((e) => Map<String, dynamic>.from(e))
+              .where(hasChatMessages)
               .toList();
         }
         return <Map<String, dynamic>>[];
@@ -256,6 +264,16 @@ class ChatService {
         '/customer/chat/threads/$chatId/seen',
         data: {'reader': 'CUSTOMER'},
       );
+      _ref.invalidate(chatFeedStreamProvider);
+    } catch (_) {}
+  }
+
+  Future<void> deleteThread(String chatId) async {
+    await LaneChatApiClient.request(
+      'DELETE',
+      '/customer/chat/threads/$chatId',
+    );
+    try {
       _ref.invalidate(chatFeedStreamProvider);
     } catch (_) {}
   }

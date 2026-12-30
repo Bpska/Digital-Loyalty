@@ -154,7 +154,9 @@ export default function BusinessLocationPicker({ latitude, longitude, address, o
     {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
     <p className="text-sm text-slate-500">
       {validCoordinates(latitude, longitude)
-        ? `${resolvedName ? `${resolvedName} · ` : ''}Pin: ${Number(latitude).toFixed(6)}, ${Number(longitude).toFixed(6)}. Save Changes to publish.`
+        ? resolvedName
+          ? `Selected location: ${resolvedName}`
+          : 'Location pinned on the map.'
         : 'Select a location to place your business pin.'}
     </p>
   </div>;

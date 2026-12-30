@@ -1090,15 +1090,32 @@ export default function HeyLanePageEditor() {
                   />
                 </div>
                 <div>
-                  <FieldLabel hint="(longer description shown below the hero)">About Your Business</FieldLabel>
+                  <FieldLabel hint="(shown at the bottom of your business profile · 150–200 words)">About Your Business</FieldLabel>
                   <textarea
                     value={form.description}
-                    onChange={(e) => setMeta('description', e.target.value)}
-                    placeholder="Enter a description explaining what makes your business special..."
-                    rows={3}
-                    maxLength={500}
-                    className="w-full px-3 py-2 rounded-md border border-input bg-background text-sm resize-none focus:outline-none focus:ring-2 focus:ring-orange-400"
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      const words = raw.trim() ? raw.trim().split(/\s+/) : [];
+                      if (words.length <= 200) {
+                        setMeta('description', raw);
+                      } else {
+                        setMeta('description', words.slice(0, 200).join(' '));
+                      }
+                    }}
+                    placeholder="Write 150–200 words explaining what makes your business special..."
+                    rows={5}
+                    className="w-full px-3 py-2 rounded-md border border-input bg-background text-sm resize-y focus:outline-none focus:ring-2 focus:ring-orange-400"
                   />
+                  {(() => {
+                    const count = form.description?.trim() ? form.description.trim().split(/\s+/).length : 0;
+                    const colorClass = count > 0 && count < 150 ? 'text-amber-600' : count >= 150 ? 'text-emerald-700' : 'text-slate-500';
+                    return (
+                      <div className={`mt-1 flex items-center justify-between text-xs font-medium ${colorClass}`}>
+                        <span>Recommended: 150–200 words</span>
+                        <span>{count} / 200 words</span>
+                      </div>
+                    );
+                  })()}
                 </div>
                 <div>
                   <FieldLabel>Business Logo</FieldLabel>

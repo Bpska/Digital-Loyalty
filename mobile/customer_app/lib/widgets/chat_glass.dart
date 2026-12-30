@@ -1,6 +1,7 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
-import 'package:scanloyal_customer/theme/heylane_glass.dart';
 
 const chatInk = Color(0xFF123B32);
 const chatGreen = Color(0xFF007F65);
@@ -16,7 +17,7 @@ class ChatGlass extends StatelessWidget {
     required this.child,
     this.radius = 24,
     this.padding,
-    this.blurBackdrop = true,
+    this.blurBackdrop = false,
   });
   final Widget child;
   final double radius;
@@ -24,18 +25,64 @@ class ChatGlass extends StatelessWidget {
   final bool blurBackdrop;
 
   @override
-  Widget build(BuildContext context) => GlassContainer(
-    spec: HeyLaneGlassSpec(
-      fill: context.heyLane.adaptive(const Color(0xB3FFFFFF), HeyLaneAppearance.darkSurface),
-      blur: blurBackdrop ? 22 : 0,
-      saturate: 1.5,
-      borderColor: context.heyLane.adaptive(const Color(0xD9FFFFFF), HeyLaneAppearance.darkOutline),
-      borderWidth: 1,
-    ),
-    borderRadius: BorderRadius.circular(radius),
-    padding: padding,
-    child: child,
-  );
+  Widget build(BuildContext context) {
+    final isDark = context.heyLane.isDark;
+    final content = padding != null ? Padding(padding: padding!, child: child) : child;
+    final surface = DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: isDark
+              ? const [Color(0xD91B2622), Color(0xB8141C19)]
+              : const [Color(0xD9FFFFFF), Color(0xB8EEF6F2)],
+        ),
+        border: Border.all(
+          color: isDark
+              ? HeyLaneAppearance.darkOutline
+              : const Color(0xE6FFFFFF),
+          width: 1.2,
+        ),
+        boxShadow: isDark
+            ? const [
+                BoxShadow(
+                  color: Color(0x33000000),
+                  blurRadius: 12,
+                  offset: Offset(0, 4),
+                ),
+              ]
+            : const [
+                BoxShadow(
+                  color: Color(0x14123B32),
+                  blurRadius: 14,
+                  offset: Offset(0, 5),
+                ),
+                BoxShadow(
+                  color: Color(0x99FFFFFF),
+                  blurRadius: 1,
+                  offset: Offset(0, -0.5),
+                ),
+              ],
+      ),
+      child: content,
+    );
+    if (!blurBackdrop) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: surface,
+      );
+    }
+    return RepaintBoundary(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+          child: surface,
+        ),
+      ),
+    );
+  }
 }
 
 class ChatGlassButton extends StatelessWidget {

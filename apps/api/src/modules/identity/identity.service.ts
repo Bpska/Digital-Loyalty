@@ -230,6 +230,30 @@ export class IdentityService {
             createdAt: spec.membershipCreatedAt,
           },
         });
+        const hasCoords =
+          typeof dto.latitude === 'number' &&
+          Number.isFinite(dto.latitude) &&
+          typeof dto.longitude === 'number' &&
+          Number.isFinite(dto.longitude);
+        const trimmedAddress = dto.address?.trim() || '';
+        if (hasCoords || trimmedAddress) {
+          await transaction.branch.create({
+            data: {
+              id: uuidv7(),
+              businessId: spec.id,
+              name: businessName.slice(0, 160),
+              code: 'MAIN',
+              phone: normalizedPhone.slice(0, 20),
+              addressLine1: (trimmedAddress || businessName).slice(0, 240),
+              city: (dto.city?.trim() || 'Bhubaneswar').slice(0, 100),
+              state: (dto.state?.trim() || 'Odisha').slice(0, 100),
+              postalCode: (dto.postalCode?.trim() || '000000').slice(0, 12),
+              ...(hasCoords ? { latitude: dto.latitude!, longitude: dto.longitude! } : {}),
+              isPrimary: true,
+              isActive: true,
+            },
+          });
+        }
         if (selectedPlan) {
           const periodStart = new Date(nowMs);
           const trialEnd = new Date(nowMs + 14 * 24 * 60 * 60 * 1000);

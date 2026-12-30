@@ -28,7 +28,107 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen>
   TabController? _tabs;
   final _search = TextEditingController();
   final _searchFocus = FocusNode();
-  bool _showSearch = false;
+  final Set<String> _selectedIds = <String>{};
+  final Set<String> _hiddenDeletedIds = <String>{};
+
+  bool get _selectionMode => _selectedIds.isNotEmpty;
+
+  void _toggleSelection(String id) {
+    if (id.isEmpty) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      if (_selectedIds.contains(id)) {
+        _selectedIds.remove(id);
+      } else {
+        _selectedIds.add(id);
+      }
+    });
+  }
+
+  Future<void> _confirmAndDeleteSelected() async {
+    final ids = _selectedIds.toList();
+    if (ids.isEmpty) return;
+    final count = ids.length;
+    final label = count == 1 ? 'this chat' : '$count chats';
+
+    // First confirmation
+    final firstConfirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(context.tr('Delete chat?')),
+        content: Text(
+          context.tr('Do you want to delete $label from your chat list?'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(context.tr('Cancel')),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFD64545),
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(context.tr('Delete')),
+          ),
+        ],
+      ),
+    );
+    if (firstConfirm != true || !mounted) return;
+
+    // Second confirmation
+    final secondConfirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(context.tr('Are you sure?')),
+        content: Text(
+          context.tr(
+            'Confirm again: delete $label permanently from your chat section?',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(context.tr('No')),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFB42318),
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(context.tr('Yes, Delete')),
+          ),
+        ],
+      ),
+    );
+    if (secondConfirm != true || !mounted) return;
+
+    final service = ref.read(chatServiceProvider);
+    setState(() {
+      _hiddenDeletedIds.addAll(ids);
+      _selectedIds.clear();
+    });
+    var failed = 0;
+    for (final id in ids) {
+      try {
+        await service?.deleteThread(id);
+      } catch (_) {
+        failed++;
+      }
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          failed == 0
+              ? context.tr(count == 1 ? 'Chat deleted' : '$count chats deleted')
+              : context.tr('Could not delete $failed chat(s).'),
+        ),
+      ),
+    );
+  }
 
   @override
   void didChangeDependencies() {
@@ -78,7 +178,9 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen>
   Widget build(BuildContext context) {
     final tabs = _tabs!;
     final chats = ref.watch(chatListStreamProvider);
-    final threads = chats.value ?? <Map<String, dynamic>>[];
+    final threads = (chats.value ?? <Map<String, dynamic>>[])
+        .where((t) => !_hiddenDeletedIds.contains(t['id']?.toString() ?? ''))
+        .toList();
     final rawStatuses =
         ref.watch(statusesStreamProvider).value ??
         const <Map<String, dynamic>>[];
@@ -109,15 +211,16 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen>
         child: ResponsiveContent(
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final compact = constraints.maxHeight < 400;
               return Column(
                 children: [
-                  _buildHeader(compact: compact),
-                  if (_showSearch)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                  _buildHeader(),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+                    child: SizedBox(
+                      width: double.infinity,
                       child: ChatGlass(
-                        radius: 19,
+                        radius: 999,
+                        blurBackdrop: true,
                         child: TextField(
                           key: const ValueKey('chat-search'),
                           controller: _search,
@@ -161,13 +264,15 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen>
                             focusedBorder: InputBorder.none,
                             filled: false,
                             contentPadding: const EdgeInsets.symmetric(
-                              vertical: 15,
+                              horizontal: 18,
+                              vertical: 14,
                             ),
                           ),
                         ),
                       ),
                     ),
-                  const SizedBox(height: 16),
+                  ),
+                  const SizedBox(height: 14),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: _ChatFilterTabs(
@@ -553,79 +658,80 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen>
     ),
   );
 
-  Widget _buildHeader({required bool compact}) {
-    final searchButton = IconButton(
-      tooltip: context.tr(
-        _showSearch ? 'Close search' : 'Search conversations',
-      ),
-      onPressed: () {
-        setState(() {
-          _showSearch = !_showSearch;
-          if (!_showSearch) _search.clear();
-        });
-        if (_showSearch) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted && _showSearch) _searchFocus.requestFocus();
-          });
-        }
-      },
-      icon: Icon(_showSearch ? Icons.close : Icons.search),
-    );
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+  Widget _buildHeader() {
+    if (_selectionMode) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 8),
+        child: ChatGlass(
+          radius: 999,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          child: Row(
             children: [
+              IconButton(
+                tooltip: context.tr('Cancel selection'),
+                onPressed: () => setState(() => _selectedIds.clear()),
+                icon: Icon(Icons.close_rounded, color: context.chatText),
+              ),
               Expanded(
                 child: Text(
-                  compact ? context.tr('Chat') : 'HeyLane',
+                  '${_selectedIds.length} ${context.tr('selected')}',
                   style: TextStyle(
-                    fontSize: 24,
+                    fontSize: 17,
                     fontWeight: FontWeight.w800,
-                    color: context.chatAccent,
+                    color: context.chatText,
                   ),
                 ),
               ),
-              if (compact) searchButton,
-              if (compact) const SizedBox(width: 8),
-              IconButton.filledTonal(
-                tooltip: context.tr('Profile'),
-                onPressed: () =>
-                    AppShellController.pushNamed(context, '/profile'),
-                icon: CurrentUserAvatar(
-                  size: 32,
-                  fallbackName: context.tr('User'),
+              IconButton(
+                tooltip: context.tr('Delete selected'),
+                onPressed: _confirmAndDeleteSelected,
+                icon: const Icon(
+                  Icons.delete_outline_rounded,
+                  color: Color(0xFFD64545),
                 ),
               ),
             ],
           ),
-          if (!compact) const SizedBox(height: 8),
-          if (!compact)
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    context.tr('Chat'),
-                    style: TextStyle(
-                      fontSize: 29,
-                      fontWeight: FontWeight.w800,
-                      color: context.chatText,
-                    ),
-                  ),
-                ),
-                searchButton,
-              ],
-            ),
-          if (!compact)
-            Text(
-              context.tr('Your conversations, bookings and order updates'),
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          ChatGlass(
+            radius: 999,
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+            child: Text(
+              context.tr('Chat'),
               style: TextStyle(
-                fontSize: 15,
-                color: context.heyLane.secondaryText,
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                height: 1.1,
+                letterSpacing: -0.4,
+                color: context.chatText,
               ),
             ),
+          ),
+          ChatGlass(
+            radius: 999,
+            padding: const EdgeInsets.all(4),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(999),
+              onTap: () => AppShellController.pushNamed(context, '/profile'),
+              child: Tooltip(
+                message: context.tr('Profile'),
+                child: Padding(
+                  padding: const EdgeInsets.all(2),
+                  child: CurrentUserAvatar(
+                    size: 36,
+                    fallbackName: context.tr('User'),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -679,21 +785,50 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen>
     final badgeInk = purple
         ? appearance.adaptive(const Color(0xFF572593), const Color(0xFFDDB7FF))
         : appearance.accent;
+    final threadId = thread['id']?.toString() ?? '';
+    final isSelected = _selectedIds.contains(threadId);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
-        color: appearance.surface,
+        color: isSelected
+            ? appearance.accent.withValues(alpha: 0.12)
+            : appearance.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(21),
-          side: BorderSide(color: appearance.border.withValues(alpha: .55)),
+          side: BorderSide(
+            color: isSelected
+                ? appearance.accent
+                : appearance.border.withValues(alpha: .55),
+            width: isSelected ? 1.5 : 1,
+          ),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => _openThread(thread),
+          onTap: () {
+            if (_selectionMode) {
+              _toggleSelection(threadId);
+            } else {
+              _openThread(thread);
+            }
+          },
+          onLongPress: () => _toggleSelection(threadId),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 11),
             child: Row(
               children: [
+                if (_selectionMode)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 10),
+                    child: Icon(
+                      isSelected
+                          ? Icons.check_circle_rounded
+                          : Icons.radio_button_unchecked_rounded,
+                      color: isSelected
+                          ? appearance.accent
+                          : appearance.secondaryText,
+                      size: 24,
+                    ),
+                  ),
                 HeyLaneAvatar(
                   name: name,
                   size: 48,
@@ -1033,7 +1168,7 @@ class _ChatFilterTabs extends StatelessWidget {
     ];
     const icons = [
       Icons.chat_bubble_outline,
-      Icons.verified_user_outlined,
+      Icons.donut_large_rounded,
       Icons.calendar_today_outlined,
     ];
     return Material(
@@ -1055,7 +1190,10 @@ class _ChatFilterTabs extends StatelessWidget {
         labelPadding: const EdgeInsets.symmetric(horizontal: 4),
         labelColor: Colors.white,
         unselectedLabelColor: context.chatText,
-        labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+        labelStyle: const TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+        ),
         unselectedLabelStyle: const TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w700,
@@ -1066,17 +1204,13 @@ class _ChatFilterTabs extends StatelessWidget {
               alignment: Alignment.center,
               constraints: const BoxConstraints(minHeight: 48),
               padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Wrap(
-                alignment: WrapAlignment.center,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 4,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(icons[index], size: 17),
+                  const SizedBox(width: 5),
                   Text(labels[index], textAlign: TextAlign.center),
-                  Text(
-                    '(${counts[index]})',
-                    style: const TextStyle(fontSize: 12),
-                  ),
                 ],
               ),
             ),

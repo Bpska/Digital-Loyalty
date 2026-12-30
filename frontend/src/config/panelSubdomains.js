@@ -10,7 +10,7 @@ function normalizeCategory(category = 'CAFE') {
  * automatically resolves to `<category_slug>.heylane.in` even before being added here.
  */
 export const PANEL_SUBDOMAINS = Object.freeze({
-  CAFE: { subdomain: 'cafe', landingRoute: '/restaurant/dashboard', label: 'Café' },
+  CAFE: { subdomain: 'cafe', landingRoute: '/cafe/dashboard', label: 'Café' },
   RESTAURANT: { subdomain: 'restaurant', landingRoute: '/restaurant/dashboard', label: 'Restaurant' },
   HOTEL: { subdomain: 'hotel', landingRoute: '/hotel/dashboard', label: 'Hotel & Stay' },
   STAY: { subdomain: 'hotel', landingRoute: '/hotel/dashboard', label: 'Hotel & Stay' },
