@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:scanloyal_customer/core/preview/owner_preview_runtime.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:scanloyal_customer/core/api/api_client.dart';
 import 'package:scanloyal_customer/features/auth/domain/auth_models.dart';
 import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
@@ -108,7 +110,30 @@ Future<Map<String, dynamic>> _fetchChatFeed(AuthUser? user) async {
   };
 }
 
-final chatFeedStreamProvider = StreamProvider.autoDispose<Map<String, dynamic>>(
+String _chatCacheKey(String userId) => 'heylane_chat_feed_cache_$userId';
+
+Future<Map<String, dynamic>?> _readCachedChatFeed(String userId) async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_chatCacheKey(userId));
+    if (raw == null || raw.isEmpty) return null;
+    final decoded = jsonDecode(raw);
+    if (decoded is Map) return Map<String, dynamic>.from(decoded);
+  } catch (_) {}
+  return null;
+}
+
+Future<void> _writeCachedChatFeed(
+  String userId,
+  Map<String, dynamic> data,
+) async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_chatCacheKey(userId), jsonEncode(data));
+  } catch (_) {}
+}
+
+final chatFeedStreamProvider = StreamProvider<Map<String, dynamic>>(
   (ref) async* {
     final user = ref.watch(currentUserProvider);
     if (user == null) {
@@ -120,13 +145,24 @@ final chatFeedStreamProvider = StreamProvider.autoDispose<Map<String, dynamic>>(
       };
       return;
     }
+    var hasLoaded = false;
+    final cached = await _readCachedChatFeed(user.id);
+    if (cached != null) {
+      hasLoaded = true;
+      yield cached;
+    }
     while (true) {
       try {
-        yield await _fetchChatFeed(user);
+        final data = await _fetchChatFeed(user);
+        hasLoaded = true;
+        unawaited(_writeCachedChatFeed(user.id, data));
+        yield data;
       } catch (error, stack) {
-        yield* Stream<Map<String, dynamic>>.error(error, stack);
+        if (!hasLoaded) {
+          yield* Stream<Map<String, dynamic>>.error(error, stack);
+        }
       }
-      await Future<void>.delayed(const Duration(seconds: 4));
+      await Future<void>.delayed(const Duration(seconds: 6));
       if (!ref.mounted) return;
     }
   },
@@ -140,7 +176,7 @@ bool hasChatMessages(Map<String, dynamic> thread) {
 }
 
 final chatListStreamProvider =
-    Provider.autoDispose<AsyncValue<List<Map<String, dynamic>>>>((ref) {
+    Provider<AsyncValue<List<Map<String, dynamic>>>>((ref) {
       return ref.watch(chatFeedStreamProvider).whenData((feed) {
         final raw = feed['threads'];
         if (raw is List) {
@@ -155,7 +191,7 @@ final chatListStreamProvider =
     });
 
 final statusesStreamProvider =
-    Provider.autoDispose<AsyncValue<List<Map<String, dynamic>>>>((ref) {
+    Provider<AsyncValue<List<Map<String, dynamic>>>>((ref) {
       return ref.watch(chatFeedStreamProvider).whenData((feed) {
         final raw = feed['statuses'];
         if (raw is List) {

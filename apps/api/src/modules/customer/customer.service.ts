@@ -2826,8 +2826,10 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
   }
 
   async getAuthenticatedChatFeed(userId: string) {
-    const user = await this.requireUser(userId);
-    return this.getCustomerChatFeed(user.id, user.phone || undefined);
+    return this.cache.wrap(`customer:${userId}:chat-feed`, 15, async () => {
+      const user = await this.requireUser(userId);
+      return this.getCustomerChatFeed(user.id, user.phone || undefined);
+    });
   }
 
   private profileSelect() {
@@ -2908,6 +2910,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
     const redisKey = RedisCacheService.tenantKey(key, 'lane-chat');
     this.laneChatStore.set(key, state);
     await this.cache?.set?.(redisKey, state, 3600);
+    await this.cache?.delPattern?.('customer:*:chat-feed');
     try {
       if (businessId) {
         const branch = await this.prisma.branch.findFirst({

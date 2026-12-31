@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -574,17 +576,30 @@ Future<void> showDirectoryFilterSheet(
     useSafeArea: true,
     useRootNavigator: true,
     isScrollControlled: true,
-    backgroundColor: context.heyLane.surface,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    backgroundColor: Colors.transparent,
+    barrierColor: Colors.black.withValues(alpha: 0.14),
+    sheetAnimationStyle: const AnimationStyle(
+      duration: Duration(milliseconds: 380),
+      reverseDuration: Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
     ),
     builder: (ctx) {
       var draft = initial;
       return StatefulBuilder(
         builder: (modalCtx, setModalState) {
+          final isDark = modalCtx.heyLane.isDark;
           final textCol = modalCtx.heyLane.text;
           final mutedCol = modalCtx.heyLane.muted;
-          final borderCol = modalCtx.heyLane.border;
+          final glassColors = isDark
+              ? const [Color(0x3D182420), Color(0x260F1614)]
+              : const [Color(0x40FFFFFF), Color(0x24FFFFFF)];
+          final innerGlassFill = isDark
+              ? Colors.white.withValues(alpha: 0.10)
+              : Colors.white.withValues(alpha: 0.28);
+          final glassBorder = isDark
+              ? Colors.white.withValues(alpha: 0.32)
+              : Colors.white.withValues(alpha: 0.72);
 
           Widget chip({
             required String label,
@@ -595,14 +610,25 @@ Future<void> showDirectoryFilterSheet(
               onTap: onTap,
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 160),
-                padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
                 decoration: BoxDecoration(
-                  color: selected
-                      ? HeyLaneColors.emeraldDark
-                      : modalCtx.heyLane.background,
+                  gradient: selected
+                      ? LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            HeyLaneColors.emerald.withValues(alpha: 0.78),
+                            HeyLaneColors.emeraldDark.withValues(alpha: 0.68),
+                          ],
+                        )
+                      : null,
+                  color: selected ? null : innerGlassFill,
                   borderRadius: BorderRadius.circular(999),
                   border: Border.all(
-                    color: selected ? HeyLaneColors.emeraldDark : borderCol,
+                    color: selected
+                        ? Colors.white.withValues(alpha: 0.6)
+                        : glassBorder,
+                    width: 1.1,
                   ),
                 ),
                 child: Text(
@@ -618,46 +644,68 @@ Future<void> showDirectoryFilterSheet(
             );
           }
 
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: borderCol,
-                      borderRadius: BorderRadius.circular(99),
-                    ),
+          return ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(32),
+                  ),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: glassColors,
+                  ),
+                  border: Border(
+                    top: BorderSide(color: glassBorder, width: 1.3),
                   ),
                 ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Text(
-                      modalCtx.tr('Filters & Sort'),
-                      style: TextStyle(
-                        fontFamily: 'Geist',
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: textCol,
-                      ),
-                    ),
-                    const Spacer(),
-                    TextButton(
-                      onPressed: () {
-                        setModalState(() => draft = const DirectoryFilterState());
-                      },
-                      child: Text(
-                        modalCtx.tr('Reset'),
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          color: HeyLaneColors.emerald,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 42,
+                          height: 4.5,
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? Colors.white.withValues(alpha: 0.35)
+                                : Colors.black.withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(99),
+                          ),
                         ),
                       ),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Text(
+                            modalCtx.tr('Filters & Sort'),
+                            style: TextStyle(
+                              fontFamily: 'Geist',
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                              color: textCol,
+                            ),
+                          ),
+                          const Spacer(),
+                          TextButton(
+                            onPressed: () {
+                              setModalState(
+                                () => draft = const DirectoryFilterState(),
+                              );
+                            },
+                            child: Text(
+                              modalCtx.tr('Reset'),
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: HeyLaneColors.emerald,
+                              ),
+                            ),
                     ),
                   ],
                 ),
@@ -774,30 +822,58 @@ Future<void> showDirectoryFilterSheet(
                 const SizedBox(height: 22),
                 SizedBox(
                   width: double.infinity,
-                  height: 50,
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: HeyLaneColors.emeraldDark,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+                  height: 52,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(999),
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          HeyLaneColors.emerald.withValues(alpha: 0.72),
+                          HeyLaneColors.emeraldDark.withValues(alpha: 0.62),
+                        ],
                       ),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.55),
+                        width: 1.2,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: HeyLaneColors.emerald.withValues(alpha: 0.24),
+                          blurRadius: 14,
+                          offset: const Offset(0, 5),
+                        ),
+                      ],
                     ),
-                    onPressed: () {
-                      onApply(draft);
-                      Navigator.of(modalCtx).pop();
-                    },
-                    child: Text(
-                      modalCtx.tr('Apply Filters'),
-                      style: const TextStyle(
-                        fontFamily: 'Geist',
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
+                    child: Material(
+                      color: Colors.transparent,
+                      borderRadius: BorderRadius.circular(999),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(999),
+                        onTap: () {
+                          onApply(draft);
+                          Navigator.of(modalCtx).pop();
+                        },
+                        child: Center(
+                          child: Text(
+                            modalCtx.tr('Apply Filters'),
+                            style: const TextStyle(
+                              fontFamily: 'Geist',
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
                 ),
               ],
+            ),
+                ),
+              ),
             ),
           );
         },

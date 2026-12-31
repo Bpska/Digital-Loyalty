@@ -23,6 +23,7 @@ import 'package:scanloyal_customer/features/profile/presentation/profile_control
 import 'package:scanloyal_customer/features/support/presentation/feedback_screen.dart';
 import 'package:scanloyal_customer/screens/my_bookings_screen.dart';
 import 'package:scanloyal_customer/screens/onboarding/opening_animation_screen.dart';
+import 'package:scanloyal_customer/widgets/heylane_floating_tab_bar.dart';
 import 'package:scanloyal_customer/screens/profile/saved_places_screen.dart';
 import 'package:scanloyal_customer/screens/visiting_history_screen.dart';
 import 'package:scanloyal_customer/shell/app_shell_controller.dart';
@@ -757,7 +758,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               }
               await ref.read(sessionControllerProvider.notifier).logout();
               if (context.mounted) {
-                Navigator.of(context).pushAndRemoveUntil(
+                Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
                   MaterialPageRoute(
                     builder: (_) => const OpeningAnimationScreen(isReturningUser: false),
                   ),
@@ -806,7 +807,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           20,
           topPadding > 0 ? topPadding + 8 : 59,
           20,
-          TabContentViewport.bottomGap(context, 24),
+          floatingTabBarBottom(context) +
+              floatingTabBarHeight(context) +
+              32,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1465,7 +1468,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               Navigator.pop(ctx);
               await ref.read(sessionControllerProvider.notifier).logout();
               if (context.mounted) {
-                Navigator.of(context).pushAndRemoveUntil(
+                Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
                   MaterialPageRoute(
                     builder: (_) => const OpeningAnimationScreen(isReturningUser: false),
                   ),

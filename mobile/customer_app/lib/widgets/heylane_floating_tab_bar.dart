@@ -114,6 +114,7 @@ class HeyLaneFloatingTabBar extends StatefulWidget {
   final TabBarGlassVariant variant;
   final bool visible;
   final bool enableHaptics;
+  final PageController? pageController;
 
   const HeyLaneFloatingTabBar({
     super.key,
@@ -123,6 +124,7 @@ class HeyLaneFloatingTabBar extends StatefulWidget {
     this.variant = TabBarGlassVariant.day,
     this.visible = true,
     this.enableHaptics = true,
+    this.pageController,
   });
 
   @override
@@ -133,6 +135,47 @@ class _HeyLaneFloatingTabBarState extends State<HeyLaneFloatingTabBar>
     with SingleTickerProviderStateMixin {
   late final AnimationController _visibilityController;
   Animation<double>? _expandAnimation;
+  double? _dragPage;
+  int? _lastHapticIndex;
+
+  void _updateDragFromLocalX(double dx, double itemWidth) {
+    final maxPage = (HeyLaneTab.values.length - 1).toDouble();
+    final nextPage = ((dx / itemWidth) - 0.5).clamp(0.0, maxPage).toDouble();
+    setState(() => _dragPage = nextPage);
+    final nearest = nextPage.round();
+    if (_lastHapticIndex != nearest) {
+      _lastHapticIndex = nearest;
+      if (widget.enableHaptics) HapticFeedback.selectionClick();
+    }
+    final controller = widget.pageController;
+    if (controller != null &&
+        controller.hasClients &&
+        controller.positions.length == 1) {
+      final pos = controller.position;
+      if (pos.hasViewportDimension && pos.viewportDimension > 0) {
+        final targetOffset = (nextPage * pos.viewportDimension).clamp(
+          pos.minScrollExtent,
+          pos.maxScrollExtent,
+        );
+        controller.jumpTo(targetOffset);
+      }
+    }
+  }
+
+  void _finishDrag() {
+    final dragged = _dragPage;
+    setState(() {
+      _dragPage = null;
+      _lastHapticIndex = null;
+    });
+    if (dragged != null) {
+      final targetIndex = dragged.round().clamp(
+        0,
+        HeyLaneTab.values.length - 1,
+      );
+      widget.onTabSelected(HeyLaneTab.values[targetIndex]);
+    }
+  }
 
   Animation<double> get _resolvedExpandAnimation =>
       _expandAnimation ??= CurvedAnimation(
@@ -210,12 +253,12 @@ class _HeyLaneFloatingTabBarState extends State<HeyLaneFloatingTabBar>
         : const Color(0x8CFFFFFF); // rgba(255, 255, 255, 0.55)
 
     final Color outerHairline = isNight
-        ? const Color(0x1FF4F3EE)
-        : const Color(0x140B3328); // rgba(11, 51, 40, 0.08)
+        ? const Color(0x1FFFFFFF)
+        : const Color(0x8CFFFFFF); // crisp neutral glass rim (no green tint)
 
     final Color lensColor = isNight
-        ? const Color(0x2E1C8A64) // emerald tint in dark mode (no yellow)
-        : const Color(0x21007F5F); // rgba(0, 127, 95, 0.13)
+        ? const Color(0x2EFFFFFF) // neutral frosted glass pill in dark mode
+        : const Color(0xB8FFFFFF); // crystal-clear white glass pill in light mode
 
     const double innerPadding = 6.0;
 
@@ -262,8 +305,8 @@ class _HeyLaneFloatingTabBarState extends State<HeyLaneFloatingTabBar>
                         boxShadow: const [
                           BoxShadow(
                             color: Color(
-                              0x330B3328,
-                            ), // 0 14px 34px rgba(11, 51, 40, 0.20)
+                              0x14000000,
+                            ), // soft neutral shadow (no green glow)
                             offset: Offset(0, 14),
                             blurRadius: 34,
                             spreadRadius: 0,
@@ -304,7 +347,21 @@ class _HeyLaneFloatingTabBarState extends State<HeyLaneFloatingTabBar>
                               ),
                               child: ClipRRect(
                                 borderRadius: HeyLaneRadius.borderFull,
-                                child: Stack(
+                                child: GestureDetector(
+                                  behavior: HitTestBehavior.translucent,
+                                  onHorizontalDragStart: (details) =>
+                                      _updateDragFromLocalX(
+                                        details.localPosition.dx,
+                                        itemWidth,
+                                      ),
+                                  onHorizontalDragUpdate: (details) =>
+                                      _updateDragFromLocalX(
+                                        details.localPosition.dx,
+                                        itemWidth,
+                                      ),
+                                  onHorizontalDragEnd: (_) => _finishDrag(),
+                                  onHorizontalDragCancel: _finishDrag,
+                                  child: Stack(
                                   clipBehavior: Clip.hardEdge,
                                   children: [
                                     Positioned(
@@ -314,55 +371,223 @@ class _HeyLaneFloatingTabBarState extends State<HeyLaneFloatingTabBar>
                                       width: fullInnerWidth,
                                       child: Stack(
                                         children: [
-                                          // Sliding lens pill behind active tab (morphs into circular Home pill on collapse)
-                                          AnimatedPositioned(
-                                            duration: disableAnimations
-                                                ? Duration.zero
-                                                : const Duration(
-                                                    milliseconds: 420,
-                                                  ),
-                                            curve: Curves.easeOutCubic,
-                                            left: activeIndex * itemWidth,
-                                            top: 0,
-                                            bottom: 0,
-                                            width: itemWidth,
-                                            child: Transform.translate(
-                                              offset: Offset(
-                                                activeIndex == 0
-                                                    ? 0.0
-                                                    : -activeIndex *
-                                                          itemWidth *
-                                                          (1.0 - t),
-                                                0.0,
-                                              ),
-                                              child: Opacity(
-                                                opacity: activeIndex == 0
-                                                    ? 1.0
-                                                    : t,
-                                                child: Align(
-                                                  alignment: Alignment.centerLeft,
-                                                  child: SizedBox(
-                                                    width: lerpDouble(
-                                                      collapsedInner,
-                                                      itemWidth,
-                                                      t,
-                                                    )!,
-                                                    height: double.infinity,
-                                                    child: Container(
-                                                      key: const ValueKey('floating-tab-pill'),
-                                                      decoration: BoxDecoration(
-                                                      color: lensColor,
-                                                      borderRadius:
-                                                          HeyLaneRadius
-                                                              .borderFull,
-                                                      border: Border.all(
-                                                        color: Colors.white
-                                                            .withValues(
-                                                              alpha: isNight
-                                                                  ? .15
-                                                                  : .7,
-                                                            ),
+                                          // Live finger-tracked liquid glass lens pill (stretches smoothly like liquid between tabs)
+                                          if (widget.pageController != null)
+                                            AnimatedBuilder(
+                                              animation: widget.pageController!,
+                                              builder: (context, child) {
+                                                final controller =
+                                                    widget.pageController!;
+                                                final rawPage = _dragPage != null
+                                                    ? _dragPage!
+                                                    : (controller.hasClients &&
+                                                            controller.positions
+                                                                    .length ==
+                                                                1 &&
+                                                            controller.page !=
+                                                                null
+                                                        ? controller.page!.clamp(
+                                                            0.0,
+                                                            (HeyLaneTab
+                                                                        .values
+                                                                        .length -
+                                                                    1)
+                                                                .toDouble(),
+                                                          )
+                                                        : activeIndex
+                                                              .toDouble());
+                                                final frac =
+                                                    rawPage - rawPage.floor();
+                                                // Smooth water-drop stretch peaks halfway between tabs.
+                                                final liquidWave = math.sin(
+                                                  frac * math.pi,
+                                                );
+                                                final dragBoost =
+                                                    _dragPage != null
+                                                    ? 1.15
+                                                    : 1.0;
+                                                final stretchWidth =
+                                                    itemWidth *
+                                                    0.34 *
+                                                    liquidWave *
+                                                    dragBoost;
+                                                final baseWidth = lerpDouble(
+                                                  collapsedInner,
+                                                  itemWidth,
+                                                  t,
+                                                )!;
+                                                final pillWidth =
+                                                    baseWidth +
+                                                    stretchWidth * t;
+                                                final rawLeft =
+                                                    rawPage * itemWidth -
+                                                    (stretchWidth * t) / 2;
+                                                final clampedLeft = rawLeft
+                                                    .clamp(
+                                                      0.0,
+                                                      math.max(
+                                                        0.0,
+                                                        fullInnerWidth -
+                                                            pillWidth,
                                                       ),
+                                                    )
+                                                    .toDouble();
+                                                return Positioned(
+                                                  left: clampedLeft,
+                                                  top: 0,
+                                                  bottom: 0,
+                                                  width: pillWidth,
+                                                  child: Transform.translate(
+                                                    offset: Offset(
+                                                      activeIndex == 0 &&
+                                                              _dragPage == null
+                                                          ? 0.0
+                                                          : -clampedLeft *
+                                                                (1.0 - t),
+                                                      0.0,
+                                                    ),
+                                                    child: Opacity(
+                                                      opacity:
+                                                          activeIndex == 0 ||
+                                                              _dragPage != null
+                                                          ? 1.0
+                                                          : t,
+                                                      child: Transform.scale(
+                                                        scaleY:
+                                                            1.0 -
+                                                            0.11 *
+                                                                liquidWave *
+                                                                t,
+                                                        child: child,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                );
+                                              },
+                                              child: Container(
+                                                key: const ValueKey(
+                                                  'floating-tab-pill',
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  gradient: LinearGradient(
+                                                    begin: Alignment.topCenter,
+                                                    end: Alignment.bottomCenter,
+                                                    colors: isNight
+                                                        ? [
+                                                            Colors.white
+                                                                .withValues(
+                                                                  alpha: .22,
+                                                                ),
+                                                            lensColor
+                                                                .withValues(
+                                                                  alpha: .72,
+                                                                ),
+                                                          ]
+                                                        : [
+                                                            Colors.white
+                                                                .withValues(
+                                                                  alpha: .94,
+                                                                ),
+                                                            lensColor
+                                                                .withValues(
+                                                                  alpha: .78,
+                                                                ),
+                                                          ],
+                                                  ),
+                                                  borderRadius:
+                                                      HeyLaneRadius.borderFull,
+                                                  border: Border.all(
+                                                    color: Colors.white
+                                                        .withValues(
+                                                          alpha: isNight
+                                                              ? .30
+                                                              : .92,
+                                                        ),
+                                                    width: 1.3,
+                                                  ),
+                                                  boxShadow: [
+                                                    BoxShadow(
+                                                      color: Colors.black
+                                                          .withValues(
+                                                            alpha: isNight
+                                                                ? .28
+                                                                : .10,
+                                                          ),
+                                                      blurRadius: 14,
+                                                      offset: const Offset(
+                                                        0,
+                                                        4,
+                                                      ),
+                                                    ),
+                                                    BoxShadow(
+                                                      color: Colors.white
+                                                          .withValues(
+                                                            alpha: isNight
+                                                                ? .12
+                                                                : .65,
+                                                          ),
+                                                      blurRadius: 4,
+                                                      offset: const Offset(
+                                                        0,
+                                                        -1,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            )
+                                          else
+                                            AnimatedPositioned(
+                                              duration: disableAnimations
+                                                  ? Duration.zero
+                                                  : const Duration(
+                                                      milliseconds: 420,
+                                                    ),
+                                              curve: Curves.easeOutCubic,
+                                              left: activeIndex * itemWidth,
+                                              top: 0,
+                                              bottom: 0,
+                                              width: itemWidth,
+                                              child: Transform.translate(
+                                                offset: Offset(
+                                                  activeIndex == 0
+                                                      ? 0.0
+                                                      : -activeIndex *
+                                                            itemWidth *
+                                                            (1.0 - t),
+                                                  0.0,
+                                                ),
+                                                child: Opacity(
+                                                  opacity: activeIndex == 0
+                                                      ? 1.0
+                                                      : t,
+                                                  child: Align(
+                                                    alignment:
+                                                        Alignment.centerLeft,
+                                                    child: SizedBox(
+                                                      width: lerpDouble(
+                                                        collapsedInner,
+                                                        itemWidth,
+                                                        t,
+                                                      )!,
+                                                      height: double.infinity,
+                                                      child: Container(
+                                                        key: const ValueKey(
+                                                          'floating-tab-pill',
+                                                        ),
+                                                        decoration: BoxDecoration(
+                                                          color: lensColor,
+                                                          borderRadius:
+                                                              HeyLaneRadius
+                                                                  .borderFull,
+                                                          border: Border.all(
+                                                            color: Colors.white
+                                                                .withValues(
+                                                                  alpha: isNight
+                                                                      ? .15
+                                                                      : .7,
+                                                                ),
+                                                          ),
                                                       gradient: LinearGradient(
                                                         begin:
                                                             Alignment.topLeft,
@@ -488,6 +713,7 @@ class _HeyLaneFloatingTabBarState extends State<HeyLaneFloatingTabBar>
                                   ],
                                 ),
                               ),
+                              ),
                             ),
                           ],
                         ),
@@ -533,10 +759,10 @@ class _TabBarItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Vivid emerald active state vs crisp neutral inactive state
+    // Crisp neutral active state (no green tint)
     final activeColor = isNight
-        ? const Color(0xFF2EE6A6)
-        : const Color(0xFF008F63);
+        ? const Color(0xFFFFFFFF)
+        : const Color(0xFF111816);
     final inactiveColor = isNight
         ? const Color(0xFFB6C7C0)
         : const Color(0xFF5A6661);

@@ -13,6 +13,7 @@ import 'package:scanloyal_customer/screens/chat_thread_screen.dart';
 import 'package:scanloyal_customer/screens/my_bookings_screen.dart';
 import 'package:scanloyal_customer/widgets/chat_glass.dart';
 import 'package:scanloyal_customer/widgets/heylane_avatar.dart';
+import 'package:scanloyal_customer/widgets/heylane_floating_tab_bar.dart';
 import 'package:scanloyal_customer/shell/app_shell_controller.dart';
 
 class ChatListScreen extends ConsumerStatefulWidget {
@@ -192,20 +193,28 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen>
     final statusGroups = statusGroupsMap.values.toList();
     return Scaffold(
       backgroundColor: context.heyLane.surface,
-      floatingActionButton: FloatingActionButton(
-        heroTag: 'compose-lane-chat',
-        tooltip: context.tr('New chat'),
-        backgroundColor: const Color(0xFF07512F),
-        foregroundColor: Colors.white,
-        onPressed: () => showModalBottomSheet<void>(
-          context: context,
-          useRootNavigator: true,
-          isScrollControlled: true,
-          useSafeArea: true,
-          backgroundColor: Colors.transparent,
-          builder: (_) => const _NewChatSheet(),
+      floatingActionButton: Padding(
+        padding: EdgeInsets.only(
+          bottom:
+              floatingTabBarBottom(context) +
+              floatingTabBarHeight(context) +
+              12,
         ),
-        child: const Icon(Icons.add_comment_outlined),
+        child: FloatingActionButton(
+          heroTag: 'compose-lane-chat',
+          tooltip: context.tr('New chat'),
+          backgroundColor: const Color(0xFF07512F),
+          foregroundColor: Colors.white,
+          onPressed: () => showModalBottomSheet<void>(
+            context: context,
+            useRootNavigator: true,
+            isScrollControlled: true,
+            useSafeArea: true,
+            backgroundColor: Colors.transparent,
+            builder: (_) => const _NewChatSheet(),
+          ),
+          child: const Icon(Icons.add_comment_outlined),
+        ),
       ),
       body: SafeArea(
         child: ResponsiveContent(

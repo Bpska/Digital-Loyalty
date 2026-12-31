@@ -590,7 +590,7 @@ class _PassesScreenState extends State<PassesScreen> {
                     ClipRRect(
                       borderRadius: BorderRadius.circular(999),
                       child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+                        filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
                         child: Container(
                           height: 48,
                           padding: const EdgeInsets.symmetric(horizontal: 18),
@@ -614,7 +614,7 @@ class _PassesScreenState extends State<PassesScreen> {
                     ClipRRect(
                       borderRadius: BorderRadius.circular(999),
                       child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+                        filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
                         child: GestureDetector(
                           onTap: () =>
                               AppShellController.pushNamed(context, '/search'),

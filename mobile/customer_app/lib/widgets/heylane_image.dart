@@ -214,22 +214,20 @@ class _HeyLaneNetworkImageState extends State<HeyLaneNetworkImage> {
         targetWidth: decodeWidth,
         targetHeight: decodeHeight,
       );
-      final provider = CachedNetworkImageProvider(thumbnailUrl);
+      final provider = CachedNetworkImageProvider(
+        thumbnailUrl,
+        maxWidth: decodeWidth ?? 900,
+        maxHeight: decodeHeight ?? 900,
+      );
       content = Image(
-        image: decodeWidth == null && decodeHeight == null
-            ? provider
-            : ResizeImage(
-                provider,
-                width: decodeWidth,
-                height: decodeHeight,
-                policy: ResizeImagePolicy.fit,
-              ),
+        image: provider,
         key: ValueKey(currentUrl),
         semanticLabel: widget.semanticLabel,
         width: widget.width,
         height: widget.height,
         fit: widget.fit,
         alignment: widget.alignment,
+        gaplessPlayback: true,
         frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
           if (frame != null || wasSynchronouslyLoaded) {
             final uri = Uri.tryParse(currentUrl);

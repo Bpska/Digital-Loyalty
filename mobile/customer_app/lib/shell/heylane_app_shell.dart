@@ -153,9 +153,6 @@ class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
   @override
   Widget build(BuildContext context) {
     final keyboardOpen = ResponsiveLayout.keyboardInset(context) > 0;
-    final navigationSpace = keyboardOpen
-        ? 0.0
-        : floatingTabBarBottom(context) + floatingTabBarHeight(context) + 8;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
@@ -181,7 +178,6 @@ class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
             // Build the initial tab only; keep later visits alive without ticking
             // the hidden map, shimmer, and other offscreen animations.
             Positioned.fill(
-              bottom: navigationSpace,
               child: MediaQuery.removePadding(
                 context: context,
                 removeBottom: !keyboardOpen,
@@ -251,6 +247,7 @@ class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
                       enableHaptics: navVibrationEnabled,
                       unreadChatCount: unread,
                       onTabSelected: _onTabSelected,
+                      pageController: _pageController,
                       variant: TabBarGlassVariant.day,
                     ),
                   );

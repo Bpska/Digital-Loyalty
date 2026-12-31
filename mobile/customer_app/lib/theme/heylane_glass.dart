@@ -159,19 +159,13 @@ class GlassContainer extends StatelessWidget {
       );
     }
 
-    // Combine blur and saturation using ImageFilter
-    ImageFilter filter = ImageFilter.blur(
-      sigmaX: effectiveSpec.blur,
-      sigmaY: effectiveSpec.blur,
+    // Keep blur smooth on mobile GPUs: cap sigma and skip expensive ColorFilter composition.
+    final cappedBlur = effectiveSpec.blur.clamp(0.0, 9.0);
+    final filter = ImageFilter.blur(
+      sigmaX: cappedBlur,
+      sigmaY: cappedBlur,
       tileMode: TileMode.clamp,
     );
-
-    if (effectiveSpec.saturate != 1.0) {
-      filter = ImageFilter.compose(
-        outer: ColorFilter.matrix(_saturationMatrix(effectiveSpec.saturate)),
-        inner: filter,
-      );
-    }
 
     final content = Container(
       width: width,
@@ -190,16 +184,18 @@ class GlassContainer extends StatelessWidget {
       child: child,
     );
 
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: borderRadius,
-        boxShadow: shadows,
-      ),
-      child: ClipRRect(
-        borderRadius: borderRadius,
-        child: BackdropFilter(
-          filter: filter,
-          child: content,
+    return RepaintBoundary(
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: borderRadius,
+          boxShadow: shadows,
+        ),
+        child: ClipRRect(
+          borderRadius: borderRadius,
+          child: BackdropFilter(
+            filter: filter,
+            child: content,
+          ),
         ),
       ),
     );

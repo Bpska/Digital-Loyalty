@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:scanloyal_customer/core/theme/flutter_material.dart';
 import 'package:scanloyal_customer/core/image/app_image_cache_config.dart';
 import 'package:scanloyal_customer/core/image/image_url_optimizer.dart';
@@ -92,22 +93,19 @@ class AppNetworkImage extends StatelessWidget {
           return _buildFallback(context);
         }
 
-        return Image.network(
-          optimizedUrl,
+        return CachedNetworkImage(
+          imageUrl: optimizedUrl,
           width: width,
           height: height,
           fit: fit,
-          cacheWidth: decodeW,
-          cacheHeight: decodeH,
-          frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-            if (wasSynchronouslyLoaded || frame != null) {
-              return child;
-            }
-            return _buildPlaceholder(context);
-          },
-          errorBuilder: (context, error, stackTrace) {
-            return _buildFallback(context);
-          },
+          memCacheWidth: decodeW,
+          memCacheHeight: decodeH,
+          maxWidthDiskCache: 900,
+          maxHeightDiskCache: 900,
+          fadeInDuration: const Duration(milliseconds: 90),
+          fadeOutDuration: Duration.zero,
+          placeholder: (context, _) => _buildPlaceholder(context),
+          errorWidget: (context, _, __) => _buildFallback(context),
         );
       },
     );

@@ -1287,67 +1287,94 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
                   flex: 11,
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: 56),
-                    child: FilledButton(
-                      onPressed: () {
-                        if (widget.frontKind == PlaceFrontKind.hotel) {
-                          widget.onBookPrimary?.call();
-                          return;
-                        }
-                        if (_selectedTab == 1) {
-                          switch (widget.frontKind) {
-                            case PlaceFrontKind.hotel:
-                              widget.onBookPrimary?.call();
-                              break;
-                            case PlaceFrontKind.salon:
-                              widget.onOpenFullCatalog?.call();
-                              break;
-                            case PlaceFrontKind.cafe:
-                              _openTableMenu(order: false);
-                              break;
-                          }
-                        } else {
-                          _selectSection(1);
-                        }
-                      },
-                      style: FilledButton.styleFrom(
-                        backgroundColor: _cafeForest,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 8,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(999),
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            _cafeForest.withValues(alpha: 0.88),
+                            const Color(0xFF0A6A4E).withValues(alpha: 0.78),
+                          ],
                         ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.45),
+                          width: 1.2,
                         ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(switch (widget.frontKind) {
-                            PlaceFrontKind.hotel => Icons.bed_outlined,
-                            PlaceFrontKind.salon => Icons.content_cut_rounded,
-                            PlaceFrontKind.cafe => Icons.menu_book_outlined,
-                          }, size: 15),
-                          const SizedBox(width: 5),
-                          Flexible(
-                            child: Text(
-                              switch (widget.frontKind) {
-                                PlaceFrontKind.hotel => context.tr(
-                                  'View Rooms',
-                                ),
-                                PlaceFrontKind.salon => context.tr(
-                                  'View Services',
-                                ),
-                                PlaceFrontKind.cafe => context.tr('View Menu'),
-                              },
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: _cafeForest.withValues(alpha: 0.24),
+                            blurRadius: 14,
+                            offset: const Offset(0, 5),
                           ),
                         ],
+                      ),
+                      child: Material(
+                        color: Colors.transparent,
+                        borderRadius: BorderRadius.circular(999),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(999),
+                          onTap: () {
+                            if (widget.frontKind == PlaceFrontKind.hotel) {
+                              widget.onBookPrimary?.call();
+                              return;
+                            }
+                            if (widget.frontKind == PlaceFrontKind.cafe) {
+                              _openTableMenu(order: false);
+                              return;
+                            }
+                            if (_selectedTab == 1) {
+                              widget.onOpenFullCatalog?.call();
+                            } else {
+                              _selectSection(1);
+                            }
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  switch (widget.frontKind) {
+                                    PlaceFrontKind.hotel => Icons.bed_outlined,
+                                    PlaceFrontKind.salon =>
+                                      Icons.content_cut_rounded,
+                                    PlaceFrontKind.cafe =>
+                                      Icons.menu_book_outlined,
+                                  },
+                                  size: 17,
+                                  color: Colors.white,
+                                ),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    switch (widget.frontKind) {
+                                      PlaceFrontKind.hotel => context.tr(
+                                        'View Rooms',
+                                      ),
+                                      PlaceFrontKind.salon => context.tr(
+                                        'View Services',
+                                      ),
+                                      PlaceFrontKind.cafe => context.tr(
+                                        'View Menu',
+                                      ),
+                                    },
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -1571,7 +1598,7 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
     final tabs = [
       context.tr('Overview'),
       _primaryTabTitle,
-      '${context.tr('Photos')} (${widget.photos.isNotEmpty ? widget.photos.length : widget.resolvedMedia.length})',
+      context.tr('Photos'),
       context.tr('Lane Vibe'),
       context.tr('Passes'),
     ];
@@ -1965,134 +1992,183 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
             const SizedBox(height: 12),
           ],
 
-          // 2a. Full-width Mini Map Card
-          SizedBox(
-            width: double.infinity,
-            height: 176,
-            child: Builder(
-              builder: (context) {
-                final hasValidCoords = widget.latitude != null &&
-                    widget.longitude != null &&
-                    !(widget.latitude == 0 && widget.longitude == 0);
-                final mapsConfigured =
-                    (ref.watch(googleMapsConfiguredProvider).value ?? false) ||
-                    kGoogleMapsKey.isNotEmpty;
-                final isDark = context.heyLane.isDark;
-                return Container(
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? const Color(0xFF19221F)
-                        : const Color(0xFFECEFE9),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: borderColor),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      if (hasValidCoords && mapsConfigured)
-                        GoogleMap(
-                          key: ValueKey(
-                            'cafe-mini-map-${widget.latitude}-${widget.longitude}-${isDark ? 'dark' : 'day'}',
-                          ),
-                          initialCameraPosition: CameraPosition(
-                            target: LatLng(widget.latitude!, widget.longitude!),
-                            zoom: 15.0,
-                          ),
-                          style: isDark
-                              ? heylaneGoogleMapNightStyle
-                              : heylaneGoogleMapDayStyle,
-                          gestureRecognizers:
-                              <Factory<OneSequenceGestureRecognizer>>{
-                            Factory<OneSequenceGestureRecognizer>(
-                              EagerGestureRecognizer.new,
-                            ),
-                          },
-                          zoomControlsEnabled: false,
-                          scrollGesturesEnabled: false,
-                          zoomGesturesEnabled: false,
-                          rotateGesturesEnabled: false,
-                          tiltGesturesEnabled: false,
-                          myLocationButtonEnabled: false,
-                          mapToolbarEnabled: false,
-                          onTap: (_) => widget.onOpenFullMap(),
-                          markers: {
-                            Marker(
-                              markerId: const MarkerId('cafe-pin'),
-                              position: LatLng(
-                                widget.latitude!,
-                                widget.longitude!,
+          // 2a. Google-style Address (Left) + Mini Map (Right) Card
+          Material(
+            color: cardSurface,
+            borderRadius: BorderRadius.circular(14),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: widget.onDirections,
+              child: Container(
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: borderColor),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              width: 34,
+                              height: 34,
+                              decoration: BoxDecoration(
+                                color: _cafeForest.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(10),
                               ),
-                              icon: BitmapDescriptor.defaultMarkerWithHue(
-                                BitmapDescriptor.hueGreen,
+                              alignment: Alignment.center,
+                              child: const Icon(
+                                Icons.location_on_rounded,
+                                size: 19,
+                                color: _cafeForest,
                               ),
                             ),
-                          },
-                        )
-                      else
-                        HeyLaneStreetTileMap(
-                          center: hasValidCoords
-                              ? LatLng(widget.latitude!, widget.longitude!)
-                              : null,
-                          zoom: 15.0,
-                          isDark: isDark,
-                          onMapTap: hasValidCoords
-                              ? widget.onOpenFullMap
-                              : widget.onDirections,
-                        ),
-                      Positioned(
-                        left: 10,
-                        right: 10,
-                        bottom: 10,
-                        child: Material(
-                          color: Colors.white.withValues(alpha: 0.96),
-                          borderRadius: BorderRadius.circular(999),
-                          elevation: 1,
-                          child: InkWell(
-                            onTap: widget.onDirections,
-                            borderRadius: BorderRadius.circular(999),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 7,
-                              ),
-                              child: Row(
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(
-                                    Icons.location_on_outlined,
-                                    size: 15,
-                                    color: _cafeForest,
-                                  ),
-                                  const SizedBox(width: 5),
-                                  Expanded(
-                                    child: Text(
-                                      shortAddr.isNotEmpty
-                                          ? shortAddr
-                                          : context.tr('Open map'),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontSize: 13.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: _cafeInk,
-                                      ),
+                                  Text(
+                                    widget.address.trim().isNotEmpty
+                                        ? widget.address.trim()
+                                        : (shortAddr.isNotEmpty
+                                              ? shortAddr
+                                              : context.tr('Open map')),
+                                    maxLines: 3,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w600,
+                                      height: 1.32,
+                                      color: primaryText,
                                     ),
                                   ),
-                                  const Icon(
-                                    Icons.chevron_right_rounded,
-                                    size: 16,
-                                    color: _cafeInk,
-                                  ),
+                                  if (widget.distanceLabel != null &&
+                                      widget.distanceLabel!.isNotEmpty) ...[
+                                    const SizedBox(height: 5),
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.directions_rounded,
+                                          size: 13,
+                                          color: mutedText,
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Flexible(
+                                          child: Text(
+                                            widget.distanceLabel!.replaceFirst(
+                                              ' from you',
+                                              '',
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w600,
+                                              color: mutedText,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
                                 ],
                               ),
                             ),
-                          ),
+                          ],
                         ),
                       ),
-                    ],
-                  ),
-                );
-              },
+                    ),
+                    SizedBox(
+                      width: 118,
+                      height: 104,
+                      child: Builder(
+                        builder: (context) {
+                          final hasValidCoords = widget.latitude != null &&
+                              widget.longitude != null &&
+                              !(widget.latitude == 0 && widget.longitude == 0);
+                          final mapsConfigured =
+                              (ref
+                                      .watch(googleMapsConfiguredProvider)
+                                      .value ??
+                                  false) ||
+                              kGoogleMapsKey.isNotEmpty;
+                          final isDark = context.heyLane.isDark;
+                          return ColoredBox(
+                            color: isDark
+                                ? const Color(0xFF19221F)
+                                : const Color(0xFFECEFE9),
+                            child: hasValidCoords && mapsConfigured
+                                ? GoogleMap(
+                                    key: ValueKey(
+                                      'cafe-mini-map-${widget.latitude}-${widget.longitude}-${isDark ? 'dark' : 'day'}',
+                                    ),
+                                    initialCameraPosition: CameraPosition(
+                                      target: LatLng(
+                                        widget.latitude!,
+                                        widget.longitude!,
+                                      ),
+                                      zoom: 14.8,
+                                    ),
+                                    style: isDark
+                                        ? heylaneGoogleMapNightStyle
+                                        : heylaneGoogleMapDayStyle,
+                                    gestureRecognizers:
+                                        <Factory<OneSequenceGestureRecognizer>>{
+                                      Factory<OneSequenceGestureRecognizer>(
+                                        EagerGestureRecognizer.new,
+                                      ),
+                                    },
+                                    zoomControlsEnabled: false,
+                                    scrollGesturesEnabled: false,
+                                    zoomGesturesEnabled: false,
+                                    rotateGesturesEnabled: false,
+                                    tiltGesturesEnabled: false,
+                                    myLocationButtonEnabled: false,
+                                    mapToolbarEnabled: false,
+                                    onTap: (_) => widget.onOpenFullMap(),
+                                    markers: {
+                                      Marker(
+                                        markerId: const MarkerId('cafe-pin'),
+                                        position: LatLng(
+                                          widget.latitude!,
+                                          widget.longitude!,
+                                        ),
+                                        icon: BitmapDescriptor
+                                            .defaultMarkerWithHue(
+                                              BitmapDescriptor.hueGreen,
+                                            ),
+                                      ),
+                                    },
+                                  )
+                                : HeyLaneStreetTileMap(
+                                    center: hasValidCoords
+                                        ? LatLng(
+                                            widget.latitude!,
+                                            widget.longitude!,
+                                          )
+                                        : null,
+                                    zoom: 14.8,
+                                    isDark: isDark,
+                                    onMapTap: hasValidCoords
+                                        ? widget.onOpenFullMap
+                                        : widget.onDirections,
+                                  ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
 
@@ -2634,7 +2710,7 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
             const SizedBox(height: 16),
             _buildCatalogStripHeader(
               title: context.tr('Menu Highlights'),
-              onViewAll: () => _selectSection(1),
+              onViewAll: () => _openTableMenu(order: false),
               primaryText: primaryText,
             ),
             const SizedBox(height: 10),
@@ -2642,16 +2718,9 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
               height: 114 + MediaQuery.textScalerOf(context).scale(94),
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
-                itemCount: visibleMenu.length + 1,
+                itemCount: visibleMenu.length,
                 separatorBuilder: (_, __) => const SizedBox(width: 10),
                 itemBuilder: (_, idx) {
-                  if (idx == visibleMenu.length) {
-                    return _buildViewAllStripCard(
-                      subtitle: '${_menuItems.length} items',
-                      onTap: () => _selectSection(1),
-                      mutedText: mutedText,
-                    );
-                  }
                   final item = visibleMenu[idx];
                   final price = _menuPriceLabel(item['price']);
                   final category = item['categoryName']?.toString().trim() ?? '';
@@ -3139,29 +3208,22 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
               .toList();
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 20),
+      padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: () => _openTableMenu(order: false),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: _cafeForest,
-                side: BorderSide(color: borderColor),
-                backgroundColor: cardSurface,
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              context.tr('Menu'),
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                color: primaryText,
               ),
-              icon: const Icon(Icons.menu_book_outlined, size: 17),
-              label: Text(context.tr('Full Interactive Menu')),
             ),
           ),
           if (categories.length > 1) ...[
-            const SizedBox(height: 12),
             SizedBox(
               height: 30 + MediaQuery.textScalerOf(context).scale(18),
               child: ListView.separated(
@@ -3188,7 +3250,7 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
               ),
             ),
           ],
-          const SizedBox(height: 12),
+          if (categories.length > 1) const SizedBox(height: 8),
           if (_menuLoading)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 28),
@@ -3212,108 +3274,144 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
             )
           else
             () {
-              final previewItems = filtered.take(5).toList();
-              return GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: previewItems.length,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 10,
-                  mainAxisSpacing: 10,
-                  childAspectRatio: 0.78,
-                ),
-                itemBuilder: (_, idx) {
-                  final item = previewItems[idx];
-                  final img = (item['imageUrl'] ??
-                          item['image'] ??
-                          item['photoUrl'] ??
-                          '')
-                      .toString()
-                      .trim();
-                  final name = item['name']?.toString() ?? '';
-                  final desc = item['description']?.toString().trim() ?? '';
-                  final cat = item['categoryName']?.toString().trim() ?? '';
-                  final price = _menuPriceLabel(item['price']);
-                  return InkWell(
-                    onTap: () => _openTableMenu(order: false),
-                    borderRadius: BorderRadius.circular(14),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: cardSurface,
+              final previewItems = filtered.take(4).toList();
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  GridView.builder(
+                    padding: EdgeInsets.zero,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: previewItems.length,
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          crossAxisSpacing: 10,
+                          mainAxisSpacing: 10,
+                          childAspectRatio: 0.78,
+                        ),
+                    itemBuilder: (_, idx) {
+                      final item = previewItems[idx];
+                      final img = (item['imageUrl'] ??
+                              item['image'] ??
+                              item['photoUrl'] ??
+                              '')
+                          .toString()
+                          .trim();
+                      final name = item['name']?.toString() ?? '';
+                      final desc = item['description']?.toString().trim() ?? '';
+                      final cat = item['categoryName']?.toString().trim() ?? '';
+                      final price = _menuPriceLabel(item['price']);
+                      return InkWell(
+                        onTap: () => _openTableMenu(order: false),
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: borderColor),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: SizedBox(
-                              width: double.infinity,
-                              child: img.isNotEmpty
-                                  ? HeyLaneNetworkImage(
-                                      url: img,
-                                      fit: BoxFit.cover,
-                                    )
-                                  : Container(
-                                      color: const Color(0xFFF0EDE4),
-                                      alignment: Alignment.center,
-                                      child: const Icon(
-                                        Icons.restaurant_menu_rounded,
-                                        color: _cafeForest,
-                                        size: 32,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: cardSurface,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: borderColor),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: SizedBox(
+                                  width: double.infinity,
+                                  child: img.isNotEmpty
+                                      ? HeyLaneNetworkImage(
+                                          url: img,
+                                          fit: BoxFit.cover,
+                                        )
+                                      : Container(
+                                          color: const Color(0xFFF0EDE4),
+                                          alignment: Alignment.center,
+                                          child: const Icon(
+                                            Icons.restaurant_menu_rounded,
+                                            color: _cafeForest,
+                                            size: 32,
+                                          ),
+                                        ),
+                                ),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  10,
+                                  8,
+                                  10,
+                                  10,
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 14.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: primaryText,
                                       ),
                                     ),
-                            ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 14.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: primaryText,
-                                  ),
+                                    if (cat.isNotEmpty || desc.isNotEmpty) ...[
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        cat.isNotEmpty ? cat : desc,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 12.5,
+                                          color: mutedText,
+                                        ),
+                                      ),
+                                    ],
+                                    if (price != null) ...[
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        price,
+                                        style: TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w800,
+                                          color: context.heyLane.accent,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
                                 ),
-                                if (cat.isNotEmpty || desc.isNotEmpty) ...[
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    cat.isNotEmpty ? cat : desc,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 12.5,
-                                      color: mutedText,
-                                    ),
-                                  ),
-                                ],
-                                if (price != null) ...[
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    price,
-                                    style: TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w800,
-                                      color: context.heyLane.accent,
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: OutlinedButton.icon(
+                      onPressed: () => _openTableMenu(order: false),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: _cafeForest,
+                        side: BorderSide(color: borderColor),
+                        backgroundColor: cardSurface,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 10,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                      icon: const Icon(Icons.menu_book_outlined, size: 17),
+                      label: Text(
+                        context.tr('View Full Menu'),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
-                  );
-                },
+                  ),
+                ],
               );
             }(),
         ],
@@ -3362,33 +3460,16 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '${context.tr('Photos')} (${galleryMedia.length})',
-                  style: TextStyle(
-                    fontFamily: 'Bricolage Grotesque',
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: primaryText,
-                  ),
-                ),
-              ),
-              TextButton(
-                onPressed: () => widget.onOpenMediaGallery(0),
-                child: Text(
-                  context.tr('View all'),
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                    color: _cafeForest,
-                  ),
-                ),
-              ),
-            ],
+          Text(
+            context.tr('Photos'),
+            style: TextStyle(
+              fontFamily: 'Bricolage Grotesque',
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: primaryText,
+            ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           SizedBox(
             height: 180,
             child: ListView.separated(
@@ -3417,6 +3498,32 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
                   ),
                 );
               },
+            ),
+          ),
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerRight,
+            child: OutlinedButton(
+              onPressed: () => widget.onOpenMediaGallery(0),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: _cafeForest,
+                side: const BorderSide(color: _cafeBorder),
+                backgroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 9,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+              child: Text(
+                context.tr('View all'),
+                style: const TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
           ),
         ],
@@ -3576,23 +3683,7 @@ class _CafePlaceFrontViewState extends ConsumerState<CafePlaceFrontView> {
                 )),
           ],
           if (!hasLoyalty && !hasOffer && rewards.isEmpty && coupons.isEmpty)
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: cardSurface,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: borderColor),
-              ),
-              child: Text(
-                switch (widget.frontKind) {
-                  PlaceFrontKind.hotel => context.tr('No active passes or offers listed at this hotel yet.'),
-                  PlaceFrontKind.salon => context.tr('No active passes or offers listed at this salon yet.'),
-                  PlaceFrontKind.cafe => context.tr('No active passes or offers listed at this café yet.'),
-                },
-                style: TextStyle(fontSize: 15, color: mutedText),
-              ),
-            ),
+            const SizedBox.shrink(),
         ],
       ),
     );

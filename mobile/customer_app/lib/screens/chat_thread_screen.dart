@@ -775,141 +775,120 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
       child: Row(
         children: [
           // Separate circular Liquid Glass Back pill
-          ClipOval(
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-              child: Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: glassColor,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: glassBorder, width: 1),
-                  boxShadow: [glassShadow],
-                ),
-                child: IconButton(
-                  tooltip: context.tr('Back'),
-                  onPressed: () => Navigator.of(context).maybePop(),
-                  icon: Icon(
-                    Icons.arrow_back_ios_new_rounded,
-                    color: context.chatText,
-                    size: 19,
-                  ),
-                ),
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: glassColor,
+              shape: BoxShape.circle,
+              border: Border.all(color: glassBorder, width: 1),
+              boxShadow: [glassShadow],
+            ),
+            child: IconButton(
+              tooltip: context.tr('Back'),
+              onPressed: () => Navigator.of(context).maybePop(),
+              icon: Icon(
+                Icons.arrow_back_ios_new_rounded,
+                color: context.chatText,
+                size: 19,
               ),
             ),
           ),
           const SizedBox(width: 8),
           // Separate Liquid Glass Business Profile pill
           Expanded(
-            child: ClipRRect(
+            child: InkWell(
+              onTap: _openPlace,
               borderRadius: BorderRadius.circular(999),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-                child: InkWell(
-                  onTap: _openPlace,
+              child: Container(
+                height: 48,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                decoration: BoxDecoration(
+                  color: glassColor,
                   borderRadius: BorderRadius.circular(999),
-                  child: Container(
-                    height: 48,
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    decoration: BoxDecoration(
-                      color: glassColor,
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: glassBorder, width: 1),
-                      boxShadow: [glassShadow],
-                    ),
-                    child: Row(
-                      children: [
-                        HeyLaneAvatar(name: widget.placeName, size: 34),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                widget.placeName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontFamily: 'Geist',
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
-                                  color: context.chatText,
-                                ),
-                              ),
-                              Text(
-                                context.tr('Business chat'),
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  color: context.heyLane.adaptive(
-                                    const Color(0xFF789082),
-                                    HeyLaneAppearance.darkMuted,
-                                  ),
-                                ),
-                              ),
-                            ],
+                  border: Border.all(color: glassBorder, width: 1),
+                  boxShadow: [glassShadow],
+                ),
+                child: Row(
+                  children: [
+                    HeyLaneAvatar(name: widget.placeName, size: 34),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.placeName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: 'Geist',
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: context.chatText,
+                            ),
                           ),
-                        ),
-                      ],
+                          Text(
+                            context.tr('Business chat'),
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              color: context.heyLane.adaptive(
+                                const Color(0xFF789082),
+                                HeyLaneAppearance.darkMuted,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ),
             ),
           ),
           const SizedBox(width: 8),
           // Separate circular Liquid Glass Search pill
-          ClipOval(
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-              child: Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: glassColor,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: glassBorder, width: 1),
-                  boxShadow: [glassShadow],
-                ),
-                child: IconButton(
-                  tooltip: context.tr('Search messages'),
-                  onPressed: () => setState(() {
-                    _searching = !_searching;
-                    if (!_searching) _query = '';
-                  }),
-                  icon: Icon(
-                    _searching ? Icons.close_rounded : Icons.search_rounded,
-                    color: context.chatText,
-                    size: 20,
-                  ),
-                ),
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: glassColor,
+              shape: BoxShape.circle,
+              border: Border.all(color: glassBorder, width: 1),
+              boxShadow: [glassShadow],
+            ),
+            child: IconButton(
+              tooltip: context.tr('Search messages'),
+              onPressed: () => setState(() {
+                _searching = !_searching;
+                if (!_searching) _query = '';
+              }),
+              icon: Icon(
+                _searching ? Icons.close_rounded : Icons.search_rounded,
+                color: context.chatText,
+                size: 20,
               ),
             ),
           ),
           const SizedBox(width: 6),
           // Separate circular Liquid Glass Place Info pill
-          ClipOval(
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-              child: Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: glassColor,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: glassBorder, width: 1),
-                  boxShadow: [glassShadow],
-                ),
-                child: IconButton(
-                  tooltip: context.tr('View place'),
-                  onPressed: _openPlace,
-                  icon: Icon(
-                    Icons.info_outline_rounded,
-                    color: context.chatText,
-                    size: 20,
-                  ),
-                ),
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: glassColor,
+              shape: BoxShape.circle,
+              border: Border.all(color: glassBorder, width: 1),
+              boxShadow: [glassShadow],
+            ),
+            child: IconButton(
+              tooltip: context.tr('View place'),
+              onPressed: _openPlace,
+              icon: Icon(
+                Icons.info_outline_rounded,
+                color: context.chatText,
+                size: 20,
               ),
             ),
           ),
@@ -933,46 +912,37 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           // Separate Liquid Glass Attach Photo pill
-          ClipOval(
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-              child: Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: glassColor,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: glassBorder, width: 1),
-                ),
-                child: IconButton(
-                  tooltip: context.tr('Attach a photo'),
-                  onPressed: _picking || _sendingPhoto ? null : _attach,
-                  icon: Icon(
-                    _picking ? Icons.hourglass_empty_rounded : Icons.add_rounded,
-                    color: context.chatText,
-                    size: 22,
-                  ),
-                ),
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              color: glassColor,
+              shape: BoxShape.circle,
+              border: Border.all(color: glassBorder, width: 1),
+            ),
+            child: IconButton(
+              tooltip: context.tr('Attach a photo'),
+              onPressed: _picking || _sendingPhoto ? null : _attach,
+              icon: Icon(
+                _picking ? Icons.hourglass_empty_rounded : Icons.add_rounded,
+                color: context.chatText,
+                size: 22,
               ),
             ),
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(24),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-                child: Container(
-                  constraints: const BoxConstraints(minHeight: 46, maxHeight: 120),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: glassColor,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: glassBorder, width: 1),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.06),
-                        blurRadius: 12,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 46, maxHeight: 120),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+              decoration: BoxDecoration(
+                color: glassColor,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: glassBorder, width: 1),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.06),
+                    blurRadius: 12,
                         offset: const Offset(0, 4),
                       ),
                     ],
@@ -1005,8 +975,6 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                 onSubmitted: (_) => _sendMessage(),
               ),
             ),
-          ),
-          ),
           ),
           const SizedBox(width: 8),
           GestureDetector(

@@ -353,25 +353,32 @@ class _MenuMotionBrowserState extends State<MenuMotionBrowser>
       useSafeArea: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: 0.14),
+      sheetAnimationStyle: const AnimationStyle(
+        duration: Duration(milliseconds: 380),
+        reverseDuration: Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      ),
       builder: (ctx) {
         final isDark = ctx.heyLane.isDark;
         final glassColors = isDark
-            ? const [Color(0xD91A2521), Color(0xCC0F1614)]
-            : const [Color(0xDEFFFFFF), Color(0xC9EDF5F1)];
+            ? const [Color(0x3D182420), Color(0x260F1614)]
+            : const [Color(0x40FFFFFF), Color(0x24FFFFFF)];
         final innerGlassFill = isDark
             ? Colors.white.withValues(alpha: 0.08)
-            : Colors.white.withValues(alpha: 0.62);
+            : Colors.white.withValues(alpha: 0.24);
         final glassBorder = isDark
-            ? Colors.white.withValues(alpha: 0.18)
-            : Colors.white.withValues(alpha: 0.92);
+            ? Colors.white.withValues(alpha: 0.34)
+            : Colors.white.withValues(alpha: 0.68);
         return ClipRRect(
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
           child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+            filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
             child: Container(
               decoration: BoxDecoration(
                 borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(30),
+                  top: Radius.circular(32),
                 ),
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,

@@ -266,14 +266,19 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
   String get _effectiveAddress {
     final pAddr = _cleanAddressText(_profileData?['address']?.toString() ?? '');
     if (pAddr.isNotEmpty) return pAddr;
-    final cityState = _cleanAddressText(
+    final branch = _profileData?['branch'] is Map
+        ? _profileData!['branch'] as Map
+        : const <String, dynamic>{};
+    final detailed = _cleanAddressText(
       [
-        _profileData?['addressLine1']?.toString() ?? '',
-        _profileData?['city']?.toString() ?? '',
-        _profileData?['state']?.toString() ?? '',
-      ].join(', '),
+        _profileData?['addressLine1'] ?? branch['addressLine1'] ?? '',
+        _profileData?['addressLine2'] ?? branch['addressLine2'] ?? '',
+        _profileData?['city'] ?? branch['city'] ?? '',
+        _profileData?['state'] ?? branch['state'] ?? '',
+        _profileData?['postalCode'] ?? branch['postalCode'] ?? '',
+      ].map((v) => v?.toString() ?? '').join(', '),
     );
-    if (cityState.isNotEmpty) return cityState;
+    if (detailed.isNotEmpty) return detailed;
     if (widget.address != null) {
       final wAddr = _cleanAddressText(widget.address!);
       if (wAddr.isNotEmpty) return wAddr;
@@ -1964,7 +1969,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                 top: Radius.circular(32),
               ),
               child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+                filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
                 child: Container(
                   decoration: BoxDecoration(
                     borderRadius: const BorderRadius.vertical(
@@ -2093,46 +2098,43 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                           const SizedBox(height: 14),
                           ClipRRect(
                             borderRadius: BorderRadius.circular(20),
-                            child: BackdropFilter(
-                              filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(20),
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                    colors: isDark
-                                        ? [
-                                            Colors.white.withValues(alpha: 0.12),
-                                            Colors.white.withValues(alpha: 0.05),
-                                          ]
-                                        : [
-                                            Colors.white.withValues(alpha: 0.34),
-                                            Colors.white.withValues(alpha: 0.14),
-                                          ],
-                                  ),
-                                  border: Border.all(
-                                    color: glassBorder,
-                                    width: 1.2,
-                                  ),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(20),
+                                gradient: LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: isDark
+                                      ? [
+                                          Colors.white.withValues(alpha: 0.12),
+                                          Colors.white.withValues(alpha: 0.05),
+                                        ]
+                                      : [
+                                          Colors.white.withValues(alpha: 0.34),
+                                          Colors.white.withValues(alpha: 0.14),
+                                        ],
                                 ),
-                                child: TextField(
-                                  onChanged: (value) => comment = value,
-                                  maxLines: 3,
-                                  style: TextStyle(color: ctx.heyLane.text),
-                                  decoration: InputDecoration(
-                                    filled: false,
-                                    labelText: context.tr(
-                                      'Your review (Optional)',
-                                    ),
-                                    hintText: context.tr(
-                                      'How was the vibe, cleanliness, or service?',
-                                    ),
-                                    border: InputBorder.none,
-                                    enabledBorder: InputBorder.none,
-                                    focusedBorder: InputBorder.none,
-                                    contentPadding: const EdgeInsets.all(14),
+                                border: Border.all(
+                                  color: glassBorder,
+                                  width: 1.2,
+                                ),
+                              ),
+                              child: TextField(
+                                onChanged: (value) => comment = value,
+                                maxLines: 3,
+                                style: TextStyle(color: ctx.heyLane.text),
+                                decoration: InputDecoration(
+                                  filled: false,
+                                  labelText: context.tr(
+                                    'Your review (Optional)',
                                   ),
+                                  hintText: context.tr(
+                                    'How was the vibe, cleanliness, or service?',
+                                  ),
+                                  border: InputBorder.none,
+                                  enabledBorder: InputBorder.none,
+                                  focusedBorder: InputBorder.none,
+                                  contentPadding: const EdgeInsets.all(14),
                                 ),
                               ),
                             ),
@@ -2154,46 +2156,40 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                             height: 52,
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(999),
-                              child: BackdropFilter(
-                                filter: ImageFilter.blur(
-                                  sigmaX: 16,
-                                  sigmaY: 16,
-                                ),
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(999),
-                                    gradient: LinearGradient(
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
-                                      colors: [
-                                        HeyLaneColors.emerald.withValues(
-                                          alpha: 0.62,
-                                        ),
-                                        HeyLaneColors.emeraldDark.withValues(
-                                          alpha: 0.48,
-                                        ),
-                                      ],
-                                    ),
-                                    border: Border.all(
-                                      color: Colors.white.withValues(
-                                        alpha: 0.55,
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(999),
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                    colors: [
+                                      HeyLaneColors.emerald.withValues(
+                                        alpha: 0.62,
                                       ),
-                                      width: 1.3,
-                                    ),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: HeyLaneColors.emerald
-                                            .withValues(alpha: 0.25),
-                                        blurRadius: 16,
-                                        offset: const Offset(0, 6),
+                                      HeyLaneColors.emeraldDark.withValues(
+                                        alpha: 0.48,
                                       ),
                                     ],
                                   ),
-                                  child: Material(
-                                    color: Colors.transparent,
-                                    child: InkWell(
-                                      borderRadius: BorderRadius.circular(999),
-                                      onTap: submitting
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.55),
+                                    width: 1.3,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: HeyLaneColors.emerald.withValues(
+                                        alpha: 0.25,
+                                      ),
+                                      blurRadius: 16,
+                                      offset: const Offset(0, 6),
+                                    ),
+                                  ],
+                                ),
+                                child: Material(
+                                  color: Colors.transparent,
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(999),
+                                    onTap: submitting
                                   ? null
                                   : () async {
                                       setModalState(() {
@@ -2318,7 +2314,6 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                                 ),
                               ),
                             ),
-                          ),
                         ],
                       ),
                     ),
@@ -2622,22 +2617,6 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
             ),
           ],
         ),
-        if (tags.isEmpty && reviews.isEmpty) ...[
-          const SizedBox(height: 10),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: context.heyLane.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: context.heyLane.border),
-            ),
-            child: Text(
-              context.tr("No vibes shared yet. Be the first to rate {0}!", {'0': widget.placeName}),
-              style: HeyLaneType.body(color: context.heyLane.muted),
-            ),
-          ),
-        ],
         if (tags.isNotEmpty) ...[
           const SizedBox(height: 10),
           Wrap(
@@ -3654,9 +3633,9 @@ class _PlaceMediaGalleryScreenState extends State<PlaceMediaGalleryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: HeyLaneColors.night,
+      backgroundColor: Colors.black,
       appBar: AppBar(
-        backgroundColor: HeyLaneColors.night,
+        backgroundColor: Colors.black,
         foregroundColor: HeyLaneColors.white,
         elevation: 0,
         title: Text(
@@ -3680,21 +3659,35 @@ class _PlaceMediaGalleryScreenState extends State<PlaceMediaGalleryScreen> {
                     onPageChanged: (i) => setState(() => _selectedIndex = i),
                     itemBuilder: (context, index) {
                       final item = widget.media[index];
-                      final url = item['url']?.toString() ?? '';
+                      final url = item['url']?.toString().trim() ?? '';
                       final isVideo = (item['type']?.toString().toUpperCase() ?? 'IMAGE') == 'VIDEO';
                       final caption = item['caption']?.toString() ?? '';
 
                       return Stack(
+                        fit: StackFit.expand,
                         alignment: Alignment.center,
                         children: [
                           InteractiveViewer(
                             minScale: 0.8,
                             maxScale: 3.5,
-                            child: Center(
-                              child: HeyLaneNetworkImage(
-                                url: url,
-                                fit: BoxFit.contain,
-                                fallbackIcon: HeyLaneIconName.tabLaneMaps,
+                            child: SizedBox.expand(
+                              child: Center(
+                                child: url.isNotEmpty
+                                    ? HeyLaneNetworkImage(
+                                        url: url,
+                                        width: MediaQuery.sizeOf(context).width,
+                                        height:
+                                            MediaQuery.sizeOf(context).height *
+                                            0.75,
+                                        fit: BoxFit.contain,
+                                        fallbackIcon:
+                                            HeyLaneIconName.tabLaneMaps,
+                                      )
+                                    : const Icon(
+                                        Icons.broken_image_outlined,
+                                        color: Colors.white54,
+                                        size: 48,
+                                      ),
                               ),
                             ),
                           ),

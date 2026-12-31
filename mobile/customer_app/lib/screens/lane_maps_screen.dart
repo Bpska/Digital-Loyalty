@@ -163,7 +163,7 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
   bool _placesLoading = true;
   bool _placesFailed = false;
   MapPlaceItem? _selectedPlace;
-  MapType _mapType = MapType.normal;
+  MapType _mapType = MapType.satellite;
   bool? _nightMapOverride;
   Brightness? _lastAppBrightness;
   final ValueNotifier<double> _exploreSheetFraction = ValueNotifier<double>(
@@ -421,7 +421,6 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
       final mapped = snapshot.branches
           .where(
             (branch) =>
-                !branch.isEstimatedLocation &&
                 branch.latitude.abs() <= 90 &&
                 branch.longitude.abs() <= 180 &&
                 (branch.latitude != 0 || branch.longitude != 0),
@@ -628,130 +627,199 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
       context: context,
       useSafeArea: true,
       useRootNavigator: true,
-      backgroundColor: context.heyLane.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: 0.14),
+      sheetAnimationStyle: const AnimationStyle(
+        duration: Duration(milliseconds: 380),
+        reverseDuration: Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
       ),
       builder: (ctx) => StatefulBuilder(
-        builder: (modalCtx, setModalState) => SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 38,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: context.heyLane.subtle.withValues(alpha: 0.4),
-                      borderRadius: BorderRadius.circular(99),
-                    ),
+        builder: (modalCtx, setModalState) {
+          final isDark = modalCtx.heyLane.isDark;
+          final glassColors = isDark
+              ? const [Color(0x3D182420), Color(0x260F1614)]
+              : const [Color(0x40FFFFFF), Color(0x24FFFFFF)];
+          final innerGlassFill = isDark
+              ? Colors.white.withValues(alpha: 0.10)
+              : Colors.white.withValues(alpha: 0.28);
+          final glassBorder = isDark
+              ? Colors.white.withValues(alpha: 0.32)
+              : Colors.white.withValues(alpha: 0.72);
+          return ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(32),
+                  ),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: glassColors,
+                  ),
+                  border: Border(
+                    top: BorderSide(color: glassBorder, width: 1.3),
                   ),
                 ),
-                const SizedBox(height: 14),
-                Text(
-                  context.tr('Map type'),
-                  style: HeyLaneType.title3(color: context.heyLane.text),
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    for (final option in [
-                      (
-                        MapType.normal,
-                        context.tr('Default'),
-                        Icons.map_outlined,
-                      ),
-                      (
-                        MapType.satellite,
-                        context.tr('Satellite'),
-                        Icons.satellite_alt_rounded,
-                      ),
-                      (
-                        MapType.terrain,
-                        context.tr('Terrain'),
-                        Icons.terrain_rounded,
-                      ),
-                      (
-                        MapType.hybrid,
-                        context.tr('Hybrid'),
-                        Icons.layers_rounded,
-                      ),
-                    ])
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () {
-                            setState(() => _mapType = option.$1);
-                            Navigator.pop(ctx);
-                          },
+                child: SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Center(
                           child: Container(
-                            margin: const EdgeInsets.symmetric(horizontal: 4),
-                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            width: 42,
+                            height: 4.5,
                             decoration: BoxDecoration(
-                              color: _mapType == option.$1
-                                  ? context.heyLane.selection
-                                  : context.heyLane.background,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: _mapType == option.$1
-                                    ? HeyLaneColors.emerald
-                                    : context.heyLane.border,
-                                width: _mapType == option.$1 ? 1.8 : 1,
-                              ),
-                            ),
-                            child: Column(
-                              children: [
-                                Icon(
-                                  option.$3,
-                                  size: 24,
-                                  color: _mapType == option.$1
-                                      ? HeyLaneColors.emeraldDark
-                                      : context.heyLane.muted,
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  option.$2,
-                                  style: HeyLaneType.caption(
-                                    color: _mapType == option.$1
-                                        ? HeyLaneColors.emeraldDark
-                                        : context.heyLane.text,
-                                  ).copyWith(fontWeight: FontWeight.w600),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ],
+                              color: isDark
+                                  ? Colors.white.withValues(alpha: 0.35)
+                                  : Colors.black.withValues(alpha: 0.18),
+                              borderRadius: BorderRadius.circular(99),
                             ),
                           ),
                         ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                SwitchListTile.adaptive(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    context.tr('Night map style'),
-                    style: HeyLaneType.body(color: context.heyLane.text),
+                        const SizedBox(height: 14),
+                        Text(
+                          context.tr('Map type'),
+                          style: HeyLaneType.title3(color: modalCtx.heyLane.text),
+                        ),
+                        const SizedBox(height: 14),
+                        Row(
+                          children: [
+                            for (final option in [
+                              (
+                                MapType.normal,
+                                context.tr('Default'),
+                                Icons.map_outlined,
+                              ),
+                              (
+                                MapType.satellite,
+                                context.tr('Satellite'),
+                                Icons.satellite_alt_rounded,
+                              ),
+                              (
+                                MapType.terrain,
+                                context.tr('Terrain'),
+                                Icons.terrain_rounded,
+                              ),
+                              (
+                                MapType.hybrid,
+                                context.tr('Hybrid'),
+                                Icons.layers_rounded,
+                              ),
+                            ])
+                              Expanded(
+                                child: GestureDetector(
+                                  onTap: () {
+                                    setState(() => _mapType = option.$1);
+                                    Navigator.pop(ctx);
+                                  },
+                                  child: Container(
+                                    margin: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 12,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      gradient: _mapType == option.$1
+                                          ? LinearGradient(
+                                              begin: Alignment.topLeft,
+                                              end: Alignment.bottomRight,
+                                              colors: [
+                                                HeyLaneColors.emerald
+                                                    .withValues(alpha: 0.72),
+                                                HeyLaneColors.emeraldDark
+                                                    .withValues(alpha: 0.62),
+                                              ],
+                                            )
+                                          : null,
+                                      color: _mapType == option.$1
+                                          ? null
+                                          : innerGlassFill,
+                                      borderRadius: BorderRadius.circular(16),
+                                      border: Border.all(
+                                        color: _mapType == option.$1
+                                            ? Colors.white.withValues(
+                                                alpha: 0.62,
+                                              )
+                                            : glassBorder,
+                                        width: 1.2,
+                                      ),
+                                    ),
+                                    child: Column(
+                                      children: [
+                                        Icon(
+                                          option.$3,
+                                          size: 24,
+                                          color: _mapType == option.$1
+                                              ? Colors.white
+                                              : modalCtx.heyLane.text,
+                                        ),
+                                        const SizedBox(height: 6),
+                                        Text(
+                                          option.$2,
+                                          style: HeyLaneType.caption(
+                                            color: _mapType == option.$1
+                                                ? Colors.white
+                                                : modalCtx.heyLane.text,
+                                          ).copyWith(fontWeight: FontWeight.w600),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          decoration: BoxDecoration(
+                            color: innerGlassFill,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: glassBorder),
+                          ),
+                          child: SwitchListTile.adaptive(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(
+                              context.tr('Night map style'),
+                              style: HeyLaneType.body(
+                                color: modalCtx.heyLane.text,
+                              ),
+                            ),
+                            value: isNight,
+                            onChanged: (val) {
+                              // ignore: deprecated_member_use
+                              _mapController?.setMapStyle(
+                                _mapType == MapType.normal
+                                    ? (val
+                                          ? heylaneGoogleMapNightStyle
+                                          : heylaneGoogleMapDayStyle)
+                                    : null,
+                              );
+                              setState(() => _nightMapOverride = val);
+                              setModalState(() {});
+                              Navigator.pop(ctx);
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  value: isNight,
-                  onChanged: (val) {
-                    // ignore: deprecated_member_use
-                    _mapController?.setMapStyle(
-                      _mapType == MapType.normal
-                          ? (val ? heylaneGoogleMapNightStyle : heylaneGoogleMapDayStyle)
-                          : null,
-                    );
-                    setState(() => _nightMapOverride = val);
-                    setModalState(() {});
-                    Navigator.pop(ctx);
-                  },
                 ),
-              ],
+              ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
@@ -1387,8 +1455,8 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
                               borderRadius: BorderRadius.circular(999),
                               child: BackdropFilter(
                                 filter: ImageFilter.blur(
-                                  sigmaX: 20,
-                                  sigmaY: 20,
+                                  sigmaX: 8,
+                                  sigmaY: 8,
                                 ),
                                 child: Container(
                                   height: 50,
@@ -1453,7 +1521,7 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
                           },
                           child: ClipOval(
                             child: BackdropFilter(
-                              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+                              filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
                               child: Container(
                                 width: 50,
                                 height: 50,
@@ -2318,7 +2386,7 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
                   top: Radius.circular(28),
                 ),
                 child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+                  filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
                   child: Container(
                     padding: EdgeInsets.fromLTRB(
                       HeyLaneSpacing.screenMargin,
