@@ -5,7 +5,10 @@ const unwrap = response => response?.success === true ? response.data : response
 export const notificationOwnerKey = (user, category) => {
   const kind = String(category || user?.businessCategory || user?.business?.category || '').toUpperCase();
   const businessId = user?.businessId || user?.business?.id || user?.memberships?.[0]?.businessId;
-  if (!user?.id || !businessId || user.staffPanel || (user.membershipRole && !['OWNER', 'ADMIN', 'MANAGER'].includes(user.membershipRole)) || !/HOTEL|LODGE|CAFE|COFFEE|BAKERY|RESTAURANT|SALON/.test(kind)) return null;
+  // A staff login is alerted only if it takes table payments, and then only about bill requests.
+  const cashier = Boolean(user?.staffPanel?.allowedItems?.some(id => ['billing-tables', 'billing-bill'].includes(id)));
+  const allowed = user?.staffPanel ? cashier : !user?.membershipRole || ['OWNER', 'ADMIN', 'MANAGER'].includes(user.membershipRole);
+  if (!user?.id || !businessId || !allowed || !/HOTEL|LODGE|CAFE|COFFEE|BAKERY|RESTAURANT|SALON/.test(kind)) return null;
   return `${businessId}:${user.id}`;
 };
 

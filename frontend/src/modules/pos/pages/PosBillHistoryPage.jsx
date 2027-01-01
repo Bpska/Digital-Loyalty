@@ -1,4 +1,6 @@
 import PageBreadcrumbTrail from '@/shared/components/layout/PageBreadcrumbTrail';
+import { TableSkeleton } from '@/shared/components/ui/LoadingSkeleton';
+import DraftBills from '../components/DraftBills';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -34,7 +36,7 @@ import { tenantStorageKey } from '@/shared/api/tenantStorage';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 import { useAuthStore } from '@/shared/store/authStore';
 import { brandFoodPanelText } from '@/shared/utils/businessPanel';
-import PosHeaderMenu from '../components/PosHeaderMenu';
+import PosTopRow, { PosStats } from '../components/PosTopRow';
 import CafeTaxInvoiceReceipt from '../components/CafeTaxInvoiceReceipt';
 import { restaurantApi } from '@/modules/restaurant/api/restaurantApi';
 import RefundBillDialog from '../components/RefundBillDialog';
@@ -353,91 +355,35 @@ export default function PosBillHistoryPage() {
   };
 
   return (
-    <div className="owner-page-container w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-12 text-[#2B1409] font-sans select-none space-y-4">
-      {/* ── BREADCRUMB & HEADER ── */}
-      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
-        <div>
-          <PageBreadcrumbTrail className="flex items-center gap-1.5 text-xs font-medium text-[#7D6252] mb-1.5">
+    <div className="owner-page-container w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-12 text-[#2B1409] font-sans select-none space-y-3 lg:pt-3">
+      <div>
+        <PageBreadcrumbTrail className="flex items-center gap-1.5 text-xs font-medium text-[#7D6252]">
             <span className="text-[#4A200D] font-bold">{t('☕ Café Operations')}</span>
             <span>/</span>
             <span className="text-[#6F5444]">POS & Billing System</span>
             <span>/</span>
             <span className="text-[#2B1409] font-extrabold">Bill History</span>
           </PageBreadcrumbTrail>
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <h1 className="text-2xl sm:text-[26px] font-extrabold text-[#4A1D0A] tracking-tight">
-              {t('Café POS Bill History')}
-            </h1>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E6F6EC] border border-[#C0E7CE] text-[#146C3B] text-xs font-bold">
-              <History className="w-3.5 h-3.5 text-[#16A34A]" />
-              Sales & Invoices Ledger
-            </span>
-          </div>
-          <p className="text-xs sm:text-[13px] text-[#6F5444] font-medium mt-0.5">
-            Complete transaction history for all customer dining table orders & counter bills with instant PDF downloads and printing.
-          </p>
-        </div>
-
-        {/* Action Menu */}
-        <PosHeaderMenu
-          extraAction={
-            <button
-              type="button"
-              onClick={() => fetchBills(true)}
-              disabled={refreshing}
-              className="h-8 w-8 rounded-xl bg-[#FFFDFB] hover:bg-[#FFF3E6] border border-[#E5D2C0] text-[#4A200D] flex items-center justify-center shadow-2xs transition-colors cursor-pointer"
-              title="Refresh bills"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-[#8B3E12]' : ''}`} />
-            </button>
-          }
-          items={[
-            { label: 'Tables Billing', to: '/pos/tables', icon: UtensilsCrossed },
-            { label: 'Counter Items Bill', to: '/pos/items', icon: ShoppingBag },
-          ]}
-        />
+        <h1 className="sr-only">{t('Café POS Bill History')}</h1>
       </div>
 
-      {/* ── KPI STATS CARDS ── */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
-        <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-2xs">
-          <span className="text-[11px] font-bold uppercase text-slate-400 tracking-wider">Total Bills</span>
-          <div className="text-2xl font-black text-slate-900 mt-1 flex items-center gap-2">
-            <Receipt className="w-5 h-5 text-purple-600" />
-            <span>{bills.length}</span>
-          </div>
-          <p className="text-[11px] text-slate-400 mt-0.5">Recorded in database</p>
-        </div>
+      <PosTopRow actions={(
+        <button type="button" onClick={() => fetchBills(true)} disabled={refreshing} aria-label="Refresh bills" title="Refresh bills" className="grid h-11 w-11 !min-h-0 place-items-center rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 lg:h-9 lg:w-9">
+          <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+        </button>
+      )}>
+        <PosStats loading={loading} className="grid-cols-2 sm:grid-cols-4" items={[
+          ['Bills', bills.length],
+          ['Total sales', formatINR(totalRevenue)],
+          ['Today', formatINR(todayRevenue)],
+          ['UPI · Cash', `${formatINR(upiRevenue)} · ${formatINR(cashRevenue)}`],
+        ]} />
+      </PosTopRow>
 
-        <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-2xs">
-          <span className="text-[11px] font-bold uppercase text-slate-400 tracking-wider">Total Sales</span>
-          <div className="text-2xl font-black text-emerald-700 mt-1 flex items-center gap-1.5">
-            <span>{formatINR(totalRevenue)}</span>
-          </div>
-          <p className="text-[11px] text-slate-400 mt-0.5">Lifetime paid bills</p>
-        </div>
-
-        <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-2xs">
-          <span className="text-[11px] font-bold uppercase text-slate-400 tracking-wider">Today's Sales</span>
-          <div className="text-2xl font-black text-slate-900 mt-1 flex items-center gap-1.5">
-            <TrendingUp className="w-5 h-5 text-emerald-600" />
-            <span>{formatINR(todayRevenue)}</span>
-          </div>
-          <p className="text-[11px] text-slate-400 mt-0.5">Cleared today</p>
-        </div>
-
-        <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-2xs">
-          <span className="text-[11px] font-bold uppercase text-slate-400 tracking-wider">UPI vs Cash</span>
-          <div className="text-base font-black text-slate-900 mt-1 flex items-center justify-between">
-            <span className="text-indigo-600 text-xs font-bold">UPI: {formatINR(upiRevenue)}</span>
-            <span className="text-emerald-700 text-xs font-bold">Cash: {formatINR(cashRevenue)}</span>
-          </div>
-          <p className="text-[11px] text-slate-400 mt-0.5">Tender breakdown</p>
-        </div>
-      </div>
+      <DraftBills />
 
       {/* ── FILTER & SEARCH BAR ── */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-4 mb-6 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="bg-white border border-slate-200 rounded-2xl p-2.5 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="relative flex-1">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
@@ -487,10 +433,7 @@ export default function PosBillHistoryPage() {
 
       {/* ── BILLS LIST TABLE ── */}
       {loading ? (
-        <div className="bg-white border border-slate-200 rounded-3xl p-12 text-center text-slate-400 text-sm">
-          <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-purple-600" />
-          <span>Loading bill history...</span>
-        </div>
+        <div role="status" aria-label="Loading bill history"><TableSkeleton rows={6} columns={6} /></div>
       ) : filteredBills.length === 0 ? (
         <div className="bg-white border-2 border-dashed border-slate-200 rounded-3xl p-12 text-center flex flex-col items-center justify-center space-y-3">
           <div className="w-14 h-14 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center border border-purple-200">

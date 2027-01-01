@@ -5,9 +5,7 @@ import { createSecureId } from '@/shared/utils/secureId';
 import {
   Trophy,
   Shield,
-  Smartphone,
   CheckCircle2,
-  Sparkles,
   Save,
   RotateCcw,
   Award,
@@ -27,10 +25,15 @@ import {
   Zap,
   Clock,
   Printer,
-  X
+  X,
+  Coins,
+  Stamp,
+  IndianRupee,
+  Pencil,
 } from 'lucide-react';
 import { loyaltyApi } from '@/modules/loyalty/api/loyaltyApi';
 import OwnerFeedback from '@/shared/components/OwnerFeedback';
+import { Card, Icon, Input, Segmented, Switch } from '@/modules/loyalty/components/Grouped';
 import SavedLoyaltyProgramCard from '@/modules/loyalty/components/SavedLoyaltyProgramCard';
 import QRCode from 'qrcode';
 import { useAuthStore } from '@/store/authStore';
@@ -143,7 +146,7 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
   };
 
   const applyProgram = (prog) => {
-    setSavedProgram(prog ?? null);
+    setSavedProgram(prog?.id ? prog : null);
     setForm({
       name: prog?.name ?? defaultProgramTitle,
       pointsPer100: String(Number(prog?.earnPointsPerRupee ?? 0.1) * 100),
@@ -174,7 +177,7 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
       .then((prog) => {
         if (!alive) return;
         applyProgram(prog);
-        setIsEditingProgram(!prog);
+        setIsEditingProgram(!prog?.id);
       })
       .catch((err) => {
         if (!alive) return;
@@ -365,6 +368,7 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
   // Preview calculations
   const earnPreview = form ? Math.floor((1000 * Number(form.pointsPer100 || 0)) / 100) : 0;
   const redeemPreview = form ? Number(form.redemptionValue || 0) * 100 : 0;
+  const examplePoints = form ? Math.floor(((isCafeMode ? 500 : 5000) * Number(form.pointsPer100 || 0)) / 100) : 0;
 
   // Header meta based on active route & business vertical
   const headerMeta = useMemo(() => {
@@ -389,7 +393,7 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
     return {
       badge: isCafeMode ? t('Café Loyalty') : 'Subsection 4.1',
       title: 'Loyalty Program & Points Config',
-      desc: 'Base earn rate per ₹100 spent, redemption point worth, minimum point redemption thresholds, and validity periods.'
+      desc: 'Set how guests earn and spend points, stamps and tiers.'
     };
   }, [activeSection, isCafeMode, rawCategory]);
 
@@ -406,7 +410,33 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
       {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{error} {loadFailed && <button type="button" onClick={() => setReloadKey((k) => k + 1)} className="font-bold underline">Retry</button>}</div>}
       {loading && <p role="status" className="text-sm text-slate-500">Loading loyalty settings...</p>}
       <fieldset disabled={loading || loadFailed || saving} className="min-w-0 space-y-6">
+        {activeSection === 'POINTS' && (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <Award aria-hidden="true" className="h-7 w-7 shrink-0 text-amber-600" />
+              <div className="min-w-0">
+                <h1 className="flex flex-wrap items-center gap-2 text-xl font-black leading-tight text-slate-900">
+                  Loyalty &amp; points
+                  {savedProgram && <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${savedProgram.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}`}>{savedProgram.isActive ? 'Active' : 'Inactive'}</span>}
+                </h1>
+                <p className="truncate text-xs text-slate-500">{savedProgram ? savedProgram.name : 'Not set up yet. Fill in the rules and save.'}</p>
+              </div>
+            </div>
+            <div className="flex gap-2">
+              {isEditingProgram ? (
+                <>
+                  {savedProgram && <button type="button" onClick={handleCancelEdit} disabled={saving} className="min-h-10 rounded-xl border border-slate-300 bg-white px-4 text-sm font-bold text-slate-700">Cancel</button>}
+                  <button type="submit" form="loyalty-program-form" disabled={saving || loading || loadFailed} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-teal-600 px-5 text-sm font-bold text-white hover:bg-teal-700 disabled:opacity-50"><Save className="h-4 w-4" />{saving ? 'Saving…' : 'Save rules'}</button>
+                </>
+              ) : savedProgram && (
+                <button type="button" onClick={handleEditProgram} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-teal-600 px-5 text-sm font-bold text-white hover:bg-teal-700"><Pencil className="h-4 w-4" />Edit rules</button>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* Top Header */}
+        {activeSection !== 'POINTS' && (
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-slate-200">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
@@ -435,376 +465,126 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
             </Link>
           </div>
         </div>
+        )}
 
         {/* ─── SECTION 1: POINTS CONFIG & ENGINE (Route: /loyalty/settings) ─── */}
         {activeSection === 'POINTS' && (
-          <div className="space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <div className="lg:col-span-2 space-y-6">
-                {savedProgram && !loading && !loadFailed && (
-                  <SavedLoyaltyProgramCard
-                    program={savedProgram}
-                    editing={isEditingProgram}
-                    saving={saving}
-                    onEdit={handleEditProgram}
-                    onCancel={handleCancelEdit}
-                    formId="loyalty-program-form"
-                  />
-                )}
-                {isEditingProgram && !loading && !loadFailed && <>
-                  <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs">
-                    <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-                      <div className="flex items-center gap-3">
-                        <div className="p-2.5 bg-amber-50 rounded-2xl text-amber-600 border border-amber-200">
-                          <Sparkles className="w-5 h-5" />
-                        </div>
-                        <div>
-                          <h2 className="text-base font-black text-slate-900">Points Formula & Earn-Burn Ratio</h2>
-                          <p className="text-xs text-slate-500">Define how guests accumulate points per stay / dining spend and redemption worth.</p>
-                        </div>
-                      </div>
-                      <span className="rounded-full bg-emerald-50 text-emerald-700 px-3 py-1 text-xs font-bold border border-emerald-200">
-                        {savedProgram ? 'Editing configuration' : 'New configuration'}
-                      </span>
+          <div className="space-y-3">
+            {isCafeMode && held && !isEditingProgram && (
+              <section aria-label="Program overview" className="grid grid-cols-3 gap-3">
+                {[
+                  [Coins, 'amber', 'Points held', held.pointsHeld, `${held.customersWithPoints} ${held.customersWithPoints === 1 ? 'guest' : 'guests'}`],
+                  [IndianRupee, 'emerald', 'Their worth', `₹${held.pointsWorth}`, 'off future bills'],
+                  [Stamp, 'indigo', 'Full stamp cards', held.rewardsReady, 'waiting for reward'],
+                ].map(([glyph, tint, label, value, note]) => (
+                  <div key={label} className="flex flex-col gap-1 rounded-2xl border border-slate-200 bg-white p-3 shadow-xs sm:flex-row sm:items-center sm:gap-3 sm:p-4">
+                    <Icon icon={glyph} tint={tint} />
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-semibold text-slate-500">{label}</p>
+                      <p className="text-xl font-black leading-tight text-slate-900 sm:text-2xl">{value}</p>
+                      <p className="text-[10px] text-slate-400">{note}</p>
                     </div>
-
-                    <form id="loyalty-program-form" onSubmit={handleSavePoints} className="space-y-5 pt-5">
-                      <div>
-                        <label className="text-xs font-bold text-slate-700">Loyalty Program Public Title</label>
-                        <input
-                          type="text"
-                          required
-                          value={form.name}
-                          onChange={setField('name')}
-                          placeholder={isCafeMode ? t('e.g. Café Coffee & Rewards Club') : 'e.g. Business Rewards Club'}
-                          className={inputClass}
-                        />
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="rounded-2xl border border-slate-200 bg-slate-100/70 p-4 space-y-2">
-                          <label className="text-xs font-black text-slate-800 flex items-center justify-between gap-2">
-                            <span>Points Earned per ₹100 Spend</span>
-                            <span className="inline-flex items-center rounded-full bg-slate-200 text-slate-700 px-2 py-0.5 text-[10px] font-bold">
-                              Locked · Master Panel
-                            </span>
-                          </label>
-                          <input
-                            type="number"
-                            value={form.pointsPer100}
-                            readOnly
-                            disabled
-                            className={`${inputClass} bg-slate-100 text-slate-600 cursor-not-allowed`}
-                          />
-                          <p className="text-[11px] text-slate-500">
-                            ₹1,000 {isCafeMode ? t('café order') : 'reservation'} earns <strong>{earnPreview} points</strong>. Set globally by HeyLane Master Panel.
-                          </p>
-                        </div>
-
-                        <div className="rounded-2xl border border-slate-100 bg-slate-50/60 p-4 space-y-2">
-                          <label className="text-xs font-black text-slate-800 flex items-center justify-between">
-                            <span>Redemption Value Per Point (₹)</span>
-                            <span className="text-teal-600 text-[11px] font-bold">Burn Worth</span>
-                          </label>
-                          <input
-                            type="number"
-                            step="0.01"
-                            min="0.01"
-                            required
-                            value={form.redemptionValue}
-                            onChange={setField('redemptionValue')}
-                            className={inputClass}
-                          />
-                          <p className="text-[11px] text-slate-500">
-                            100 loyalty points discount <strong>₹{redeemPreview}</strong> on invoice.
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <div>
-                          <label className="text-xs font-bold text-slate-700">Min Points to Redeem</label>
-                          <input
-                            type="number"
-                            min="0"
-                            value={form.minRedeemPoints}
-                            onChange={setField('minRedeemPoints')}
-                            className={inputClass}
-                          />
-                        </div>
-                        <div>
-                          <label className="text-xs font-bold text-slate-700">Max Discount % Per Bill</label>
-                          <input
-                            type="number"
-                            min="1"
-                            max="100"
-                            value={form.maxRedeemPercent}
-                            onChange={setField('maxRedeemPercent')}
-                            className={inputClass}
-                          />
-                        </div>
-                        <div>
-                          <label className="text-xs font-bold text-slate-700">Points Validity (Days)</label>
-                          <input
-                            type="number"
-                            min="30"
-                            value={form.pointsValidityDays}
-                            onChange={setField('pointsValidityDays')}
-                            placeholder="e.g. 365 days"
-                            className={inputClass}
-                          />
-                        </div>
-                      </div>
-
-                      <div>
-                        <label className="text-xs font-bold text-slate-700">Bonus points on a guest’s first bill of the day (0 for none)</label>
-                        <input type="number" min="0" step="1" value={form.visitBonusPoints ?? '0'} onChange={setField('visitBonusPoints')} className={inputClass} />
-                      </div>
-                      <div className="space-y-3">
-                        <h3 className="text-sm font-bold">Membership tiers</h3>
-                        {tiersList.length === 0 && <p className="text-xs text-slate-500">No membership tiers configured.</p>}
-                        {tiersList.map((tier, index) => (
-                          <div key={index} className="grid grid-cols-2 gap-3 rounded-xl border p-3">
-                            <label className="text-xs">Tier name<input required value={tier.tier} onChange={(e) => setTiersList(tiersList.map((t, i) => i === index ? { ...t, tier: e.target.value } : t))} className={inputClass} /></label>
-                            <label className="text-xs">Points needed<input required type="number" min="0" step="1" value={tier.threshold} onChange={(e) => setTiersList(tiersList.map((t, i) => i === index ? { ...t, threshold: Number(e.target.value) } : t))} className={inputClass} /></label>
-                            <label className="text-xs col-span-2">Points earned in this tier (1 = normal, 1.5 = half as much again)<input required type="number" min="1" max="10" step="0.1" value={tier.multiplier ?? 1} onChange={(e) => setTiersList(tiersList.map((t, i) => i === index ? { ...t, multiplier: Number(e.target.value) } : t))} className={inputClass} /></label>
-                            <label className="text-xs col-span-2">Perks<input value={tier.perks || ''} onChange={(e) => setTiersList(tiersList.map((t, i) => i === index ? { ...t, perks: e.target.value } : t))} className={inputClass} /></label>
-                            <button type="button" onClick={() => setTiersList(tiersList.filter((_, i) => i !== index))} className="text-xs text-rose-700">Remove tier</button>
-                          </div>
-                        ))}
-                        <button type="button" onClick={() => setTiersList([...tiersList, { tier: '', threshold: 0, multiplier: 1, perks: '' }])} className="text-xs font-bold text-teal-700">Add membership tier</button>
-                        {tiersList.length > 0 && (
-                          <label className="block text-xs font-bold text-slate-700">A guest keeps a tier based on points earned in
-                            <select value={form.tierPeriodDays ?? '365'} onChange={setField('tierPeriodDays')} className={inputClass}>
-                              <option value="90">the last 3 months</option>
-                              <option value="180">the last 6 months</option>
-                              <option value="365">the last 12 months (recommended)</option>
-                              <option value="0">all time (tiers never drop)</option>
-                            </select>
-                          </label>
-                        )}
-                      </div>
-                      <div className="pt-3 flex items-center justify-between border-t border-slate-100">
-                        <span className="text-[11px] text-slate-500 font-medium">
-                          {isCafeMode
-                            ? t('Changes apply immediately to Café POS counter & QR table bills.')
-                            : 'Saved rules are used by customer loyalty and billing.'}
-                        </span>
-                        <button
-                          type="submit"
-                          disabled={saving || loading || loadFailed}
-                          className="inline-flex items-center gap-2 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-black px-5 py-2.5 text-xs shadow-md transition-all active:scale-95 disabled:opacity-50"
-                        >
-                          <Save className="h-4 w-4" />
-                          <span>{saving ? 'Saving...' : savedProgram ? 'Save Changes' : 'Save Configuration'}</span>
-                        </button>
-                      </div>
-                    </form>
                   </div>
+                ))}
+              </section>
+            )}
 
-                  {/* Digital Stamp Cards Configuration */}
-                  <div className="rounded-3xl border border-slate-200 bg-white p-6 space-y-5 shadow-xs">
-                    <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                      <div className="flex items-center gap-3">
-                        <div className="p-2.5 bg-indigo-50 rounded-2xl text-indigo-600 border border-indigo-200">
-                          <Smartphone className="w-5 h-5" />
-                        </div>
-                        <div>
-                          <h3 className="text-sm font-black text-slate-900">
-                            {isCafeMode
-                              ? 'Digital Coffee Stamp Card (Frequent Guest Reward)'
-                              : 'Digital Visit Stamp Card (Frequent Guest Reward)'}
-                          </h3>
-                          <p className="text-xs text-slate-500">
-                            {isCafeMode
-                              ? 'Reward repeat coffee & dining visits with automated digital stamps.'
-                              : 'Reward repeat visits with digital stamps.'}
-                          </p>
-                        </div>
+            <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-3">
+              <div className="min-w-0 lg:col-span-2">
+                {savedProgram && !isEditingProgram && !loading && !loadFailed && (
+                  <SavedLoyaltyProgramCard program={savedProgram} />
+                )}
+                {isEditingProgram && !loading && !loadFailed && (
+                  <form id="loyalty-program-form" onSubmit={handleSavePoints} className="space-y-3">
+                    <Card icon={Coins} tint="amber" title="Points">
+                      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                        <Input className="col-span-2" label="Programme name" type="text" required value={form.name} onChange={setField('name')} placeholder={isCafeMode ? t('e.g. Café Coffee & Rewards Club') : 'e.g. Business Rewards Club'} />
+                        <Input label="Earned per ₹100" type="number" value={form.pointsPer100} readOnly disabled hint="Set by HeyLane" />
+                        <Input label="Value of a point (₹)" type="number" step="0.01" min="0.01" required value={form.redemptionValue} onChange={setField('redemptionValue')} hint={`100 points = ₹${redeemPreview}`} />
+                        <Input label="Smallest redemption" type="number" min="0" value={form.minRedeemPoints} onChange={setField('minRedeemPoints')} suffix="pts" />
+                        <Input label="Most of a bill" type="number" min="1" max="100" value={form.maxRedeemPercent} onChange={setField('maxRedeemPercent')} suffix="%" />
+                        <Input label="Points last" type="number" min="30" value={form.pointsValidityDays} onChange={setField('pointsValidityDays')} placeholder="365" suffix="days" />
+                        <Input label="First bill of the day" type="number" min="0" step="1" value={form.visitBonusPoints ?? '0'} onChange={setField('visitBonusPoints')} suffix="pts" hint="0 = off" />
                       </div>
-                      <label className="flex items-center gap-2 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={stampConfig.enabled}
-                          onChange={(e) => setStampConfig({ ...stampConfig, enabled: e.target.checked })}
-                          className="rounded text-teal-600 focus:ring-teal-500 h-4 w-4"
-                        />
-                        <span className="text-xs font-bold text-slate-700">Enabled</span>
-                      </label>
-                    </div>
+                    </Card>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <label className="text-xs font-bold text-slate-700">
-                          {isCafeMode ? 'Stamps Required for Free Coffee / Perk' : 'Stamps Required for Reward'}
-                        </label>
-                        <input
-                          type="number"
-                          min="2"
-                          max="20"
-                          value={stampConfig.stampsRequired}
-                          onChange={(e) => setStampConfig({ ...stampConfig, stampsRequired: Number(e.target.value) })}
-                          className={inputClass}
-                        />
-                      </div>
-                      <div>
-                        <label className="text-xs font-bold text-slate-700">Milestone Free Perk</label>
-                        <input
-                          type="text"
-                          value={stampConfig.reward}
-                          onChange={(e) => setStampConfig({ ...stampConfig, reward: e.target.value })}
-                          placeholder={
-                            isCafeMode
-                              ? 'e.g. 1 Complimentary Handcrafted Coffee or Dessert'
-                              : 'e.g. 1 Complimentary Night Stay (Deluxe Room)'
-                          }
-                          className={inputClass}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                      <label className="text-xs font-bold text-slate-700">Reward takes up to (₹ off)
-                        <input type="number" min="0" value={stampConfig.rewardValue} onChange={(e) => setStampConfig({ ...stampConfig, rewardValue: e.target.value })} className={inputClass} />
-                      </label>
-                      <label className="text-xs font-bold text-slate-700">Give a stamp
-                        <select value={stampConfig.perBill ? 'bill' : 'day'} onChange={(e) => setStampConfig({ ...stampConfig, perBill: e.target.value === 'bill' })} className={inputClass}>
-                          <option value="day">Once per day</option>
-                          <option value="bill">On every bill</option>
-                        </select>
-                      </label>
-                      <label className="text-xs font-bold text-slate-700">Smallest bill for a stamp (₹)
-                        <input type="number" min="0" value={stampConfig.minBill} onChange={(e) => setStampConfig({ ...stampConfig, minBill: e.target.value })} className={inputClass} />
-                      </label>
-                    </div>
-                    {stampConfig.enabled && !(Number(stampConfig.rewardValue) > 0) && <p className="text-xs font-bold text-amber-800">Enter the reward’s value, so the cashier can give it at checkout.</p>}
-
-                    {/* Stamp visual preview */}
-                    <div className="rounded-2xl bg-slate-900 p-5 text-white flex items-center justify-between gap-4">
-                      <div className="space-y-1">
-                        <span className="text-[10px] font-black text-amber-400 uppercase tracking-widest block">Stamp Card Preview</span>
-                        <span className="text-xs font-bold">
-                          Collect {stampConfig.stampsRequired} {isCafeMode ? 'coffee' : 'visit'} stamps → {stampConfig.reward}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        {Array.from({ length: Math.min(stampConfig.stampsRequired, 6) }).map((_, i) => (
-                          <div
-                            key={i}
-                            className={`w-7 h-7 rounded-full flex items-center justify-center border text-[11px] font-bold ${i < 2 ? 'border-amber-400 bg-amber-400/20 text-amber-300' : 'border-white/20 bg-white/5 text-white/40'
-                              }`}
-                          >
-                            {i < 2 ? '✓' : i + 1}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="flex justify-end pt-1">
-                      <button
-                        type="submit"
-                        form="loyalty-program-form"
-                        disabled={saving || loading || loadFailed}
-                        className="inline-flex items-center gap-2 rounded-xl bg-teal-600 hover:bg-teal-500 disabled:opacity-50 px-4 py-2 text-xs font-black text-white shadow-xs transition-all active:scale-95"
+                    <div className="grid items-start gap-3 lg:grid-cols-2">
+                      <Card
+                        icon={Stamp}
+                        tint="indigo"
+                        title="Stamp card"
+                        note={stampConfig.enabled ? `${stampConfig.stampsRequired} stamps → ${stampConfig.reward || 'your reward'}` : 'Off'}
+                        action={<Switch label="Stamp card" checked={stampConfig.enabled} onChange={(enabled) => setStampConfig({ ...stampConfig, enabled })} />}
                       >
-                        <Save className="h-3.5 w-3.5" />
-                        <span>{saving ? 'Saving…' : savedProgram ? 'Save Changes' : 'Save Configuration'}</span>
-                      </button>
-                    </div>
-                  </div>
-                </>}
-              </div>
+                        {stampConfig.enabled && (
+                          <div className="mt-3 grid grid-cols-2 gap-3">
+                            <Input label="Stamps needed" type="number" min="2" max="20" value={stampConfig.stampsRequired} onChange={(e) => setStampConfig({ ...stampConfig, stampsRequired: Number(e.target.value) })} />
+                            <Input label="Reward" type="text" value={stampConfig.reward} onChange={(e) => setStampConfig({ ...stampConfig, reward: e.target.value })} placeholder={isCafeMode ? 'Free coffee' : 'Free night stay'} />
+                            <Input label="Reward value (₹)" type="number" min="0" value={stampConfig.rewardValue} onChange={(e) => setStampConfig({ ...stampConfig, rewardValue: e.target.value })} hint={Number(stampConfig.rewardValue) > 0 ? 'Taken off at checkout' : 'Needed to give it'} />
+                            <Input label="Smallest bill (₹)" type="number" min="0" value={stampConfig.minBill} onChange={(e) => setStampConfig({ ...stampConfig, minBill: e.target.value })} />
+                            <div className="col-span-2 text-[11px] font-bold text-slate-600"><span className="mb-1 block">Give a stamp</span>
+                              <Segmented label="Give a stamp" value={stampConfig.perBill ? 'bill' : 'day'} onChange={(value) => setStampConfig({ ...stampConfig, perBill: value === 'bill' })} options={[['day', 'Once a day'], ['bill', 'Every bill']]} />
+                            </div>
+                          </div>
+                        )}
+                      </Card>
 
-              {/* Right Column: Simulation & Shortcuts */}
-              <div className="space-y-6">
-                {isCafeMode && held && (
-                  <div className="rounded-3xl border border-slate-200 bg-white p-5 text-xs text-slate-700 space-y-1">
-                    <p className="text-sm font-black text-slate-900">What your rewards add up to</p>
-                    <p><strong>{held.customersWithPoints}</strong> guests hold <strong>{held.pointsHeld}</strong> points, worth <strong>₹{held.pointsWorth}</strong> off future bills.</p>
-                    <p><strong>{held.rewardsReady}</strong> full stamp cards are waiting for their reward.</p>
-                  </div>
+                      <Card
+                        icon={Award}
+                        tint="teal"
+                        title="Tiers"
+                        note={tiersList.length ? 'Counted over the period you pick' : 'Optional, for example Silver and Gold'}
+                        action={(
+                          <div className="flex flex-wrap items-center justify-end gap-2">
+                            {tiersList.length > 0 && <Segmented label="Count points from" value={String(form.tierPeriodDays ?? '365')} onChange={(value) => setForm({ ...form, tierPeriodDays: value })} options={[['90', '3 months'], ['180', '6 months'], ['365', '12 months'], ['0', 'All time']]} />}
+                            <button type="button" onClick={() => setTiersList([...tiersList, { tier: '', threshold: 0, multiplier: 1, perks: '' }])} className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-xl px-2 text-xs font-bold text-teal-700 hover:bg-teal-50"><Plus className="h-4 w-4" />Add tier</button>
+                          </div>
+                        )}
+                      >
+                        {tiersList.map((tier, index) => {
+                          const update = (patch) => setTiersList(tiersList.map((entry, i) => (i === index ? { ...entry, ...patch } : entry)));
+                          return (
+                            <div key={index} className="mt-3 grid grid-cols-2 items-end gap-2 sm:grid-cols-[1.2fr_1fr_1fr_1.6fr_auto] lg:grid-cols-2 2xl:grid-cols-[1.2fr_1fr_1fr_1.6fr_auto]">
+                              <Input label="Tier name" required value={tier.tier} onChange={(e) => update({ tier: e.target.value })} />
+                              <Input label="Points needed" required type="number" min="0" step="1" value={tier.threshold} onChange={(e) => update({ threshold: Number(e.target.value) })} />
+                              <Input label="Earns ×" required type="number" min="1" max="10" step="0.1" value={tier.multiplier ?? 1} onChange={(e) => update({ multiplier: Number(e.target.value) })} />
+                              <Input label="Perks" value={tier.perks || ''} onChange={(e) => update({ perks: e.target.value })} placeholder="Free cookie" />
+                              <button type="button" aria-label={`Remove tier ${tier.tier || index + 1}`} onClick={() => setTiersList(tiersList.filter((_, i) => i !== index))} className="grid h-10 w-10 place-items-center rounded-xl text-rose-600 hover:bg-rose-50 lg:col-span-2 lg:justify-self-end 2xl:col-span-1"><Trash2 className="h-4 w-4" /></button>
+                            </div>
+                          );
+                        })}
+                      </Card>
+                    </div>
+                    {/* On a phone the header buttons have scrolled away by now. */}
+                    <button type="submit" disabled={saving} className="min-h-11 w-full rounded-xl bg-teal-600 text-sm font-bold text-white disabled:opacity-50 lg:hidden">{saving ? 'Saving…' : 'Save rules'}</button>
+                  </form>
                 )}
-                {isCafeMode && <OwnerFeedback feature="points and rewards" />}
-                <div className="rounded-3xl border border-amber-200 bg-amber-50/50 p-6 space-y-4">
-                  <div className="flex items-center gap-2 text-amber-900 font-black text-xs uppercase tracking-wider">
-                    <Zap className="h-4 w-4 text-amber-600" />
-                    <span>Live Guest Flow Simulation</span>
-                  </div>
-                  <div className="space-y-3 text-xs text-slate-700">
-                    <div className="flex items-center justify-between p-3 rounded-xl bg-white border border-amber-100">
-                      <span>{isCafeMode ? t('Guest Café Bill Total') : 'Example Bill Total'}</span>
-                      <strong className="text-slate-900">{isCafeMode ? '₹500' : '₹5,000'}</strong>
-                    </div>
-                    <div className="flex items-center justify-between p-3 rounded-xl bg-white border border-amber-100">
-                      <span>Points Awarded ({form.pointsPer100} / ₹100)</span>
-                      <strong className="text-amber-700 font-bold">
-                        +{Math.floor(((isCafeMode ? 500 : 5000) * Number(form.pointsPer100 || 0)) / 100)} Points
-                      </strong>
-                    </div>
-                    <div className="flex items-center justify-between p-3 rounded-xl bg-white border border-amber-100">
-                      <span>{isCafeMode ? 'Next Visit Redemption Value' : 'Next Visit Redemption Value'}</span>
-                      <strong className="text-emerald-700 font-bold">
-                        ₹{Math.floor(((isCafeMode ? 500 : 5000) * Number(form.pointsPer100 || 0)) / 100) * Number(form.redemptionValue || 1)} OFF
-                      </strong>
-                    </div>
-                  </div>
-                  <p className="text-[11px] text-slate-600 leading-relaxed font-medium">
-                    {isCafeMode
-                      ? t('Drives repeat café visits: guests come back regularly to redeem their earned coffee points on beverages, snacks, and combos.')
-                      : 'Example calculation using the earn rate and redemption value entered in this form.'}
-                  </p>
-                </div>
-
-                {/* Direct Loyalty Subsections Shortcuts */}
-                <div className="rounded-3xl border border-slate-200 bg-white p-5 space-y-3">
-                  <h3 className="text-xs font-black uppercase text-slate-900 tracking-wider">Loyalty Subsections</h3>
-                  <div className="space-y-2">
-                    <Link
-                      to={memberPath}
-                      className="flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 border border-slate-100 transition-colors text-xs font-bold text-slate-800"
-                    >
-                      <div className="flex items-center gap-2">
-                        <Users className="h-4 w-4 text-indigo-500" />
-                        <span>VIP Members & Points Ledger</span>
-                      </div>
-                      <ChevronRight className="h-4 w-4 text-slate-400" />
-                    </Link>
-
-                    <Link
-                      to={`${basePath}/rewards`}
-                      className="flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 border border-slate-100 transition-colors text-xs font-bold text-slate-800"
-                    >
-                      <div className="flex items-center gap-2">
-                        <Gift className="h-4 w-4 text-amber-500" />
-                        <span>Rewards Catalogue & Perks ({rewardsList.length})</span>
-                      </div>
-                      <ChevronRight className="h-4 w-4 text-slate-400" />
-                    </Link>
-
-                    <Link
-                      to={`${basePath}/coupons`}
-                      className="flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 border border-slate-100 transition-colors text-xs font-bold text-slate-800"
-                    >
-                      <div className="flex items-center gap-2">
-                        <Ticket className="h-4 w-4 text-teal-500" />
-                        <span>Offers & Promo Codes ({couponsList.length})</span>
-                      </div>
-                      <ChevronRight className="h-4 w-4 text-slate-400" />
-                    </Link>
-
-                    <Link
-                      to={`${basePath}/checkins`}
-                      className="flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 border border-slate-100 transition-colors text-xs font-bold text-slate-800"
-                    >
-                      <div className="flex items-center gap-2">
-                        <QrCode className="h-4 w-4 text-purple-500" />
-                        <span>QR Code Poster & Scanner</span>
-                      </div>
-                      <ChevronRight className="h-4 w-4 text-slate-400" />
-                    </Link>
-                  </div>
-                </div>
               </div>
+
+              <aside className="space-y-3">
+                <section aria-label="Example" className="rounded-2xl border border-emerald-200 bg-white p-4 shadow-xs">
+                  <p className="flex items-center gap-2.5 text-sm font-black text-slate-900"><Icon icon={Zap} tint="emerald" />Example</p>
+                  <p className="mt-3 text-xs text-slate-500">A {isCafeMode ? '₹500' : '₹5,000'} bill earns <strong className="text-slate-900">{examplePoints} points</strong></p>
+                  <div className="mt-2 rounded-xl bg-emerald-50 px-3 py-3 text-center">
+                    <p className="text-3xl font-black leading-none text-emerald-700">₹{Number((examplePoints * Number(form.redemptionValue || 0)).toFixed(2))}</p>
+                    <p className="mt-1 text-[11px] font-bold text-emerald-800">off the next visit</p>
+                  </div>
+                </section>
+
+                <nav aria-label="Loyalty pages" className="grid grid-cols-2 gap-2">
+                  {[
+                    [memberPath, Users, 'text-indigo-500', 'VIP members'],
+                    [`${basePath}/rewards`, Gift, 'text-amber-500', `Rewards (${rewardsList.length})`],
+                    [`${basePath}/coupons`, Ticket, 'text-teal-500', `Promo codes (${couponsList.length})`],
+                    [`${basePath}/checkins`, QrCode, 'text-purple-500', 'Check-in QR'],
+                  ].map(([to, Glyph, tint, label]) => (
+                    <Link key={to} to={to} className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50">
+                      <Glyph className={`h-4 w-4 shrink-0 ${tint}`} /><span className="truncate">{label}</span>
+                    </Link>
+                  ))}
+                </nav>
+                {isCafeMode && <OwnerFeedback feature="points and rewards" />}
+              </aside>
             </div>
           </div>
         )}

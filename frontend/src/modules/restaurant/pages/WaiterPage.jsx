@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import Toast from '@/shared/components/Toast';
+import { categoryIcon } from '../utils/categoryIcon';
 import { ArrowLeft, BellRing, ChefHat, CheckCircle2, Minus, Plus, ReceiptIndianRupee as Receipt, Search, Users } from 'lucide-react';
 import { httpClient, safeErrorMessage } from '@/core/api/httpClient';
 import { useRestaurantContext } from '../hooks/useRestaurantContext';
@@ -12,9 +14,8 @@ import { useAuthStore } from '@/shared/store/authStore';
 import { confirmDiscard, useUnsavedWarning } from '@/shared/hooks/useUnsavedWarning';
 
 const card = 'rounded-2xl border border-slate-200 bg-white p-3 shadow-sm';
-const primary = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold disabled:opacity-50';
 const accent = { backgroundColor: 'var(--cafe-accent, #111111)', color: 'var(--cafe-accent-text, white)' };
-const secondary = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 disabled:opacity-50';
+const slim = 'inline-flex h-10 !min-h-0 shrink-0 items-center justify-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 disabled:opacity-50';
 const POLL_MS = 5000;
 const statusTone = { NEW: 'bg-sky-50 text-sky-800', ACCEPTED: 'bg-sky-50 text-sky-800', PREPARING: 'bg-amber-50 text-amber-800', READY: 'bg-emerald-100 text-emerald-800', SERVED: 'bg-slate-100 text-slate-600' };
 const statusText = { NEW: 'Sent', ACCEPTED: 'Accepted', PREPARING: 'Cooking', READY: 'Ready to serve', SERVED: 'Served' };
@@ -39,6 +40,7 @@ function useTableStates(branchId) {
 function OrderScreen({ table, state, ctx, menu, tickets, session, onBack, onSaved, setStatus, onShared }) {
   const [cart, setCart] = useState([]);
   const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('All');
   const [guests, setGuests] = useState(2);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -48,9 +50,16 @@ function OrderScreen({ table, state, ctx, menu, tickets, session, onBack, onSave
   const staffItems = useAuthStore((store) => store.user?.staffPanel?.allowedItems);
   const maySeat = !staffItems || staffItems.includes('billing-tables') || staffItems.includes('billing-bill') || (staffItems.includes('tables-floor') && staffItems.includes('act-manage-tables'));
   useUnsavedWarning(cart.length > 0);
+  useEffect(() => {
+    if (!notice) return undefined;
+    const timer = setTimeout(() => setNotice(''), 4000);
+    return () => clearTimeout(timer);
+  }, [notice]);
   const blocker = orderBlocker(ctx);
   const sent = tickets.filter((ticket) => session && ticket.sessionId === session.id && ticket.status !== 'CANCELLED');
-  const dishes = menu.filter((dish) => dish.name.toLowerCase().includes(search.trim().toLowerCase()));
+  const categories = ['All', ...new Set(menu.map((dish) => dish.category))];
+  const dishes = menu.filter((dish) => (category === 'All' || dish.category === category) && dish.name.toLowerCase().includes(search.trim().toLowerCase()));
+  const total = cart.reduce((sum, line) => sum + (line.price || 0) * line.qty, 0);
   const count = cart.reduce((total, line) => total + line.qty, 0);
   const change = (dish, delta) => {
     setNotice('');
@@ -77,56 +86,76 @@ function OrderScreen({ table, state, ctx, menu, tickets, session, onBack, onSave
     setBusy(true); setError('');
     try {
       await httpClient.post(`/business/restaurant/tables/${table.id}/bill-request`, {});
-      setNotice('The cashier has been told this table wants the bill.');
+      setNotice('Bill requested. It now shows on Table billing.');
       await onSaved();
     } catch (failure) { setError(safeErrorMessage(failure, 'Could not request the bill.')); }
     finally { setBusy(false); }
   };
 
   return (
-    <div className="space-y-3 pb-28">
-      <div className="flex items-center justify-between gap-2">
-        <button type="button" className={secondary} onClick={() => confirmDiscard(cart.length > 0) && onBack()}><ArrowLeft className="h-4 w-4" />Tables</button>
-        <p className="min-w-0 flex-1 truncate text-right text-lg font-bold">{table.name}</p>
-        {maySeat && canShareTable({ ...table, activeSession: session }) && <button type="button" className={secondary} onClick={() => setSharing(true)}><Users className="h-4 w-4" /><span className="sm:hidden">Add group</span><span className="hidden sm:inline">Seat another group</span></button>}
+    <div className="space-y-2.5 pb-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className={slim} onClick={() => confirmDiscard(cart.length > 0) && onBack()}><ArrowLeft className="h-4 w-4" />Tables</button>
+        <p className="min-w-0 truncate text-base font-extrabold">{table.name}</p>
+        {!session && (
+          <div role="group" aria-label="Guests" className="flex items-center gap-1 rounded-full border border-slate-200 bg-white px-1">
+            <Users aria-hidden="true" className="ml-2 h-4 w-4 text-slate-500" />
+            <button type="button" aria-label="Fewer guests" disabled={guests <= 1} className="h-9 w-9 !min-h-0 font-bold disabled:opacity-30" onClick={() => setGuests(guests - 1)}>−</button>
+            <span className="w-5 text-center text-sm font-black tabular-nums">{guests}</span>
+            <button type="button" aria-label="More guests" disabled={guests >= 50} className="h-9 w-9 !min-h-0 font-bold disabled:opacity-30" onClick={() => setGuests(guests + 1)}>+</button>
+          </div>
+        )}
+        <div className="relative order-last w-full sm:order-none sm:w-auto sm:flex-1">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input aria-label="Search menu" className="h-10 w-full rounded-full border border-slate-200 bg-white pl-9 pr-3 text-sm" placeholder="Search menu" value={search} onChange={(event) => setSearch(event.target.value)} />
+        </div>
+        {maySeat && canShareTable({ ...table, activeSession: session }) && <button type="button" className={`${slim} ml-auto`} onClick={() => setSharing(true)}><Users className="h-4 w-4" />Add group</button>}
       </div>
       {sharing && <SeatGroupDialog table={{ ...table, activeSession: session }} onClose={() => setSharing(false)} onSeated={(share) => { setSharing(false); onShared(share); }} />}
-      {(blocker || error) && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{blocker || error}</p>}
-      {notice && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
+      {blocker && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{blocker}</p>}
+      <Toast message={error} tone="error" onClose={() => setError('')} raised />
+      <Toast message={error ? '' : notice} onClose={() => setNotice('')} raised />
 
       {sent.length > 0 && (
-        <section className={`${card} space-y-2`} aria-label="Sent to kitchen">
+        <section className={`${card} space-y-1.5`} aria-label="Sent to kitchen">
           {sent.map((ticket) => (
-            <div key={ticket.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2 last:border-0 last:pb-0">
-              <div className="min-w-0">
-                <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${statusTone[ticket.status] || ''}`}>{statusText[ticket.status] || ticket.status}</span>
-                <p className="mt-1 text-sm">{ticket.lines.map((line) => `${line.qty} × ${line.name}`).join(', ')}</p>
-              </div>
-              {ticket.status === 'READY' && <button type="button" className={primary} style={accent} onClick={() => setStatus(ticket.id, 'SERVED')}><CheckCircle2 className="h-4 w-4" />Served</button>}
+            <div key={ticket.id} className="flex flex-wrap items-center gap-2">
+              <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${statusTone[ticket.status] || ''}`}>{statusText[ticket.status] || ticket.status}</span>
+              <p className="min-w-0 flex-1 truncate text-xs">{ticket.lines.map((line) => `${line.qty} × ${line.name}`).join(', ')}</p>
+              {ticket.status === 'READY' && <button type="button" className={`${slim} !border-transparent`} style={accent} onClick={() => setStatus(ticket.id, 'SERVED')}><CheckCircle2 className="h-4 w-4" />Served</button>}
             </div>
           ))}
-          <button type="button" className={`${secondary} w-full`} disabled={busy || Boolean(state?.billRequestedAt)} onClick={requestBill}><Receipt className="h-4 w-4" />{state?.billRequestedAt ? 'Bill requested' : 'Request bill'}</button>
+          <button type="button" className={`${slim} w-full`} disabled={busy || Boolean(state?.billRequestedAt)} onClick={requestBill}><Receipt className="h-4 w-4" />{state?.billRequestedAt ? 'Bill requested' : 'Request bill'}</button>
         </section>
       )}
 
-      {!session && (
-        <label className={`${card} flex items-center justify-between gap-3 text-sm font-semibold`}>
-          <span className="inline-flex items-center gap-2"><Users className="h-4 w-4" />Guests</span>
-          <input type="number" inputMode="numeric" min="1" max="50" className="h-11 w-20 rounded-lg border border-slate-200 text-center" value={guests} onChange={(event) => setGuests(Math.max(1, Number(event.target.value) || 1))} />
-        </label>
+      {categories.length > 2 && (
+        <div role="group" aria-label="Filter by category" className="flex gap-1.5 overflow-x-auto pb-0.5">
+          {categories.map((name) => {
+            const Icon = categoryIcon(name);
+            return (
+              <button key={name} type="button" aria-pressed={category === name} onClick={() => setCategory(name)} className={`inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs font-bold ${category === name ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700'}`}>
+                <Icon aria-hidden="true" className="h-4 w-4" />{name}
+              </button>
+            );
+          })}
+        </div>
       )}
-
-      <div className="relative"><Search className="absolute left-3 top-3.5 h-4 w-4 text-slate-400" /><input aria-label="Search menu" className="h-12 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-base" placeholder="Search menu" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
       {!menu.length && <p className={`${card} text-sm text-slate-500`}>No menu items yet. Ask the owner or manager to add them.</p>}
-      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
         {dishes.map((dish) => {
           const quantity = cart.find((line) => line.id === dish.id)?.qty || 0;
+          const Icon = categoryIcon(dish.category);
           return (
-            <li key={dish.id} className={`${card} flex items-center justify-between gap-2`}>
-              <div className="min-w-0"><p className="truncate font-semibold">{dish.name}</p><p className={`text-xs ${dish.soldOut ? 'font-bold text-rose-600' : 'text-slate-500'}`}>{dish.soldOut ? 'Sold out today' : dish.price === null ? 'No price set' : `₹${dish.price.toFixed(2)}`}</p></div>
+            <li key={dish.id} style={dish.soldOut ? { opacity: 0.55 } : undefined} className={`flex items-center gap-2.5 rounded-2xl border p-2 ${quantity ? 'border-slate-900 bg-slate-50' : 'border-slate-200 bg-white'}`}>
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-slate-100 text-slate-500"><Icon aria-hidden="true" className="h-5 w-5" /></span>
+              <div className="min-w-0 flex-1">
+                <p className="line-clamp-2 text-[13px] font-bold leading-tight">{dish.name}</p>
+                <p className={`text-xs font-bold ${dish.soldOut ? 'text-rose-600' : 'text-slate-500'}`}>{dish.soldOut ? 'Sold out today' : dish.price === null ? 'No price set' : `₹${dish.price.toFixed(2)}`}</p>
+              </div>
               <div className="flex shrink-0 items-center gap-1">
-                {quantity > 0 && <><button type="button" aria-label={`Remove one ${dish.name}`} className={`${secondary} !w-12 !px-0`} onClick={() => change(dish, -1)}><Minus className="h-4 w-4" /></button><span className="w-6 text-center font-bold">{quantity}</span></>}
-                <button type="button" aria-label={`Add ${dish.name}`} className={`${primary} !w-12 !px-0`} style={accent} disabled={dish.soldOut || dish.price === null || !dish.unitId} onClick={() => change(dish, 1)}><Plus className="h-4 w-4" /></button>
+                {quantity > 0 && <><button type="button" aria-label={`Remove one ${dish.name}`} className="grid h-10 w-10 !min-h-0 place-items-center rounded-full border border-slate-200 bg-white" onClick={() => change(dish, -1)}><Minus className="h-4 w-4" /></button><span className="w-5 text-center text-sm font-black">{quantity}</span></>}
+                <button type="button" aria-label={`Add ${dish.name}`} className="grid h-10 w-10 !min-h-0 place-items-center rounded-full disabled:opacity-40" style={accent} disabled={dish.soldOut || dish.price === null || !dish.unitId} onClick={() => change(dish, 1)}><Plus className="h-4 w-4" /></button>
               </div>
             </li>
           );
@@ -134,8 +163,10 @@ function OrderScreen({ table, state, ctx, menu, tickets, session, onBack, onSave
       </ul>
 
       {count > 0 && (
-        <div className="fixed inset-x-0 bottom-16 z-30 border-t border-slate-200 bg-white p-3 xl:bottom-0">
-          <button type="button" className={`${primary} w-full`} style={accent} disabled={busy || Boolean(blocker)} onClick={send}><ChefHat className="h-4 w-4" />{busy ? 'Sending…' : `Send ${count} item${count > 1 ? 's' : ''} to kitchen`}</button>
+        <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-2 pl-4 shadow-md">
+          <p className="min-w-0 flex-1 truncate text-sm font-extrabold">{count} item{count > 1 ? 's' : ''}<span className="ml-2 text-xs font-semibold text-slate-500">{cart.map((line) => `${line.qty}× ${line.name}`).join(', ')}</span></p>
+          <span className="font-mono text-lg font-black">₹{total.toFixed(2)}</span>
+          <button type="button" className="inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-black disabled:opacity-50 max-sm:w-full" style={accent} disabled={busy || Boolean(blocker)} onClick={send}><ChefHat className="h-4 w-4" />{busy ? 'Sending…' : 'Send to kitchen'}</button>
         </div>
       )}
     </div>
@@ -188,7 +219,7 @@ export default function WaiterPage() {
             {[['all', 'All', rows.length], ...Object.entries(STATES).map(([key, value]) => [key, value.label, countOf(key)])]
               .filter(([key, , count]) => key === 'all' || key === 'free' || count > 0)
               .map(([key, label, count]) => (
-                <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)} className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-bold ${filter === key ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700'}`}>
+                <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)} className={`inline-flex h-9 !min-h-0 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-bold ${filter === key ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700'}`}>
                   {key === 'ready' && <BellRing className="h-4 w-4" />}{label}<span className="tabular-nums opacity-70">{count}</span>
                 </button>
               ))}
@@ -196,18 +227,16 @@ export default function WaiterPage() {
           {!tables.length && <p className={`${card} text-sm text-slate-500`}>No tables yet. Ask the owner or manager to add them.</p>}
           {Boolean(tables.length) && !shown.length && <p className={`${card} text-sm text-slate-500`}>No tables here right now.</p>}
           {areas.map((area) => (
-            <section key={area} aria-label={area}>
-              <h2 className="mb-1.5 text-xs font-bold uppercase tracking-wide text-slate-500">{area}</h2>
-              <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+            <section key={area} aria-label={area} className="rounded-2xl border border-slate-200 bg-white p-2.5">
+              <h2 className="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate-500">{area}</h2>
+              <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-7 xl:grid-cols-9">
                 {shown.filter((row) => (row.entry.area || 'Tables') === area).map(({ entry, state }) => (
                   <li key={entry.id}>
-                    <button type="button" className={`flex w-full items-center gap-2 rounded-2xl border-2 p-2 text-left shadow-sm ${STATES[state].card}`} onClick={() => setTableId(entry.id)}>
-                      <TableGlyph seats={entry.capacity} className={`h-14 w-14 shrink-0 ${STATES[state].tone}`} />
-                      <span className="min-w-0">
-                        <span className="block truncate text-sm font-bold">{entry.name}</span>
-                        <span className="block text-xs font-semibold text-slate-600">{STATES[state].label}</span>
-                        {entry.activeOrder && <span className="block text-xs tabular-nums text-slate-500">₹{Number(entry.activeOrder.total).toFixed(0)}</span>}
-                      </span>
+                    <button type="button" className={`flex h-full w-full flex-col items-center gap-0.5 rounded-2xl border p-2 text-center shadow-xs transition-transform hover:-translate-y-0.5 ${STATES[state].card}`} onClick={() => setTableId(entry.id)}>
+                      <TableGlyph seats={entry.capacity} className={`h-12 w-12 shrink-0 ${STATES[state].tone}`} />
+                      <span className="w-full truncate text-[13px] font-extrabold leading-tight">{entry.name}</span>
+                      <span className="text-[11px] font-semibold text-slate-600">{STATES[state].label}</span>
+                      {entry.activeOrder && <span className="text-[11px] font-black tabular-nums">₹{Number(entry.activeOrder.total).toFixed(0)}</span>}
                     </button>
                   </li>
                 ))}

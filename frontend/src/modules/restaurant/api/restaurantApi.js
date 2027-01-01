@@ -56,6 +56,10 @@ export const restaurantApi = {
   setSoldOut: (itemId, soldOut) => apiClient.put(`/business/restaurant/menu-stock/${itemId}`, { soldOut }),
   refundBill: (documentId, reason) => apiClient.post(`/business/restaurant/bills/${documentId}/refund`, { reason }),
   getBills: (params = {}) => apiClient.get('/business/restaurant/bills', { params }),
+  // Bills left at checkout without payment; the server drops them after a day.
+  getBillDrafts: () => apiClient.get('/business/restaurant/bills/drafts'),
+  saveBillDraft: (checkoutId, data) => apiClient.put(`/business/restaurant/bills/drafts/${checkoutId}`, data),
+  removeBillDraft: (checkoutId) => apiClient.delete(`/business/restaurant/bills/drafts/${checkoutId}`),
 
   // ── Modifiers & Recipes ───────────────────────────────────────────
   getModifierGroups: () => safeApiCall(() => apiClient.get('/business/restaurant/modifier-groups'), []),

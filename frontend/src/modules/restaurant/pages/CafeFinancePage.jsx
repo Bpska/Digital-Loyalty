@@ -5,7 +5,6 @@ import { IndianRupee, ShoppingBag, TrendingUp, ArrowUpRight, ArrowDownRight, Ref
 import { httpClient, safeErrorMessage } from '@/core/api/httpClient';
 import { useAuthStore } from '@/shared/store/authStore';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
-import { brandFoodPanelText } from '@/shared/utils/businessPanel';
 import { dashboardDayKey, formatDashboardDate } from '@/shared/utils/dashboardDate';
 import { financePeriod } from '../utils/financeDates';
 
@@ -55,13 +54,10 @@ export default function CafeFinancePage({ metric: openOn = 'revenue' }) {
   const breakdown = data?.current.channels.map(item => ({ ...item, name: channelLabel(item.channel) })) || [];
   const title = isAov ? 'Average order value' : 'Revenue';
 
-  return <div className="space-y-3 pb-6 text-slate-900 [&_button]:min-h-9 sm:[&_button]:min-h-8">
-    <div className="sticky top-[var(--owner-sticky-top,0px)] z-20 -mx-1 px-1 pt-2 pb-3 bg-[var(--cafe-page-bg,#F6F7F8)]/95 backdrop-blur-sm border-b border-slate-200/80 flex flex-wrap items-start justify-between gap-3">
-      <div><div className="mb-0.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">{brandFoodPanelText('Café finance', businessCategory)}</div><h1 className="text-xl font-bold sm:text-2xl">Finance</h1><p className="mt-1 text-xs text-slate-500">What you billed, how many orders, and how much each one brought in.</p></div>
-      <button type="button" disabled={query.isFetching || !valid || !branchId} onClick={() => query.refetch()} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold disabled:opacity-50"><RefreshCw className={`h-4 w-4 ${query.isFetching ? 'animate-spin' : ''}`} />Refresh</button>
-    </div>
+  return <div className="space-y-3 pt-3 pb-6 text-slate-900 [&_button]:min-h-9 sm:[&_button]:min-h-8">
+    <h1 className="sr-only">Finance</h1>
     <section className={card} aria-label="Finance date filters">
-      <div className="mb-2.5 flex flex-wrap items-center gap-1.5"><CalendarDays className="mr-1 h-4 w-4 text-slate-500" />{[['day', 'Today'], ['week', 'This week'], ['month', 'This month'], ['custom', 'Date range']].map(([value, label]) => <button type="button" key={value} aria-pressed={period === value} onClick={() => quickPeriod(value)} className="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold" style={period === value ? { backgroundColor: 'var(--cafe-accent, #111111)', color: 'var(--cafe-accent-text, white)' } : undefined}>{label}</button>)}</div>
+      <div className="mb-2.5 flex flex-wrap items-center gap-1.5"><CalendarDays className="mr-1 h-4 w-4 text-slate-500" />{[['day', 'Today'], ['week', 'This week'], ['month', 'This month'], ['custom', 'Date range']].map(([value, label]) => <button type="button" key={value} aria-pressed={period === value} onClick={() => quickPeriod(value)} className="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold" style={period === value ? { backgroundColor: 'var(--cafe-accent, #111111)', color: 'var(--cafe-accent-text, white)' } : undefined}>{label}</button>)}<button type="button" disabled={query.isFetching || !valid || !branchId} onClick={() => query.refetch()} className="ml-auto inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold disabled:opacity-50"><RefreshCw className={`h-4 w-4 ${query.isFetching ? 'animate-spin' : ''}`} />Refresh</button></div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <label className="text-xs font-semibold text-slate-600">{period === 'custom' ? 'From date' : 'Date in selected period'}<input aria-label="Finance date" type="date" className={field} value={anchor} onChange={event => setAnchor(event.target.value)} /></label>
         {period === 'custom' && <label className="text-xs font-semibold text-slate-600">Through date<input aria-label="Finance end date" type="date" className={field} min={anchor} value={end} onChange={event => setEnd(event.target.value)} /></label>}
@@ -75,7 +71,7 @@ export default function CafeFinancePage({ metric: openOn = 'revenue' }) {
     {query.isFetching && <p role="status" className="text-sm text-slate-500">Updating finance report…</p>}
     {query.isError && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{safeErrorMessage(query.error, 'Could not load your finance report.')} <button type="button" className="font-semibold underline" onClick={() => query.refetch()}>Try again</button></div>}
     {data && !query.isError && <>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-finance-summary>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-finance-summary>
         {[['Billed revenue', 'revenue', IndianRupee], ['Orders', 'orders', ShoppingBag], ['Average order value', 'averageOrderValue', TrendingUp]].map(([label, key, Icon]) => {
           const tone = summaryTones[key];
           return <div key={key} className={`rounded-xl border p-3 shadow-sm ${tone.card}`}>

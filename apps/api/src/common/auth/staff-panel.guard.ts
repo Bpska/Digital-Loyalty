@@ -15,6 +15,8 @@ export function staffCanCall(items: string[], method: string, url: string, body?
   // Checking a guest's rewards or VIP pass is part of taking payment.
   if (path === '/business/restaurant/loyalty/customer') return read && has('billing-tables', 'billing-items', 'billing-bill');
   if (/^\/business\/vip-pass\/(lookup|verify\/send-otp|redeem)$/.test(path)) return method === 'POST' && has('billing-tables', 'billing-items', 'billing-bill', 'loyalty-vip-pass');
+  // The cashier's alert that a table wants the bill; the controller gives staff nothing else.
+  if (/^\/business\/notifications(\/read|\/[^/]+\/dismiss)?$/.test(path)) return (read || method === 'POST') && has('billing-tables', 'billing-bill');
   // Search returns only what the panel's own screens could show.
   if (read && path === '/business/search') return true;
   if (path === '/branches/highlights') return has('salon-services-add', 'salon-services-all', 'inventory-add', 'hotel-rooms', 'hotel-types');

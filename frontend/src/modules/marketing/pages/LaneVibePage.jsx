@@ -644,7 +644,7 @@ export default function LaneVibePage() {
       </div>
 
       {/* ──────────────── ROW 2: 4 ALIGNED PULSE KPI CARDS (MATCHING OWNER PANEL STYLE) ──────────────── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {/* 1. Overall Vibe Score */}
         <div className="rounded-2xl bg-gradient-to-br from-[#FFF6EC] to-[#FDEBD7] border border-[#F4D6B6] p-4 shadow-2xs flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2">

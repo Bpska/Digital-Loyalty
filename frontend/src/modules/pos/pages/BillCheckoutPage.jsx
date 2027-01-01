@@ -1,4 +1,5 @@
 import { safeErrorMessage } from '@/core/api/apiError';
+import Toast from '@/shared/components/Toast';
 import { createSecureId } from '@/shared/utils/secureId';
 import PageBreadcrumbTrail from '@/shared/components/layout/PageBreadcrumbTrail';
 import { tenantStorageKey } from '@/shared/api/tenantStorage';
@@ -8,7 +9,7 @@ import { readCheckoutDraft } from '../utils/checkoutDraft';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 import { useAuthStore } from '@/shared/store/authStore';
 import { brandFoodPanelText, getFoodPanelBrand } from '@/shared/utils/businessPanel';
-import PosHeaderMenu from '../components/PosHeaderMenu';
+import PosSwitch from '../components/PosSwitch';
 import CafeTaxInvoiceReceipt from '../components/CafeTaxInvoiceReceipt';
 import {
   ReceiptIndianRupee as Receipt,
@@ -68,9 +69,10 @@ function ConfirmedBillCheckoutPage({ draft }) {
   const [customerName, setCustomerName] = useState(draft.customerName || '');
 
   // Discount & Tax settings
-  const [discountType, setDiscountType] = useState('PERCENT'); // 'PERCENT' | 'FLAT'
-  const [discountValue, setDiscountValue] = useState(0); // 0, 5, 10, 15, 20 etc.
+  const [discountType, setDiscountType] = useState(draft.discountType || 'PERCENT'); // 'PERCENT' | 'FLAT'
+  const [discountValue, setDiscountValue] = useState(draft.discountValue || 0); // 0, 5, 10, 15, 20 etc.
   const couponCode = draft.couponCode || null;
+  const [customPercent, setCustomPercent] = useState('');
   // Points and stamp reward the guest chose to spend on this bill.
   const [redeemPoints, setRedeemPoints] = useState(0);
   const [useStampReward, setUseStampReward] = useState(false);
@@ -104,6 +106,34 @@ function ConfirmedBillCheckoutPage({ draft }) {
   const showPaymentNotice = (message, type = 'error') => {
     setPaymentNotice({ message, type, at: new Date() });
   };
+
+  // The invoice is filed under the guest's number, so both details are needed.
+  const [customerMissed, setCustomerMissed] = useState(false);
+  const phoneOk = customerPhone.replace(/\D/g, '').length >= 10;
+  const nameOk = customerName.trim().length >= 2;
+
+  // Until it is paid the bill is kept on the server as a draft, so leaving this page loses nothing.
+  const unsaved = useRef(null);
+  const saveDraft = useRef(() => {});
+  saveDraft.current = () => {
+    const next = unsaved.current;
+    unsaved.current = null;
+    if (!next) return;
+    const key = tenantStorageKey('heylane_pending_bill');
+    if (next.items.length) localStorage.setItem(key, JSON.stringify(next));
+    else localStorage.removeItem(key);
+    const request = next.items.length
+      ? restaurantApi.saveBillDraft(checkoutId, { branchId: activeBranch.id, tableId: next.tableId, payload: next })
+      : restaurantApi.removeBillDraft(checkoutId);
+    request.catch(() => showPaymentNotice('This bill could not be saved as a draft. Finish it before leaving the page.'));
+  };
+  useEffect(() => {
+    if (!activeBranch?.id || finalReceipt || isProcessingPayment) return undefined;
+    unsaved.current = { ...draft, checkoutId, items: billItems, customerPhone, customerName, discountType, discountValue };
+    const timer = setTimeout(() => saveDraft.current(), 500);
+    return () => clearTimeout(timer);
+  }, [activeBranch?.id, billItems, customerPhone, customerName, discountType, discountValue, finalReceipt, isProcessingPayment]);
+  useEffect(() => () => saveDraft.current(), []);
 
   // Modify item quantity
   const handleUpdateItemQty = (index, delta) => {
@@ -226,6 +256,11 @@ function ConfirmedBillCheckoutPage({ draft }) {
       showPaymentNotice('Add an item before confirming payment.');
       return;
     }
+    if (!phoneOk || !nameOk) {
+      setCustomerMissed(true);
+      showPaymentNotice("Enter the customer's 10-digit mobile number and name.");
+      return;
+    }
     if (paymentMode === 'CASH') {
       if (cashTendered === '' || !Number.isFinite(parsedCashTendered)) {
         showPaymentNotice('Enter the actual cash amount received from the customer.');
@@ -252,6 +287,7 @@ function ConfirmedBillCheckoutPage({ draft }) {
     }
 
     paymentInFlight.current = true;
+    unsaved.current = null;
     setIsProcessingPayment(true);
     setPaymentNotice(null);
 
@@ -520,126 +556,42 @@ function ConfirmedBillCheckoutPage({ draft }) {
 
 
   return (
-    <div className="owner-page-container w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-12 text-[#2B1409] font-sans select-none space-y-4">
-      {/* ── BREADCRUMB & HEADER ── */}
-      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
-        <div>
-          <PageBreadcrumbTrail className="flex items-center gap-1.5 text-xs font-medium text-[#7D6252] mb-1.5">
+    <div className="owner-page-container w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-12 text-[#2B1409] font-sans select-none space-y-3 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:pt-3 lg:pb-3">
+      <div className="flex flex-wrap items-center gap-2.5">
+        <PageBreadcrumbTrail className="flex items-center gap-1.5 text-xs font-medium text-[#7D6252] mb-1.5">
             <span className="text-[#4A200D] font-bold">{t('☕ Café Operations')}</span>
             <span>/</span>
             <span className="text-[#6F5444]">POS & Billing System</span>
             <span>/</span>
             <span className="text-[#2B1409] font-extrabold">Bill (Checkout)</span>
           </PageBreadcrumbTrail>
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <h1 className="text-2xl sm:text-[26px] font-extrabold text-[#4A1D0A] tracking-tight">
-              Create Final Bill & Payment
-            </h1>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E6F6EC] border border-[#C0E7CE] text-[#146C3B] text-xs font-bold">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#16A34A]" />
-              GST Tax Billing
-            </span>
-          </div>
-          <p className="text-xs sm:text-[13px] text-[#6F5444] font-medium mt-0.5">
-            Review the bill total and confirm the payment to generate a receipt.
-          </p>
-        </div>
-
-        {/* Navigation Quick Menu */}
-        <PosHeaderMenu
-          items={[
-            { label: 'Table Billing', to: '/pos/tables', icon: UtensilsCrossed, highlight: true },
-            { label: 'Items (Counter Menu)', to: '/pos/items', icon: ShoppingBag },
-            { label: 'Bill History', to: '/pos/history', icon: Receipt },
-          ]}
-        />
-      </div>
-
-      {paymentNotice && (
-        <div
-          role={paymentNotice.type === 'error' ? 'alert' : 'status'}
-          className={`mb-5 flex items-start gap-2 rounded-2xl border p-3.5 text-xs sm:text-sm ${paymentNotice.type === 'error' ? 'border-red-200 bg-red-50 text-red-900' : 'border-emerald-200 bg-emerald-50 text-emerald-900'}`}
-        >
-          {paymentNotice.type === 'error' ? <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> : <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />}
-          <div className="flex-1">
-            <p className="font-bold">{paymentNotice.type === 'error' ? 'Receipt not confirmed' : 'Payment saved'}</p>
-            <p>{paymentNotice.message}</p>
-            <time dateTime={paymentNotice.at.toISOString()} className="mt-1 block text-xs">
-              {paymentNotice.at.toLocaleTimeString('en-IN', { timeStyle: 'short', timeZone: 'Asia/Kolkata' })} IST
-            </time>
-          </div>
-          <button type="button" onClick={() => setPaymentNotice(null)} aria-label="Dismiss payment notice"><X className="h-4 w-4" /></button>
-        </div>
-      )}
-
-      {/* ── TABLE SWITCHER QUICK BAR ── */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl p-4 mb-6 flex flex-wrap items-center justify-between gap-4 shadow-2xs">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#F7E6D5] border border-[#EAD7C4] flex items-center justify-center text-[#8B3E12] font-bold">
-            <UtensilsCrossed className="w-5 h-5" />
-          </div>
-          <div>
-            <span className="text-[11px] font-bold text-[#8C6D5B] uppercase tracking-wider block">
-              Currently Billing:
-            </span>
-            <div className="flex items-center gap-2">
-              <span className="text-base font-extrabold text-[#2B1409]">
-                {currentTable?.name || 'No Table Selected'}
-              </span>
-              {currentTable?.area && (
-                <span className="px-2 py-0.2 rounded-md bg-[#FAF3EB] border border-[#EAD7C4] text-[10px] font-bold text-[#6E391B]">
-                  {currentTable.area}
-                </span>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <button type="button" onClick={() => navigate(sourcePath)} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold hover:bg-slate-50">
-          <ArrowLeft className="h-4 w-4" /> Back to {draft.tableId === 'COUNTER' ? 'Quick Items' : 'Table Billing'}
+        <h1 className="sr-only">Checkout</h1>
+        <button type="button" onClick={() => navigate(sourcePath)} aria-label="Back" className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-100 lg:h-10">
+          <ArrowLeft className="h-4 w-4" />Back
         </button>
+        <p className="min-w-0 truncate text-base font-extrabold text-slate-900">
+          {draft.tableId === 'COUNTER' ? 'Takeaway' : currentTable?.name}
+          {draft.tableId !== 'COUNTER' && currentTable?.area && <span className="ml-2 text-xs font-semibold text-slate-500">{currentTable.area}</span>}
+        </p>
+        <div className="ml-auto"><PosSwitch current={sourcePath} /></div>
       </div>
+
+      <Toast message={paymentNotice?.message} tone={paymentNotice?.type === 'success' ? 'success' : 'error'} onClose={() => setPaymentNotice(null)} />
 
       {/* ── MAIN TWO-COLUMN BILLING LAYOUT ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start lg:min-h-[340px] lg:flex-1 lg:grid-rows-1 lg:items-stretch">
         {/* ════════ LEFT COLUMN (7 COLS): ITEMS & ADJUSTMENTS ════════ */}
-        <div className="lg:col-span-7 space-y-4">
+        <div className="space-y-3 lg:col-span-7 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
           {/* 1. Customer Information Card */}
-          <div className="bg-[#FFFDFB] border border-[#EFE2D3] rounded-2xl p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] space-y-3">
-            <span className="text-xs font-extrabold text-[#4A1D0A] uppercase tracking-wider block">
-              Customer Information
-            </span>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[11px] font-bold text-[#5A3419] mb-1">
-                  Customer Mobile (Optional)
-                </label>
-                <div className="relative">
-                  <Phone className="w-3.5 h-3.5 text-[#8C6D5B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    type="tel"
-                    placeholder="e.g. 98765 43210"
-                    value={customerPhone}
-                    onChange={(e) => setCustomerPhone(e.target.value)}
-                    className="w-full h-9 pl-9 pr-3 bg-[#FAF6F0] border border-[#E6D5C4] rounded-xl text-xs text-[#2B1409] placeholder-[#9C8171] focus:outline-none focus:bg-white focus:border-[#B85219] transition-colors"
-                  />
-                </div>
+          <div className="bg-white border border-slate-200 rounded-2xl p-3 space-y-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div className="relative">
+                <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input type="tel" required aria-label="Customer mobile (required)" aria-invalid={customerMissed && !phoneOk} placeholder="Customer mobile *" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} className={`w-full h-10 pl-9 pr-3 rounded-xl border bg-slate-50 text-xs text-slate-900 focus:outline-none focus:bg-white ${customerMissed && !phoneOk ? 'border-rose-500' : 'border-slate-200 focus:border-slate-400'}`} />
               </div>
-
-              <div>
-                <label className="block text-[11px] font-bold text-[#5A3419] mb-1">
-                  Customer Name (Optional)
-                </label>
-                <div className="relative">
-                  <User className="w-3.5 h-3.5 text-[#8C6D5B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    type="text"
-                    placeholder="e.g. Rahul Sharma"
-                    value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
-                    className="w-full h-9 pl-9 pr-3 bg-[#FAF6F0] border border-[#E6D5C4] rounded-xl text-xs text-[#2B1409] placeholder-[#9C8171] focus:outline-none focus:bg-white focus:border-[#B85219] transition-colors"
-                  />
-                </div>
+              <div className="relative">
+                <User className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input type="text" required aria-label="Customer name (required)" aria-invalid={customerMissed && !nameOk} placeholder="Customer name *" value={customerName} onChange={(e) => setCustomerName(e.target.value)} className={`w-full h-10 pl-9 pr-3 rounded-xl border bg-slate-50 text-xs text-slate-900 focus:outline-none focus:bg-white ${customerMissed && !nameOk ? 'border-rose-500' : 'border-slate-200 focus:border-slate-400'}`} />
               </div>
             </div>
             <CustomerRewards
@@ -654,7 +606,7 @@ function ConfirmedBillCheckoutPage({ draft }) {
           </div>
 
           {/* 2. Order Items Table Card */}
-          <div className="bg-[#FFFDFB] border border-[#EFE2D3] rounded-2xl p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] space-y-3">
+          <div className="bg-[#FFFDFB] border border-[#EFE2D3] rounded-2xl p-3 space-y-2">
             <div className="flex items-center justify-between pb-2.5 border-b border-[#F2E5D7]">
               <span className="text-xs font-extrabold text-[#4A1D0A] uppercase tracking-wider">
                 Bill Items ({displayItems.length})
@@ -675,7 +627,7 @@ function ConfirmedBillCheckoutPage({ draft }) {
                 {displayItems.map((item, idx) => (
                   <div
                     key={idx}
-                    className="p-3 bg-[#FAF3EB]/70 border border-[#EAD7C4] rounded-2xl flex items-center justify-between text-xs"
+                    className="px-2.5 py-1.5 bg-[#FAF3EB]/70 border border-[#EAD7C4] rounded-xl flex items-center justify-between text-xs"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       {isExistingTableOrder ? <span className="shrink-0 font-mono font-bold">×{item.qty}</span> : <div className="flex items-center gap-1.5 shrink-0">
@@ -734,76 +686,16 @@ function ConfirmedBillCheckoutPage({ draft }) {
           {quote?.stampDiscount > 0 && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-xs font-bold text-emerald-800">Stamp card reward: ₹{quote.stampDiscount.toFixed(2)} off</p>}
           {quote?.vipDiscount > 0 && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-xs font-bold text-emerald-800">VIP pass applied: ₹{quote.vipDiscount.toFixed(2)} off</p>}
           {isExistingTableOrder && <p className="text-xs text-[#6F5444]">Edit items on the table’s active order before returning to checkout.</p>}
-          <fieldset disabled={isProcessingPayment} className="bg-[#FFFDFB] border border-[#EFE2D3] rounded-2xl p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] space-y-4">
-            <span className="text-xs font-extrabold text-[#4A1D0A] uppercase tracking-wider block">
-              Discounts & Tax Configuration
-            </span>
-
-            {/* Discount Quick Pills */}
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <label className="text-[11px] font-bold text-[#5A3419]">
-                  Discount Options
-                </label>
-                {discountAmount > 0 && (
-                  <span className="text-xs font-bold text-[#15803D]">
-                    -₹{discountAmount} Off
-                  </span>
-                )}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                {[0, 5, 10, 15, 20].map((pct) => (
-                  <button
-                    key={pct}
-                    type="button"
-                    onClick={() => {
-                      setDiscountType('PERCENT');
-                      setDiscountValue(pct);
-                    }}
-                    className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${discountType === 'PERCENT' && discountValue === pct
-                        ? 'bg-gradient-to-r from-[#8B3E12] to-[#6E2E0B] text-white shadow-xs'
-                        : 'bg-[#FAF3EB] hover:bg-[#F3E3D2] border border-[#EAD7C4] text-[#4A200D]'
-                      }`}
-                  >
-                    {pct === 0 ? 'No Discount' : `${pct}% Off`}
-                  </button>
-                ))}
-
-                {/* Custom Flat Discount Input */}
-                <div className="flex items-center gap-1.5 ml-auto">
-                  <span className="text-[11px] font-semibold text-[#6F5444]">Flat:</span>
-                  <div className="relative w-24">
-                    <span className="text-xs font-bold text-[#8C6D5B] absolute left-2 top-1.5">₹</span>
-                    <input
-                      type="number"
-                      min="0"
-                      placeholder="0"
-                      value={discountType === 'FLAT' ? discountValue : ''}
-                      onChange={(e) => {
-                        setDiscountType('FLAT');
-                        setDiscountValue(Number(e.target.value) || 0);
-                      }}
-                      className="w-full pl-6 pr-2 py-1 bg-[#FAF6F0] border border-[#E6D5C4] rounded-lg text-xs font-mono font-bold text-[#2B1409] focus:outline-none focus:border-[#B85219]"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-          </fieldset>
         </div>
 
         {/* ════════ RIGHT COLUMN (5 COLS): PAYMENT & FINAL SUMMARY ════════ */}
-        <div className="lg:col-span-5 space-y-5">
+        <div className="lg:col-span-5 lg:min-h-0 lg:overflow-y-auto">
           {/* Final Bill Breakdown Card */}
-          <div className="bg-[#FFFDFB] border border-[#EFE2D3] rounded-2xl p-6 shadow-[0_6px_22px_rgba(74,35,15,0.06)] space-y-4">
-            <span className="text-xs font-extrabold text-[#4A1D0A] uppercase tracking-wider block pb-2.5 border-b border-[#F2E5D7]">
-              Payment & Settlement
-            </span>
+          <div className="bg-[#FFFDFB] border border-[#EFE2D3] rounded-2xl p-3 space-y-2">
+
 
             {/* Financial Details */}
-            <div className="space-y-2 text-xs">
+            <div className="space-y-0.5 text-xs">
               <div className="flex items-center justify-between text-[#7D6252]">
                 <span>Items Subtotal</span>
                 <span className="font-mono font-bold text-[#2B1409]">₹{subtotal.toFixed(2)}</span>
@@ -830,7 +722,7 @@ function ConfirmedBillCheckoutPage({ draft }) {
               {paidTotal > 0 && <div className="flex justify-between"><span>Already paid</span><span>₹{paidTotal.toFixed(2)}</span></div>}
 
               {/* Grand Total */}
-              <div className="pt-3 border-t border-[#F2E5D7] flex items-center justify-between">
+              <div className="pt-1.5 border-t border-[#F2E5D7] flex items-center justify-between">
                 <div>
                   <span className="text-xs font-bold text-[#6F5444] block uppercase">Grand Total Due</span>
                   <span className="text-[10px] text-[#15803D] font-bold">Incl. all taxes</span>
@@ -843,6 +735,29 @@ function ConfirmedBillCheckoutPage({ draft }) {
               </div>
             </div>
 
+          <fieldset disabled={isProcessingPayment} className="flex flex-wrap items-center gap-1 border-t border-slate-200 pt-2">
+            <legend className="sr-only">Discount</legend>
+            <Percent aria-hidden="true" className="mr-0.5 h-4 w-4 text-slate-500" />
+            {[0, 5, 10, 15, 20].map((pct) => {
+              const active = discountType === 'PERCENT' && discountValue === pct;
+              return (
+                <button key={pct} type="button" aria-pressed={active} onClick={() => { setCustomPercent(''); setDiscountType('PERCENT'); setDiscountValue(pct); }} className={`h-9 !min-h-0 rounded-lg px-2 text-xs font-bold ${active ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>
+                  {pct === 0 ? 'None' : `${pct}%`}
+                </button>
+              );
+            })}
+            <div className="ml-auto flex items-center gap-1.5">
+              <label className="flex items-center gap-1 text-xs font-bold text-slate-600">
+                <input type="number" min="0" max="100" step="any" aria-label="Own discount percent" placeholder="Other" value={discountType === 'PERCENT' && ![0, 5, 10, 15, 20].includes(discountValue) ? discountValue : customPercent} onChange={(e) => { const value = e.target.value === '' ? '' : String(Math.min(100, Math.max(0, Number(e.target.value)))); setCustomPercent(value); setDiscountType('PERCENT'); setDiscountValue(Number(value) || 0); }} className="h-9 w-16 rounded-lg border border-slate-200 bg-slate-50 px-2 font-mono text-xs font-bold text-slate-900 focus:outline-none focus:border-slate-400" />
+                %
+              </label>
+              <label className="flex items-center gap-1 text-xs font-bold text-slate-600">
+                <input type="number" min="0" aria-label="Discount in rupees" placeholder="0" value={discountType === 'FLAT' ? discountValue || '' : ''} onChange={(e) => { setCustomPercent(''); setDiscountType('FLAT'); setDiscountValue(Math.max(0, Number(e.target.value) || 0)); }} className="h-9 w-16 rounded-lg border border-slate-200 bg-slate-50 px-2 font-mono text-xs font-bold text-slate-900 focus:outline-none focus:border-slate-400" />
+                ₹
+              </label>
+            </div>
+          </fieldset>
+
             {!quote && billItems.length > 0 && (currentQuote?.error ? (
               <p role="alert" className="text-xs font-semibold text-red-700">
                 {currentQuote.error} <button type="button" className="underline" onClick={() => setQuoteRevision(value => value + 1)}>Retry bill total</button>
@@ -850,10 +765,7 @@ function ConfirmedBillCheckoutPage({ draft }) {
             ) : <p role="status" className="text-xs text-[#6F5444]">Calculating bill total…</p>)}
 
             {/* Payment Method Selector */}
-            <div className="pt-3 border-t border-[#F2E5D7] space-y-2.5">
-              <label className="text-[11px] font-bold text-[#5A3419] uppercase tracking-wider block">
-                Select Payment Method
-              </label>
+            <div className="pt-2 border-t border-[#F2E5D7] space-y-2">
 
               <div className="grid grid-cols-3 gap-2">
                 {[
@@ -867,7 +779,7 @@ function ConfirmedBillCheckoutPage({ draft }) {
                       key={m.id}
                       type="button"
                       onClick={() => setPaymentMode(m.id)}
-                      className={`py-2.5 px-2 rounded-2xl flex flex-col items-center justify-center gap-1 text-xs font-extrabold border transition-all cursor-pointer ${paymentMode === m.id
+                      className={`h-10 px-2 rounded-xl flex items-center justify-center gap-1.5 text-xs font-extrabold border transition-all cursor-pointer ${paymentMode === m.id
                           ? 'bg-gradient-to-r from-[#8B3E12] to-[#6E2E0B] border-[#6E2E0B] text-white shadow-xs'
                           : 'bg-[#FAF3EB] border-[#EAD7C4] text-[#4A200D] hover:bg-[#F3E3D2]'
                         }`}
@@ -881,7 +793,7 @@ function ConfirmedBillCheckoutPage({ draft }) {
 
               {/* CASH TENDER CONTROLS */}
               {paymentMode === 'CASH' && (
-                <div className="p-3 bg-[#FAF6F0] border border-[#E6D5C4] rounded-2xl space-y-2 animate-in fade-in">
+                <div className="p-2 bg-[#FAF6F0] border border-[#E6D5C4] rounded-xl space-y-1.5">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-bold text-[#5A3419]">Cash Received (₹):</span>
                     <input
@@ -977,11 +889,11 @@ function ConfirmedBillCheckoutPage({ draft }) {
               type="button"
               onClick={handlePaymentSuccess}
               disabled={!quote || isProcessingPayment || Boolean(finalReceipt)}
-              className="w-full py-3.5 bg-gradient-to-r from-[#8B3E12] to-[#6E2E0B] hover:from-[#7A350E] hover:to-[#592306] disabled:opacity-50 text-white text-sm font-black rounded-2xl shadow-md flex items-center justify-center gap-2 transition-all transform active:scale-98 tracking-wide uppercase cursor-pointer"
+              className="w-full h-11 bg-gradient-to-r from-[#8B3E12] to-[#6E2E0B] hover:from-[#7A350E] hover:to-[#592306] disabled:opacity-50 text-white text-sm font-black rounded-2xl shadow-md flex items-center justify-center gap-2 transition-all transform active:scale-98 tracking-wide uppercase cursor-pointer"
             >
               <CheckCircle2 className="w-5 h-5 stroke-[2.5]" />
               <span>
-                {isProcessingPayment ? 'Saving payment…' : 'Confirm Payment & Generate Receipt'}
+                {isProcessingPayment ? 'Saving payment…' : 'Confirm Payment'}
               </span>
             </button>
           </div>

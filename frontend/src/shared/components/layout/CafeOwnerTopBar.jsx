@@ -1574,7 +1574,7 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
                 fallback={<BrandLogoIcon className="w-5 h-5" style={{ color: cafeTheme?.navText || '#FFFFFF' }} strokeWidth={2.1} />}
               />
           </div>
-          <div className="min-w-0 max-w-[180px] 2xl:max-w-[260px] leading-tight">
+          <div className={`min-w-0 ${isCafeMenus ? 'max-w-[140px] xl:max-w-[180px]' : 'max-w-[180px]'} 2xl:max-w-[260px] leading-tight`}>
             <div
               className="text-[13.5px] 2xl:text-[15.5px] font-extrabold tracking-tight leading-[1.18] break-words line-clamp-2"
               style={{ color: cafeTheme?.navText || '#FFFFFF' }}
@@ -1593,10 +1593,10 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
         <BusinessSwitcher color={cafeTheme?.navText || '#FFFFFF'} />
         </div>
 
-        <div className="hidden xl:block h-7 w-px bg-white/15 shrink-0" />
+        <div className={`hidden ${isCafeMenus ? 'lg:block' : 'xl:block'} h-7 w-px bg-white/15 shrink-0`} />
 
         {/* Desktop Horizontal Navigation Menus */}
-        <nav className="hidden xl:flex items-center justify-center flex-1 min-w-0 gap-1 2xl:gap-1.5 px-1">
+        <nav className={`hidden ${isCafeMenus ? 'lg:flex gap-0.5 xl:gap-1' : 'xl:flex gap-1'} items-center justify-center flex-1 min-w-0 2xl:gap-1.5 px-1`}>
           {topNavMenus.map((group) => {
             const Icon = group.icon;
             const active = isGroupActive(group);
@@ -1644,7 +1644,7 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
                     : 'opacity-85 hover:opacity-100 hover:bg-white/10'
                     }`}
                 >
-                  <Icon className="w-3.5 h-3.5 shrink-0 opacity-95" />
+                  <Icon className={`w-3.5 h-3.5 shrink-0 opacity-95 ${isCafeMenus ? 'hidden xl:block' : ''}`} />
                   <span>{group.shortLabel || group.label}</span>
                   {group.id === 'discovery-explore' && <LaneBadge count={laneBadges.vibe} label="reviews to answer" />}
                   {!isLink && <ChevronDown
@@ -1807,7 +1807,7 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
             <Link
               to="/lane-chat"
               style={{ color: cafeTheme?.navText || '#FFFFFF' }}
-              className={`relative hidden xl:flex p-2 rounded-xl hover:bg-white/20 transition-all items-center justify-center ${pathname.endsWith('/lane-chat') ? 'bg-white/25' : 'bg-white/10'}`}
+              className={`relative hidden lg:flex p-2 rounded-xl hover:bg-white/20 transition-all items-center justify-center ${pathname.endsWith('/lane-chat') ? 'bg-white/25' : 'bg-white/10'}`}
               title="Lane Chat"
               aria-label="Lane Chat"
             >

@@ -1,4 +1,5 @@
 import { dashboardDateRange, indiaDayKey, indiaHour } from './dashboard-date';
+import { listBillDrafts, removeBillDraft, saveBillDraft } from './bill-drafts';
 import { financeAnalytics, financeRanges } from './finance-analytics';
 import { HttpStatus, Injectable, Optional } from '@nestjs/common';
 import { KitchenTicketStatus, PaymentMethod, PaymentStatus, Prisma, SalesChannel, SalesDocumentStatus, SalesDocumentType } from '@prisma/client';
@@ -21,7 +22,7 @@ import { awardSaleLoyalty } from './sale-loyalty';
 import { VipPassService } from '../vip-pass/vip-pass.service';
 import type { CreateRestaurantOrderDto, CreateTableDto, OpenTableDto, ProvisionRestaurantDto, UpdateKitchenStatusDto, UpdateTableDto } from './dto/restaurant.dto';
 import { canTransitionKitchenTicket } from './restaurant-rules';
-import type { AttachModifierGroupDto, CreateModifierGroupDto, MergeSessionDto, PreviewBillDto, SettleBillDto, TransferTableDto, UpsertRecipeDto } from './dto/restaurant-admin.dto';
+import type { AttachModifierGroupDto, CreateModifierGroupDto, MergeSessionDto, PreviewBillDto, BillDraftDto, SettleBillDto, TransferTableDto, UpsertRecipeDto } from './dto/restaurant-admin.dto';
 import type { CreateZReportDto } from './dto/restaurant-erp.dto';
 const zero = () => new Prisma.Decimal(0);
 const tableBillStatuses: SalesDocumentStatus[] = ['OPEN', 'DRAFT', 'PARTIALLY_PAID'];
@@ -512,6 +513,21 @@ export class RestaurantService {
     }
   }
 
+  billDrafts(businessId: string) {
+    return this.db.forTenant(businessId, (tx) => listBillDrafts(tx, businessId));
+  }
+
+  async saveBillDraft(businessId: string, checkoutId: string, dto: BillDraftDto) {
+    if (checkoutId.length > 64 || JSON.stringify(dto.payload).length > 100_000) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'This bill is too large to save as a draft', HttpStatus.BAD_REQUEST);
+    await this.db.forTenant(businessId, (tx) => saveBillDraft(tx, businessId, { checkoutId, ...dto }));
+    return { saved: true };
+  }
+
+  async removeBillDraft(businessId: string, checkoutId: string) {
+    await this.db.forTenant(businessId, (tx) => removeBillDraft(tx, businessId, checkoutId));
+    return { removed: true };
+  }
+
   previewBill(businessId: string, dto: PreviewBillDto, maxDiscountPercent = 100) {
     return this.db.forTenant(businessId, async (tx) => {
       const tableId = this.billTableId(dto);
@@ -839,6 +855,11 @@ export class RestaurantService {
       if (appliedVip) {
         await tx.outboxEvent.create({ data: { id: uuidv7(), businessId, branchId: bId, eventType: VIP_APPLIED_EVENT, aggregateId: appliedVip.id, payload: { receiptNo, amount: Number(appliedVip.amount) } } });
       }
+
+      // The cashier's "wants the bill" alert goes once the table is paid.
+      if (tableId) await tx.$executeRaw`DELETE FROM business_notifications WHERE business_id = ${businessId}::uuid AND source_key IN (SELECT 'bill-request:' || id FROM table_sessions WHERE business_id = ${businessId}::uuid AND table_id = ${tableId}::uuid)`;
+      // The paid bill is no longer a draft.
+      await removeBillDraft(tx, businessId, String(dto.checkoutId ?? ''), tableId ?? undefined);
 
       const settledEventPayload = {
         receiptNo,
@@ -1453,7 +1474,18 @@ export class RestaurantService {
       if (!session) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'This table has no open order', HttpStatus.NOT_FOUND);
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${'bill-request:' + session.id}, 0))`;
       const existing = await tx.outboxEvent.findFirst({ where: { businessId, aggregateId: session.id, eventType: 'restaurant.bill.requested' } });
-      if (!existing) await tx.outboxEvent.create({ data: { id: uuidv7(), businessId, branchId: session.branchId, eventType: 'restaurant.bill.requested', aggregateId: session.id, payload: { tableId, requestedBy: actorId } } });
+      if (!existing) {
+        await tx.outboxEvent.create({ data: { id: uuidv7(), businessId, branchId: session.branchId, eventType: 'restaurant.bill.requested', aggregateId: session.id, payload: { tableId, requestedBy: actorId } } });
+        const table = await tx.diningTable.findFirst({ where: { businessId, id: tableId }, select: { name: true } });
+        await publishBusinessNotification(tx, {
+          businessId,
+          sourceKey: `bill-request:${session.id}`,
+          kind: 'CAFE',
+          title: `${table?.name || 'A table'} wants the bill`,
+          message: 'Open Table billing to take payment.',
+          actionPath: '/pos/tables',
+        });
+      }
       return { requested: true, tableId };
     });
   }

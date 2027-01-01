@@ -743,7 +743,7 @@ export default function RestaurantDashboardPage() {
       )}
 
       {/* ──────────────── ROW 1: GREETING & UTILITY HEADER ──────────────── */}
-      <div className="sticky top-[var(--owner-sticky-top,0px)] z-20 -mx-1 px-1 pt-2 pb-2.5 bg-[var(--cafe-page-bg,#F6F7F8)]/95 backdrop-blur-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 border-b border-[#EFE2D3]/70">
+      <div className="pt-2 pb-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 border-b border-[#EFE2D3]/70">
         <div>
           <h1 className="text-2xl sm:text-[26px] font-extrabold tracking-tight text-[#331507] flex items-center gap-2">
             <span>
@@ -842,7 +842,7 @@ export default function RestaurantDashboardPage() {
       {soldOutOpen && <SoldOutDialog onClose={closeSoldOut} />}
 
       {/* ──────────────── ROW 2: 6 COMPACT KPI SUMMARY CARDS ──────────────── */}
-      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2 sm:gap-2.5">
+      <div className="grid grid-cols-2 lg:grid-cols-3 min-[1180px]:grid-cols-6 gap-2 sm:gap-2.5">
         {/* 1. Today's Sales */}
         <div
           onClick={() => navigate('/reports/sales')}
@@ -1160,9 +1160,9 @@ export default function RestaurantDashboardPage() {
             )}
           </div>
         </div>
-        <aside aria-label="Recent business activity" className="lg:col-span-3 lg:col-start-10 lg:row-start-1 xl:row-span-2 xl:self-stretch min-h-0 min-w-0">
+        <aside aria-label="Recent business activity" className="lg:col-span-3 lg:col-start-10 lg:row-start-1 lg:row-span-2 lg:self-stretch min-h-0 min-w-0">
           {/* RIGHT FULL-HEIGHT COLUMN: Recent Orders (Spans both Row 4 & Row 5) */}
-          <div className="min-w-0 min-h-0 h-[420px] xl:h-full overflow-hidden rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col">
+          <div className="min-w-0 min-h-0 h-[420px] lg:h-full overflow-hidden rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col">
             <div className="flex items-center justify-between gap-2 mb-3 shrink-0">
               <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-1.5">
                 <ShoppingBag className="w-4 h-4 text-[#C25216]" />
@@ -1219,9 +1219,9 @@ export default function RestaurantDashboardPage() {
             )}
           </div>
         </aside>
-        <div className="lg:col-span-12 lg:col-start-1 lg:row-start-2 min-w-0 grid grid-cols-1 md:grid-cols-2 gap-4 xl:contents">
+        <div className="lg:col-span-12 lg:col-start-1 lg:row-start-2 min-w-0 grid grid-cols-1 md:grid-cols-2 gap-4 lg:contents">
           {/* 1. Top Selling Items (3 cols) */}
-          <div className="xl:self-stretch xl:col-span-3 xl:col-start-1 xl:row-start-2 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
+          <div className="lg:self-stretch lg:col-span-3 lg:col-start-1 lg:row-start-2 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
             <div className="flex items-center justify-between gap-2 mb-3">
               <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-1.5 min-w-0">
                 <Trophy className="w-4 h-4 text-[#D97706] shrink-0" />
@@ -1274,7 +1274,7 @@ export default function RestaurantDashboardPage() {
           </div>
 
           {/* 2. Table Status (3 cols) */}
-          <div className="xl:self-stretch xl:col-span-3 xl:col-start-4 xl:row-start-2 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
+          <div className="lg:self-stretch lg:col-span-3 lg:col-start-4 lg:row-start-2 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
             <div className="flex items-center justify-between gap-2 mb-3">
               <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-2">
                 <CafeTableIcon className="w-4 h-4" stroke="#C25216" />
@@ -1289,7 +1289,7 @@ export default function RestaurantDashboardPage() {
               </Link>
             </div>
 
-            <div className="flex items-center justify-between gap-3 flex-1">
+            <div className="flex flex-wrap items-center justify-center gap-3 flex-1">
               <div className="relative w-[132px] h-[132px] shrink-0">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
@@ -1315,7 +1315,7 @@ export default function RestaurantDashboardPage() {
                 </div>
               </div>
 
-              <div className="flex-1 space-y-2">
+              <div className="min-w-[8.5rem] flex-1 space-y-2">
                 <div
                   onClick={() => navigate('/restaurant/tables')}
                   className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#ECFDF3] border border-[#C6F6D5] cursor-pointer"
@@ -1353,7 +1353,7 @@ export default function RestaurantDashboardPage() {
           </div>
 
           {/* 3. Orders by Type (3 cols) */}
-          <div className="xl:self-stretch xl:col-span-3 xl:col-start-7 xl:row-start-2 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
+          <div className="lg:self-stretch lg:col-span-3 lg:col-start-7 lg:row-start-2 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-2">
                 <ShoppingBag className="w-4 h-4 text-[#C25216]" />
@@ -1439,7 +1439,7 @@ export default function RestaurantDashboardPage() {
           </div>
 
           {/* 4. Peak Hours (Orders) Bar Chart (3 cols) */}
-          <div className="xl:self-stretch xl:col-span-3 xl:col-start-1 xl:row-start-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
+          <div className="lg:self-stretch lg:col-span-3 lg:col-start-1 lg:row-start-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
               <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-1.5">
                 <BarChart3 className="w-4 h-4 text-[#C25216]" />
@@ -1515,7 +1515,7 @@ export default function RestaurantDashboardPage() {
           </div>
 
           {/* 2. Weekly Sales Trend Line/Area Chart (3 cols) */}
-          <div className="xl:self-stretch xl:col-span-3 xl:col-start-4 xl:row-start-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
+          <div className="lg:self-stretch lg:col-span-3 lg:col-start-4 lg:row-start-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
               <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-1.5">
                 <BarChart3 className="w-4 h-4 text-[#C25216]" />
@@ -1577,7 +1577,7 @@ export default function RestaurantDashboardPage() {
           </div>
 
           {/* 3. Inventory Alerts (3 cols) */}
-          <div className="xl:self-stretch xl:col-span-3 xl:col-start-7 xl:row-start-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
+          <div className="lg:self-stretch lg:col-span-3 lg:col-start-7 lg:row-start-3 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
             <div className="flex items-center justify-between gap-2 mb-3">
               <h2 className="text-[15.5px] font-extrabold text-[#3B1A0B] flex items-center gap-1.5">
                 <Layers className="w-4 h-4 text-[#C25216]" />
@@ -1643,7 +1643,7 @@ export default function RestaurantDashboardPage() {
             )}
           </div>
           {/* Financial at a Glance Ledger Card (3 cols) */}
-          <div className="xl:col-span-3 xl:col-start-10 xl:row-start-3 self-start h-fit rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
+          <div className="lg:col-span-3 lg:col-start-10 lg:row-start-3 self-start h-fit rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <h2 className="text-[16px] font-extrabold text-[#3B1A0B] flex items-center gap-2 min-w-0">
                 <Target className="w-4 h-4 text-[#C25216] shrink-0" />

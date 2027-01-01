@@ -1,4 +1,8 @@
 import { countSuffix } from '@/shared/utils/countDisplay';
+import Toast from '@/shared/components/Toast';
+import TableActions from '../components/TableActions';
+import { Skeleton } from '@/shared/components/ui/LoadingSkeleton';
+import ViewSwitch from '@/shared/components/ViewSwitch';
 import { useBusinessGst } from '../utils/useBusinessGst';
 import { calculateBusinessGst } from '../utils/businessGst';
 import { resolveTableOrderBillSummary } from '../utils/tableBillTotals';
@@ -12,7 +16,6 @@ import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 import { useAuthStore } from '@/shared/store/authStore';
 import { brandFoodPanelText } from '@/shared/utils/businessPanel';
 import {
-  UtensilsCrossed,
   ReceiptIndianRupee as Receipt,
   Users,
   Search,
@@ -23,14 +26,11 @@ import {
   Coffee,
   X,
   CreditCard,
-  FileText,
   IndianRupee as DollarSign,
   ChevronRight,
   RefreshCw,
   Sparkles,
-  ShoppingBag,
   Printer,
-  TrendingUp,
   Check,
   Zap,
   Flame,
@@ -44,7 +44,7 @@ import {
 import { jsPDF } from 'jspdf';
 import { restaurantApi } from '@/modules/restaurant/api/restaurantApi';
 import SeatGroupDialog, { canShareTable } from '@/modules/restaurant/components/SeatGroupDialog';
-import PosHeaderMenu from '../components/PosHeaderMenu';
+import PosTopRow, { PosStats } from '../components/PosTopRow';
 
 function BillingTableSvg({ id, code, seats = 4, isOccupied = false, isReserved = false }) {
   const count = Math.min(Math.max(1, Number(seats) || 4), 14);
@@ -262,6 +262,7 @@ export default function TableBillingPage() {
   const activeBranch = getActiveBranch();
 
   const [tables, setTables] = useState([]);
+  const [loaded, setLoaded] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterMode, setFilterMode] = useState('ALL'); // 'ALL' | 'OCCUPIED' | 'AVAILABLE'
   const [viewMode, setViewMode] = useState('GRID'); // 'GRID' | 'LIST'
@@ -343,7 +344,7 @@ export default function TableBillingPage() {
   };
 
   useEffect(() => {
-    loadData();
+    loadData().finally(() => setLoaded(true));
 
     // Auto-poll fresh table status & orders every 4 seconds
     const interval = setInterval(loadData, 4000);
@@ -446,9 +447,9 @@ export default function TableBillingPage() {
   const totalCollectedToday = recentInvoices.reduce((sum, inv) => sum + (Number(inv.grandTotal) || 0), 0);
 
   return (
-    <div className="owner-page-container w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-12 text-[#2B1409] font-sans select-none space-y-4">
+    <div className="owner-page-container w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-12 text-[#2B1409] font-sans select-none space-y-4 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:pt-3 lg:pb-3">
       {/* ── BREADCRUMB & HEADER ── */}
-      <div className="space-y-2.5">
+      <div className="space-y-3">
         <PageBreadcrumbTrail className="flex items-center gap-1.5 text-xs font-medium text-[#7D6252]">
           <button
             type="button"
@@ -464,116 +465,37 @@ export default function TableBillingPage() {
           <span className="font-extrabold text-[#2B1409]">Cashier Table Billing Desk</span>
         </PageBreadcrumbTrail>
 
-        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
-          <div className="flex items-start sm:items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#F59E0B] to-[#EA580C] text-white shadow-[0_6px_16px_rgba(234,88,12,0.28)] flex items-center justify-center shrink-0">
-              <Receipt className="w-6 h-6" />
-            </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="text-2xl sm:text-[26px] font-extrabold tracking-tight text-[#4A1D0A] leading-tight">
-                  Cashier Table Billing Desk
-                </h1>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E6F6EC] border border-[#C0E7CE] text-[#146C3B] text-xs font-bold shadow-2xs">
-                  <span className="w-2 h-2 rounded-full bg-[#16A34A] animate-pulse" />
-                  <span className="truncate max-w-[200px]">{activeBranch?.name || 'Cashier Desk'}</span>
-                </span>
-              </div>
-              <p className="text-xs sm:text-[13px] text-[#6F5444] font-medium mt-0.5">
-                Select a dining table to preview items and click <strong>Confirm Bill</strong> to proceed to checkout.
-              </p>
-            </div>
-          </div>
-
-          <PosHeaderMenu
-            items={[
-              { label: 'Counter Items Bill', to: '/pos/items', icon: ShoppingBag },
-              { label: 'Bill History', to: '/pos/history', icon: FileText },
-            ]}
-          />
-        </div>
+        <h1 className="sr-only">Table billing</h1>
+        <PosTopRow>
+          <PosStats loading={!loaded} items={[
+            ['To bill', `${occupiedList.length} table${occupiedList.length === 1 ? '' : 's'}`, occupiedList.length > 0 ? 'bg-[#FFF1D6] border-[#F5D6A7]' : undefined],
+            ['Unbilled', `₹${totalPendingBillAmount}`],
+            [`Today · ${recentInvoices.length} bill${recentInvoices.length === 1 ? '' : 's'}`, `₹${totalCollectedToday}`, 'bg-[#ECFBF1] border-[#D1EEDB]'],
+          ]} />
+        </PosTopRow>
       </div>
 
       {/* ── TOAST NOTIFICATION ── */}
-      {toastMessage && (
-        <div className="p-3.5 bg-[#15803D] text-white rounded-2xl flex items-center justify-center gap-2 text-xs font-bold shadow-md">
-          <CheckCircle2 className="w-4 h-4 shrink-0" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
-
-      {/* ── CASHIER METRICS BAR (3 Warm Cards) ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-        <div className="rounded-2xl bg-gradient-to-br from-[#FFFDF9] to-[#FDF2E7] border border-[#EFE0D0] px-4 py-3 flex items-center justify-between shadow-2xs">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#FCE5CE] text-[#B84A14] flex items-center justify-center shrink-0">
-              <UtensilsCrossed className="w-5 h-5" />
-            </div>
-            <div>
-              <span className="text-[11px] font-bold text-[#6E4932] block">Tables Dining (Unbilled)</span>
-              <span className="text-xl font-black text-[#3B1A0B] leading-tight">
-                {occupiedList.length} Table{occupiedList.length === 1 ? '' : 's'}
-              </span>
-            </div>
-          </div>
-          <span
-            className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${occupiedList.length > 0 ? 'bg-[#FFF1D6] text-[#B45309]' : 'bg-[#E5F7EC] text-[#15803D]'
-              }`}
-          >
-            {occupiedList.length > 0 ? 'Pending Bill' : 'All Clear'}
-          </span>
-        </div>
-
-        <div className="rounded-2xl bg-gradient-to-br from-[#FFFFFF] to-[#ECFBF1] border border-[#D1EEDB] px-4 py-3 flex items-center justify-between shadow-2xs">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#D7F5E1] text-[#15803D] flex items-center justify-center shrink-0">
-              <DollarSign className="w-5 h-5" />
-            </div>
-            <div>
-              <span className="text-[11px] font-bold text-[#1E4D31] block">Active Unbilled Amount</span>
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-xl font-black text-[#122B1C] leading-tight">₹{totalPendingBillAmount}</span>
-                <span className="text-[11px] font-semibold text-[#4B7A5D]">in queue</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="rounded-2xl bg-gradient-to-br from-[#FFFFFF] to-[#ECFBF1] border border-[#D1EEDB] px-4 py-3 flex items-center justify-between shadow-2xs">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#D7F5E1] text-[#15803D] flex items-center justify-center shrink-0">
-              <Receipt className="w-5 h-5" />
-            </div>
-            <div>
-              <span className="text-[11px] font-bold text-[#1E4D31] block">Today's Settlements</span>
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-xl font-black text-[#122B1C] leading-tight">₹{totalCollectedToday}</span>
-                <span className="text-[11px] font-bold text-[#15803D]">({recentInvoices.length} Bills)</span>
-              </div>
-            </div>
-          </div>
-          <TrendingUp className="w-5 h-5 text-[#16A34A] shrink-0" />
-        </div>
-      </div>
+      <Toast message={toastMessage} tone="info" raised />
 
       {/* ── TWO-COLUMN SPLIT CASHIER DESK LAYOUT ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start lg:min-h-[220px] lg:flex-1 lg:grid-rows-1 lg:items-stretch">
         {/* ════════ LEFT COLUMN (7 COLS): TABLES SELECTION GRID ════════ */}
-        <div className="lg:col-span-7 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 shadow-[0_4px_18px_rgba(74,35,15,0.04)] space-y-3.5">
+        <div className="lg:col-span-12 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 shadow-[0_4px_18px_rgba(74,35,15,0.04)] space-y-3.5 lg:flex lg:min-h-0 lg:flex-col lg:space-y-2 lg:p-2.5">
           {/* Quick Search + Filter Pills + View Toggle */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#F2E5D7]">
-            <div className="relative flex-1 min-w-[190px]">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#F2E5D7] lg:flex-nowrap lg:pb-2">
+            <div className="relative flex-1 min-w-[190px] lg:min-w-0">
               <Search className="w-3.5 h-3.5 text-[#8C6D5B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
-                placeholder="Search by table name, code (e.g. T-1, Table 3)..."
+                placeholder="Search table" aria-label="Search by table name or code"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full h-8 pl-8 pr-3 rounded-xl bg-[#FAF6F0] border border-[#E6D5C4] text-[11.5px] font-medium text-[#2B1409] placeholder-[#9C8171] focus:outline-none focus:bg-white focus:border-[#B85219] transition-colors"
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5 text-[11.5px] font-extrabold">
+            <div className="flex flex-wrap items-center gap-1.5 text-[11.5px] font-extrabold lg:shrink-0 lg:flex-nowrap lg:whitespace-nowrap">
               <button
                 type="button"
                 onClick={() => setFilterMode('ALL')}
@@ -609,26 +531,7 @@ export default function TableBillingPage() {
                 <span>Available {countSuffix(tables.length - occupiedList.length)}</span>
               </button>
 
-              <div className="inline-flex items-center p-0.5 rounded-xl bg-[#F5ECE2] border border-[#E5D3C1] min-h-8">
-                <button
-                  type="button"
-                  onClick={() => setViewMode('GRID')}
-                  className={`inline-flex items-center gap-1 px-2.5 h-full rounded-lg text-[11px] font-extrabold cursor-pointer ${viewMode === 'GRID' ? 'bg-[#7C360E] text-white shadow-2xs' : 'text-[#5A3419]'
-                    }`}
-                >
-                  <LayoutGrid className="w-3 h-3" />
-                  <span>Table View</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode('LIST')}
-                  className={`inline-flex items-center gap-1 px-2.5 h-full rounded-lg text-[11px] font-extrabold cursor-pointer ${viewMode === 'LIST' ? 'bg-[#7C360E] text-white shadow-2xs' : 'text-[#5A3419]'
-                    }`}
-                >
-                  <List className="w-3 h-3" />
-                  <span>List View</span>
-                </button>
-              </div>
+              <ViewSwitch value={viewMode} onChange={setViewMode} />
             </div>
           </div>
 
@@ -661,12 +564,16 @@ export default function TableBillingPage() {
                 <span>Go to Table Management</span>
               </button>
             </div>
+          ) : !loaded ? (
+            <div role="status" aria-label="Loading tables" className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7 gap-3">
+              {Array.from({ length: 7 }, (_, index) => <Skeleton key={index} className="h-[214px] rounded-2xl bg-slate-200/70 lg:h-[178px]" />)}
+            </div>
           ) : filteredTables.length === 0 ? (
             <div className="bg-[#FAF4EC]/55 border border-[#EFE2D3] rounded-2xl p-8 text-center text-[#7D6252] text-xs font-semibold">
               No tables found matching your search or filter.
             </div>
           ) : viewMode === 'LIST' ? (
-            <div className="overflow-x-auto max-h-[440px] overflow-y-auto rounded-xl border border-[#F2E5D7]">
+            <div className="overflow-x-auto max-h-[440px] overflow-y-auto lg:max-h-none lg:min-h-0 lg:flex-1 rounded-xl border border-[#F2E5D7]">
               <table className="w-full text-left border-collapse text-xs">
                 <thead className="sticky top-0 bg-[#F9EDE0] text-[#5C2B10] font-extrabold">
                   <tr>
@@ -714,7 +621,7 @@ export default function TableBillingPage() {
             </div>
           ) : (
             <div
-              className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 max-h-[472px] overflow-y-auto overscroll-contain scroll-smooth pr-1"
+              className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7 gap-3 max-h-[472px] overflow-y-auto overscroll-contain scroll-smooth pr-1 lg:max-h-none lg:min-h-0 lg:flex-1 lg:content-start"
               style={{ scrollbarWidth: 'thin', scrollbarColor: 'var(--cafe-accent, #111111) var(--cafe-page-bg, #F6F7F8)' }}
             >
               {filteredTables.map((table) => {
@@ -730,21 +637,29 @@ export default function TableBillingPage() {
                   <div
                     key={table.id}
                     onClick={() => setSelectedTable(table)}
-                    className={`rounded-2xl p-3 border-2 transition-all cursor-pointer flex flex-col justify-between ${isSelected
-                        ? 'bg-[#FFF6E8] border-[#E29547] shadow-[0_8px_20px_rgba(194,98,10,0.14)]'
-                        : isOccupied
-                          ? 'bg-[#FFFDFB] border-[#F6D6A8] hover:border-[#EA580C]'
-                          : 'bg-[#FFFDFB] border-[#EFE2D3] hover:border-[#C89F7E]'
-                      }`}
+                    className={`rounded-2xl border p-2 backdrop-blur-xl transition-all cursor-pointer flex flex-col justify-between bg-gradient-to-br shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_24px_rgba(15,23,42,0.08)] hover:-translate-y-0.5 ${isOccupied
+                        ? 'from-amber-100/80 via-white/50 to-amber-50/70 border-amber-200'
+                        : 'from-emerald-100/70 via-white/50 to-slate-50/70 border-emerald-100'
+                      } ${isSelected ? 'ring-2 ring-inset ring-slate-900' : ''}`}
                   >
-                    <div className="flex items-center justify-end">
-                      <span className="inline-flex items-center gap-1 text-[10.5px] font-extrabold text-[#5A3419] bg-[#FAF3EB] px-2 py-0.5 rounded-lg border border-[#EAD7C4]">
-                        <Users className="w-3 h-3 text-[#8B3E12]" />
+                    <div className="flex items-center justify-between gap-1">
+                      <span
+                        className={`inline-flex items-center gap-1.5 whitespace-nowrap px-2 py-0.5 rounded-full text-[10.5px] font-extrabold border ${isOccupied
+                            ? 'bg-[#FFF1D6] border-[#F6D69C] text-[#B45309]'
+                            : 'bg-[#E5F7EC] border-[#BBE8CC] text-[#15803D]'
+                          }`}
+                      >
+                        <span className={`w-1.5 h-1.5 rounded-full ${isOccupied ? 'bg-[#EA580C]' : 'bg-[#16A34A]'}`} />
+                        <span>{isOccupied ? 'Needs Bill' : 'Available'}</span>
+                      </span>
+                      <span className="ml-auto inline-flex items-center gap-1 text-[10.5px] font-extrabold text-slate-700">
+                        <Users className="w-3 h-3" />
                         <span>{table.seats}</span>
                       </span>
+                      <TableActions table={table} tables={tables} mayTakeOrder={canTakeOrder} onSeat={setShareTarget} onChanged={loadData} onMessage={showToast} />
                     </div>
 
-                    <div className="my-1">
+                    <div className="my-1 lg:my-0 lg:[&_svg]:h-[104px] lg:[&_svg]:w-[104px]">
                       <BillingTableSvg
                         id={table.id}
                         code={displayCode}
@@ -754,19 +669,7 @@ export default function TableBillingPage() {
                       />
                     </div>
 
-                    <div className="flex justify-center my-1.5">
-                      <span
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold border ${isOccupied
-                            ? 'bg-[#FFF1D6] border-[#F6D69C] text-[#B45309]'
-                            : 'bg-[#E5F7EC] border-[#BBE8CC] text-[#15803D]'
-                          }`}
-                      >
-                        <span className={`w-1.5 h-1.5 rounded-full ${isOccupied ? 'bg-[#EA580C]' : 'bg-[#16A34A]'}`} />
-                        <span>{isOccupied ? 'Needs Bill' : 'Available'}</span>
-                      </span>
-                    </div>
-
-                    <div className="pt-2 border-t border-[#F2E5D7] flex items-center justify-between text-[11px] font-extrabold">
+                    <div className="pt-2 flex min-h-10 items-center lg:min-h-8 lg:pt-0 justify-between text-[11px] font-extrabold">
                       {hasOrder ? (
                         <>
                           <span className="text-[#2B1409] font-mono font-black text-xs">₹{billTotal}</span>
@@ -776,12 +679,12 @@ export default function TableBillingPage() {
                         <button
                           type="button"
                           onClick={(event) => { event.stopPropagation(); navigate(`/restaurant/tables/${table.id}/order`); }}
-                          className="flex h-8 w-full items-center justify-center gap-1 rounded-lg border border-slate-300 bg-white text-slate-800 hover:bg-slate-100"
+                          className="mx-auto flex h-8 items-center justify-center gap-1 rounded-full bg-slate-900 px-3.5 text-white hover:bg-slate-700"
                         >
                           <Plus className="w-3.5 h-3.5" />Take order
                         </button>
                       ) : (
-                        <span className="text-[#9C8171]">No bill</span>
+                        <span className="mx-auto text-[#9C8171]">No bill</span>
                       )}
                     </div>
                   </div>
@@ -791,182 +694,33 @@ export default function TableBillingPage() {
           )}
         </div>
 
-        {/* ════════ RIGHT COLUMN (5 COLS): CASHIER TERMINAL ════════ */}
-        <div className="lg:col-span-5">
-          <div className="bg-[#FFFDFB] border border-[#EFE2D3] rounded-2xl overflow-hidden shadow-[0_6px_22px_rgba(74,35,15,0.06)] sticky top-6">
-            {/* Dark Espresso Terminal Header */}
-            <div className="bg-gradient-to-r from-[#5B270E] to-[#3B1707] px-4 py-3 text-white flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
-                  <Receipt className="w-4 h-4 text-[#FDE68A]" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-extrabold leading-tight">Cashier Terminal</h3>
-                  <span className="text-[10.5px] text-white/75 font-medium block">Table Billing & Checkout</span>
-                </div>
-              </div>
-
-              {selectedTable && (
-                <span className="px-2.5 py-1 rounded-full bg-[#15803D] text-white text-[10.5px] font-extrabold">
-                  {selectedTable.code || selectedTable.name} • {selectedTable.area || 'Floor'}
-                </span>
-              )}
-            </div>
-
-            <div className="p-4 space-y-3.5">
-
-              {/* Table Order Breakdown */}
-              {selectedTable?.activeOrder && selectedTable.activeOrder.items?.length > 0 ? (
-                <div className="space-y-4">
-                  {/* Meta details */}
-                  <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-3 flex items-center justify-between text-xs">
-                    <div>
-                      <span className="text-slate-400 text-[10px] block uppercase font-bold">KOT Ticket</span>
-                      <span className="font-mono font-extrabold text-slate-900">
-                        {selectedTable.activeOrder.kotId}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-slate-400 text-[10px] block uppercase font-bold">Seated Time</span>
-                      <span className="font-bold text-slate-800">
-                        {selectedTable.activeOrder.time || '12:30 PM'}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-slate-400 text-[10px] block uppercase font-bold">Guests</span>
-                      <span className="font-bold text-slate-800">
-                        {selectedTable.activeOrder.guestCount || selectedTable.seats} Guests
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Customer Info (from App User account or phone) */}
-                  {selectedTable.activeOrder.customerName && selectedTable.activeOrder.customerName !== 'Walk-in Guest' && (
-                    <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl px-3 py-2 flex items-center justify-between text-xs">
-                      <span className="text-emerald-900 font-extrabold flex items-center gap-1.5">
-                        <User className="w-3.5 h-3.5 text-emerald-700" />
-                        <span>Customer: {selectedTable.activeOrder.customerName}</span>
-                      </span>
-                      {selectedTable.activeOrder.customerPhone && (
-                        <span className="font-mono text-emerald-800 text-[11px] font-semibold">
-                          {selectedTable.activeOrder.customerPhone}
-                        </span>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Items List */}
-                  <div className="space-y-2 max-h-40 overflow-y-auto pr-1 scrollbar-thin">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                      Ordered Dishes ({selectedTable.activeOrder.items.length})
-                    </span>
-
-                    {selectedTable.activeOrder.items.map((it, idx) => (
-                      <div
-                        key={idx}
-                        className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between text-xs font-semibold"
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span className="w-5 h-5 rounded bg-emerald-100 text-emerald-900 font-black text-[11px] flex items-center justify-center shrink-0">
-                            {it.qty}×
-                          </span>
-                          <span className="font-extrabold text-slate-900 truncate">{it.name}</span>
-                        </div>
-                        <span className="font-mono font-bold text-slate-900 shrink-0">
-                          ₹{it.price * it.qty}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-
-                  <BusinessGstSummary settings={businessGst} />
-
-                  {/* Subtotal, Coupon Discount & Dynamic GST */}
-                  {(() => {
-                    const {
-                      subtotal: previewSubtotal,
-                      discountAmount: previewDiscount,
-                      couponCode: previewCoupon,
-                      tax: previewTax,
-                      total: previewTotal,
-                    } = resolveTableOrderBillSummary(selectedTable.activeOrder, businessGst);
-
-                    return (
-                      <div className="pt-3 border-t border-slate-200 space-y-1.5 text-xs">
-                        <div className="flex justify-between text-slate-500">
-                          <span>Subtotal:</span>
-                          <span className="font-bold text-slate-800 font-mono">
-                            ₹{previewSubtotal.toFixed(2)}
-                          </span>
-                        </div>
-                        {previewDiscount > 0 && (
-                          <div className="flex justify-between text-emerald-700 font-bold">
-                            <span>Discount{previewCoupon ? ` (${previewCoupon})` : ''}:</span>
-                            <span className="font-mono">-₹{previewDiscount.toFixed(2)}</span>
-                          </div>
-                        )}
-                        <div className="flex justify-between text-slate-500">
-                          <span>GST ({gstRate}%{businessGst.priceIncludesTax ? ", included" : ""}):</span>
-                          <span className="font-bold text-slate-800 font-mono">
-                            ₹{previewTax.toFixed(2)}
-                          </span>
-                        </div>
-                        <div className="flex justify-between text-lg font-black text-slate-900 pt-2 border-t border-slate-100">
-                          <span>Total Bill Due:</span>
-                          <span className="font-mono text-emerald-700 text-xl">
-                            ₹{previewTotal.toFixed(2)}
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })()}
-
-                  {canShareTable(selectedTable) && (
-                    <button type="button" onClick={() => setShareTarget(selectedTable)} className="flex w-full items-center justify-center gap-2 rounded-2xl border border-slate-300 bg-white py-2.5 text-xs font-bold text-slate-800">
-                      <Users className="w-4 h-4" />Seat another group
-                    </button>
-                  )}
-
-                  {/* ── BIG BUTTON: CONFIRM BILL ── */}
-                  <button
-                    onClick={() => handleConfirmBill(selectedTable)}
-                    className="w-full py-3.5 bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white font-black text-sm rounded-2xl shadow-sm flex items-center justify-center gap-2 transition-all transform active:scale-98 tracking-wide uppercase"
-                  >
-                    <Receipt className="w-4 h-4 stroke-[2.5]" />
-                    <span>Confirm Bill →</span>
-                  </button>
-                </div>
-              ) : (
-                /* Nothing to bill on the selected table: show every table that is waiting. */
-                <div className="space-y-2">
-                  <p className="text-xs font-bold text-slate-500">
-                    {tablesToBill.length ? `Tables to bill (${tablesToBill.length})` : 'No table is waiting for a bill.'}
-                  </p>
-                  <ul className="max-h-[420px] space-y-2 overflow-y-auto">
-                    {tablesToBill.map((table) => (
-                      <li key={table.id} className="flex items-center gap-2 rounded-xl border border-slate-200 p-2">
-                        <button type="button" onClick={() => setSelectedTable(table)} className="min-w-0 flex-1 text-left">
-                          <span className="block truncate text-sm font-extrabold text-slate-900">
-                            {table.name}
-                            {table.billRequestedAt && <span className="ml-1.5 rounded-full bg-rose-600 px-2 py-0.5 text-[10px] text-white">Bill requested</span>}
-                          </span>
-                          <span className="block text-[11px] text-slate-500">{table.area} · {table.activeOrder.items.length} item{table.activeOrder.items.length === 1 ? '' : 's'}</span>
-                        </button>
-                        <span className="font-mono text-sm font-black text-slate-900">₹{resolveTableOrderBillSummary(table.activeOrder, businessGst).total.toFixed(2)}</span>
-                        <button type="button" onClick={() => handleConfirmBill(table)} className="h-10 shrink-0 rounded-xl bg-emerald-700 px-3 text-xs font-extrabold text-white hover:bg-emerald-800">Bill</button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
       </div>
+
+      {selectedTable?.activeOrder?.items?.length > 0 && (() => {
+        const { total } = resolveTableOrderBillSummary(selectedTable.activeOrder, businessGst);
+        const count = selectedTable.activeOrder.items.reduce((sum, item) => sum + Number(item.qty || 0), 0);
+        return (
+          <div className="sticky bottom-0 z-10 flex shrink-0 flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-2 pl-4 shadow-md">
+            <p className="min-w-0 flex-1 truncate text-sm font-extrabold text-slate-900">
+              {selectedTable.name}
+              <span className="ml-2 text-xs font-semibold text-slate-500">{count} item{count === 1 ? '' : 's'}</span>
+            </p>
+            <span className="font-mono text-xl font-black text-slate-900">₹{total.toFixed(2)}</span>
+            {canShareTable(selectedTable) && (
+              <button type="button" onClick={() => setShareTarget(selectedTable)} className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800">
+                <Users className="w-4 h-4" />Seat group
+              </button>
+            )}
+            <button type="button" onClick={() => handleConfirmBill(selectedTable)} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-6 text-sm font-black uppercase tracking-wide text-white hover:bg-emerald-800 max-sm:w-full">
+              <Receipt className="w-4 h-4 stroke-[2.5]" />Confirm Bill →
+            </button>
+          </div>
+        );
+      })()}
 
       {/* ── RECENT SETTLED BILLS QUICK STRIP (CASHIER HISTORY) ── */}
       {recentInvoices.length > 0 && (
-        <div className="mt-8 bg-white border border-slate-200/90 rounded-3xl p-5 sm:p-6 shadow-xs">
+        <div className="mt-8 bg-white border border-slate-200/90 rounded-3xl p-5 sm:p-6 shadow-xs lg:hidden">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <CheckCircle2 className="w-5 h-5 text-emerald-700" />

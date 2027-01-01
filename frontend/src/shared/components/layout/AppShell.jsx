@@ -1,7 +1,8 @@
 import BusinessNotificationHost from '@/shared/notifications/BusinessNotificationHost';
+import { Skeleton } from '@/shared/components/ui/LoadingSkeleton';
 import { notificationOwnerKey } from '@/shared/notifications/businessNotificationStore';
 import { staffCanNavigate, staffLanding } from '@/shared/auth/staffAccess';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { Suspense, useState, useEffect, useRef } from 'react';
 import { Outlet, useLocation, Navigate } from 'react-router-dom';
 import AppSidebar from './AppSidebar';
 import AppTopNav from './AppTopNav';
@@ -288,11 +289,13 @@ export default function AppShell() {
 
   if (isCafeTopNavLayout && navbarPosition === 'top') {
     const isFixedPosViewport = pathname === '/pos/terminal' || pathname === '/pos/counter';
+    // Table and takeaway billing fill a laptop screen exactly; their columns scroll on their own.
+    const fitsScreen = pathname === '/pos/tables' || pathname === '/pos/items' || pathname === '/pos/bill' || pathname === '/restaurant/tables' || pathname === '/cafe/tables' || pathname === '/restaurant/live-orders' || pathname === '/cafe/live-orders';
     return (
       <div
         ref={shellRef}
-        className={`cafe-themed-shell font-sans antialiased flex flex-col ${isCafePanel ? 'max-xl:pb-16 ' : ''}${isFixedPosViewport ? 'h-screen max-h-screen overflow-hidden' : 'min-h-screen'
-          }`}
+        className={`cafe-themed-shell font-sans antialiased flex flex-col ${isCafePanel ? 'max-lg:pb-16 ' : ''}${isFixedPosViewport ? 'h-screen max-h-screen overflow-hidden' : 'min-h-screen'
+          }${fitsScreen ? ' lg:h-screen lg:overflow-hidden' : ''}`}
         style={{
           backgroundColor: 'var(--cafe-page-bg, #F6F7F8)',
           color: 'var(--cafe-text, #0D0D0D)',
@@ -311,7 +314,7 @@ export default function AppShell() {
               ? 'p-0 overflow-hidden'
               : pathname.startsWith('/pos/') || pathname.startsWith('/billing/')
                 ? 'p-0 overflow-y-auto overflow-x-clip'
-                : 'px-3 sm:px-5 lg:px-6 xl:px-8 py-4 md:py-5 lg:py-6 overflow-x-clip'
+                : `px-3 sm:px-5 lg:px-6 xl:px-8 py-4 md:py-5 overflow-x-clip ${fitsScreen ? 'lg:py-3' : 'lg:py-6'}`
             }`}
         >
           <div
@@ -319,27 +322,29 @@ export default function AppShell() {
               isFixedPosViewport
                 ? 'w-full flex-1 min-h-0 flex flex-col overflow-hidden'
                 : pathname.startsWith('/pos/') || pathname.startsWith('/billing/')
-                  ? 'w-full h-full'
-                  : 'max-w-[1640px] w-full mx-auto'
+                  ? `w-full h-full ${fitsScreen ? 'lg:flex lg:flex-col lg:min-h-0' : ''}`
+                  : `max-w-[1640px] w-full mx-auto ${fitsScreen ? 'lg:flex lg:min-h-0 lg:flex-1 lg:flex-col' : ''}`
             }
           >
             {showBusinessBreadcrumbs && !pathname.endsWith('/lane-chat') && <BusinessBreadcrumbs category={activeCategory} className={pathname.startsWith('/pos/') || pathname.startsWith('/billing/') ? 'mx-3 mt-4 sm:mx-5 lg:mx-6' : ''} />}
-            <Outlet
-              context={{
-                hasOwnerBreadcrumbs: showBusinessBreadcrumbs,
-                onOpenCommand: () => setCommandOpen(true),
-                onOpenNotifications: () => setNotificationsOpen(true),
-              }}
-            />
+            <Suspense fallback={<div role="status" aria-label="Loading page" className="space-y-3 p-4"><Skeleton className="h-12 w-full rounded-xl" /><Skeleton className="h-64 w-full rounded-2xl" /></div>}>
+              <Outlet
+                context={{
+                  hasOwnerBreadcrumbs: showBusinessBreadcrumbs,
+                  onOpenCommand: () => setCommandOpen(true),
+                  onOpenNotifications: () => setNotificationsOpen(true),
+                }}
+              />
+            </Suspense>
           </div>
         </main>
 
-        <BusinessIdFooter compact={isFixedPosViewport} />
+        <BusinessIdFooter compact={isFixedPosViewport || fitsScreen} />
 
         <CommandPalette isOpen={commandOpen} onClose={() => setCommandOpen(false)} />
         <BusinessNotificationHost scope={notificationScope} panelOpen={notificationsOpen} />
         <NotificationsPanel isOpen={notificationsOpen} onClose={() => setNotificationsOpen(false)} />
-        {isCafePanel && <FloatingChatButton className="!bottom-20 xl:hidden" />}
+        {isCafePanel && <FloatingChatButton className="!bottom-20 lg:hidden" />}
         {typeof window !== 'undefined' && !window.location.search.includes('themePreview=1') && <DevToolbar />}
       </div>
     );

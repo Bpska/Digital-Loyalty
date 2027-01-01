@@ -1,4 +1,5 @@
 import { countSuffix } from '@/shared/utils/countDisplay';
+import PosSwitch, { FLOOR_LINKS } from '@/modules/pos/components/PosSwitch';
 import PageBreadcrumbTrail from '@/shared/components/layout/PageBreadcrumbTrail';
 import React, { useEffect, useState, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -89,21 +90,6 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders' }) 
   const [searchQuery, setSearchQuery] = useState('');
   const [lastSyncTime, setLastSyncTime] = useState(new Date());
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
-
-  useEffect(() => {
-    if (!headerMenuOpen) return;
-    const close = () => setHeaderMenuOpen(false);
-    const onKey = (e) => {
-      if (e.key === 'Escape') close();
-    };
-    window.addEventListener('click', close);
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('click', close);
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [headerMenuOpen]);
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
@@ -221,11 +207,11 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders' }) 
       className={`${
         isFullscreen
           ? 'fixed inset-0 z-50 bg-[#FAF4EC] p-4 sm:p-6 overflow-y-auto'
-          : 'w-full pb-12'
-      } text-[#2B1409] font-sans select-none space-y-4`}
+          : 'w-full pb-6 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:pb-0'
+      } text-[#2B1409] font-sans select-none space-y-3`}
     >
       {/* ── ROW 1: BREADCRUMB & HERO ACTION HEADER ── */}
-      <div className="sticky top-[var(--owner-sticky-top,0px)] z-20 -mx-1 px-1 pt-2 pb-3 bg-[var(--cafe-page-bg,#F6F7F8)]/95 backdrop-blur-sm border-b border-[#EFE2D3]/80 space-y-2.5">
+      <div className="shrink-0 space-y-2.5">
         <PageBreadcrumbTrail className="flex items-center gap-1.5 text-xs font-medium text-[#7D6252]">
           <Link
             to="/restaurant/dashboard"
@@ -247,113 +233,106 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders' }) 
           </span>
         </PageBreadcrumbTrail>
 
-        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
-          {/* Left Title + Outlet Badge */}
-          <div className="flex items-start sm:items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#F59E0B] to-[#EA580C] text-white shadow-[0_6px_16px_rgba(234,88,12,0.28)] flex items-center justify-center shrink-0">
-              <Radio className="w-6 h-6" />
+        <h1 className="sr-only">{title.replace('Caf?', 'Café')}</h1>
+        <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
+      <div className="order-last grid w-full grid-cols-2 gap-2 sm:grid-cols-4 lg:order-none lg:w-auto lg:min-w-0 lg:flex-1">
+        {/* 1. Active KOTs */}
+        <button
+          type="button"
+          onClick={() => setStatusFilter('ALL')}
+          className={`text-left rounded-2xl bg-gradient-to-br from-[#FFFDF9] to-[#FDF2E7] border min-w-0 px-2.5 py-1.5 flex items-center justify-between shadow-2xs cursor-pointer hover:-translate-y-0.5 hover:shadow-sm transition-all ${
+            statusFilter === 'ALL' ? 'border-[#D98245] ring-1 ring-[#D98245]/25' : 'border-[#EFE0D0]'
+          }`}
+        >
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="w-8 h-8 rounded-lg lg:max-xl:hidden bg-[#FCE5CE] text-[#B84A14] flex items-center justify-center shrink-0">
+              <ChefHat className="w-5 h-5" />
             </div>
             <div>
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="text-2xl sm:text-[26px] font-extrabold tracking-tight text-[#4A1D0A] leading-tight">
-                  {title.replace('Caf?', 'Café')}
-                </h1>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E6F6EC] border border-[#C0E7CE] text-[#146C3B] text-xs font-bold shadow-2xs">
-                  <span className="w-2 h-2 rounded-full bg-[#16A34A] animate-pulse" />
-                  <span className="truncate max-w-[200px]">{activeBranch?.name || 'Café Floor'}</span>
-                </span>
+              <div className="text-[11px] font-bold text-[#6E4932]">Active KOTs</div>
+              <div className="text-lg font-black text-[#3B1A0B] leading-tight">
+                {activeTickets.length}
               </div>
-              <p className="text-xs sm:text-[13px] text-[#6F5444] font-medium mt-0.5">
-                Every order and where it is: new, cooking, ready or served.
-              </p>
             </div>
           </div>
+        </button>
+
+        {/* 2. Incoming / New */}
+        <button
+          type="button"
+          onClick={() => setStatusFilter((s) => (s === 'NEW' ? 'ALL' : 'NEW'))}
+          className={`text-left rounded-2xl bg-gradient-to-br from-[#FFFFFF] to-[#EFF6FF] border min-w-0 px-2.5 py-1.5 flex items-center justify-between shadow-2xs cursor-pointer hover:-translate-y-0.5 hover:shadow-sm transition-all ${
+            statusFilter === 'NEW' ? 'border-[#0284C7] ring-2 ring-[#0284C7]/20' : 'border-[#D4E6FA]'
+          }`}
+        >
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="w-8 h-8 rounded-lg lg:max-xl:hidden bg-[#DCEEFF] text-[#0369A1] flex items-center justify-center shrink-0">
+              <Bell className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="text-[11px] font-bold text-[#1E4B6E]">Incoming / New</div>
+              <div className="text-lg font-black text-[#0F2940] leading-tight">
+                {newTickets.length}
+              </div>
+            </div>
+          </div>
+          <span className="w-2.5 h-2.5 rounded-full bg-[#0284C7] animate-pulse shrink-0" />
+        </button>
+
+        {/* 3. Kitchen Preparing */}
+        <button
+          type="button"
+          onClick={() => setStatusFilter((s) => (s === 'PREPARING' ? 'ALL' : 'PREPARING'))}
+          className={`text-left rounded-2xl bg-gradient-to-br from-[#FFFFFF] to-[#FFF6E5] border min-w-0 px-2.5 py-1.5 flex items-center justify-between shadow-2xs cursor-pointer hover:-translate-y-0.5 hover:shadow-sm transition-all ${
+            statusFilter === 'PREPARING' ? 'border-[#EA580C] ring-2 ring-[#EA580C]/20' : 'border-[#F5E1BA]'
+          }`}
+        >
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="w-8 h-8 rounded-lg lg:max-xl:hidden bg-[#FDE7C2] text-[#C2520A] flex items-center justify-center shrink-0">
+              <Clock className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="text-[11px] font-bold text-[#6E4418]">Kitchen Preparing</div>
+              <div className="text-lg font-black text-[#3B1A0B] leading-tight">
+                {prepTickets.length}
+              </div>
+            </div>
+          </div>
+          <span className="w-2.5 h-2.5 rounded-full bg-[#EA580C] shrink-0" />
+        </button>
+
+        {/* 4. Ready for Service */}
+        <button
+          type="button"
+          onClick={() => setStatusFilter((s) => (s === 'READY' ? 'ALL' : 'READY'))}
+          className={`text-left rounded-2xl bg-gradient-to-br from-[#FFFFFF] to-[#ECFBF1] border min-w-0 px-2.5 py-1.5 flex items-center justify-between shadow-2xs cursor-pointer hover:-translate-y-0.5 hover:shadow-sm transition-all ${
+            statusFilter === 'READY' ? 'border-[#16A34A] ring-2 ring-[#16A34A]/20' : 'border-[#D1EEDB]'
+          }`}
+        >
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="w-8 h-8 rounded-lg lg:max-xl:hidden bg-[#D7F5E1] text-[#15803D] flex items-center justify-center shrink-0">
+              <CheckCircle2 className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="text-[11px] font-bold text-[#1E4D31]">Ready for Service</div>
+              <div className="text-lg font-black text-[#122B1C] leading-tight">
+                {readyTickets.length}
+              </div>
+            </div>
+          </div>
+          <span className="w-2.5 h-2.5 rounded-full bg-[#16A34A] shrink-0" />
+        </button>
+      </div>
 
           {/* Right Top Action Bar: Primary "Table Floor" + Compact "Menu" Button */}
           <div
-            className="relative flex flex-wrap items-center gap-1.5 self-start xl:self-center"
+            className="relative ml-auto flex flex-wrap items-center gap-1.5 lg:shrink-0 lg:flex-nowrap"
             onClick={(e) => e.stopPropagation()}
           >
-            <Link
-              to="/restaurant/tables"
-              className="h-8 px-3 rounded-xl bg-gradient-to-r from-[#8B3E12] to-[#6E2E0B] hover:from-[#7A350E] hover:to-[#592306] text-white text-[11.5px] font-extrabold shadow-xs inline-flex items-center gap-1.5 transition-all"
-            >
-              <UtensilsCrossed className="w-3.5 h-3.5" />
-              <span>Table Floor</span>
-            </Link>
-
-            <button
-              type="button"
-              onClick={() => setHeaderMenuOpen((v) => !v)}
-              className={`h-8 px-2.5 rounded-xl border text-[11.5px] font-extrabold inline-flex items-center gap-1.5 transition-all cursor-pointer ${
-                headerMenuOpen
-                  ? 'bg-[#FFF3E4] border-[#C87941] text-[#6E2E0B] shadow-2xs'
-                  : 'bg-[#FFFDFB] hover:bg-[#FFF3E6] border-[#E5D2C0] text-[#4A200D] shadow-2xs'
-              }`}
-              title="Open kitchen & POS menu"
-            >
-              <List className="w-3.5 h-3.5 text-[#8B3E12]" />
-              <span>Menu</span>
-              <ChevronDown
-                className={`w-3 h-3 text-[#7D5E49] transition-transform duration-150 ${
-                  headerMenuOpen ? 'rotate-180' : ''
-                }`}
-              />
+            <button type="button" onClick={toggleFullscreen} aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'} title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'} className="inline-flex h-11 !min-h-0 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-100 lg:h-9">
+              {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
             </button>
-
-            {headerMenuOpen && (
-              <div className="absolute right-0 top-[calc(100%+6px)] z-40 w-52 rounded-2xl bg-[#FFFDFB] border border-[#E6D3C1] shadow-[0_14px_34px_rgba(45,20,7,0.16)] p-1.5 space-y-1">
-                <Link
-                  to="/pos/tables"
-                  onClick={() => setHeaderMenuOpen(false)}
-                  className="w-full h-8 px-2.5 rounded-xl bg-[#FDF2E6] hover:bg-[#F9E3CC] text-[#7A350E] text-[11.5px] font-extrabold flex items-center gap-2 transition-colors"
-                >
-                  <Receipt className="w-3.5 h-3.5 text-[#8B3E12] shrink-0" />
-                  <span className="truncate">Table Billing Desk</span>
-                </Link>
-
-                <Link
-                  to="/pos/items"
-                  onClick={() => setHeaderMenuOpen(false)}
-                  className="w-full h-8 px-2.5 rounded-xl hover:bg-[#FAF1E6] text-[#3B1A0B] text-[11.5px] font-extrabold flex items-center gap-2 transition-colors"
-                >
-                  <ShoppingBag className="w-3.5 h-3.5 text-[#8B3E12] shrink-0" />
-                  <span className="truncate">Counter POS</span>
-                </Link>
-
-                {can('kds') && (
-                <Link
-                  to="/restaurant/kds"
-                  onClick={() => setHeaderMenuOpen(false)}
-                  className="w-full h-8 px-2.5 rounded-xl hover:bg-[#FAF1E6] text-[#3B1A0B] text-[11.5px] font-extrabold flex items-center gap-2 transition-colors"
-                >
-                  <ChefHat className="w-3.5 h-3.5 text-[#8B3E12] shrink-0" />
-                  <span className="truncate">Kitchen KDS</span>
-                </Link>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setHeaderMenuOpen(false);
-                    toggleFullscreen();
-                  }}
-                  className="w-full h-8 px-2.5 rounded-xl hover:bg-[#FAF1E6] text-[#3B1A0B] text-[11.5px] font-extrabold flex items-center gap-2 transition-colors cursor-pointer text-left"
-                >
-                  {isFullscreen ? (
-                    <Minimize2 className="w-3.5 h-3.5 text-[#8B3E12] shrink-0" />
-                  ) : (
-                    <Maximize2 className="w-3.5 h-3.5 text-[#8B3E12] shrink-0" />
-                  )}
-                  <span>{isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}</span>
-                </button>
-
-                <div className="px-2.5 py-1.5 border-t border-[#F2E5D7] flex items-center gap-1.5 text-[10.5px] font-bold text-[#7D6252]">
-                  <RefreshCw className="w-3 h-3 text-[#16A34A] animate-spin shrink-0" />
-                  <span>Auto-sync every 3s</span>
-                </div>
-              </div>
-            )}
+            <PosSwitch links={FLOOR_LINKS} current={window.location.pathname.endsWith('/tables') ? '/restaurant/tables' : window.location.pathname.endsWith('/kds') ? '/restaurant/kds' : '/restaurant/live-orders'} />
           </div>
         </div>
       </div>
@@ -378,100 +357,10 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders' }) 
         </div>
       )}
 
-      {/* ── ROW 2: 4 LIVE KPI SUMMARY CARDS (Matching Table Management) ── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {/* 1. Active KOTs */}
-        <button
-          type="button"
-          onClick={() => setStatusFilter('ALL')}
-          className={`text-left rounded-2xl bg-gradient-to-br from-[#FFFDF9] to-[#FDF2E7] border px-3.5 py-2.5 flex items-center justify-between shadow-2xs cursor-pointer hover:-translate-y-0.5 hover:shadow-sm transition-all ${
-            statusFilter === 'ALL' ? 'border-[#D98245] ring-1 ring-[#D98245]/25' : 'border-[#EFE0D0]'
-          }`}
-        >
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[#FCE5CE] text-[#B84A14] flex items-center justify-center shrink-0">
-              <ChefHat className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="text-[11px] font-bold text-[#6E4932]">Active KOTs</div>
-              <div className="text-xl font-black text-[#3B1A0B] leading-tight">
-                {activeTickets.length}
-              </div>
-            </div>
-          </div>
-        </button>
-
-        {/* 2. Incoming / New */}
-        <button
-          type="button"
-          onClick={() => setStatusFilter((s) => (s === 'NEW' ? 'ALL' : 'NEW'))}
-          className={`text-left rounded-2xl bg-gradient-to-br from-[#FFFFFF] to-[#EFF6FF] border px-3.5 py-2.5 flex items-center justify-between shadow-2xs cursor-pointer hover:-translate-y-0.5 hover:shadow-sm transition-all ${
-            statusFilter === 'NEW' ? 'border-[#0284C7] ring-2 ring-[#0284C7]/20' : 'border-[#D4E6FA]'
-          }`}
-        >
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[#DCEEFF] text-[#0369A1] flex items-center justify-center shrink-0">
-              <Bell className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="text-[11px] font-bold text-[#1E4B6E]">Incoming / New</div>
-              <div className="text-xl font-black text-[#0F2940] leading-tight">
-                {newTickets.length}
-              </div>
-            </div>
-          </div>
-          <span className="w-2.5 h-2.5 rounded-full bg-[#0284C7] animate-pulse shrink-0" />
-        </button>
-
-        {/* 3. Kitchen Preparing */}
-        <button
-          type="button"
-          onClick={() => setStatusFilter((s) => (s === 'PREPARING' ? 'ALL' : 'PREPARING'))}
-          className={`text-left rounded-2xl bg-gradient-to-br from-[#FFFFFF] to-[#FFF6E5] border px-3.5 py-2.5 flex items-center justify-between shadow-2xs cursor-pointer hover:-translate-y-0.5 hover:shadow-sm transition-all ${
-            statusFilter === 'PREPARING' ? 'border-[#EA580C] ring-2 ring-[#EA580C]/20' : 'border-[#F5E1BA]'
-          }`}
-        >
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[#FDE7C2] text-[#C2520A] flex items-center justify-center shrink-0">
-              <Clock className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="text-[11px] font-bold text-[#6E4418]">Kitchen Preparing</div>
-              <div className="text-xl font-black text-[#3B1A0B] leading-tight">
-                {prepTickets.length}
-              </div>
-            </div>
-          </div>
-          <span className="w-2.5 h-2.5 rounded-full bg-[#EA580C] shrink-0" />
-        </button>
-
-        {/* 4. Ready for Service */}
-        <button
-          type="button"
-          onClick={() => setStatusFilter((s) => (s === 'READY' ? 'ALL' : 'READY'))}
-          className={`text-left rounded-2xl bg-gradient-to-br from-[#FFFFFF] to-[#ECFBF1] border px-3.5 py-2.5 flex items-center justify-between shadow-2xs cursor-pointer hover:-translate-y-0.5 hover:shadow-sm transition-all ${
-            statusFilter === 'READY' ? 'border-[#16A34A] ring-2 ring-[#16A34A]/20' : 'border-[#D1EEDB]'
-          }`}
-        >
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[#D7F5E1] text-[#15803D] flex items-center justify-center shrink-0">
-              <CheckCircle2 className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="text-[11px] font-bold text-[#1E4D31]">Ready for Service</div>
-              <div className="text-xl font-black text-[#122B1C] leading-tight">
-                {readyTickets.length}
-              </div>
-            </div>
-          </div>
-          <span className="w-2.5 h-2.5 rounded-full bg-[#16A34A] shrink-0" />
-        </button>
-      </div>
-
       {/* ── ROW 3: UNIFIED TICKETS WORKSPACE ── */}
-      <section className="rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 shadow-[0_4px_18px_rgba(74,35,15,0.04)] space-y-4">
+      <section className={`rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 shadow-[0_4px_18px_rgba(74,35,15,0.04)] space-y-4 ${isFullscreen ? '' : 'lg:flex lg:min-h-[280px] lg:flex-1 lg:flex-col lg:space-y-2.5 lg:p-2.5'}`}>
         {/* Search + Status Tabs + History Toggle Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-[#F2E5D7]">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-[#F2E5D7] lg:pb-2">
           <div className="relative flex-1 min-w-[200px] max-w-md">
             <Search className="w-3.5 h-3.5 text-[#8C6D5B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
@@ -570,13 +459,14 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders' }) 
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 items-start">
+          <div className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 items-start ${isFullscreen ? '' : 'lg:min-h-0 lg:flex-1 lg:grid-rows-1 lg:items-stretch lg:gap-2'}`}>
           {BOARD.map((column) => {
             const inColumn = filteredTickets.filter((ticket) => column.statuses.includes(ticket.status));
             return (
-            <div key={column.label} className="rounded-2xl bg-slate-50 border border-slate-200 p-2.5 space-y-2.5">
+            <div key={column.label} className={`rounded-2xl bg-slate-50 border border-slate-200 p-2.5 space-y-2.5 ${isFullscreen ? '' : 'lg:flex lg:min-h-0 lg:min-w-0 lg:flex-col lg:p-2'}`}>
               <h3 className="flex justify-between px-1 text-xs font-extrabold uppercase tracking-wider text-slate-600"><span>{column.label}</span><span>{inColumn.length}</span></h3>
               {!inColumn.length && <p className="px-1 py-4 text-center text-xs text-slate-400">Nothing here</p>}
+              <div className={`space-y-2 ${isFullscreen ? '' : 'lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain'}`}>
           {inColumn.map((ticket) => {
             const isNew = ticket.status === 'NEW';
             const isPrep = ticket.status === 'ACCEPTED' || ticket.status === 'PREPARING';
@@ -587,7 +477,7 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders' }) 
             return (
               <div
                 key={ticket.id}
-                className={`bg-white border-2 rounded-3xl p-5 sm:p-6 flex flex-col justify-between transition-all duration-150 !p-3.5 !rounded-2xl shadow-2xs hover:shadow-md ${
+                className={`bg-white border-2 rounded-3xl p-5 sm:p-6 flex flex-col justify-between transition-all duration-150 !p-2.5 !rounded-2xl shadow-2xs hover:shadow-md ${
                   isNew
                     ? 'border-sky-300 ring-2 ring-sky-100 bg-sky-50/10'
                     : isPrep
@@ -601,16 +491,12 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders' }) 
               >
                 <div>
                   {/* Card Header */}
-                  <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-100 mb-3">
+                  <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1 pb-2 border-b border-slate-100 mb-2">
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="font-black text-base text-slate-900">{ticket.tableNumber || 'Takeaway'}</span>
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-xs font-black text-emerald-900">
-                          {ticket.tableNumber || 'Table Order'}
-                          {ticket.tableCode && !String(ticket.tableNumber || '').includes(ticket.tableCode) ? ` (${ticket.tableCode})` : ''}
-                        </span>
                         <span className="text-[10px] font-bold text-slate-500">{new Date(ticket.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</span>
                         {ticket.orderSource === 'QR_TABLE' && (
                           <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[10px] font-extrabold uppercase tracking-wide">
@@ -618,8 +504,8 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders' }) 
                           </span>
                         )}
                       </div>
-                      {(ticket.customerName || ticket.customerPhone) && (
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1.5 text-[11px] text-slate-600 font-semibold">
+                      {(ticket.customerPhone || (ticket.customerName && ticket.customerName !== 'Walk-in Guest')) && (
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 text-[11px] text-slate-600 font-semibold">
                           <span className="text-slate-800 font-bold">{ticket.customerName || 'Dine-in Guest'}</span>
                           {ticket.customerPhone && (
                             <span className="font-mono text-slate-500">· {ticket.customerPhone}</span>
@@ -630,7 +516,7 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders' }) 
 
                     {/* Status Pill */}
                     <span
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-extrabold uppercase tracking-wider border shadow-2xs ${
+                      className={`inline-flex items-center gap-1.5 whitespace-nowrap px-2 py-0.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider border shadow-2xs ${
                         isNew
                           ? 'bg-sky-50 text-sky-800 border-sky-300'
                           : isPrep
@@ -660,12 +546,12 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders' }) 
                   </div>
 
                   {/* Ordered Dish Lines */}
-                  <div className="space-y-2 mb-4">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                  <div className="space-y-1 mb-2">
+                    <span className="sr-only">
                       Kitchen Items ({ticket.lines?.length || 0})
                     </span>
 
-                    <ul className="divide-y divide-slate-100 bg-slate-50/70 border border-slate-100 rounded-2xl p-2.5 space-y-1.5">
+                    <ul className="divide-y divide-slate-100 bg-slate-50/70 border border-slate-100 rounded-xl px-2.5 py-1.5 space-y-1">
                       {(ticket.lines || []).map((line, idx) => (
                         <li
                           key={line.id || idx}
@@ -691,7 +577,7 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders' }) 
                 </div>
 
                 {/* Footer & Actions */}
-                <div className="pt-3 border-t border-slate-100 space-y-3">
+                <div className="pt-2 border-t border-slate-100 space-y-2">
                   {ticket.total !== undefined && (
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-slate-400 font-medium">Order Total:</span>
@@ -706,7 +592,7 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders' }) 
                       <button
                         disabled={Boolean(busyId)}
                         onClick={() => advance(ticket)}
-                        className={`flex-1 py-2.5 text-white rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 shadow-xs active:scale-95 disabled:opacity-50 ${
+                        className={`flex-1 h-9 !min-h-0 text-white rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 shadow-xs active:scale-95 disabled:opacity-50 ${
                           isNew
                             ? 'bg-sky-600 hover:bg-sky-700'
                             : isPrep
@@ -735,7 +621,7 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders' }) 
                       <button
                         disabled={Boolean(busyId)}
                         onClick={() => advance(ticket, 'CANCELLED')}
-                        className="px-3 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold transition-colors flex items-center gap-1 shadow-2xs disabled:opacity-50"
+                        className="h-9 !min-h-0 px-3 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold transition-colors flex items-center gap-1 shadow-2xs disabled:opacity-50"
                         title="Cancel this order ticket"
                       >
                         <Ban className="w-3.5 h-3.5" />
@@ -747,6 +633,7 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders' }) 
               </div>
             );
           })}
+              </div>
             </div>
             );
           })}

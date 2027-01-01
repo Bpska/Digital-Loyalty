@@ -59,7 +59,7 @@ export default function CafeMobileNav({ groups, staffPanel, vibeCount }) {
     .filter((section) => section.items.length);
 
   return (
-    <div className="xl:hidden">
+    <div className="lg:hidden">
       {open && (
         <div className="fixed inset-x-0 bottom-16 top-0 z-40 flex flex-col bg-[#ffffff] text-[#1C1917]" role="dialog" aria-label="All features">
           <div className="flex shrink-0 items-center gap-2 border-b border-[#EDEBE5] px-3 py-2.5">

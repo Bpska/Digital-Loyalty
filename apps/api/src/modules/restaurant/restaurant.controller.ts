@@ -7,7 +7,7 @@ import type { AuthPrincipal } from '../../common/http/request-context';
 import { CreateRestaurantOrderDto, CreateTableDto, OpenTableDto, ProvisionRestaurantDto, UpdateKitchenStatusDto, UpdateTableDto, UpdateTableStatusDto } from './dto/restaurant.dto';
 import { RestaurantService } from './restaurant.service';
 import { BusinessWeeklyReportService } from '../reports/business-weekly-report.service';
-import { AttachModifierGroupDto, CreateModifierGroupDto, MergeSessionDto, PreviewBillDto, SettleBillDto, TransferTableDto, UpsertRecipeDto, SaveDiningAreasDto, ShareTableDto, RefundBillDto, SoldOutDto } from './dto/restaurant-admin.dto';
+import { AttachModifierGroupDto, CreateModifierGroupDto, MergeSessionDto, PreviewBillDto, BillDraftDto, SettleBillDto, TransferTableDto, UpsertRecipeDto, SaveDiningAreasDto, ShareTableDto, RefundBillDto, SoldOutDto } from './dto/restaurant-admin.dto';
 import { CreateZReportDto } from './dto/restaurant-erp.dto';
 
 /** Kitchen-only logins never receive prices or phone numbers. */
@@ -169,6 +169,24 @@ export class RestaurantController {
   @RequirePermission('billing:read')
   listBills(@CurrentPrincipal() p: AuthPrincipal, @Query('branchId') branchId?: string) {
     return this.service.listBills(p.businessId!, branchId, canRefund(p));
+  }
+
+  @Get('bills/drafts')
+  @RequirePermission('billing:create')
+  billDrafts(@CurrentPrincipal() p: AuthPrincipal) {
+    return this.service.billDrafts(p.businessId!);
+  }
+
+  @Put('bills/drafts/:checkoutId')
+  @RequirePermission('billing:create')
+  saveBillDraft(@CurrentPrincipal() p: AuthPrincipal, @Param('checkoutId') checkoutId: string, @Body() dto: BillDraftDto) {
+    return this.service.saveBillDraft(p.businessId!, checkoutId, dto);
+  }
+
+  @Delete('bills/drafts/:checkoutId')
+  @RequirePermission('billing:create')
+  removeBillDraft(@CurrentPrincipal() p: AuthPrincipal, @Param('checkoutId') checkoutId: string) {
+    return this.service.removeBillDraft(p.businessId!, checkoutId);
   }
 
   @Post('bills/:documentId/refund')

@@ -224,7 +224,7 @@ export default function CafeStockPage() {
 
   return (
     <div className="owner-page-container space-y-3 pb-6 text-slate-900">
-      <div className="flex flex-col gap-3 pt-2 xl:flex-row xl:items-end xl:justify-between">
+      <div className="flex flex-col gap-3 pt-2 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
           <h1 className="text-xl font-bold sm:text-2xl">Stock management</h1>
           <p className="mt-0.5 text-sm text-slate-500">{ABOUT[active]}</p>

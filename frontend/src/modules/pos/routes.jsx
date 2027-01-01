@@ -1,16 +1,15 @@
 import React from 'react';
 import { Route } from 'react-router-dom';
 
+import { TableBillingPage, ItemBillingPage, PosBillHistoryPage } from './billingPages';
+
 const CounterBillingPage = React.lazy(() => import('./pages/CounterBillingPage.jsx'));
 const FastBillingTerminal = React.lazy(() => import('./pages/FastBillingTerminal.jsx'));
 const PharmacyBillingPage = React.lazy(() => import('./pages/PharmacyBillingPage.jsx'));
 const ClinicBillingPage = React.lazy(() => import('./pages/ClinicBillingPage.jsx'));
 const OfflineBillingPage = React.lazy(() => import('./pages/OfflineBillingPage.jsx'));
 const TaxInvoicesPage = React.lazy(() => import('./pages/TaxInvoicesPage.jsx'));
-const TableBillingPage = React.lazy(() => import('./pages/TableBillingPage.jsx'));
-const ItemBillingPage = React.lazy(() => import('./pages/ItemBillingPage.jsx'));
 const BillCheckoutPage = React.lazy(() => import('./pages/BillCheckoutPage.jsx'));
-const PosBillHistoryPage = React.lazy(() => import('./pages/PosBillHistoryPage.jsx'));
 
 export function getPosStandaloneRoutes() {
   return (

@@ -349,8 +349,6 @@ export default function VipPassPage() {
           <p className="text-xs text-slate-500 mt-1">{month.activePasses} active passes · {month.expiringIn30Days} expire in the next 30 days. A guest earns the next pass only with new spending.</p>
         </div>
       )}
-      <OwnerFeedback feature="the VIP pass" />
-
       {/* Tabs */}
       <div className="flex flex-wrap items-center gap-2 bg-slate-100 p-1.5 rounded-2xl w-fit">
         {[
@@ -598,8 +596,9 @@ export default function VipPassPage() {
               <div className="font-black text-slate-900">How the VIP Pass Flow Works</div>
               <ol className="list-decimal list-inside space-y-1.5">
                 <li>Every new customer starts as a <strong>Regular Guest</strong> (not VIP).</li>
-                <li>When their settled hotel bills reach <strong>₹{Number(config.minSpendThreshold || 0).toLocaleString('en-IN')}</strong>, HeyLane automatically issues a unique Pass Number (<code>HLP-YY-XXXXXX</code>).</li>
-                <li>On future visits, staff enter the Pass Number at Checkout Folio, verify the <strong>original holder via OTP / ID</strong>, and deduct the per-visit discount directly from the folio.</li>
+                <li>When their paid bills within one validity period reach <strong>₹{Number(config.minSpendThreshold || 0).toLocaleString('en-IN')}</strong>, a pass number (<code>HLP-YY-XXXXXX</code>) is issued automatically.</li>
+                <li>At checkout, staff enter the guest’s mobile number, press <strong>Apply VIP</strong>, check it is the pass holder, and the discount comes off that bill.</li>
+                <li>The next pass needs new spending after this one was issued.</li>
               </ol>
             </div>
           </div>
@@ -891,6 +890,7 @@ export default function VipPassPage() {
           </div>
         </div>
       )}
+      <OwnerFeedback feature="the VIP pass" />
     </div>
   );
 }

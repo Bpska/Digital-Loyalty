@@ -1240,6 +1240,6 @@ dialog[data-right-slide-closing="true"]::backdrop {
   }
 }
 /* Phones and tablets: heavier icon lines so they read clearly. */
-@media (max-width: 1279px) {
+@media (max-width: 1023px) {
   .cafe-themed-shell svg.lucide { stroke-width: 2.4; }
 }
