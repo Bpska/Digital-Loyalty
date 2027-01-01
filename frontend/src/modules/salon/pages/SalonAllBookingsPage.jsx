@@ -23,7 +23,7 @@ import {
   Sparkles,
   ArrowRight,
   TrendingUp,
-  Receipt,
+  ReceiptIndianRupee as Receipt,
   FileCheck
 } from 'lucide-react';
 import {

@@ -1,3 +1,4 @@
+import { Transform } from 'class-transformer';
 import { ApiProperty } from '@nestjs/swagger';
 import { ClientPlatform } from '@prisma/client';
 import {
@@ -28,6 +29,8 @@ export class RegisterBusinessDto {
   email!: string;
 
   @ApiProperty({ example: '9861043210' })
+  // Accepts +91 / 91 prefixes, spaces and dashes; the ten digits are what is stored.
+  @Transform(({ value }) => (typeof value === 'string' ? value.replace(/[\s-]/g, '').replace(/^(\+91|91(?=\d{10}$))/, '') : value))
   @IsString()
   @Length(10, 10, { message: 'Mobile number must be exactly 10 digits.' })
   @Matches(/^[0-9]{10}$/, { message: 'Mobile number must contain only 10 digits (0-9).' })

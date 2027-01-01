@@ -1,8 +1,11 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useRightSlideExit } from '@/shared/hooks/useRightSlideExit';
 
-export function useInventoryDialog(open, setOpen) {
-  const { panelRef, close } = useRightSlideExit(() => setOpen(false));
+export function useInventoryDialog(open, setOpen, mayClose) {
+  const { panelRef, close: slideOut } = useRightSlideExit(() => setOpen(false));
+  const check = useRef(mayClose);
+  check.current = mayClose;
+  const close = useCallback((...args) => { if (!check.current || check.current()) slideOut(...args); }, [slideOut]);
   useEffect(() => {
     if (!open) return;
     const trigger = document.activeElement;

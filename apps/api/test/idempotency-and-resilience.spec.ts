@@ -17,6 +17,8 @@ describe('SalesService Idempotency, Transactional Validation & Reconciliation', 
 
   beforeEach(() => {
     mockTx = {
+      // A retail shop: cafes and restaurants are refused on these sales routes.
+      business: { findFirst: jest.fn().mockResolvedValue({ category: 'RETAIL' }) },
       branch: {
         findFirst: jest.fn().mockResolvedValue({ id: branchId, isActive: true }),
         create: jest.fn(),

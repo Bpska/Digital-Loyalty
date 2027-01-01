@@ -20,8 +20,8 @@ export class BusinessWeeklyReportService {
       let report;
       if (kind === 'CAFE') {
         const [bills, payments, supplierPayments] = await Promise.all([
-          tx.salesDocument.findMany({ where: { businessId, docType: { in: ['INVOICE', 'ORDER'] }, createdAt: { gte: week.start, lt: week.until } }, include: { lines: { include: { variant: { include: { item: { include: { category: true } } } } } } }, orderBy: { createdAt: 'asc' } }),
-          tx.billingPayment.findMany({ where: { businessId, status: 'CAPTURED', createdAt: { gte: week.start, lt: week.until }, document: { businessId, OR: [{ docType: 'INVOICE', status: { in: ['FINALIZED', 'PARTIALLY_PAID', 'PAID'] } }, { docType: 'ORDER', status: 'PAID' }] } }, include: { document: { select: { docNo: true } } }, orderBy: { createdAt: 'asc' } }),
+          tx.salesDocument.findMany({ where: { businessId, docType: { in: ['INVOICE', 'ORDER'] }, createdAt: { gte: week.start, lt: week.until }, payments: { none: { status: 'REFUNDED' } } }, include: { lines: { include: { variant: { include: { item: { include: { category: true } } } } } } }, orderBy: { createdAt: 'asc' } }),
+          tx.billingPayment.findMany({ where: { businessId, status: 'CAPTURED', createdAt: { gte: week.start, lt: week.until }, document: { businessId, payments: { none: { status: 'REFUNDED' } }, OR: [{ docType: 'INVOICE', status: { in: ['FINALIZED', 'PARTIALLY_PAID', 'PAID'] } }, { docType: 'ORDER', status: 'PAID' }] } }, include: { document: { select: { docNo: true } } }, orderBy: { createdAt: 'asc' } }),
           tx.supplierPayment.findMany({ where: { businessId, paidAt: { gte: week.start, lt: week.until } }, orderBy: { paidAt: 'asc' } }),
         ]);
         expenses.push(...supplierPayments.map(row => ({ id: row.id, date: reportDay(row.paidAt), title: row.reference || 'Supplier payment', category: 'SUPPLIER PAYMENTS', method: row.method, amount: Number(row.amount) })));

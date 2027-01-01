@@ -22,7 +22,7 @@ import {
   CalendarCheck,
   UserPlus,
   Loader2,
-  Receipt,
+  ReceiptIndianRupee as Receipt,
   Coffee,
   Scissors,
   CalendarDays,
@@ -47,6 +47,7 @@ import { kiranaInventoryService } from '@/modules/kirana/services/kiranaInventor
 import { kiranaOrderService } from '@/modules/kirana/services/kiranaOrderService';
 import { kiranaSupplierService } from '@/modules/kirana/services/kiranaSupplierService';
 import { hotelApi } from '@/modules/hotel/api/hotelApi';
+import { searchItems } from '@/shared/utils/searchMatch';
 
 // Café-only quick action shortcuts
 const CAFE_QUICK_ACTIONS = [
@@ -114,13 +115,33 @@ const VERTICAL_SCREENS = {
   ],
 };
 
+// Cafe pages reached from the header or profile menu, so they are not in the menu lists.
+const CAFE_EXTRA_SCREENS = [
+  { title: 'Lane Chat', path: '/lane-chat', subtitle: 'Messages with customers', keywords: 'inbox message' },
+  { title: 'Help & Support', path: '/help', subtitle: 'Owner guide and support request', keywords: 'contact problem' },
+  { title: 'Business Profile', path: '/settings/business', subtitle: 'Cafe details, photos, tax and UPI', keywords: 'settings gst address heylane page' },
+  { title: 'My Account', path: '/account', subtitle: 'Your name, photo and password', keywords: 'settings profile sign in' },
+  { title: 'Notifications', path: '/account/notifications', subtitle: 'Alerts and reminders', keywords: 'low stock orders reviews' },
+  { title: 'Weekly Report', path: '/restaurant/weekly-report', subtitle: 'Last seven days', keywords: 'sales summary' },
+];
+
+// Other words an owner may type for a menu screen.
+const CAFE_SCREEN_KEYWORDS = {
+  '/restaurant/dashboard': 'home sales sold out',
+  '/inventory/items/new': 'sold out price photos',
+  '/pos/history': 'refund cancel invoice receipt reprint',
+  '/restaurant/live-orders': 'kds qr',
+};
+
 const CAFE_FILTER_TABS = [
   { id: 'all', label: 'All Café' },
   { id: 'screen', label: 'Screens' },
   { id: 'item', label: 'Menu Items' },
   { id: 'category', label: 'Categories' },
-  { id: 'table', label: 'Tables & Orders' },
+  { id: 'table', label: 'Tables, Orders & Bills' },
   { id: 'customer', label: 'Customers' },
+  { id: 'stock', label: 'Stock & Vendors' },
+  { id: 'staff', label: 'Staff' },
 ];
 
 const SALON_FILTER_TABS = [
@@ -216,7 +237,13 @@ export default function CommandPalette({ isOpen, onClose }) {
   }, [isCafeMode, isSalonMode, isKiranaMode, isHotelMode, rawCategory, user?.staffPanel]);
 
   const baseScreens = useMemo(() => {
-    if (isCafeMode || isSalonMode || isKiranaMode || isHotelMode) return cafeScreens;
+    if (isCafeMode) {
+      return [
+        ...cafeScreens.map(screen => ({ ...screen, keywords: CAFE_SCREEN_KEYWORDS[screen.path] })),
+        ...CAFE_EXTRA_SCREENS.map(screen => ({ ...screen, type: 'screen', section: 'More', icon: FileText })),
+      ];
+    }
+    if (isSalonMode || isKiranaMode || isHotelMode) return cafeScreens;
     return VERTICAL_SCREENS[activeVertical] || cafeScreens;
   }, [isCafeMode, isSalonMode, isKiranaMode, isHotelMode, activeVertical, cafeScreens]);
 
@@ -473,132 +500,40 @@ export default function CommandPalette({ isOpen, onClose }) {
       };
     }
 
-    if (!isCafeMode) {
+    // Cafe records are searched on the server as the owner types (below).
+    if (!isCafeMode) setLiveEntities([]);
+  }, [isOpen, isCafeMode, isSalonMode, isKiranaMode, isHotelMode, user]);
+
+  // Only the few matching records are fetched, so this stays fast however many bills there are.
+  useEffect(() => {
+    if (!isOpen || !isCafeMode) return;
+    const typed = query.trim();
+    const type = ['all', 'screen'].includes(activeFilter) ? undefined : activeFilter;
+    if (activeFilter === 'screen' || (!type && typed.length < 2)) {
       setLiveEntities([]);
+      setLoading(false);
       return;
     }
-
-    let alive = true;
-    const loadCafeEntities = async () => {
-      const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
-      if (!token || token.startsWith('mock-')) return;
-      setLoading(true);
+    const controller = new AbortController();
+    setLoading(true);
+    const timer = setTimeout(async () => {
       try {
-        const [itemsRes, catsRes, tablesRes, dashRes, custRes] = await Promise.allSettled([
-          httpClient.get('/business/catalogue/items'),
-          httpClient.get('/business/catalogue/categories'),
-          httpClient.get('/business/restaurant/tables'),
-          httpClient.get('/business/restaurant/dashboard'),
-          httpClient.get('/business/loyalty/accounts'),
-        ]);
-
-        if (!alive) return;
-        const entities = [];
-
-        // 1. Live Café Menu Items
-        if (itemsRes.status === 'fulfilled') {
-          const raw = itemsRes.value?.data ?? itemsRes.value;
-          const items = Array.isArray(raw) ? raw : raw?.items || [];
-          items.forEach((it) => {
-            const price =
-              it.variants?.[0]?.attributes?.menu?.sellingPrice ||
-              it.variants?.[0]?.prices?.[0]?.price ||
-              it.mrp ||
-              0;
-            const catName = it.category?.name || 'Menu Item';
-            entities.push({
-              type: 'item',
-              title: it.name,
-              subtitle: `Menu Item · ${catName} · ₹${Number(price).toLocaleString('en-IN')}`,
-              path: it.categoryId ? `/inventory/items?categoryId=${it.categoryId}` : '/inventory/items',
-              section: 'Menu Items',
-              icon: Coffee,
-            });
-          });
-        }
-
-        // 2. Live Café Categories
-        if (catsRes.status === 'fulfilled') {
-          const raw = catsRes.value?.data ?? catsRes.value;
-          const cats = Array.isArray(raw) ? raw : raw?.categories || [];
-          cats.forEach((c) => {
-            entities.push({
-              type: 'category',
-              title: c.name,
-              subtitle: brandFoodPanelText(`Café Menu Category · ${c.isActive === false ? 'Hidden' : 'Active'}`, rawCategory),
-              path: `/inventory/items?categoryId=${c.id}`,
-              section: 'Categories',
-              icon: Layers,
-            });
-          });
-        }
-
-        // 3. Live Café Tables
-        if (tablesRes.status === 'fulfilled') {
-          const raw = tablesRes.value?.data ?? tablesRes.value;
-          const tables = Array.isArray(raw) ? raw : raw?.tables || [];
-          tables.forEach((t) => {
-            const code = t.code || t.tableNumber || t.name || 'Table';
-            entities.push({
-              type: 'table',
-              title: `Table ${code}`,
-              subtitle: `Floor Table · ${t.capacity || 4} Seats · ${t.status || 'AVAILABLE'}`,
-              path: '/restaurant/tables',
-              section: 'Tables',
-              icon: UtensilsCrossed,
-            });
-          });
-        }
-
-        // 4. Live Café Recent Orders
-        if (dashRes.status === 'fulfilled') {
-          const dash = dashRes.value?.data ?? dashRes.value;
-          const orders = Array.isArray(dash?.recentOrders) ? dash.recentOrders : [];
-          orders.forEach((o) => {
-            entities.push({
-              type: 'table',
-              title: `${o.orderNo} (${o.type})`,
-              subtitle: `Order · ₹${Number(o.amount || 0).toLocaleString('en-IN')} · ${o.status}`,
-              path: o.status === 'Completed' ? '/pos/history' : '/restaurant/live-orders',
-              section: 'Orders',
-              icon: Receipt,
-            });
-          });
-        }
-
-        // 5. Live Café Customers
-        if (custRes.status === 'fulfilled') {
-          const raw = custRes.value?.data ?? custRes.value;
-          const list = Array.isArray(raw) ? raw : raw?.accounts || raw?.members || [];
-          list.forEach((acc) => {
-            const name = acc.customer?.name || acc.user?.name || acc.name;
-            const phone = acc.customer?.phone || acc.user?.phone || acc.phone || '';
-            if (name) {
-              entities.push({
-                type: 'customer',
-                title: name,
-                subtitle: brandFoodPanelText(`Café Customer${phone ? ` · ${phone}` : ''} · ${acc.pointsBalance ?? 0} pts`, rawCategory),
-                path: '/customers',
-                section: 'Customers',
-                icon: Users,
-              });
-            }
-          });
-        }
-
-        setLiveEntities(entities);
+        const response = await httpClient.get('/business/search', { params: { q: typed, type }, signal: controller.signal });
+        const hits = response?.data?.data ?? response?.data ?? response;
+        if (controller.signal.aborted) return;
+        const icons = { item: Coffee, category: Layers, table: UtensilsCrossed, customer: Users, stock: Boxes, staff: Users, offer: Ticket };
+        setLiveEntities(Array.isArray(hits) ? hits.map(hit => ({ ...hit, icon: hit.section === 'Bills' ? Receipt : icons[hit.type], matched: true })) : []);
       } catch {
-        // Keep base screens if offline
+        if (!controller.signal.aborted) setLiveEntities([]);
       } finally {
-        if (alive) setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
-    };
-
-    loadCafeEntities();
+    }, 200);
     return () => {
-      alive = false;
+      clearTimeout(timer);
+      controller.abort();
     };
-  }, [isOpen, isCafeMode, isSalonMode, isKiranaMode, isHotelMode, user]);
+  }, [isOpen, isCafeMode, query, activeFilter]);
 
   // Escape handler
   useEffect(() => {
@@ -617,18 +552,15 @@ export default function CommandPalette({ isOpen, onClose }) {
     const combined = [...baseScreens, ...liveEntities];
     const clean = query.trim().toLowerCase();
 
-    const filtered = combined.filter((item) => {
+    const allowed = combined.filter((item) => {
       if (!staffCanNavigate(user?.staffPanel, item.path || '')) return false;
       if (activeFilter !== 'all' && item.type !== activeFilter) return false;
-      if (!clean) return activeFilter === 'all' ? item.type === 'screen' : true;
-      return (
-        item.title?.toLowerCase().includes(clean) ||
-        item.subtitle?.toLowerCase().includes(clean) ||
-        item.section?.toLowerCase().includes(clean)
-      );
+      return clean || activeFilter !== 'all' || item.type === 'screen';
     });
 
-    return filtered.slice(0, 30);
+    // Records from the server are already matched; only screens and other lists are filtered here.
+    const local = searchItems(allowed.filter(item => !item.matched), clean);
+    return [...local, ...allowed.filter(item => item.matched)].slice(0, 60);
   }, [baseScreens, liveEntities, query, activeFilter, user?.staffPanel]);
 
   useEffect(() => {
@@ -678,7 +610,7 @@ export default function CommandPalette({ isOpen, onClose }) {
   if (!isOpen) return null;
 
   const placeholderText = isCafeMode
-    ? brandFoodPanelText("Search café screens, menu items, categories, tables, orders or customers (e.g. 'cappuccino', 'tables', 'kds', 'pos')...", rawCategory)
+    ? brandFoodPanelText("Search café screens, menu, tables, bills, customers, stock or staff (e.g. 'cappuccino', 'tables', 'kds', 'pos')...", rawCategory)
     : isSalonMode
     ? "Search salon screens, services, appointments, stylists or VIP clients (e.g. 'facial', 'bookings', 'stylist')..."
     : isKiranaMode

@@ -48,7 +48,7 @@ export default function CustomersDirectoryPage() {
   const [program, setProgram] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(() => new URLSearchParams(window.location.search).get('q') || '');
   const [activeFilter, setActiveFilter] = useState('ALL');
   const [toastMessage, setToastMessage] = useState(null);
 
@@ -151,6 +151,7 @@ export default function CustomersDirectoryPage() {
       await customersApi.adjustLoyalty({
         customerId: adjustTarget.id,
         points,
+        reason: points > 0 ? 'Points added from the customer list' : 'Points removed from the customer list',
       });
       showToast(
         `${points > 0 ? `+${points}` : points} points updated for ${adjustTarget.name}.`,

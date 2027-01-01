@@ -27,7 +27,7 @@ import {
   ArrowRight,
   ExternalLink,
   Edit,
-  Receipt,
+  ReceiptIndianRupee as Receipt,
   RotateCcw
 } from 'lucide-react';
 import { kiranaSupplierService } from '../services/kiranaSupplierService';

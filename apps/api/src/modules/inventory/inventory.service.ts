@@ -581,6 +581,10 @@ export class InventoryService {
       const location = await tx.stockLocation.findFirst({ where: { id: dto.locationId, businessId } });
       if (!location) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Location not found', HttpStatus.NOT_FOUND);
 
+      if (dto.purchaseOrderId && !await tx.purchaseOrder.findFirst({ where: { id: dto.purchaseOrderId, businessId, supplierId: dto.supplierId } })) {
+        throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Purchase order not found', HttpStatus.NOT_FOUND);
+      }
+
       let branchId = dto.branchId || location.branchId;
       if (!branchId) {
         const branch = await tx.branch.findFirst({ where: { businessId, isActive: true, deletedAt: null } });
@@ -746,10 +750,11 @@ export class InventoryService {
 
         // 5. If this is linked to a PO line, increment receivedQty
         if (line.purchaseOrderLineId) {
-          await tx.purchaseOrderLine.update({
-            where: { id: line.purchaseOrderLineId },
+          const counted = await tx.purchaseOrderLine.updateMany({
+            where: { id: line.purchaseOrderLineId, businessId, orderId: dto.purchaseOrderId ?? '' },
             data: { receivedQty: { increment: receivedQty } },
           });
+          if (!counted.count) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Purchase order line not found', HttpStatus.NOT_FOUND);
         }
 
         processedLines.push({

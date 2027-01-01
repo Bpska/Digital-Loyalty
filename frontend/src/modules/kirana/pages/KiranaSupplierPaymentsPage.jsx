@@ -23,7 +23,7 @@ import {
   Building2,
   Phone,
   Wallet,
-  Receipt,
+  ReceiptIndianRupee as Receipt,
   AlertTriangle,
   ArrowRight,
   BadgeAlert

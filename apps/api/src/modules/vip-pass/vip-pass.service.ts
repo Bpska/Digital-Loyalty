@@ -443,10 +443,10 @@ export class VipPassService {
         }
         const matched = verifyVipOtpHash(pass.id, dto.otpCode, challenge.codeHash);
         if (!matched) {
-          await tx.vipPassOtpChallenge.update({
+          await this.tenants.forTenant(businessId, (own) => own.vipPassOtpChallenge.update({
             where: { id: challenge.id },
             data: { attempts: { increment: 1 } },
-          });
+          }));
           throw new DomainException(
             ErrorCode.VALIDATION_FAILED,
             'Invalid verification OTP. Ask the original VIP Pass holder for the 6-digit code.',
@@ -462,7 +462,7 @@ export class VipPassService {
       } else if (requireOtp) {
         // Allow fallback only if requireIdMatch is enabled AND staff explicitly verified original holder ID last 4 digits
         const cleanId = dto.idLast4?.trim() || '';
-        if (!requireIdMatch || !dto.staffConfirmedIdentity || cleanId.length < 4) {
+        if (!requireIdMatch || !dto.staffConfirmedIdentity || !/^\d{4}$/.test(cleanId)) {
           throw new DomainException(
             ErrorCode.VALIDATION_FAILED,
             'Original-person re-verification required: enter the 6-digit OTP sent to the pass holder (or confirm holder ID last 4 digits).',
@@ -644,6 +644,41 @@ export class VipPassService {
     });
   }
 
+  /** Where a customer's spend towards the next pass starts counting. */
+  private async qualifyingSince(db: Prisma.TransactionClient, businessId: string, customerId: string, validityDays: number, now: Date) {
+    const window = new Date(now.getTime() - validityDays * 86400000);
+    const last = await db.customerVipPass.findFirst({ where: { businessId, customerId }, orderBy: { unlockedAt: 'desc' }, select: { unlockedAt: true } });
+    return last && last.unlockedAt > window ? last.unlockedAt : window;
+  }
+
+  /** What the pass has given away and brought in, so the owner can judge the offer. */
+  async summary(businessId: string) {
+    return this.tenants.forTenant(businessId, async (tx) => {
+      const now = new Date();
+      const month = new Date(now.getTime() - 30 * 86400000);
+      const live = { businessId, status: 'ACTIVE', validUntil: { gt: now } };
+      const [active, expiring, used, holders] = await Promise.all([
+        tx.customerVipPass.count({ where: live }),
+        tx.customerVipPass.count({ where: { ...live, validUntil: { gt: now, lte: new Date(now.getTime() + 30 * 86400000) } } }),
+        tx.vipPassRedemption.aggregate({ where: { businessId, redeemedAt: { gte: month } }, _sum: { discountApplied: true, billAmount: true }, _count: true }),
+        tx.customerVipPass.findMany({ where: live, select: { customerId: true }, take: 5000 }),
+      ]);
+      const spend = holders.length
+        ? await tx.salesDocument.aggregate({
+          where: { businessId, customerId: { in: holders.map((holder) => holder.customerId) }, status: { in: ['FINALIZED', 'PAID', 'PARTIALLY_PAID'] }, createdAt: { gte: month }, payments: { none: { status: 'REFUNDED' } } },
+          _sum: { grandTotal: true },
+        })
+        : null;
+      return {
+        activePasses: active,
+        expiringIn30Days: expiring,
+        usesIn30Days: used._count,
+        discountGivenIn30Days: Number(used._sum.discountApplied ?? 0),
+        holderSpendIn30Days: Number(spend?._sum.grandTotal ?? 0),
+      };
+    });
+  }
+
   /**
    * Called inside an existing tenant transaction (e.g. HotelOperationsService.checkOut)
    * to evaluate whether the customer has crossed the business's VIP Pass spend threshold.
@@ -672,12 +707,16 @@ export class VipPassService {
     });
     if (existingActive) return null;
 
+    // Only spending since the last pass was issued counts, and only within one validity period.
+    // Without this an expired or used-up pass would be issued again on the very next bill.
+    const since = await this.qualifyingSince(tx, params.businessId, params.customerId, config.validityDays, now);
     const [hotelAgg, salesAgg, user] = await Promise.all([
       tx.hotelBooking.aggregate({
         where: {
           businessId: params.businessId,
           customerUserId: params.customerId,
           status: 'CHECKED_OUT',
+          createdAt: { gt: since },
         },
         _sum: { paidAmount: true, grandTotal: true },
       }),
@@ -686,6 +725,9 @@ export class VipPassService {
           businessId: params.businessId,
           customerId: params.customerId,
           status: { in: ['FINALIZED', 'PAID', 'PARTIALLY_PAID'] },
+          // Money given back does not count towards earning a pass.
+          payments: { none: { status: 'REFUNDED' } },
+          createdAt: { gt: since },
         },
         _sum: { grandTotal: true },
       }),
@@ -832,6 +874,17 @@ export class VipPassService {
     }
     for (const row of posSpendGroups) {
       spendByBiz.set(row.businessId, (spendByBiz.get(row.businessId) ?? 0) + Number(row._sum.grandTotal ?? 0));
+    }
+
+    // Where an earlier pass or the validity period cuts the count, count again from there.
+    for (const cfg of progressConfigs) {
+      if (!spendByBiz.get(cfg.businessId)) continue;
+      const since = await this.qualifyingSince(this.prisma, cfg.businessId, customerId, cfg.validityDays, now);
+      const [hotel, sales] = await Promise.all([
+        this.prisma.hotelBooking.aggregate({ where: { businessId: cfg.businessId, customerUserId: customerId, status: { in: ['CHECKED_OUT', 'CHECKED_IN', 'CONFIRMED'] }, createdAt: { gt: since } }, _sum: { paidAmount: true } }),
+        this.prisma.salesDocument.aggregate({ where: { businessId: cfg.businessId, customerId, status: { in: ['FINALIZED', 'PAID', 'PARTIALLY_PAID'] }, payments: { none: { status: 'REFUNDED' } }, createdAt: { gt: since } }, _sum: { grandTotal: true } }),
+      ]);
+      spendByBiz.set(cfg.businessId, Number(hotel._sum.paidAmount ?? 0) + Number(sales._sum.grandTotal ?? 0));
     }
 
     const progress = progressConfigs

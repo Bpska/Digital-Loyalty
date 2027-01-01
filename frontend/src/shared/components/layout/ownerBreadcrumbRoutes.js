@@ -23,7 +23,7 @@ const SECTION_HOME = {
   CAFE: {
     'discovery-explore': '/restaurant/lane-map',
     'cafe-overview': '/restaurant/dashboard',
-    inventory: '/inventory/categories',
+    inventory: '/restaurant/stock/count',
     'table-management': '/restaurant/tables',
     billing: '/pos/tables',
     'cafe-finance': '/restaurant/finance/revenue',
@@ -97,7 +97,7 @@ export function getOwnerBreadcrumbs(pathname, category, menus) {
     '/hotel/kyc-compliance': '/hotel/front-desk/police-register',
     '/hotel/settings/staff-roles': '/hotel/staff',
     '/hotel/settings/create-staff-panel': '/settings/staff-panels',
-  } : { '/restaurant': home, '/pos/bill-history': '/pos/history', '/inventory/items': '/inventory/items/new' };
+  } : { '/restaurant': home, '/pos/bill-history': '/pos/history', '/inventory/items': '/inventory/items/new', '/restaurant/stock': '/restaurant/stock/count' };
   path = aliases[path] || path;
   if (!hotel && ['/pos/bill', '/pos/standalone/bill'].includes(path)) {
     return [root, { label: 'POS & Billing', path: '/pos/items' }, { label: 'Checkout', path }];

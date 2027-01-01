@@ -1,12 +1,12 @@
 jest.mock('uuid', () => ({ v7: () => '0199f04c-9b7a-7000-8000-000000000001' }));
 import { CustomerService } from './customer.service';
+import { fakeLaneStore } from './lane-store.fake';
 import type { PrismaService } from '../../database/prisma.service';
 import type { RedisCacheService } from '../../infrastructure/redis/redis-cache.service';
 
 describe('Customer messaging and notifications', () => {
   const user = { id: 'customer-a', name: 'Ananya', phone: null, createdAt: new Date('2026-01-01'), avatarKey: null, email: null };
   const thread = { id: 'thread-1', businessId: 'business-a', customerId: 'customer-a', businessName: 'Pine Cafe', messages: [] as any[] };
-  const state = { threads: [thread], statuses: [], campaigns: [] };
   const prisma = {
     user: { findFirst: jest.fn() },
     loyaltyWallet: { findMany: jest.fn() },
@@ -16,19 +16,23 @@ describe('Customer messaging and notifications', () => {
     device: { findMany: jest.fn() },
   };
   let service: CustomerService;
+  const build = (push?: unknown) => {
+    const instance = new CustomerService(prisma as unknown as PrismaService, {} as RedisCacheService, push as any);
+    (instance as unknown as { laneStore: unknown }).laneStore = fakeLaneStore([thread]);
+    return instance;
+  };
 
   beforeEach(() => {
     jest.resetAllMocks();
     thread.messages = [];
+    delete (thread as { type?: string }).type;
     prisma.user.findFirst.mockResolvedValue(user);
     prisma.loyaltyWallet.findMany.mockResolvedValue([{ businessId: 'business-a' }]);
     prisma.membership.findMany.mockResolvedValue([]);
-    prisma.branch.findMany.mockResolvedValue([{ businessId: 'business-a', metadata: { laneChat: state }, business: { id: 'business-a', name: 'Pine Cafe', category: 'CAFE' } }]);
-    prisma.branch.findFirst.mockResolvedValue({ id: 'branch-1', metadata: { laneChat: state } });
-    prisma.branch.update.mockResolvedValue({});
+    prisma.branch.findMany.mockResolvedValue([{ businessId: 'business-a', metadata: {}, business: { id: 'business-a', name: 'Pine Cafe', category: 'CAFE' } }]);
     prisma.auditLog.findMany.mockResolvedValue([]);
     prisma.auditLog.create.mockResolvedValue({});
-    service = new CustomerService(prisma as unknown as PrismaService, {} as RedisCacheService);
+    service = build();
   });
 
   it('counts incoming customer unread messages, independently of the business inbox', async () => {
@@ -38,7 +42,7 @@ describe('Customer messaging and notifications', () => {
       { id: 'c', sender: 'CUSTOMER', seen: false },
     ];
     const feed = await service.getCustomerChatFeed('customer-a');
-    expect(feed.threads[0].unreadCount_user).toBe(1);
+    expect(feed.threads[0]!.unreadCount_user).toBe(1);
     await service.markChatThreadSeen('thread-1', { businessId: 'business-a', reader: 'CUSTOMER' });
     expect(thread.messages[0].seen).toBe(true);
     expect(thread.messages[2].seen).toBe(false);
@@ -49,8 +53,9 @@ describe('Customer messaging and notifications', () => {
     expect(sent.message).toMatchObject({ type: 'image', metadata: { imageUrl: '/uploads/chat/photo.jpg' } });
     await service.sendChatMessage('thread-1', { businessId: 'business-a', sender: 'CUSTOMER', text: 'Booking request', type: 'booking_card', metadata: { bookingId: 'booking-1', date: '2026-12-01' } });
     const feed = await service.getCustomerChatFeed('customer-a');
-    expect(feed.threads[0].type).toBe('booking');
-    expect(prisma.branch.update).toHaveBeenCalled();
+    expect(feed.threads[0]!.type).toBe('booking');
+    expect(thread.messages).toHaveLength(2);
+    expect(prisma.branch.update).not.toHaveBeenCalled();
   });
 
   it('denies access to another customer conversation', async () => {
@@ -60,7 +65,7 @@ describe('Customer messaging and notifications', () => {
   it('routes a business push notification to the receiving customer conversation', async () => {
     prisma.device.findMany.mockResolvedValue([{ fcmToken: 'device-token' }]);
     const push = { sendToMultipleDevices: jest.fn().mockResolvedValue({ successCount: 1, failureCount: 0 }) };
-    service = new CustomerService(prisma as unknown as PrismaService, {} as RedisCacheService, push as any);
+    service = build(push);
     await service.sendChatMessage('thread-1', { businessId: 'business-a', sender: 'BUSINESS', text: 'Your table is ready' });
     expect(prisma.device.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { userId: 'customer-a', fcmToken: { not: null } } }));
     expect(push.sendToMultipleDevices).toHaveBeenCalledWith(['device-token'], expect.objectContaining({ data: { type: 'chat', threadId: 'thread-1', businessId: 'business-a', businessName: 'Pine Cafe' } }));

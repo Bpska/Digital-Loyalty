@@ -400,10 +400,13 @@ export class SupportService {
       throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Support ticket not found', HttpStatus.NOT_FOUND);
     }
     const isFeedback = FEEDBACK_CATEGORIES.some((category) => category === ticket.category);
-    if (ticket.customerUserId && ticket.customerUserId !== customerUserId && (isFeedback || customerUserId)) {
+    if (ticket.customerUserId ? ticket.customerUserId !== customerUserId : isFeedback) {
       throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Support ticket not found', HttpStatus.NOT_FOUND);
     }
-    return ticket;
+    if (ticket.customerUserId) return ticket;
+    // A ticket sent without an account can be tracked by number, but shows no personal details.
+    const { customerName: _name, customerEmail: _email, customerPhone: _phone, messages: _messages, ...safe } = ticket;
+    return { ...safe, subject: 'Support request', messages: [] };
   }
 
   async getSupervisorOverview(team?: string, now = new Date(), feedbackOnly = false) {

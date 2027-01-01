@@ -144,15 +144,27 @@ export class TenancyService {
     businessId: string,
     invitedById: string,
     data: { name: string; email: string; phone?: string; role: MembershipRole },
+    actorRole?: string,
   ) {
     if (!businessId) {
       throw new DomainException(ErrorCode.TENANT_MEMBERSHIP_REQUIRED, 'Business context is required', HttpStatus.FORBIDDEN);
+    }
+    // An owner is only created when the business is set up; owners cannot be removed afterwards.
+    if (data.role === 'OWNER') {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Nobody can be invited as the business owner', HttpStatus.FORBIDDEN);
+    }
+    if (data.role === 'ADMIN' && actorRole !== 'OWNER') {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Only the owner can add an admin', HttpStatus.FORBIDDEN);
     }
     return this.prisma.$transaction(async (tx) => {
       let user = await tx.user.findFirst({
         where: { email: data.email.toLowerCase().trim() },
       });
 
+      const existingAccount = Boolean(user);
+      if (user && !await tx.membership.findUnique({ where: { businessId_userId: { businessId, userId: user.id } }, select: { id: true } })) {
+        throw new DomainException(ErrorCode.VALIDATION_FAILED, 'This email already has a HeyLane account. Use a different email for the staff login.', HttpStatus.CONFLICT);
+      }
       if (!user) {
         user = await tx.user.create({
           data: {
@@ -168,6 +180,10 @@ export class TenancyService {
         where: { businessId_userId: { businessId, userId: user.id } },
         select: { role: true, isActive: true },
       });
+      // Inviting an existing owner or admin with another role would quietly remove them.
+      if (existingMembership?.isActive && existingMembership.role !== data.role) {
+        this.assertMayChange(existingMembership.role, actorRole);
+      }
 
       const membership = await tx.membership.upsert({
         where: {
@@ -215,16 +231,26 @@ export class TenancyService {
       return {
         id: membership.id,
         userId: membership.userId,
-        name: membership.user.name,
+        name: existingAccount ? data.name.trim() : membership.user.name,
         email: membership.user.email,
-        phone: membership.user.phone,
+        phone: existingAccount ? null : membership.user.phone,
         role: membership.role,
         isActive: membership.isActive,
       };
     });
   }
 
-  async removeStaff(businessId: string, membershipId: string) {
+  /** The owner can never be removed or demoted, and only the owner may change an admin. */
+  private assertMayChange(targetRole: MembershipRole, actorRole?: string) {
+    if (targetRole === 'OWNER') {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, 'The business owner cannot be removed or given another role', HttpStatus.FORBIDDEN);
+    }
+    if (targetRole === 'ADMIN' && actorRole !== 'OWNER') {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Only the owner can remove or change an admin', HttpStatus.FORBIDDEN);
+    }
+  }
+
+  async removeStaff(businessId: string, membershipId: string, actorRole?: string) {
     if (!businessId) {
       throw new DomainException(ErrorCode.TENANT_MEMBERSHIP_REQUIRED, 'Business context is required', HttpStatus.FORBIDDEN);
     }
@@ -236,6 +262,7 @@ export class TenancyService {
       if (!existing) {
         throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Staff membership not found', HttpStatus.NOT_FOUND);
       }
+      this.assertMayChange(existing.role, actorRole);
       await tx.membership.update({
         where: { id: membershipId },
         data: { isActive: false, deletedAt: new Date() },

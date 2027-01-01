@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   Boxes,
   Truck,
-  Receipt,
+  ReceiptIndianRupee as Receipt,
   PlusCircle,
   Download,
   Search,

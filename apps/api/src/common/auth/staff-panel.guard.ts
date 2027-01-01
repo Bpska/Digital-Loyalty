@@ -12,6 +12,11 @@ export function staffCanCall(items: string[], method: string, url: string, body?
   if (/^\/business\/(salon|restaurant)\/weekly-report(?:\/|$)/.test(path)) return false;
   if (/^\/(auth|identity)\/(me(?:\/photo)?|sessions(?:\/[^/]+)?|logout|logout-all|logout-everywhere)$/.test(path)) return true;
   if (read && /^\/(branches|tenancy\/(current|memberships|modules)|business\/setup\/status|app-config)(\/|$)/.test(path)) return true;
+  // Checking a guest's rewards or VIP pass is part of taking payment.
+  if (path === '/business/restaurant/loyalty/customer') return read && has('billing-tables', 'billing-items', 'billing-bill');
+  if (/^\/business\/vip-pass\/(lookup|verify\/send-otp|redeem)$/.test(path)) return method === 'POST' && has('billing-tables', 'billing-items', 'billing-bill', 'loyalty-vip-pass');
+  // Search returns only what the panel's own screens could show.
+  if (read && path === '/business/search') return true;
   if (path === '/branches/highlights') return has('salon-services-add', 'salon-services-all', 'inventory-add', 'hotel-rooms', 'hotel-types');
   if (path.startsWith('/tenancy/staff-panels')) return has('create-staff-panel');
   if (path.startsWith('/business/salon/')) {
@@ -36,7 +41,7 @@ export function staffCanCall(items: string[], method: string, url: string, body?
     if (resource.startsWith('loyalty/coupons')) return has('salon-loyalty-coupons');
     return false;
   }
-  if (read && path === '/business/setup') return has('tables-floor', 'live-orders', 'kds', 'billing-tables', 'billing-items', 'billing-bill', 'billing-history', 'inventory-add', 'inventory-categories');
+  if (read && path === '/business/setup') return has('waiter-floor', 'tables-floor', 'live-orders', 'kds', 'billing-tables', 'billing-items', 'billing-bill', 'billing-history', 'inventory-add', 'inventory-categories');
   if (path.startsWith('/business/setup/tax')) return read && has('salon-services-add', 'salon-services-all', 'salon-counter-pos', 'billing-bill', 'billing-items', 'billing-tables');
   if (path.startsWith('/tenancy/staff')) return read && has('settings-staff', 'hotel-staff', 'hotel-manage-staff');
   if (path.startsWith('/tenancy/audit')) return read && has('settings-audit');
@@ -44,18 +49,40 @@ export function staffCanCall(items: string[], method: string, url: string, body?
     if (read && path.startsWith('/business/sales') && has('salon-loyalty-members', 'customers-dir', 'customers-loyalty')) return true;
     const pos = has('salon-counter-pos', 'billing-tables', 'billing-items', 'billing-bill');
     if (/\/(catalogue|inventory)(\/|$)/.test(path)) {
-      if (read) return pos || has('billing-history', 'inventory-add', 'inventory-categories', 'tables-floor', 'live-orders', 'kds');
+      if (read) return pos || has('billing-history', 'inventory-add', 'inventory-categories', 'waiter-floor', 'tables-floor', 'live-orders', 'kds');
       return path.includes('/categories') ? has('inventory-categories') : has('inventory-add');
     }
     return pos || (read && has('billing-history'));
   }
+  if (path === '/business/cafe-stock' || path.startsWith('/business/cafe-stock/')) return has('stock-manage');
   if (path.startsWith('/business/restaurant')) {
     if (path === '/business/restaurant/finance') return read && has('cafe-finance-revenue', 'cafe-finance-aov');
     if (read && has('cafe-dashboard')) return true;
-    if (path.includes('/kitchen')) return has('kds', 'live-orders');
+    const resource = path.slice('/business/restaurant'.length);
+    if (path.includes('/kitchen')) {
+      if (read) return has('kds', 'live-orders', 'waiter-floor', 'tables-floor');
+      // Cooking steps belong to the kitchen; floor staff may only serve or cancel.
+      if (['ACCEPTED', 'PREPARING', 'READY'].includes(String(body?.status))) return has('kds') || (has('live-orders') && !has('tables-floor', 'waiter-floor'));
+      return has('kds', 'live-orders', 'waiter-floor');
+    }
+    // Saving a menu item reads the kitchen stations.
+    if (read && resource === '/setup' && has('inventory-add')) return true;
+    if (/^\/menu-stock(\/|$)/.test(resource)) {
+      // The kitchen and the counter run out first; waiters can see but not change it.
+      const marks = has('kds', 'live-orders', 'inventory-add', 'billing-items', 'billing-tables', 'billing-bill', 'tables-floor');
+      return read ? marks || has('waiter-floor') : marks;
+    }
+    if (/^\/tables\/[^/]+\/share$/.test(resource)) return has('billing-tables', 'billing-bill') || (has('tables-floor') && has('act-manage-tables'));
+    if (/^\/tables\/[^/]+\/bill-request$/.test(resource)) return has('waiter-floor', 'tables-floor', 'billing-tables');
+    if (!read && /^\/(tables(\/[^/]+(\/(move|merge))?)?|sessions\/[^/]+\/(transfer|merge))$/.test(resource)) return has('tables-floor') && has('act-manage-tables');
+    if (has('waiter-floor')) {
+      if (read && /^\/(setup|tables|orders)(\/|$)/.test(resource)) return true;
+      if (method === 'POST' && (/^\/tables\/[^/]+\/open$/.test(resource) || resource === '/orders' || /^\/orders\/[^/]+\/kot$/.test(resource))) return true;
+    }
     if (path.includes('/orders')) return has('tables-floor', 'live-orders', 'billing-tables', 'billing-items', 'billing-bill') || (read && has('kds'));
     if (path.includes('/tables') || path.includes('/setup')) return has('tables-floor') || (read && has('live-orders', 'kds', 'billing-tables', 'billing-items', 'billing-bill'));
     if (path.includes('/sessions')) return has('tables-floor', 'billing-tables', 'billing-bill');
+    if (/^\/bills\/[^/]+\/refund$/.test(resource)) return has('act-refund');
     if (path.includes('/bills')) return has('billing-tables', 'billing-items', 'billing-bill') || (read && has('billing-history'));
     if (path.endsWith('/upi-qr')) return has('billing-tables', 'billing-items', 'billing-bill');
     if (path.includes('/recipes') || path.includes('/menu')) return has('inventory-add');
@@ -119,9 +146,22 @@ export function staffCanCall(items: string[], method: string, url: string, body?
       return false;
     }
     if (/\/customers(\/|$)/.test(path)) return has('salon-loyalty-members', 'customers-dir', 'customers-loyalty');
-    if (/\/chat\//.test(path)) return has('salon-lane-chat', 'lane-chat');
+    if (/\/chat(\/|$)/.test(path)) return has('salon-lane-chat', 'lane-chat');
     if (/\/vibe\//.test(path)) return has('lane-vibe-global', 'lane-vibe');
     if (/\/campaigns(?:\/|$)/.test(path)) return has('marketing-campaigns');
+  }
+  // Lane Chat, Lane Vibe and campaigns are served from /customer/... . Sign-in is enforced by AuthGuard.
+  if (path.startsWith('/customer/')) {
+    const resource = path.slice('/customer'.length);
+    // Anyone signed in may ask HeyLane for help.
+    if (resource === '/support/feedback') return true;
+    if (resource === '/chat/campaigns') return method === 'POST' && has('marketing-campaigns');
+    if (/^\/vibe\/reviews\/[^/]+\/(reply|report)$/.test(resource)) return method === 'POST' && has('lane-vibe-global', 'lane-vibe');
+    const chat = has('salon-lane-chat', 'lane-chat');
+    if (resource === '/chat/badges') return read && (chat || has('lane-vibe', 'lane-vibe-global', 'salon-lane-vibe'));
+    if (resource === '/chat' || /^\/chat\/threads\/[^/]+$/.test(resource)) return read && chat;
+    if (/^\/chat\/(threads(\/[^/]+\/(messages|seen))?|media|statuses(\/upload)?)$/.test(resource)) return method === 'POST' && chat;
+    if (/^\/chat\/statuses\/[^/]+$/.test(resource)) return method === 'DELETE' && chat;
   }
   return false;
 }

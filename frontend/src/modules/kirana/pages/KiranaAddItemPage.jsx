@@ -16,7 +16,7 @@ import {
   X,
   Upload,
   Calendar,
-  DollarSign,
+  IndianRupee as DollarSign,
   AlertCircle,
   ArrowRight,
   ChevronRight,

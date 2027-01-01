@@ -23,7 +23,7 @@ import {
   Building2,
   Check,
   AlertTriangle,
-  Receipt,
+  ReceiptIndianRupee as Receipt,
   MapPin,
   ChevronRight,
   SlidersHorizontal

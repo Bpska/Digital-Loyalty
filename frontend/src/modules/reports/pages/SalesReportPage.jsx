@@ -2,12 +2,12 @@ import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   TrendingUp,
-  Receipt,
+  ReceiptIndianRupee as Receipt,
   Download,
   Calendar,
   Search,
   ArrowLeft,
-  DollarSign,
+  IndianRupee as DollarSign,
   ShieldCheck,
   Percent,
   FileSpreadsheet,

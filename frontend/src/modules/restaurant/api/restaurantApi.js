@@ -23,6 +23,7 @@ export const restaurantApi = {
 
   getBusinessSetup: () => apiClient.get('/business/setup'),
   openTable: (tableId, guestCount) => apiClient.post(`/business/restaurant/tables/${tableId}/open`, { guestCount }),
+  shareTable: (tableId, seated, joining) => apiClient.post(`/business/restaurant/tables/${tableId}/share`, { seated, joining }),
   closeSession: (sessionId) => apiClient.post(`/business/restaurant/sessions/${sessionId}/close`),
   transferSession: (sessionId, targetTableId) =>
     apiClient.post(`/business/restaurant/sessions/${sessionId}/transfer`, { targetTableId }),
@@ -35,12 +36,15 @@ export const restaurantApi = {
   sendKot: (documentId) => apiClient.post(`/business/restaurant/orders/${documentId}/kot`),
 
   // ── Kitchen Display System (KDS) ─────────────────────────────────
+  getDiningAreas: (branchId) => apiClient.get('/business/restaurant/tables/areas', { params: branchId ? { branchId } : {} }),
+  saveDiningAreas: (areas, branchId) => apiClient.put('/business/restaurant/tables/areas', { areas, ...(branchId ? { branchId } : {}) }),
   getKitchenTickets: (params = {}) => apiClient.get('/business/restaurant/kitchen', { params: typeof params === 'string' ? { branchId: params } : params }),
   updateTicketStationStatus: (ticketId, status) =>
     apiClient.post(`/business/restaurant/kitchen/${ticketId}/status`, { status }),
 
   // ── Orders & Billing ─────────────────────────────────────────────
   createTableOrder: (order) => apiClient.post('/business/restaurant/orders', order),
+  loyaltyCustomer: (phone) => apiClient.get('/business/restaurant/loyalty/customer', { params: { phone } }),
   previewBill: (data, signal) => apiClient.post('/business/restaurant/bills/preview', data, { signal }),
   settleBill: (data, idempotencyKey) =>
     apiClient.post(
@@ -48,6 +52,9 @@ export const restaurantApi = {
       data,
       idempotencyKey ? { headers: { 'Idempotency-Key': idempotencyKey } } : undefined,
     ),
+  getMenuStock: () => apiClient.get('/business/restaurant/menu-stock'),
+  setSoldOut: (itemId, soldOut) => apiClient.put(`/business/restaurant/menu-stock/${itemId}`, { soldOut }),
+  refundBill: (documentId, reason) => apiClient.post(`/business/restaurant/bills/${documentId}/refund`, { reason }),
   getBills: (params = {}) => apiClient.get('/business/restaurant/bills', { params }),
 
   // ── Modifiers & Recipes ───────────────────────────────────────────

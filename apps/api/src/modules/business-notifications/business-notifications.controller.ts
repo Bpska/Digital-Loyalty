@@ -13,7 +13,7 @@ class ReadNotificationsDto {
 export class BusinessNotificationsController {
   constructor(private readonly service: BusinessNotificationsService) {}
   private owner(p: AuthPrincipal) {
-    if (!p.businessId || !['OWNER', 'ADMIN'].includes(p.membershipRole || '')) throw new ForbiddenException('Business owner access is required');
+    if (!p.businessId || !['OWNER', 'ADMIN', 'MANAGER'].includes(p.membershipRole || '')) throw new ForbiddenException('Business owner access is required');
     return p.businessId;
   }
   @Get() list(@CurrentPrincipal() p: AuthPrincipal) { return this.service.list(this.owner(p), p.userId); }

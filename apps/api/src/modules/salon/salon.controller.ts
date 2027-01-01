@@ -22,6 +22,8 @@ import {
 import { SalonService } from './salon.service';
 import { BusinessWeeklyReportService } from '../reports/business-weekly-report.service';
 import { RequirePermission } from '../../common/auth/require-permission.decorator';
+import { roleHasPermission } from '../../common/auth/permissions';
+import type { MembershipRole } from '@prisma/client';
 
 @ApiTags('salon')
 @Controller()
@@ -60,11 +62,13 @@ export class SalonController {
     return this.salonService.createService({ ...dto, businessId: p.businessId! });
   }
 
+  @RequirePermission('settings:manage')
   @Delete('business/salon/all-data')
   clearAllSalonData(@CurrentPrincipal() p: AuthPrincipal) {
     return this.salonService.clearAllSalonData(p.businessId!);
   }
 
+  @RequirePermission('settings:manage')
   @Delete('business/salon/services/all')
   clearAllServices(@CurrentPrincipal() p: AuthPrincipal) {
     return this.salonService.clearAllServices(p.businessId!);
@@ -92,27 +96,36 @@ export class SalonController {
 
   // ── STAFF MANAGEMENT ──
 
+  @RequirePermission('orders:read')
   @Get(['business/salon/staff', 'business/workforce/staff'])
-  listStaff(@CurrentPrincipal() p: AuthPrincipal) {
-    return this.salonService.listStaff(p.businessId!);
+  async listStaff(@CurrentPrincipal() p: AuthPrincipal) {
+    const staff = await this.salonService.listStaff(p.businessId!);
+    // Custom staff panels are checked by StaffPanelGuard. Without one, pay and phone need manager access.
+    if (p.staffPanel || p.platformRole === 'SUPER_ADMIN' || roleHasPermission(p.membershipRole as MembershipRole, 'reports:view')) return staff;
+    return staff.map(member => ({ ...member, phone: '', baseSalary: 0 }));
   }
 
   @Public()
   @Get('customer/salon/staff')
-  listCustomerStaff(@Query('businessId') businessId?: string) {
-    return this.salonService.listStaff(businessId);
+  async listCustomerStaff(@Query('businessId') businessId?: string) {
+    // Customers choose a stylist; pay and contact details stay with the business.
+    const staff = await this.salonService.listStaff(businessId);
+    return staff.map(({ id, businessId: owner, name, gender, role, status, specialties }) => ({ id, businessId: owner, name, gender, role, status, specialties }));
   }
 
+  @RequirePermission('reports:view')
   @Post(['business/salon/staff', 'business/workforce/staff'])
   createStaff(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: CreateSalonStaffDto) {
     return this.salonService.createStaff({ ...dto, businessId: p.businessId! });
   }
 
+  @RequirePermission('reports:view')
   @Patch(['business/salon/staff/:id', 'business/workforce/staff/:id'])
   updateStaff(@CurrentPrincipal() p: AuthPrincipal, @Param('id') id: string, @Body() dto: UpdateSalonStaffDto) {
     return this.salonService.updateStaff(id, dto, p.businessId!);
   }
 
+  @RequirePermission('reports:view')
   @Delete(['business/salon/staff/:id', 'business/workforce/staff/:id'])
   deleteStaff(@CurrentPrincipal() p: AuthPrincipal, @Param('id') id: string) {
     return this.salonService.deleteStaff(id, p.businessId!);
@@ -120,6 +133,7 @@ export class SalonController {
 
   // ── ATTENDANCE & SALARY ──
 
+  @RequirePermission('orders:read')
   @Get(['business/salon/attendance', 'business/workforce/attendance'])
   getAttendance(
     @CurrentPrincipal() p: AuthPrincipal,
@@ -129,11 +143,13 @@ export class SalonController {
     return this.salonService.getStaffAttendance(p.businessId!, key);
   }
 
+  @RequirePermission('reports:view')
   @Post(['business/salon/attendance', 'business/workforce/attendance'])
   saveAttendance(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: SaveSalonAttendanceDto) {
     return this.salonService.saveStaffAttendance({ ...dto, businessId: p.businessId! });
   }
 
+  @RequirePermission('reports:view')
   @Get(['business/salon/salaries', 'business/workforce/salaries'])
   listSalaries(
     @CurrentPrincipal() p: AuthPrincipal,
@@ -142,11 +158,13 @@ export class SalonController {
     return this.salonService.listSalaryPayments(p.businessId!, staffId);
   }
 
+  @RequirePermission('reports:view')
   @Post(['business/salon/salaries', 'business/workforce/salaries'])
   recordSalaryPayment(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: RecordSalonSalaryPaymentDto) {
     return this.salonService.recordSalaryPayment({ ...dto, businessId: p.businessId! });
   }
 
+  @RequirePermission('reports:view')
   @Delete(['business/salon/salaries/:staffId/:monthKey', 'business/workforce/salaries/:staffId/:monthKey'])
   revertSalaryPayment(@CurrentPrincipal() p: AuthPrincipal, @Param('staffId') staffId: string, @Param('monthKey') monthKey: string) {
     return this.salonService.revertSalaryPayment(p.businessId!, staffId, monthKey);

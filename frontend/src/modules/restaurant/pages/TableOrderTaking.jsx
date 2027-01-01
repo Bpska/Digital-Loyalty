@@ -220,8 +220,9 @@ export default function TableOrderTakingPage() {
                 {filteredDishes.map((dish) => (
                   <div
                     key={dish.id}
-                    onClick={() => addToNewOrder(dish)}
-                    className="bg-slate-950 border border-slate-800 hover:border-teal-500/60 rounded-xl p-2.5 flex flex-col justify-between cursor-pointer transition-all active:scale-[0.98] group"
+                    onClick={() => !dish.soldOut && addToNewOrder(dish)}
+                    aria-disabled={dish.soldOut}
+                    className={`${dish.soldOut ? 'opacity-50 ' : ''}bg-slate-950 border border-slate-800 hover:border-teal-500/60 rounded-xl p-2.5 flex flex-col justify-between cursor-pointer transition-all active:scale-[0.98] group`}
                   >
                     <div>
                       <div className="flex items-center gap-1.5 mb-1.5">
@@ -233,7 +234,7 @@ export default function TableOrderTakingPage() {
 
                     <div className="mt-2.5 pt-2 border-t border-slate-800 flex items-center justify-between">
                       <span className="text-sm font-bold text-teal-300 font-mono">
-                        {dish.price === null ? 'No price' : `₹${dish.price.toFixed(2)}`}
+                        {dish.soldOut ? 'Sold out' : dish.price === null ? 'No price' : `₹${dish.price.toFixed(2)}`}
                       </span>
                       <span className="w-6 h-6 rounded bg-teal-600/30 text-teal-300 group-hover:bg-teal-600 group-hover:text-white flex items-center justify-center text-xs font-bold transition-colors">
                         +

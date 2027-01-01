@@ -1,3 +1,4 @@
+import { publicBranch } from '../branches/branch-privacy';
 import { ensureRegisteredHotelProperty } from '../hotel/registered-hotel-property';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { IndustryPack, Prisma } from '@prisma/client';
@@ -100,7 +101,7 @@ export class SetupService {
       };
       return {
         business: { id: business.id, name: business.name, category: business.category, pack },
-        branch,
+        branch: publicBranch(branch),
         taxProfile,
         terminal,
         location,

@@ -17,7 +17,7 @@ import {
   Monitor,
   Hotel,
   BedDouble,
-  Receipt,
+  ReceiptIndianRupee as Receipt,
 } from 'lucide-react';
 import { DEFAULT_CAFE_THEME, getContrastText } from '@/shared/store/cafeThemeStore';
 import { DEFAULT_CAFE_FONT, getFontById } from '@/shared/store/cafeFontStore';

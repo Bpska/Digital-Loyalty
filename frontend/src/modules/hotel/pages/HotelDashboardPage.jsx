@@ -33,7 +33,7 @@ import {
   CalendarDays,
   CalendarCheck,
   TrendingUp,
-  Receipt,
+  ReceiptIndianRupee as Receipt,
   RefreshCw,
   CheckCircle2,
   Zap,

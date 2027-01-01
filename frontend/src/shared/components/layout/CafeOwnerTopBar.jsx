@@ -1,8 +1,10 @@
 import { filterStaffMenus } from '@/shared/auth/staffAccess';
+import { orderCafeMenus } from '@/config/cafeMenuOrder';
 import BranchImage from '@/shared/components/BranchImage';
 import SwitchAccountSection from '@/shared/components/layout/SwitchAccountSection';
+import BusinessSwitcher from '@/shared/components/layout/BusinessSwitcher';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/store/authStore';
 import { useMockSessionStore } from '@/store/mockSessionStore';
 import { useCafeThemeStore } from '@/shared/store/cafeThemeStore';
@@ -18,6 +20,7 @@ import {
 } from '@/shared/utils/businessPanel';
 import httpClient, { getImageUrl } from '@/core/api/httpClient';
 import {
+  LifeBuoy,
   Home,
   Clock,
   LayoutGrid,
@@ -32,7 +35,7 @@ import {
   PlusCircle,
   Boxes,
   ShoppingBag,
-  Receipt,
+  ReceiptIndianRupee as Receipt,
   History,
   FileText,
   Award,
@@ -80,6 +83,11 @@ import {
   TrendingUp,
   Sliders,
 } from 'lucide-react';
+import { useLaneBadges } from '@/shared/notifications/useLaneBadges';
+import LaneBadge from './LaneBadge';
+import { staffCanNavigate } from '@/shared/auth/staffAccess';
+import LaneVibeIcon from '@/shared/components/icons/LaneVibeIcon';
+import CafeMobileNav from './CafeMobileNav';
 
 /** Rich SVG mini-illustrations for each dropdown header banner */
 function DropdownIllustration({ type }) {
@@ -213,33 +221,29 @@ function DropdownIllustration({ type }) {
   );
 }
 
-export const CAFE_NAV_MENUS = [
+const CAFE_MENUS = [
   {
     id: 'discovery-explore',
-    label: 'Discovery & Storefront',
-    shortLabel: 'Discovery',
-    subtitle: 'Manage your public café page & map visibility',
-    icon: Home,
+    label: 'Lane Vibe™ & Reviews',
+    shortLabel: 'Lane Vibe',
+    subtitle: 'Customer ratings and feedback',
+    icon: LaneVibeIcon,
     illustration: 'discovery',
+    directPath: '/lane-vibe',
+    plainLink: true,
     items: [
-      {
-        id: 'lane-map-global',
-        label: 'Lane Map™ Explorer',
-        description: 'View live neighbourhood map & discovery pin',
-        path: '/restaurant/lane-map',
-        icon: MapPin,
-      },
       {
         id: 'lane-vibe-global',
         label: 'Lane Vibe™ & Reviews',
         description: 'Customer ratings, ambience pulse & feedback',
         path: '/lane-vibe',
-        icon: Sparkles,
+        icon: LaneVibeIcon,
       },
     ],
   },
   {
     id: 'cafe-overview',
+    plainLink: true,
     label: 'Operations Dashboard',
     shortLabel: 'Dashboard',
     subtitle: 'Live sales, KPIs, table occupancy & analytics',
@@ -265,6 +269,17 @@ export const CAFE_NAV_MENUS = [
     illustration: 'inventory',
     items: [
       {
+        id: 'stock-manage',
+        label: 'Evening Stock Count',
+        description: 'Enter what you found beside the system quantity',
+        path: '/restaurant/stock/count',
+        icon: ClipboardList,
+      },
+      { id: 'stock-items', staffId: 'stock-manage', label: 'Stock in Hand', description: 'Add purchases, wastage and low-stock levels', path: '/restaurant/stock/items', icon: Package },
+      { id: 'stock-recipes', staffId: 'stock-manage', label: 'Recipes', description: 'Ingredients used by each menu item', path: '/restaurant/stock/recipes', icon: ChefHat },
+      { id: 'stock-vendors', staffId: 'stock-manage', label: 'Vendors', description: 'Who you buy from, payments and dues', path: '/restaurant/stock/vendors', icon: Package },
+      { id: 'stock-history', staffId: 'stock-manage', label: 'Count History', description: 'Past counts and differences', path: '/restaurant/stock/history', icon: History },
+      {
         id: 'inventory-categories',
         label: 'Add Category',
         description: 'Create and manage item categories',
@@ -273,8 +288,8 @@ export const CAFE_NAV_MENUS = [
       },
       {
         id: 'inventory-add',
-        label: 'Add Item',
-        description: 'Add new menu items to inventory',
+        label: 'Add & View Menu',
+        description: 'Add menu items and see all of them',
         path: '/inventory/items/new',
         icon: PlusCircle,
       },
@@ -288,6 +303,7 @@ export const CAFE_NAV_MENUS = [
     icon: UtensilsCrossed,
     illustration: 'tables',
     items: [
+      { id: 'waiter-floor', label: 'Waiter View', description: 'Phone screen for taking orders and serving', path: '/restaurant/waiter', icon: Users },
       {
         id: 'tables-floor',
         label: 'Table Management',
@@ -398,6 +414,8 @@ export const CAFE_NAV_MENUS = [
   },
   { id: 'cafe-staff-payroll', label: 'Staff & Payroll', shortLabel: 'Staff & Payroll', subtitle: 'Team directory, attendance, payroll & staff access', illustration: 'staff', icon: ShieldCheck, items: [{ id: 'cafe-staff-add', label: 'Add Staff', path: '/restaurant/staff/new', icon: UserPlus, description: 'Register employee details, role & monthly salary' },{ id: 'cafe-staff-all', label: 'All Staff Directory', path: '/restaurant/staff', icon: Users, description: 'Manage your team and employee records' },{ id: 'cafe-staff-attendance', label: 'Staff Attendance Calendar', path: '/restaurant/staff/attendance', icon: CalendarDays, description: 'Mark daily attendance, leave & weekly off' },{ id: 'cafe-staff-salary', label: 'Staff Salary & Payslips', path: '/restaurant/staff/salary', icon: IndianRupee, description: 'Monthly salary, deductions, payouts & payslips' },{ id: 'create-staff-panel', label: 'Staff Login Panels', path: '/settings/staff-panels', icon: ShieldCheck, description: 'Create staff logins with selected feature access' }] },
 ];
+
+export const CAFE_NAV_MENUS = orderCafeMenus(CAFE_MENUS);
 
 export const SALON_NAV_MENUS = [
   {
@@ -1118,6 +1136,9 @@ export const HOTEL_NAV_MENUS = [
   { id: 'hotel-staff-payroll', label: 'Staff & Payroll', shortLabel: 'Staff & Payroll', subtitle: 'Team directory, attendance, payroll & staff access', illustration: 'staff', icon: ShieldCheck, items: [{ id: 'hotel-staff-add', label: 'Add Staff', path: '/hotel/staff/new', icon: UserPlus, description: 'Register employee details, role & monthly salary' },{ id: 'hotel-staff-all', label: 'All Staff Directory', path: '/hotel/staff', icon: Users, description: 'Manage your team and employee records' },{ id: 'hotel-staff-attendance', label: 'Staff Attendance Calendar', path: '/hotel/staff/attendance', icon: CalendarDays, description: 'Mark daily attendance, leave & weekly off' },{ id: 'hotel-staff-salary', label: 'Staff Salary & Payslips', path: '/hotel/staff/salary', icon: IndianRupee, description: 'Monthly salary, deductions, payouts & payslips' },{ id: 'create-staff-panel', label: 'Staff Login Panels', path: '/settings/staff-panels', icon: ShieldCheck, description: 'Create staff logins with selected feature access' }] },
 ];
 
+/** Sections with a single page open it directly instead of showing a menu. */
+const isPlainLink = (group) => group.plainLink === true;
+
 export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNotifications }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -1126,6 +1147,7 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
   const activeBranch = getActiveBranch();
 
   const [openMenuId, setOpenMenuId] = useState(null);
+  const laneBadges = useLaneBadges();
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const navRef = useRef(null);
 
@@ -1184,7 +1206,11 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
   const visibleMenus = React.useMemo(() => {
     const filtered = filterStaffMenus(baseNavMenus, activeStaffPanel);
     if (isSalonEarly || isKiranaEarly || isHotelEarly) return filtered;
-    return filtered.map((group) => ({
+    // Finance is one page; a login with only one of its two permissions still opens the one it has.
+    const merged = filtered.map((group) => (group.id === 'cafe-finance'
+      ? { ...group, plainLink: true, directPath: group.items[0].path, items: [{ ...group.items[0], label: 'Finance', description: 'Revenue, orders and average order value' }] }
+      : group));
+    return merged.map((group) => ({
       ...group,
       label: brandFoodPanelText(group.label, resolvedEarlyCat),
       shortLabel: group.shortLabel ? brandFoodPanelText(group.shortLabel, resolvedEarlyCat) : group.shortLabel,
@@ -1196,6 +1222,7 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
       })),
     }));
   }, [activeStaffPanel, baseNavMenus, isSalonEarly, isKiranaEarly, isHotelEarly, resolvedEarlyCat]);
+  const isCafeMenus = baseNavMenus === CAFE_NAV_MENUS;
   const profileWorkforceMenu = !activeStaffPanel && !isKiranaEarly
     ? visibleMenus.find(group => ['cafe-staff-payroll', 'hotel-staff-payroll', 'salon-staff'].includes(group.id))
     : null;
@@ -1527,6 +1554,7 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
     >
       <div className="max-w-[1640px] mx-auto min-h-[58px] py-1.5 px-2.5 sm:px-3.5 2xl:px-5 flex items-center justify-between gap-2 2xl:gap-3">
         {/* Left: Business Brand Identity (Full Name from Database) */}
+        <div className="flex min-w-0 shrink-0 items-center gap-1">
         <div
           onClick={() => {
             if (activeStaffPanel) {
@@ -1562,6 +1590,8 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
             </div>
           </div>
         </div>
+        <BusinessSwitcher color={cafeTheme?.navText || '#FFFFFF'} />
+        </div>
 
         <div className="hidden xl:block h-7 w-px bg-white/15 shrink-0" />
 
@@ -1571,6 +1601,7 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
             const Icon = group.icon;
             const active = isGroupActive(group);
             const isOpen = openMenuId === group.id;
+            const isLink = isPlainLink(group);
 
             return (
               <div
@@ -1578,7 +1609,7 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
                 className="relative shrink-0"
                 onMouseEnter={() => {
                   if (openMenuId && openMenuId !== group.id) {
-                    setOpenMenuId(group.id);
+                    setOpenMenuId(isLink ? null : group.id);
                   }
                 }}
               >
@@ -1586,6 +1617,11 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
                   type="button"
                   onClick={() => {
                     setSettingsMenuOpen(false);
+                    if (isLink) {
+                      navigate(group.directPath);
+                      setOpenMenuId(null);
+                      return;
+                    }
                     if (group.directPath && pathname !== group.directPath) {
                       navigate(group.directPath);
                       setOpenMenuId(null);
@@ -1603,17 +1639,18 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
                         color: cafeTheme?.navText || '#FFFFFF',
                       }
                   }
-                  className={`flex items-center gap-1 2xl:gap-1.5 px-1.5 2xl:px-2.5 py-1.5 2xl:py-2 rounded-xl text-[11px] 2xl:text-[12px] font-semibold whitespace-nowrap transition-all duration-150 ${active || isOpen
+                  className={`relative flex items-center gap-1 2xl:gap-1.5 px-1.5 2xl:px-2.5 py-1.5 2xl:py-2 rounded-xl text-[11px] 2xl:text-[12px] font-semibold whitespace-nowrap transition-all duration-150 ${active || isOpen
                     ? 'shadow-md'
                     : 'opacity-85 hover:opacity-100 hover:bg-white/10'
                     }`}
                 >
                   <Icon className="w-3.5 h-3.5 shrink-0 opacity-95" />
                   <span>{group.shortLabel || group.label}</span>
-                  <ChevronDown
+                  {group.id === 'discovery-explore' && <LaneBadge count={laneBadges.vibe} label="reviews to answer" />}
+                  {!isLink && <ChevronDown
                     className={`w-3 h-3 2xl:w-3.5 2xl:h-3.5 opacity-85 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''
                       }`}
-                  />
+                  />}
                 </button>
 
                 {/* Mega Popover Dropdown */}
@@ -1766,6 +1803,19 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
 
         {/* Right: Notification Bell (Left of Profile) + Profile Avatar Button */}
           <div className="relative z-20 flex items-center gap-2 shrink-0 pl-1">
+            {isCafeMenus && staffCanNavigate(activeStaffPanel, '/lane-chat') && (
+            <Link
+              to="/lane-chat"
+              style={{ color: cafeTheme?.navText || '#FFFFFF' }}
+              className={`relative hidden xl:flex p-2 rounded-xl hover:bg-white/20 transition-all items-center justify-center ${pathname.endsWith('/lane-chat') ? 'bg-white/25' : 'bg-white/10'}`}
+              title="Lane Chat"
+              aria-label="Lane Chat"
+            >
+              <MessageSquare className="w-4 h-4" />
+              <LaneBadge count={laneBadges.chat} label="unread messages" />
+            </Link>
+            )}
+
             {!activeStaffPanel && (
             <button
               type="button"
@@ -1997,6 +2047,15 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
                             <span>{activeStaffPanel ? 'Profile' : 'Owner Profile'}</span>
                           </button>
 
+                          <button
+                            type="button"
+                            onClick={() => { setSettingsMenuOpen(false); navigate('/help'); }}
+                            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-black/[0.04] text-xs font-semibold text-left cursor-pointer"
+                          >
+                            <LifeBuoy className="w-4 h-4 shrink-0" style={{ color: cafeTheme?.accentColor || '#111111' }} />
+                            <span>Help & Support</span>
+                          </button>
+
                         </div>
 
                         {(isHotelPanel || isSalonPanel || (!isKiranaPanel && /CAFE|COFFEE|RESTAURANT|BAKERY/.test(liveCategory))) && !activeStaffPanel && (
@@ -2169,16 +2228,19 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
             </div >
           </div>
 
-        {/* Mobile / Tablet Hamburger Trigger */}
-        <button
+        {/* Mobile / Tablet Hamburger Trigger (cafes use the bottom bar instead) */}
+        {!isCafeMenus && <button
           type="button"
           onClick={() => { setSettingsMenuOpen(false); setMobileDrawerOpen((v) => !v); }}
-          className="xl:hidden p-2 rounded-xl bg-white/10 hover:bg-white/15 text-[#FFF8F2] transition-colors"
+          className="relative xl:hidden p-2 rounded-xl bg-white/10 hover:bg-white/15 text-[#FFF8F2] transition-colors"
           aria-label="Toggle café navigation menu"
         >
+          {!mobileDrawerOpen && <LaneBadge count={isCafeMenus ? laneBadges.vibe : 0} label="reviews to answer" />}
           {mobileDrawerOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-        </button>
+        </button>}
       </div>
+
+      {isCafeMenus && <CafeMobileNav groups={profileWorkforceMenu ? [...topNavMenus, profileWorkforceMenu] : topNavMenus} staffPanel={activeStaffPanel} vibeCount={laneBadges.vibe} />}
 
       {/* Responsive Tablet/Mobile Accordion Menu */}
       {mobileDrawerOpen && (
@@ -2225,14 +2287,23 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
               <div key={group.id} className="rounded-xl bg-white/5 border border-white/10 overflow-hidden">
                 <button
                   type="button"
-                  onClick={() => setOpenMenuId(isOpen ? null : group.id)}
+                  onClick={() => {
+                    if (isPlainLink(group)) {
+                      setMobileDrawerOpen(false);
+                      setOpenMenuId(null);
+                      navigate(group.directPath);
+                      return;
+                    }
+                    setOpenMenuId(isOpen ? null : group.id);
+                  }}
                   className="w-full flex items-center justify-between px-3.5 py-2.5 text-sm font-bold text-[#FFF8F2]"
                 >
                   <span className="flex items-center gap-2.5">
                     <Icon className="w-4 h-4 text-[#F59E0B]" />
                     {group.label}
+                    {group.id === 'discovery-explore' && laneBadges.vibe > 0 && <span className="rounded-full bg-[#FF3B30] px-1.5 text-[11px] font-bold text-white">{laneBadges.vibe}</span>}
                   </span>
-                  <ChevronDown className={`w-4 h-4 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                  {!isPlainLink(group) && <ChevronDown className={`w-4 h-4 transition-transform ${isOpen ? 'rotate-180' : ''}`} />}
                 </button>
                 {isOpen && (
                   <div className="bg-[#230E05] px-2 py-1.5 space-y-1 border-t border-white/10">

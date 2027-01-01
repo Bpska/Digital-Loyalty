@@ -1,4 +1,5 @@
 import DashboardDatePicker from '@/shared/components/ui/DashboardDatePicker';
+import SoldOutDialog from '../components/SoldOutDialog';
 import DashboardPeriodFilter from '@/shared/components/ui/DashboardPeriodFilter';
 import { dashboardDayKey, dashboardCalendarDate, dashboardPeriodContains, formatDashboardDate, formatDashboardPeriodLabel } from '@/shared/utils/dashboardDate';
 import RecentActivityRow from '@/shared/components/ui/RecentActivityRow';
@@ -19,6 +20,7 @@ import {
   Bar,
 } from 'recharts';
 import {
+  Ban,
   Search,
   Calendar,
   Bell,
@@ -262,6 +264,8 @@ export default function RestaurantDashboardPage() {
   const [searchFocused, setSearchFocused] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [quickActionsOpen, setQuickActionsOpen] = useState(false);
+  const [soldOutOpen, setSoldOutOpen] = useState(false);
+  const closeSoldOut = useCallback(() => setSoldOutOpen(false), []);
   const profileRef = useRef(null);
   const quickActionsRef = useRef(null);
   const searchRef = useRef(null);
@@ -525,6 +529,9 @@ export default function RestaurantDashboardPage() {
     const cafeScreenLinks = [
       { id: 'sc-pos', label: 'Quick Item POS', section: 'POS & Billing', path: '/pos/items' },
       { id: 'sc-tbill', label: 'Table Billing', section: 'POS & Billing', path: '/pos/tables' },
+      { id: 'sc-stk', label: 'Evening Stock Count', section: 'Inventory System', path: '/restaurant/stock/count' },
+      { id: 'sc-stki', label: 'Stock in Hand', section: 'Inventory System', path: '/restaurant/stock/items' },
+      { id: 'sc-rcp', label: 'Recipes', section: 'Inventory System', path: '/restaurant/stock/recipes' },
       { id: 'sc-cat', label: 'Menu Categories', section: 'Inventory System', path: '/inventory/categories' },
       { id: 'sc-add', label: 'Add Menu Item', section: 'Inventory System', path: '/inventory/items/new' },
       { id: 'sc-flr', label: 'Table Management', section: 'Table Management', path: '/restaurant/tables' },
@@ -631,6 +638,13 @@ export default function RestaurantDashboardPage() {
 
   const quickActions = [
     {
+      label: 'Mark Sold Out',
+      icon: Ban,
+      bg: 'bg-[#FFEFF2] hover:bg-[#FFE0E6] border-[#FCCDD6]',
+      iconColor: 'text-[#E11D48]',
+      onSelect: () => setSoldOutOpen(true),
+    },
+    {
       label: 'Quick Item POS Bill',
       icon: ShoppingBag,
       bg: 'bg-[#FFF3E6] hover:bg-[#FFE8CF] border-[#F5D8BC]',
@@ -645,20 +659,6 @@ export default function RestaurantDashboardPage() {
       path: '/pos/tables',
     },
     {
-      label: 'Add Menu',
-      icon: Coffee,
-      bg: 'bg-[#FFF3E6] hover:bg-[#FFE8CF] border-[#F5D8BC]',
-      iconColor: 'text-[#C25216]',
-      path: '/inventory/items/new',
-    },
-    {
-      label: 'Categories',
-      icon: Package,
-      bg: 'bg-[#F3EEFF] hover:bg-[#E7DDFF] border-[#DDD0FF]',
-      iconColor: 'text-[#6D28D9]',
-      path: '/inventory/categories',
-    },
-    {
       label: 'Table Orders',
       icon: CalendarPlus,
       bg: 'bg-[#FFEFF2] hover:bg-[#FFE0E6] border-[#FCCDD6]',
@@ -666,11 +666,32 @@ export default function RestaurantDashboardPage() {
       path: '/restaurant/tables',
     },
     {
-      label: 'Create Offer',
-      icon: Tag,
-      bg: 'bg-[#E9FBF0] hover:bg-[#D5F6E3] border-[#BBEAD0]',
-      iconColor: 'text-[#15803D]',
-      path: '/loyalty/coupons',
+      label: 'Live Orders',
+      icon: UtensilsCrossed,
+      bg: 'bg-[#FFEFF2] hover:bg-[#FFE0E6] border-[#FCCDD6]',
+      iconColor: 'text-[#E11D48]',
+      path: '/restaurant/live-orders',
+    },
+    {
+      label: 'Kitchen Display',
+      icon: Coffee,
+      bg: 'bg-[#FFF3E6] hover:bg-[#FFE8CF] border-[#F5D8BC]',
+      iconColor: 'text-[#C25216]',
+      path: '/restaurant/kds',
+    },
+    {
+      label: 'Stock Count',
+      icon: Package,
+      bg: 'bg-[#FFF3E6] hover:bg-[#FFE8CF] border-[#F5D8BC]',
+      iconColor: 'text-[#C25216]',
+      path: '/restaurant/stock/count',
+    },
+    {
+      label: 'Add Menu',
+      icon: Coffee,
+      bg: 'bg-[#FFF3E6] hover:bg-[#FFE8CF] border-[#F5D8BC]',
+      iconColor: 'text-[#C25216]',
+      path: '/inventory/items/new',
     },
     {
       label: 'Bill History',
@@ -686,7 +707,24 @@ export default function RestaurantDashboardPage() {
       iconColor: 'text-[#9333EA]',
       path: '/pos/history',
     },
-  ].filter(action => staffCanNavigate(user?.staffPanel, action.path));
+    {
+      label: 'Create Offer',
+      icon: Tag,
+      bg: 'bg-[#E9FBF0] hover:bg-[#D5F6E3] border-[#BBEAD0]',
+      iconColor: 'text-[#15803D]',
+      path: '/loyalty/coupons',
+    },
+    {
+      label: 'Categories',
+      icon: Package,
+      bg: 'bg-[#F3EEFF] hover:bg-[#E7DDFF] border-[#DDD0FF]',
+      iconColor: 'text-[#6D28D9]',
+      path: '/inventory/categories',
+    },
+  ].filter(action => (action.path
+    ? staffCanNavigate(user?.staffPanel, action.path)
+    // Sold out has no page of its own; these are the screens whose staff may change it.
+    : !user?.staffPanel || ['kds', 'live-orders', 'inventory-add', 'billing-items', 'billing-tables', 'billing-bill', 'tables-floor'].some(id => user.staffPanel.allowedItems?.includes(id))));
 
   return (
     <div className="space-y-4 pb-10 text-[#2B1409]">
@@ -782,7 +820,8 @@ export default function RestaurantDashboardPage() {
                         type="button"
                         onClick={() => {
                           setQuickActionsOpen(false);
-                          navigate(act.path);
+                          if (act.onSelect) act.onSelect();
+                          else navigate(act.path);
                         }}
                         className={`min-h-12 rounded-xl border px-3 py-2 flex items-center gap-2 text-left transition-all hover:scale-[1.03] active:scale-[0.98] cursor-pointer ${act.bg}`}
                       >
@@ -800,8 +839,10 @@ export default function RestaurantDashboardPage() {
         </div>
       </div>
 
+      {soldOutOpen && <SoldOutDialog onClose={closeSoldOut} />}
+
       {/* ──────────────── ROW 2: 6 COMPACT KPI SUMMARY CARDS ──────────────── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2.5">
+      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2 sm:gap-2.5">
         {/* 1. Today's Sales */}
         <div
           onClick={() => navigate('/reports/sales')}
@@ -959,7 +1000,7 @@ export default function RestaurantDashboardPage() {
 
       {/* Shared business dashboard arrangement: tall activity panel and lower-right financial summary. */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        <div className="lg:col-span-9 min-w-0 min-h-[420px] grid grid-cols-1 lg:grid-cols-9 gap-4 items-stretch">
+        <div className="lg:col-span-9 min-w-0 grid grid-cols-1 lg:grid-cols-9 gap-4 items-stretch">
           {/* Daily Sales Smooth Area Chart (5 cols) */}
           <div className="lg:col-span-5 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col justify-between">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -977,7 +1018,8 @@ export default function RestaurantDashboardPage() {
               />
             </div>
 
-            <div className="h-[220px] w-full">
+            <div className="relative flex-1 min-h-[220px] w-full">
+              <div className="absolute inset-0">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={dailyChartData} margin={{ top: 38, right: 14, left: -16, bottom: 0 }}>
                   <defs>
@@ -1020,6 +1062,7 @@ export default function RestaurantDashboardPage() {
                   />
                 </AreaChart>
               </ResponsiveContainer>
+              </div>
             </div>
           </div>
 
@@ -1478,35 +1521,14 @@ export default function RestaurantDashboardPage() {
                 <BarChart3 className="w-4 h-4 text-[#C25216]" />
                 <span>Sales Trend</span>
               </h2>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <select
-                  value={weeklyTrendPeriod}
-                  onChange={(e) => {
-                    const next = e.target.value;
-                    setWeeklyTrendPeriod(next);
-                    if (next === 'custom' && !weeklyTrendCustomDate) setWeeklyTrendCustomDate(dashboardDayKey());
-                  }}
-                  className="px-2.5 py-1 rounded-xl bg-[#FAF4EC] border border-[#E6D5C3] text-[11px] font-bold text-[#3B1A0B] focus:outline-none cursor-pointer"
-                >
-                  <option value="today">{dayLabel}</option>
-                  <option value="yesterday">Previous Day</option>
-                  <option value="thisWeek">This Week</option>
-                  <option value="lastWeek">Last Week</option>
-                  <option value="thisMonth">This Month</option>
-                  <option value="custom">Custom Date</option>
-                </select>
-                {weeklyTrendPeriod === 'custom' && (
-                  <input
-                    type="date"
-                    max={dashboardDayKey()}
-                    value={weeklyTrendCustomDate}
-                    onChange={(e) => {
-                      if (e.target.value) setWeeklyTrendCustomDate(e.target.value);
-                    }}
-                    className="px-2 py-0.5 rounded-lg bg-[#FFFDFB] border border-[#E6D5C3] text-[11px] font-semibold text-[#3B1A0B] focus:outline-none"
-                  />
-                )}
-              </div>
+              <DashboardPeriodFilter
+                value={weeklyTrendPeriod}
+                onChange={setWeeklyTrendPeriod}
+                customDate={weeklyTrendCustomDate}
+                onCustomDateChange={setWeeklyTrendCustomDate}
+                dayLabel={dayLabel}
+                includeLastWeek
+              />
             </div>
 
             <div className="h-[195px] w-full">
@@ -1562,7 +1584,7 @@ export default function RestaurantDashboardPage() {
                 <span>Inventory Alerts</span>
               </h2>
               <Link
-                to="/inventory/items"
+                to="/restaurant/stock/items"
                 className="text-xs font-bold text-[#C25216] hover:text-[#9A3B0B] flex items-center gap-0.5"
               >
                 <span>View All</span>
@@ -1575,7 +1597,7 @@ export default function RestaurantDashboardPage() {
                 <AlertCircle className="w-7 h-7 text-[#C25216]/50 mb-1.5" />
                 <p className="text-xs text-[#7D6252] font-medium">No stock-tracked items configured yet.</p>
                 <Link
-                  to="/inventory/stock"
+                  to="/restaurant/stock/items"
                   className="mt-2 inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#FFF3E6] px-3.5 py-2 text-center text-xs font-bold leading-5 text-[#C25216]"
                 >
                   Manage Inventory
@@ -1589,7 +1611,7 @@ export default function RestaurantDashboardPage() {
                   return (
                     <div
                       key={inv.id}
-                      onClick={() => navigate('/inventory/stock')}
+                      onClick={() => navigate('/restaurant/stock/items')}
                       className="flex items-center justify-between gap-2 text-xs cursor-pointer hover:bg-[#FAF4EC] px-2 py-1.5 rounded-xl transition-colors"
                     >
                       <div className="flex items-center gap-2 min-w-0">

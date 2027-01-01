@@ -1,4 +1,5 @@
 import { publishBusinessNotification } from '../business-notifications/publish-business-notification';
+import { withSchemaLock } from '../../database/schema-lock';
 import { salonServiceTableSql, salonServiceMediaColumnSql, salonServiceBusinessIndexSql } from './service-schema';
 import { salonOperatingSchema } from './operating-schema';
 import { checkoutSalonBooking } from './salon-checkout';
@@ -120,12 +121,13 @@ export class SalonService implements OnModuleInit {
   }
 
   async onModuleInit() {
-    for (const statement of salonOperatingSchema) await this.prisma.$executeRawUnsafe(statement);
-    await this.prisma.$executeRawUnsafe(salonServiceTableSql);
-    await this.prisma.$executeRawUnsafe(salonServiceMediaColumnSql);
-    await this.prisma.$executeRawUnsafe(salonServiceBusinessIndexSql);
+    await withSchemaLock(this.prisma, async (tx) => {
+    for (const statement of salonOperatingSchema) await tx.$executeRawUnsafe(statement);
+    await tx.$executeRawUnsafe(salonServiceTableSql);
+    await tx.$executeRawUnsafe(salonServiceMediaColumnSql);
+    await tx.$executeRawUnsafe(salonServiceBusinessIndexSql);
     try {
-      await this.prisma.$executeRawUnsafe(`
+      await tx.$executeRawUnsafe(`
         CREATE TABLE IF NOT EXISTS customer_notifications (
           id VARCHAR(64) PRIMARY KEY,
           customer_phone VARCHAR(32) NOT NULL,
@@ -141,17 +143,18 @@ export class SalonService implements OnModuleInit {
           created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
         )
       `);
-      await this.prisma.$executeRawUnsafe(`
+      await tx.$executeRawUnsafe(`
         CREATE INDEX IF NOT EXISTS idx_customer_notifications_phone ON customer_notifications(customer_phone)
       `);
-      await this.prisma.$executeRawUnsafe(`
+      await tx.$executeRawUnsafe(`
         CREATE INDEX IF NOT EXISTS idx_customer_notifications_created ON customer_notifications(created_at DESC)
       `);
       this.logger.log('customer_notifications table initialized successfully');
-      await this.prisma.$executeRaw`SELECT install_business_audit_triggers()`;
+      await tx.$executeRaw`SELECT install_business_audit_triggers()`;
     } catch (e) {
       this.logger.warn('Failed to ensure customer_notifications table:', e);
     }
+    });
   }
 
   // ── CUSTOMER NOTIFICATIONS HELPER ──
@@ -501,7 +504,7 @@ export class SalonService implements OnModuleInit {
         created_at as "createdAt", 
         updated_at as "updatedAt"
       FROM salon_staff 
-      WHERE (business_id = $1 AND business_id = $2)
+      WHERE (business_id = $1 AND business_id = $2) AND COALESCE(status, '') <> 'REMOVED'
       ORDER BY created_at DESC
       `,
       bizId,
@@ -537,7 +540,7 @@ export class SalonService implements OnModuleInit {
       Number(dto.age) || 25,
       dto.phone.trim(),
       dto.role.trim(),
-      Number(dto.baseSalary) || 20000,
+      Number(dto.baseSalary) || 0,
       dto.joiningDate.trim(),
       dto.status || 'ACTIVE',
       specJson,
@@ -591,8 +594,35 @@ export class SalonService implements OnModuleInit {
   }
 
   async deleteStaff(id: string, businessId: string) {
-    await this.prisma.$executeRawUnsafe(`DELETE FROM salon_staff WHERE id = $1 AND business_id = $2`, id, businessId);
-    return { success: true };
+    // Their login must stop working too: the one linked to this record, or one with the same mobile.
+    const logins = await this.prisma.$queryRawUnsafe<{ membershipId: string; userId: string }[]>(
+      `SELECT m.id AS "membershipId", m.user_id AS "userId" FROM salon_staff s
+         JOIN memberships m ON m.business_id::text = s.business_id::text AND m.role::text = 'STAFF' AND m.deleted_at IS NULL
+         JOIN users u ON u.id = m.user_id
+         LEFT JOIN business_staff_panels p ON p.membership_id = m.id
+        WHERE s.id = $1 AND s.business_id = $2
+          AND (p.staff_record_id = s.id
+            OR (length(regexp_replace(COALESCE(s.phone,''), '\\D', '', 'g')) >= 10
+              AND right(regexp_replace(COALESCE(u.phone,''), '\\D', '', 'g'), 10) = right(regexp_replace(s.phone, '\\D', '', 'g'), 10)))`,
+      id, businessId,
+    ) ?? [];
+    for (const login of logins) {
+      await this.prisma.membership.update({ where: { id: login.membershipId }, data: { isActive: false, deletedAt: new Date() } });
+      await this.prisma.authSession.updateMany({ where: { userId: login.userId, revokedAt: null }, data: { revokedAt: new Date(), revokeReason: 'STAFF_REMOVED' } });
+    }
+    // Kept, marked removed, so salary and attendance history stay intact.
+    await this.prisma.$executeRawUnsafe(`UPDATE salon_staff SET status = 'REMOVED' WHERE id = $1 AND business_id = $2`, id, businessId);
+    // An admin login, or an unlinked one in the same name, is reported for the owner to decide.
+    const loginsStillOpen = await this.prisma.$queryRawUnsafe<{ panelId: string; name: string; email: string }[]>(
+      `SELECT p.id AS "panelId", u.name, u.email FROM salon_staff s
+         JOIN business_staff_panels p ON p.business_id::text = s.business_id::text
+         JOIN memberships m ON m.id = p.membership_id AND m.is_active = true AND m.deleted_at IS NULL
+         JOIN users u ON u.id = m.user_id
+        WHERE s.id = $1 AND s.business_id = $2
+          AND (p.staff_record_id = s.id OR (p.staff_record_id IS NULL AND lower(btrim(u.name)) = lower(btrim(s.name))))`,
+      id, businessId,
+    ) ?? [];
+    return { success: true, loginsStillOpen };
   }
 
   // ── ATTENDANCE & SALARY PAYMENTS ──

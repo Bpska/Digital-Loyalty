@@ -5,7 +5,7 @@ import { ErrorCode } from '../../common/errors/error-codes';
 
 export interface BusinessCoupon {
   id: string; code: string; discountType: 'PERCENT' | 'FIXED'; discountValue: number;
-  minSpend: number; expiry: string; desc: string; maxDiscount?: number;
+  minSpend: number; expiry: string; desc: string; maxDiscount?: number; maxUses?: number;
 }
 
 export function couponExpiry(expiry: string): Date | null {
@@ -26,7 +26,7 @@ export function activeCoupons(config: unknown, now = new Date()): BusinessCoupon
     const value = Number(item.discountValue);
     const minSpend = Number(item.minSpend ?? 0);
     if (!['PERCENT', 'FIXED'].includes(type) || !Number.isFinite(value) || value <= 0 || (type === 'PERCENT' && value > 100) || !Number.isFinite(minSpend) || minSpend < 0) return [];
-    return [{ id: item.id, code: item.code.trim().toUpperCase(), discountType: type, discountValue: value, minSpend, expiry, desc: typeof item.desc === 'string' ? item.desc : '', ...(Number(item.maxDiscount) > 0 ? { maxDiscount: Number(item.maxDiscount) } : {}) }];
+    return [{ id: item.id, code: item.code.trim().toUpperCase(), discountType: type, discountValue: value, minSpend, expiry, desc: typeof item.desc === 'string' ? item.desc : '', ...(Number(item.maxDiscount) > 0 ? { maxDiscount: Number(item.maxDiscount) } : {}), ...(Number(item.maxUses) > 0 ? { maxUses: Math.floor(Number(item.maxUses)) } : {}) }];
   });
 }
 
@@ -38,10 +38,16 @@ export function couponDiscount(coupon: BusinessCoupon, subtotal: Prisma.Decimal)
   return Prisma.Decimal.min(amount, subtotal).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
 }
 
-export async function resolveCoupon(db: Pick<Prisma.TransactionClient, 'loyaltyProgram'>, businessId: string, code: string) {
+export async function resolveCoupon(db: Pick<Prisma.TransactionClient, 'loyaltyProgram'> & Partial<Pick<Prisma.TransactionClient, 'discountApplication'>>, businessId: string, code: string) {
   const program = await db.loyaltyProgram.findFirst({ where: { businessId, isActive: true } });
   const coupon = program && activeCoupons(program.config).find((c) => c.code === code.trim().toUpperCase());
   if (!coupon) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Promo code is invalid, paused, expired, or belongs to another business', HttpStatus.BAD_REQUEST);
+  if (coupon.maxUses && db.discountApplication) {
+    // One bill counts once, even when its discount is split across several rows.
+    // A cancelled order gives its use back.
+    const used = await db.discountApplication.findMany({ where: { businessId, source: 'COUPON', sourceRef: coupon.code, document: { status: { notIn: ['CANCELLED', 'VOID'] } } }, distinct: ['documentId'], select: { documentId: true } });
+    if (used.length >= coupon.maxUses) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'This promo code has been fully used', HttpStatus.CONFLICT);
+  }
   return coupon;
 }
 

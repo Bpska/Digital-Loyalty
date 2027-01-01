@@ -23,7 +23,7 @@ export class CatalogueService {
         where: {
           businessId,
           ...(isActive === 'all' ? {} : { isActive }),
-          ...(kind ? { kind } : {}),
+          kind: kind ?? { not: 'RAW_MATERIAL' },
           ...(categoryId ? { categoryId } : {}),
           ...(search ? {
             OR: [
@@ -73,7 +73,7 @@ export class CatalogueService {
           },
         },
         orderBy: [{ name: 'asc' }],
-        take: 200,
+        take: 1000,
       });
 
       return items;
@@ -113,7 +113,8 @@ export class CatalogueService {
         where: { businessId, name: name.trim(), parentId: parentId ?? null },
       });
       if (existing) {
-        return existing;
+        // Adding a deleted category again brings it back.
+        return existing.isActive ? existing : tx.itemCategory.update({ where: { id: existing.id }, data: { isActive: true, ...(extra?.details ? { details: extra.details as Prisma.InputJsonObject } : {}) } });
       }
       return tx.itemCategory.create({
         data: {
@@ -152,10 +153,25 @@ export class CatalogueService {
   deleteCategory(businessId: string, id: string) {
     return this.tenantDb.forTenant(businessId, async (tx) => {
       if (!await tx.itemCategory.findFirst({ where: { id, businessId } })) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Category not found', HttpStatus.NOT_FOUND);
+      // Its items stay on the menu, without a category, so they can still be ordered.
+      await tx.item.updateMany({ where: { businessId, categoryId: id }, data: { categoryId: null } });
       return tx.itemCategory.update({
         where: { id, businessId },
         data: { isActive: false },
       });
+    });
+  }
+
+  /** Marks an item to be shown first on the menu in the customer app. */
+  setMenuHighlight(businessId: string, itemId: string, highlight: boolean) {
+    return this.tenantDb.forTenant(businessId, async (tx) => {
+      const variants = await tx.itemVariant.findMany({ where: { businessId, itemId } });
+      if (!variants.length) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Item not found', HttpStatus.NOT_FOUND);
+      for (const variant of variants) {
+        const attributes = (variant.attributes ?? {}) as Prisma.JsonObject;
+        await tx.itemVariant.update({ where: { id: variant.id }, data: { attributes: { ...attributes, menu: { ...((attributes.menu as Prisma.JsonObject) ?? {}), isHighlight: highlight } } } });
+      }
+      return { highlight };
     });
   }
 
@@ -356,7 +372,11 @@ export class CatalogueService {
 
       if (variant && (dto.sku || dto.barcode !== undefined || dto.menuDetails !== undefined)) {
         const variantUpdate: Prisma.ItemVariantUncheckedUpdateInput = {};
-        if (dto.menuDetails !== undefined) variantUpdate.attributes = { ...(variant.attributes as Prisma.InputJsonObject), menu: dto.menuDetails as Prisma.InputJsonObject };
+        if (dto.menuDetails !== undefined) {
+          // The menu highlight is set on its own, so saving other details must not clear it.
+          const current = ((variant.attributes as Record<string, unknown> | null)?.menu ?? {}) as { isHighlight?: boolean; soldOutOn?: string };
+          variantUpdate.attributes = { ...(variant.attributes as Prisma.InputJsonObject), menu: { ...(current.soldOutOn ? { soldOutOn: current.soldOutOn } : {}), ...dto.menuDetails, ...(current.isHighlight && dto.menuDetails.isHighlight === undefined ? { isHighlight: true } : {}) } as Prisma.InputJsonObject };
+        }
         if (dto.sku) variantUpdate.sku = dto.sku.trim().toUpperCase();
         if (dto.barcode !== undefined) variantUpdate.barcode = dto.barcode ? dto.barcode.trim() : null;
 
@@ -766,7 +786,7 @@ export class CatalogueService {
   async exportItemsCsv(businessId: string): Promise<string> {
     const items = await this.tenantDb.forTenant(businessId, (tx) =>
       tx.item.findMany({
-        where: { businessId, isActive: true },
+        where: { businessId, isActive: true, kind: { not: 'RAW_MATERIAL' } },
         select: {
           name: true,
           kind: true,

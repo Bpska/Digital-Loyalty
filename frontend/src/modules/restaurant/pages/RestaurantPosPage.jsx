@@ -201,7 +201,9 @@ export default function RestaurantPosPage() {
               {filteredMenu.map((item) => (
                 <div
                   key={item.id}
-                  onClick={() => handleAddToCart(item)}
+                  onClick={() => !item.soldOut && handleAddToCart(item)}
+                  aria-disabled={item.soldOut}
+                  style={item.soldOut ? { opacity: 0.5 } : undefined}
                   className="group relative bg-slate-800/70 hover:bg-slate-800 border border-slate-700/60 hover:border-orange-500/60 rounded-2xl p-3.5 flex flex-col justify-between cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-black/40 select-none"
                 >
                   <div>
@@ -220,7 +222,7 @@ export default function RestaurantPosPage() {
 
                   <div className="mt-3 pt-2.5 border-t border-slate-700/50 flex items-center justify-between">
                     <span className="text-base font-extrabold text-orange-400">
-                      {item.price === null ? 'No price' : `₹${item.price}`}
+                      {item.soldOut ? 'Sold out' : item.price === null ? 'No price' : `₹${item.price}`}
                     </span>
                     <span className="p-1.5 rounded-xl bg-slate-700/60 group-hover:bg-orange-500 text-slate-300 group-hover:text-white transition-all">
                       <Plus className="w-3.5 h-3.5" />

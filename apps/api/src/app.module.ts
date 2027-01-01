@@ -37,6 +37,7 @@ import { HotelModule } from './modules/hotel/hotel.module';
 import { Phase7Module } from './modules/phase7/phase7.module';
 import { BillingCoreModule } from './modules/billing-core/billing-core.module';
 import { InventoryModule } from './modules/inventory/inventory.module';
+import { SearchModule } from './modules/search/search.module';
 import { PushNotificationModule } from './infrastructure/push/push-notification.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { SalonModule } from './modules/salon/salon.module';
@@ -104,6 +105,7 @@ import { VipPassModule } from './modules/vip-pass/vip-pass.module';
     BranchesModule,
     CatalogueModule,
     InventoryModule,
+    SearchModule,
     SalesModule,
     BillingReportsModule,
     RestaurantModule,

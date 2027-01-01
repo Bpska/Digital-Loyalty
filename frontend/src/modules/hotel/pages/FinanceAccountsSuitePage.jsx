@@ -2,7 +2,7 @@ import HotelNavHeader from '../components/HotelNavHeader';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams, useNavigate, Link } from 'react-router-dom';
 import {
-  Receipt,
+  ReceiptIndianRupee as Receipt,
   FileText,
   Scale,
   Plus,

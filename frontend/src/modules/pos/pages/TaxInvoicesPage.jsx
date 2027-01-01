@@ -3,7 +3,7 @@ import { Link, Navigate } from 'react-router-dom';
 import {
   Building,
   CheckCircle2,
-  Receipt,
+  ReceiptIndianRupee as Receipt,
   Percent,
   Server,
   Info

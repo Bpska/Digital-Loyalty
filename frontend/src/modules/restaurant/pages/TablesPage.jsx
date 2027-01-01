@@ -4,12 +4,13 @@ import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom';
 import QRCode from 'qrcode';
 import {
+  MoreVertical,
   Plus,
   Search,
   AlertCircle,
   X,
   Download,
-  Receipt,
+  ReceiptIndianRupee as Receipt,
   Layers,
   ChefHat,
   Users,
@@ -40,6 +41,8 @@ import {
   User,
   Printer,
 } from 'lucide-react';
+import SeatGroupDialog, { canShareTable } from '../components/SeatGroupDialog';
+import { confirmDiscard, useUnsavedWarning } from '@/shared/hooks/useUnsavedWarning';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 import { restaurantApi } from '../api/restaurantApi';
 import { useAuthStore } from '@/shared/store/authStore';
@@ -258,11 +261,21 @@ function RealisticFloorTable({ table, index, isSelected, showAreaBadge = false, 
           onClick(table);
         }
       }}
-      title={`${table.name} (${rawSeats} Seats · ${palette.statusLabel}) — Click for details, Right-click for actions`}
+      title={`${table.name} (${rawSeats} Seats · ${palette.statusLabel})`}
       className={`w-full max-w-[178px] relative rounded-2xl px-2.5 py-2.5 flex flex-col items-center justify-between transition-all duration-200 cursor-pointer select-none group border ${
         isSelected ? `${palette.cardSelected} scale-[1.02]` : `${palette.cardIdle} shadow-2xs hover:-translate-y-0.5 hover:shadow-md`
       }`}
     >
+      <button
+        type="button"
+        aria-label={`Actions for ${table.name}`}
+        title="Order, move, QR, edit"
+        onClick={(e) => { e.stopPropagation(); onContextMenu(e, table); }}
+        onKeyDown={(e) => e.stopPropagation()}
+        className="absolute right-1.5 top-1.5 z-10 grid h-8 w-8 place-items-center rounded-lg border border-slate-300 bg-white text-slate-700 shadow-sm hover:bg-slate-100"
+      >
+        <MoreVertical className="h-4 w-4" />
+      </button>
       {/* Top-Down SVG Table & Plush Status-Colored Chairs */}
       <svg
         viewBox="0 0 160 160"
@@ -500,6 +513,8 @@ export default function TablesPage() {
 }
 
 function ScopedTableManagementHub() {
+  const staffItems = useAuthStore((state) => state.user?.staffPanel?.allowedItems);
+  const canManageTables = !staffItems || staffItems.includes('act-manage-tables');
   const navigate = useNavigate();
   const { user } = useAuthStore();
   const branch = useMockSessionStore((s) => s.getActiveBranch());
@@ -527,32 +542,32 @@ function ScopedTableManagementHub() {
     }
   }, [selectedArea, statusFilter, searchQuery, viewMode]);
 
-  // Custom saved dining areas (persisted per business so newly added empty areas also show immediately)
-  const areaStorageKey = `heylane_cafe_areas_${user?.businessId || user?.business?.id || 'default'}`;
-  const [savedAreas, setSavedAreas] = useState(() => {
-    try {
-      const raw = localStorage.getItem(areaStorageKey);
-      return raw ? JSON.parse(raw) : DEFAULT_PRESET_AREAS;
-    } catch {
-      return DEFAULT_PRESET_AREAS;
-    }
-  });
+  // Dining areas are saved on the server so every device and staff login sees the same list.
+  const [savedAreas, setSavedAreas] = useState(DEFAULT_PRESET_AREAS);
+  const savedAreasRef = useRef(savedAreas);
+  savedAreasRef.current = savedAreas;
+  const updateAreas = (change) => {
+    const next = change(savedAreasRef.current);
+    savedAreasRef.current = next;
+    setSavedAreas(next);
+    restaurantApi.saveDiningAreas(next, branch?.id).catch((err) => setError(err?.message || 'Could not save the dining areas.'));
+  };
 
   // Selected Table & Collapsible Side Panels (Hidden by default so Floor expands full width)
   const [selectedTableId, setSelectedTableId] = useState(null);
   const [detailsStatusOpen, setDetailsStatusOpen] = useState(false);
-  const [showAreasSidebar, setShowAreasSidebar] = useState(false);
   const [showDetailsSidebar, setShowDetailsSidebar] = useState(false);
   const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
 
   // Right-Click Floating Context Menu State
   const [contextMenu, setContextMenu] = useState(null); // { x, y, table }
+  const [shareTarget, setShareTarget] = useState(null);
   const [contextStatusSubmenu, setContextStatusSubmenu] = useState(false);
 
   // Bottom Inline Create Form State (Strictly for creating new tables)
   const emptyForm = { name: '', code: '', capacity: '', area: '' };
   const [form, setForm] = useState(emptyForm);
-  const createFormRef = useRef(null);
+  const [createOpen, setCreateOpen] = useState(false);
   const nameInputRef = useRef(null);
 
   // In-Place Inline Edit State (Edits right inside the List View row or Table Details card)
@@ -576,12 +591,23 @@ function ScopedTableManagementHub() {
   const [mergeTargetId, setMergeTargetId] = useState('');
   const [qrModal, setQrModal] = useState(null);
 
-  // Persist custom areas list
   useEffect(() => {
-    try {
-      localStorage.setItem(areaStorageKey, JSON.stringify(savedAreas));
-    } catch {}
-  }, [savedAreas, areaStorageKey]);
+    let alive = true;
+    restaurantApi.getDiningAreas(branch?.id).then((response) => {
+      if (!alive) return;
+      const areas = (response?.data ?? response)?.areas;
+      if (areas) return setSavedAreas(areas);
+      // First visit: move a list saved by an earlier version in this browser to the server.
+      const legacyKey = `heylane_cafe_areas_${user?.businessId || user?.business?.id || 'default'}`;
+      let legacy = null;
+      try { legacy = JSON.parse(localStorage.getItem(legacyKey)); } catch {}
+      if (Array.isArray(legacy) && canManageTables) {
+        setSavedAreas(legacy);
+        restaurantApi.saveDiningAreas(legacy, branch?.id).then(() => localStorage.removeItem(legacyKey)).catch(() => {});
+      } else setSavedAreas(DEFAULT_PRESET_AREAS);
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, [branch?.id]);
 
   const loadTables = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
@@ -659,6 +685,17 @@ function ScopedTableManagementHub() {
     }
   }, [tables, selectedTableId]);
 
+  const createDirty = createOpen && Boolean(form.name || form.code || form.capacity);
+  useUnsavedWarning(createDirty);
+  const closeCreate = useCallback(() => { if (confirmDiscard(createDirty)) setCreateOpen(false); }, [createDirty]);
+
+  useEffect(() => {
+    if (!createOpen) return;
+    const onKey = (e) => { if (e.key === 'Escape') closeCreate(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [createOpen, closeCreate]);
+
   // Close floating context menu / header quick menu on outside click / Escape
   useEffect(() => {
     if (!contextMenu && !detailsStatusOpen && !headerMenuOpen) return;
@@ -729,7 +766,7 @@ function ScopedTableManagementHub() {
     });
 
     return {
-      total: tables.length,
+      total: tables.filter((t) => !t.parentTableId).length,
       available,
       occupied,
       reserved,
@@ -812,15 +849,17 @@ function ScopedTableManagementHub() {
     }
   };
 
-  // Focus & scroll to Create Table form
+  // Open the Create Table dialog
   const focusCreateForm = () => {
+    if (!canManageTables) return;
+    setError('');
     setForm({
       name: '',
       code: '',
       capacity: '',
       area: selectedArea !== 'ALL' ? selectedArea : '',
     });
-    createFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setCreateOpen(true);
     setTimeout(() => nameInputRef.current?.focus(), 220);
   };
 
@@ -844,7 +883,7 @@ function ScopedTableManagementHub() {
     const areaChosen = (form.area || 'Ground Floor').trim();
 
     if (areaChosen && !savedAreas.some((a) => a.toLowerCase() === areaChosen.toLowerCase())) {
-      setSavedAreas((prev) => [...prev, areaChosen]);
+      updateAreas((prev) => [...prev, areaChosen]);
     }
 
     const payload = {
@@ -862,6 +901,7 @@ function ScopedTableManagementHub() {
       const newObj = created?.data ?? created;
       if (newObj?.id) setSelectedTableId(newObj.id);
       setForm(emptyForm);
+      setCreateOpen(false);
     }, `Table "${payload.name}" created with ${seats} chairs in ${areaChosen}.`);
   };
 
@@ -906,7 +946,7 @@ function ScopedTableManagementHub() {
     }
     const areaChosen = (editDraft.area || 'Ground Floor').trim();
     if (areaChosen && !savedAreas.some((a) => a.toLowerCase() === areaChosen.toLowerCase())) {
-      setSavedAreas((prev) => [...prev, areaChosen]);
+      updateAreas((prev) => [...prev, areaChosen]);
     }
 
     const payload = {
@@ -952,7 +992,7 @@ function ScopedTableManagementHub() {
     setSelectedTableId(table.id);
     setContextStatusSubmenu(false);
     const menuWidth = 215;
-    const menuHeight = 325;
+    const menuHeight = 365;
     const x = Math.min(e.clientX, window.innerWidth - menuWidth - 16);
     const y = Math.min(e.clientY, window.innerHeight - menuHeight - 16);
     setContextMenu({ x: Math.max(12, x), y: Math.max(12, y), table });
@@ -975,7 +1015,7 @@ function ScopedTableManagementHub() {
     const trimmed = newAreaInput.trim();
     if (!trimmed) return;
     if (!savedAreas.some((a) => a.toLowerCase() === trimmed.toLowerCase())) {
-      setSavedAreas((prev) => [...prev, trimmed]);
+      updateAreas((prev) => [...prev, trimmed]);
     }
     setSelectedArea(trimmed);
     setForm((f) => ({ ...f, area: trimmed }));
@@ -1054,7 +1094,7 @@ function ScopedTableManagementHub() {
       } text-[#2B1409] font-sans select-none space-y-4`}
     >
       {/* ── ROW 1: BREADCRUMB & HERO ACTION HEADER ── */}
-      <div className="sticky top-[var(--owner-sticky-top,0px)] z-20 -mx-1 px-1 pt-2 pb-3 bg-[var(--cafe-page-bg,#F6F7F8)]/95 backdrop-blur-sm border-b border-[#EFE2D3]/80 space-y-2.5">
+      <div className={`${isFullscreen ? '' : 'sticky top-[var(--owner-sticky-top,0px)] '}z-20 -mx-1 px-1 pt-2 pb-3 bg-[var(--cafe-page-bg,#F6F7F8)]/95 backdrop-blur-sm border-b border-[#EFE2D3]/80 space-y-2.5`}>
         <PageBreadcrumbTrail className="flex items-center gap-1.5 text-xs font-medium text-[#7D6252]">
           <Link
             to="/restaurant/dashboard"
@@ -1094,7 +1134,8 @@ function ScopedTableManagementHub() {
             className="relative flex flex-wrap items-center gap-1.5 self-start xl:self-center"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Primary Action: Always Visible */}
+            {/* Primary Action */}
+            {canManageTables && (
             <button
               type="button"
               onClick={focusCreateForm}
@@ -1103,6 +1144,7 @@ function ScopedTableManagementHub() {
               <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
               <span>Create Table</span>
             </button>
+            )}
 
             {/* Collapsible Menu Toggle Button */}
             <button
@@ -1208,7 +1250,7 @@ function ScopedTableManagementHub() {
       )}
 
       {/* ── ROW 2: 5 LIVE KPI SUMMARY CARDS ── */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
         {/* 1. Total Tables */}
         <button
           type="button"
@@ -1296,188 +1338,18 @@ function ScopedTableManagementHub() {
           <span className="w-2.5 h-2.5 rounded-full bg-[#7C3AED] shrink-0" />
         </button>
 
-        {/* 5. Dining Areas */}
-        <button
-          type="button"
-          onClick={() => setAreasModalOpen(true)}
-          className="col-span-2 sm:col-span-1 text-left rounded-2xl bg-gradient-to-br from-[#FFFFFF] to-[#EEF2FF] border border-[#DCE3FD] px-3.5 py-2.5 flex items-center justify-between shadow-2xs cursor-pointer hover:-translate-y-0.5 hover:shadow-sm transition-all"
-        >
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[#DFE6FF] text-[#4F46E5] flex items-center justify-center shrink-0">
-              <Layers className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="text-[11px] font-bold text-[#33386E]">Dining Areas</div>
-              <div className="text-xl font-black text-[#2B1409] leading-tight">
-                {stats.areasCount}
-              </div>
-            </div>
-          </div>
-        </button>
       </div>
 
       {/* ── ROW 3: COLLAPSIBLE 3-COLUMN INTERACTIVE FLOOR WORKSPACE ── */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start transition-all">
-        {/* LEFT COLUMN (Collapsible): Dining Areas & Table Status */}
-        {showAreasSidebar && (
-          <aside className="lg:col-span-3 xl:col-span-2 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 shadow-[0_4px_18px_rgba(74,35,15,0.04)] space-y-5">
-            {/* Dining Areas List */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between gap-1">
-                <div className="flex items-center gap-1.5 text-[14px] font-extrabold text-[#4A1D0A]">
-                  <Layers className="w-4 h-4 text-[#8B3E12] shrink-0" />
-                  <span>Dining Areas</span>
-                </div>
-                <div className="flex items-center gap-1 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setAreasModalOpen(true)}
-                    className="px-2 py-1 rounded-lg bg-[#FAF2E8] hover:bg-[#F3E2CE] border border-[#E6D1BC] text-[10.5px] font-extrabold text-[#5A2912] inline-flex items-center gap-0.5 cursor-pointer"
-                  >
-                    <Plus className="w-3 h-3" />
-                    <span>Add</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowAreasSidebar(false)}
-                    className="p-1 rounded-lg text-[#8C6D5B] hover:text-[#2B1409] hover:bg-[#FAF1E6] cursor-pointer"
-                    title="Hide Dining Areas panel"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-
-            <div className="space-y-1.5">
-              {/* All Tables Button */}
-              <button
-                type="button"
-                onClick={() => setSelectedArea('ALL')}
-                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
-                  selectedArea === 'ALL'
-                    ? 'bg-gradient-to-r from-[#8B3E12] to-[#6E2E0B] text-white shadow-sm'
-                    : 'bg-[#FAF3EB] hover:bg-[#F4E6D6] text-[#3B1A0B]'
-                }`}
-              >
-                <span className="flex items-center gap-2 truncate">
-                  <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate">All Tables</span>
-                </span>
-                <CountBadge count={stats.total}
-                  className={`text-xs font-black ${
-                    selectedArea === 'ALL' ? 'text-white' : 'text-[#5A2912]'
-                  }`}
-                 />
-              </button>
-
-              {/* Scrollable Dynamic Area Buttons (Stays compact even with many areas) */}
-              <div
-                className="space-y-1.5 max-h-[215px] overflow-y-auto overscroll-contain pr-1 scroll-smooth"
-                style={{ scrollbarWidth: 'thin', scrollbarColor: 'var(--cafe-accent, #111111) var(--cafe-page-bg, #F6F7F8)' }}
-              >
-                {allDiningAreas.map((area) => {
-                  const AreaIcon = getAreaIcon(area.name);
-                  const isSelected = selectedArea.toLowerCase() === area.name.toLowerCase();
-                  return (
-                    <button
-                      key={area.name}
-                      type="button"
-                      onClick={() => setSelectedArea(area.name)}
-                      className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                        isSelected
-                          ? 'bg-gradient-to-r from-[#8B3E12] to-[#6E2E0B] text-white shadow-sm font-extrabold'
-                          : 'bg-[#FAF3EB]/85 hover:bg-[#F3E4D4] text-[#3B1A0B]'
-                      }`}
-                    >
-                      <span className="flex items-center gap-2 min-w-0">
-                        <AreaIcon
-                          className={`w-3.5 h-3.5 shrink-0 ${
-                            isSelected ? 'text-white' : 'text-[#8B3E12]'
-                          }`}
-                        />
-                        <span className="truncate">{area.name}</span>
-                      </span>
-                      <CountBadge count={area.count}
-                        className={`text-xs font-black shrink-0 ${
-                          isSelected ? 'text-white' : 'text-[#3B1A0B]'
-                        }`}
-                       />
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          <div className="border-t border-[#F2E5D7]" />
-
-          {/* Table Status Legend & Quick Filter */}
-          <div className="space-y-2.5">
-            <h3 className="text-[14px] font-extrabold text-[#4A1D0A]">Table Status</h3>
-            <div className="space-y-1.5 text-xs">
-              {[
-                { id: 'AVAILABLE', label: 'Available', count: stats.available, dot: 'bg-[#16A34A]' },
-                { id: 'OCCUPIED', label: 'Occupied', count: stats.occupied, dot: 'bg-[#EA580C]' },
-                { id: 'RESERVED', label: 'Reserved', count: stats.reserved, dot: 'bg-[#8B5CF6]' },
-              ].map((st) => {
-                const active = statusFilter === st.id;
-                return (
-                  <button
-                    key={st.id}
-                    type="button"
-                    onClick={() => setStatusFilter((prev) => (prev === st.id ? 'ALL' : st.id))}
-                    className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl transition-colors cursor-pointer ${
-                      active ? 'bg-[#FFF0E2] border border-[#EAB88F] font-extrabold' : 'hover:bg-[#FAF3EB] font-bold'
-                    }`}
-                  >
-                    <span className="flex items-center gap-2.5 text-[#3B1A0B]">
-                      <span className={`w-2.5 h-2.5 rounded-full ${st.dot}`} />
-                      <span>{st.label}</span>
-                    </span>
-                    <CountBadge count={st.count} className="font-black text-[#2B1409]" />
-                  </button>
-                );
-              })}
-            </div>
-            </div>
-          </aside>
-        )}
-
         {/* CENTER COLUMN: Expands to Full Width when Side Panels are Hidden */}
         <section
-          className={`${
-            showAreasSidebar && showDetailsSidebar
-              ? 'lg:col-span-6 xl:col-span-7'
-              : showAreasSidebar
-              ? 'lg:col-span-9 xl:col-span-10'
-              : showDetailsSidebar
-              ? 'lg:col-span-9'
-              : 'lg:col-span-12'
-          } rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 shadow-[0_4px_18px_rgba(74,35,15,0.04)] space-y-3.5 min-h-[510px] flex flex-col transition-all duration-200`}
+          className={`${showDetailsSidebar ? 'lg:col-span-9' : 'lg:col-span-12'} rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 shadow-[0_4px_18px_rgba(74,35,15,0.04)] space-y-3.5 min-h-[510px] flex flex-col transition-all duration-200`}
         >
           {/* Left Panel Button + Search + View Toggle + Area Dropdown + Fullscreen + Right Panel Button */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             {/* Left Side: Dining Areas Panel Toggle Button + Search Input */}
             <div className="flex items-center gap-2 flex-1 min-w-[220px]">
-              <button
-                type="button"
-                onClick={() => setShowAreasSidebar((v) => !v)}
-                className={`h-8 px-2.5 rounded-xl border text-[11.5px] font-extrabold inline-flex items-center gap-1.5 shrink-0 transition-all cursor-pointer ${
-                  showAreasSidebar
-                    ? 'bg-gradient-to-r from-[#8B3E12] to-[#6E2E0B] border-[#6E2E0B] text-white shadow-xs'
-                    : 'bg-[#FFFDFB] hover:bg-[#FAF1E6] border-[#E5D3C1] text-[#4A200D]'
-                }`}
-                title={showAreasSidebar ? 'Hide Dining Areas & Status panel' : 'Open Dining Areas & Status panel'}
-              >
-                <Layers className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Dining Areas</span>
-                <CountBadge count={stats.areasCount}
-                  className={`px-1.5 py-0.2 rounded-md text-[10px] font-black ${
-                    showAreasSidebar ? 'bg-white/20 text-white' : 'bg-[#FAF1E6] text-[#8B3E12]'
-                  }`}
-                 />
-              </button>
-
               <div className="relative flex-1 min-w-[150px] max-w-md">
                 <Search className="w-3.5 h-3.5 text-[#8C6D5B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
@@ -1527,23 +1399,6 @@ function ScopedTableManagementHub() {
                   <List className="w-3 h-3" />
                   <span>List View</span>
                 </button>
-              </div>
-
-              {/* Area Dropdown */}
-              <div className="relative">
-                <select
-                  value={selectedArea}
-                  onChange={(e) => setSelectedArea(e.target.value)}
-                  className="h-8 pl-2.5 pr-7 rounded-xl bg-[#FFFDFB] border border-[#E5D3C1] text-[11.5px] font-extrabold text-[#2B1409] appearance-none cursor-pointer focus:outline-none focus:border-[#B85219]"
-                >
-                  <option value="ALL">All Areas</option>
-                  {allDiningAreas.map((a) => (
-                    <option key={a.name} value={a.name}>
-                      {a.name}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="w-3 h-3 text-[#5A2912] absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
 
               {/* Expand Fullscreen Button */}
@@ -1670,7 +1525,7 @@ function ScopedTableManagementHub() {
                 </p>
               </div>
               <div className="flex items-center gap-2">
-                <button
+                {canManageTables && <button
                   type="button"
                   onClick={focusCreateForm}
                   className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#8B3E12] to-[#6E2E0B] text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm cursor-pointer"
@@ -1679,7 +1534,7 @@ function ScopedTableManagementHub() {
                   <span>
                     {selectedArea !== 'ALL' ? `Add Table to ${selectedArea}` : 'Create First Table'}
                   </span>
-                </button>
+                </button>}
                 {(statusFilter !== 'ALL' || searchQuery) && (
                   <button
                     type="button"
@@ -1708,29 +1563,15 @@ function ScopedTableManagementHub() {
                       ({filteredTables.length} Table{filteredTables.length === 1 ? '' : 's'})
                     </span>
                   </div>
-                  {filteredTables.length > 8 && (
-                    <span className="text-[11px] font-bold text-[#8B3E12]">
-                      Scroll inside floor to view more ↓
-                    </span>
-                  )}
                 </div>
 
                 {/* 2-Row Scrollable Tables Viewport */}
                 <div
                   ref={floorScrollRef}
-                  className={`overflow-y-auto overscroll-contain p-4 scroll-smooth ${
-                    isFullscreen ? 'max-h-[calc(100vh-290px)]' : 'max-h-[438px]'
-                  }`}
-                  style={{ scrollbarWidth: 'thin', scrollbarColor: 'var(--cafe-accent, #111111) var(--cafe-page-bg, #F6F7F8)' }}
+                  className="p-4"
                 >
                   <div
-                    className={`grid gap-3 justify-items-center ${
-                      !showAreasSidebar && !showDetailsSidebar
-                        ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'
-                        : !showAreasSidebar || !showDetailsSidebar
-                        ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5'
-                        : 'grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5'
-                    }`}
+                    className={`grid gap-3 justify-items-center grid-cols-2 sm:grid-cols-3 ${showDetailsSidebar ? 'xl:grid-cols-4 2xl:grid-cols-5' : 'md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'}`}
                   >
                     {filteredTables.map((table, idx) => (
                       <RealisticFloorTable
@@ -1751,18 +1592,12 @@ function ScopedTableManagementHub() {
                 </div>
               </div>
 
-              <p className="text-[11px] text-[#8C6D5B] text-center pt-0.5">
-                Tip: Select any <strong>Dining Area</strong> tab above, <strong>click</strong> a table for details, or <strong>right-click</strong> a table for quick actions.
-              </p>
             </div>
           ) : (
-            /* LIST VIEW DIRECTORY (Also Scroll-Capped so Page Never Grows Long) */
+            /* LIST VIEW DIRECTORY */
             <div
               ref={floorScrollRef}
-              className={`overflow-x-auto overflow-y-auto overscroll-contain flex-1 rounded-xl border border-[#F2E5D7] ${
-                isFullscreen ? 'max-h-[calc(100vh-290px)]' : 'max-h-[438px]'
-              }`}
-              style={{ scrollbarWidth: 'thin', scrollbarColor: 'var(--cafe-accent, #111111) var(--cafe-page-bg, #F6F7F8)' }}
+              className="overflow-x-auto flex-1 rounded-xl border border-[#F2E5D7]"
             >
               <table className="w-full text-left border-collapse">
                 <thead className="sticky top-0 z-10">
@@ -2360,133 +2195,6 @@ function ScopedTableManagementHub() {
         )}
       </div>
 
-      {/* ── ROW 4: BOTTOM INLINE "ADD NEW DINING TABLE" (OR EDIT TABLE) BAR ── */}
-      <div
-        ref={createFormRef}
-        className="rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 sm:p-5 shadow-[0_4px_20px_rgba(74,35,15,0.05)]"
-      >
-        <form
-          onSubmit={handleSaveTable}
-          className="flex flex-col xl:flex-row xl:items-end justify-between gap-4"
-        >
-          {/* Left Label Block */}
-          <div className="flex items-center gap-3 shrink-0">
-            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#F59E0B] to-[#EA580C] text-white flex items-center justify-center shadow-sm shrink-0">
-              <Plus className="w-6 h-6 stroke-[2.5]" />
-            </div>
-            <div>
-              <h2 className="text-[15.5px] font-extrabold text-[#4A1D0A] leading-snug">
-                Add New Dining Table
-              </h2>
-              <p className="text-xs text-[#7D6252] font-medium">
-                Create and configure a new table instantly.
-              </p>
-            </div>
-          </div>
-
-          {/* Inline Inputs + Button */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 flex-1 items-end">
-            {/* Table Name */}
-            <div>
-              <label className="block text-[11.5px] font-extrabold text-[#3B1A0B] mb-1">
-                Table Name <span className="text-[#DC2626]">*</span>
-              </label>
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8C6850] pointer-events-none">
-                  <DiningTableEmblem className="w-4 h-4" />
-                </span>
-                <input
-                  ref={nameInputRef}
-                  required
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  placeholder="e.g. Table 11"
-                  className="w-full h-10 pl-9 pr-3 rounded-xl bg-[#FAF6F0] border border-[#E5D3C1] text-xs font-medium text-[#2B1409] placeholder-[#9C8171] focus:outline-none focus:bg-white focus:border-[#B85219]"
-                />
-              </div>
-            </div>
-
-            {/* Table Code */}
-            <div>
-              <label className="block text-[11.5px] font-extrabold text-[#3B1A0B] mb-1">
-                Table Code <span className="text-[#DC2626]">*</span>
-              </label>
-              <div className="relative">
-                <Tag className="w-3.5 h-3.5 text-[#8C6850] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  value={form.code}
-                  onChange={(e) => setForm({ ...form, code: e.target.value })}
-                  placeholder="e.g. T-11"
-                  className="w-full h-10 pl-9 pr-3 rounded-xl bg-[#FAF6F0] border border-[#E5D3C1] text-xs font-medium text-[#2B1409] placeholder-[#9C8171] focus:outline-none focus:bg-white focus:border-[#B85219]"
-                />
-              </div>
-            </div>
-
-            {/* Capacity (Seats) */}
-            <div>
-              <label className="block text-[11.5px] font-extrabold text-[#3B1A0B] mb-1">
-                Capacity (Seats) <span className="text-[#DC2626]">*</span>
-              </label>
-              <div className="relative">
-                <User className="w-3.5 h-3.5 text-[#8C6850] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  required
-                  type="number"
-                  min="1"
-                  max="50"
-                  value={form.capacity}
-                  onChange={(e) => setForm({ ...form, capacity: e.target.value })}
-                  placeholder="e.g. 4"
-                  className="w-full h-10 pl-9 pr-3 rounded-xl bg-[#FAF6F0] border border-[#E5D3C1] text-xs font-medium text-[#2B1409] placeholder-[#9C8171] focus:outline-none focus:bg-white focus:border-[#B85219]"
-                />
-              </div>
-            </div>
-
-            {/* Dining Area */}
-            <div>
-              <label className="block text-[11.5px] font-extrabold text-[#3B1A0B] mb-1">
-                Dining Area <span className="text-[#DC2626]">*</span>
-              </label>
-              <div className="relative">
-                <Layers className="w-3.5 h-3.5 text-[#8C6850] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <select
-                  value={form.area}
-                  onChange={(e) => {
-                    if (e.target.value === '__ADD_AREA__') {
-                      setAreasModalOpen(true);
-                    } else {
-                      setForm({ ...form, area: e.target.value });
-                    }
-                  }}
-                  className="w-full h-10 pl-9 pr-8 rounded-xl bg-[#FAF6F0] border border-[#E5D3C1] text-xs font-semibold text-[#2B1409] appearance-none cursor-pointer focus:outline-none focus:bg-white focus:border-[#B85219]"
-                >
-                  <option value="">Select Area</option>
-                  {allDiningAreas.map((a) => (
-                    <option key={a.name} value={a.name}>
-                      {a.name}
-                    </option>
-                  ))}
-                  <option value="__ADD_AREA__">+ Add New Area...</option>
-                </select>
-                <ChevronDown className="w-3.5 h-3.5 text-[#6E391B] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              </div>
-            </div>
-
-            {/* Submit Button */}
-            <div className="flex items-center gap-2">
-              <button
-                type="submit"
-                disabled={busy}
-                className="flex-1 h-10 px-4 rounded-xl bg-gradient-to-r from-[#B85014] to-[#8B3A0B] hover:from-[#A1440E] hover:to-[#722E07] text-white text-xs font-extrabold shadow-md inline-flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] disabled:opacity-55 cursor-pointer"
-              >
-                <Plus className="w-4 h-4 stroke-[2.5]" />
-                <span>Create Table</span>
-              </button>
-            </div>
-          </div>
-        </form>
-      </div>
-
       {/* ── FLOATING RIGHT-CLICK TABLE CONTEXT MENU (Exact Match to Reference Image) ── */}
       {contextMenu && (
         <div
@@ -2593,6 +2301,17 @@ function ScopedTableManagementHub() {
             <span>Merge Order</span>
           </button>
 
+          {canShareTable(contextMenu.table) && (
+            <button
+              type="button"
+              onClick={() => { setShareTarget(contextMenu.table); setContextMenu(null); }}
+              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-[#FAF1E6] text-[#2B1409] text-left transition-colors cursor-pointer"
+            >
+              <Users className="w-4 h-4 text-[#7A4B2A]" />
+              <span>Seat another group</span>
+            </button>
+          )}
+
           <div className="my-1 border-t border-[#F2E5D7]" />
 
           {/* 6. Table Details & QR */}
@@ -2632,10 +2351,138 @@ function ScopedTableManagementHub() {
         </div>
       )}
 
+      {shareTarget && (
+        <SeatGroupDialog table={shareTarget} onClose={() => setShareTarget(null)} onSeated={(share) => { setShareTarget(null); navigate(`/restaurant/tables/${share.id}/order`); }} />
+      )}
+
+      {/* ── CREATE TABLE DIALOG ── */}
+      {createOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={closeCreate}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="create-table-title"
+            className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl bg-[#FFFDFB] border border-[#E8D5C3] p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-[#F2E5D7] pb-3 mb-4">
+              <div>
+                <h2 id="create-table-title" className="text-base font-extrabold text-[#4A1D0A]">Add New Dining Table</h2>
+                <p className="text-xs text-[#7D6252] font-medium">Give it a name, seats and the area it is in.</p>
+              </div>
+              <button type="button" onClick={closeCreate} aria-label="Close" className="w-8 h-8 rounded-full text-lg leading-none text-[#7D6252] hover:bg-[#FAF1E6]">×</button>
+            </div>
+            {error && <p role="alert" className="mb-3 rounded-xl bg-rose-50 border border-rose-200 p-2.5 text-xs font-semibold text-rose-700">{error}</p>}
+            <form onSubmit={handleSaveTable} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* Table Name */}
+            <div>
+              <label className="block text-[11.5px] font-extrabold text-[#3B1A0B] mb-1">
+                Table Name <span className="text-[#DC2626]">*</span>
+              </label>
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8C6850] pointer-events-none">
+                  <DiningTableEmblem className="w-4 h-4" />
+                </span>
+                <input
+                  ref={nameInputRef}
+                  required
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  placeholder="e.g. Table 11"
+                  className="w-full h-10 pl-9 pr-3 rounded-xl bg-[#FAF6F0] border border-[#E5D3C1] text-xs font-medium text-[#2B1409] placeholder-[#9C8171] focus:outline-none focus:bg-white focus:border-[#B85219]"
+                />
+              </div>
+            </div>
+
+            {/* Table Code */}
+            <div>
+              <label className="block text-[11.5px] font-extrabold text-[#3B1A0B] mb-1">
+                Table Code <span className="text-[#DC2626]">*</span>
+              </label>
+              <div className="relative">
+                <Tag className="w-3.5 h-3.5 text-[#8C6850] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  value={form.code}
+                  onChange={(e) => setForm({ ...form, code: e.target.value })}
+                  placeholder="e.g. T-11"
+                  className="w-full h-10 pl-9 pr-3 rounded-xl bg-[#FAF6F0] border border-[#E5D3C1] text-xs font-medium text-[#2B1409] placeholder-[#9C8171] focus:outline-none focus:bg-white focus:border-[#B85219]"
+                />
+              </div>
+            </div>
+
+            {/* Capacity (Seats) */}
+            <div>
+              <label className="block text-[11.5px] font-extrabold text-[#3B1A0B] mb-1">
+                Capacity (Seats) <span className="text-[#DC2626]">*</span>
+              </label>
+              <div className="relative">
+                <User className="w-3.5 h-3.5 text-[#8C6850] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  required
+                  type="number"
+                  min="1"
+                  max="50"
+                  value={form.capacity}
+                  onChange={(e) => setForm({ ...form, capacity: e.target.value })}
+                  placeholder="e.g. 4"
+                  className="w-full h-10 pl-9 pr-3 rounded-xl bg-[#FAF6F0] border border-[#E5D3C1] text-xs font-medium text-[#2B1409] placeholder-[#9C8171] focus:outline-none focus:bg-white focus:border-[#B85219]"
+                />
+              </div>
+            </div>
+
+            {/* Dining Area */}
+            <div>
+              <label className="block text-[11.5px] font-extrabold text-[#3B1A0B] mb-1">
+                Dining Area <span className="text-[#DC2626]">*</span>
+              </label>
+              <div className="relative">
+                <Layers className="w-3.5 h-3.5 text-[#8C6850] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <select
+                  value={form.area}
+                  onChange={(e) => {
+                    if (e.target.value === '__ADD_AREA__') {
+                      setAreasModalOpen(true);
+                    } else {
+                      setForm({ ...form, area: e.target.value });
+                    }
+                  }}
+                  className="w-full h-10 pl-9 pr-8 rounded-xl bg-[#FAF6F0] border border-[#E5D3C1] text-xs font-semibold text-[#2B1409] appearance-none cursor-pointer focus:outline-none focus:bg-white focus:border-[#B85219]"
+                >
+                  <option value="">Select Area</option>
+                  {allDiningAreas.map((a) => (
+                    <option key={a.name} value={a.name}>
+                      {a.name}
+                    </option>
+                  ))}
+                  <option value="__ADD_AREA__">+ Add New Area...</option>
+                </select>
+                <ChevronDown className="w-3.5 h-3.5 text-[#6E391B] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              </div>
+            </div>
+
+            <div className="sm:col-span-2 flex justify-end gap-2 pt-2 border-t border-[#F2E5D7]">
+              <button type="button" onClick={closeCreate} className="h-10 px-4 rounded-xl border border-[#E5D2C0] text-xs font-extrabold text-[#4A200D]">Cancel</button>
+              <button
+                type="submit"
+                disabled={busy}
+                className="h-10 px-5 rounded-xl bg-gradient-to-r from-[#B85014] to-[#8B3A0B] text-white text-xs font-extrabold shadow-md inline-flex items-center gap-1.5 disabled:opacity-55 cursor-pointer"
+              >
+                <Plus className="w-4 h-4 stroke-[2.5]" />
+                <span>Create Table</span>
+              </button>
+            </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* ── MODAL 1: MANAGE DINING AREAS ── */}
       {areasModalOpen && (
         <div
-          className="fixed inset-0 z-50 bg-[#1E0C04]/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in"
+          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in"
           onClick={() => setAreasModalOpen(false)}
         >
           <div
@@ -2694,7 +2541,7 @@ function ScopedTableManagementHub() {
                       <button
                         type="button"
                         onClick={() =>
-                          setSavedAreas((prev) =>
+                          updateAreas((prev) =>
                             prev.filter((x) => x.toLowerCase() !== area.name.toLowerCase()),
                           )
                         }
@@ -2714,7 +2561,7 @@ function ScopedTableManagementHub() {
       {/* ── MODAL 2: VIEW ORDER DETAILS ── */}
       {orderDetailsTable && (
         <div
-          className="fixed inset-0 z-50 bg-[#1E0C04]/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in"
+          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in"
           onClick={() => setOrderDetailsTable(null)}
         >
           <div
@@ -2845,7 +2692,7 @@ function ScopedTableManagementHub() {
       {/* ── MODAL 3: MOVE ORDER TO ANOTHER TABLE ── */}
       {moveModalTable && (
         <div
-          className="fixed inset-0 z-50 bg-[#1E0C04]/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in"
+          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in"
           onClick={() => setMoveModalTable(null)}
         >
           <form
@@ -2910,7 +2757,7 @@ function ScopedTableManagementHub() {
       {/* ── MODAL 4: MERGE ORDER INTO ANOTHER TABLE ── */}
       {mergeModalTable && (
         <div
-          className="fixed inset-0 z-50 bg-[#1E0C04]/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in"
+          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in"
           onClick={() => setMergeModalTable(null)}
         >
           <form
@@ -2969,7 +2816,7 @@ function ScopedTableManagementHub() {
       {/* ── MODAL 5: DINER SELF-ORDER QR STAND ── */}
       {qrModal && (
         <div
-          className="fixed inset-0 z-50 bg-[#1E0C04]/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in"
+          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in"
           onClick={() => setQrModal(null)}
         >
           <div

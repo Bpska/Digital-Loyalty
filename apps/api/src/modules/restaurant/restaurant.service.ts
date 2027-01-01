@@ -1,6 +1,6 @@
 import { dashboardDateRange, indiaDayKey, indiaHour } from './dashboard-date';
 import { financeAnalytics, financeRanges } from './finance-analytics';
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, Optional } from '@nestjs/common';
 import { KitchenTicketStatus, PaymentMethod, PaymentStatus, Prisma, SalesChannel, SalesDocumentStatus, SalesDocumentType } from '@prisma/client';
 import { createHash } from 'node:crypto';
 import { v7 as uuidv7 } from 'uuid';
@@ -9,17 +9,29 @@ import { ErrorCode } from '../../common/errors/error-codes';
 import { TenantPrismaService } from '../../database/tenant-prisma.service';
 import { resolveCoupon, couponDiscount, allocateCouponDiscount } from '../phase7/coupon.rules';
 import { calculateTax } from '../billing-core/tax-calculator';
-import { aggregateTableOpenOrders, allocatePaymentAcrossDocuments, extractBranchUpiConfig } from './restaurant-billing';
+import { consumeForSale, returnConsumed } from '../inventory/cafe-stock';
+import { aggregateTableOpenOrders, allocatePaymentAcrossDocuments, billableLines, discountableAmounts, discountTableDocs, extractBranchUpiConfig, naturalTableOrder, notRefunded } from './restaurant-billing';
+import { refundBill } from './refund-bill';
+import { checkoutSummary, loyaltyRules, recordVisit, rewardsForBill, spendRewards, type Rewards } from './cafe-loyalty';
+import { creditNotesByReceipt } from './credit-note';
+import { pendingVipDiscount, VIP_APPLIED_EVENT } from './vip-discount';
+import { publishBusinessNotification } from '../business-notifications/publish-business-notification';
+import { assertNotSoldOut, isSoldOutToday } from './sold-out';
+import { awardSaleLoyalty } from './sale-loyalty';
+import { VipPassService } from '../vip-pass/vip-pass.service';
 import type { CreateRestaurantOrderDto, CreateTableDto, OpenTableDto, ProvisionRestaurantDto, UpdateKitchenStatusDto, UpdateTableDto } from './dto/restaurant.dto';
 import { canTransitionKitchenTicket } from './restaurant-rules';
 import type { AttachModifierGroupDto, CreateModifierGroupDto, MergeSessionDto, PreviewBillDto, SettleBillDto, TransferTableDto, UpsertRecipeDto } from './dto/restaurant-admin.dto';
 import type { CreateZReportDto } from './dto/restaurant-erp.dto';
 const zero = () => new Prisma.Decimal(0);
 const tableBillStatuses: SalesDocumentStatus[] = ['OPEN', 'DRAFT', 'PARTIALLY_PAID'];
+/** A shared-seat table (a second party on the free seats) exists only while that party is seated. */
+const visibleTables = <T extends { id: string; parentTableId?: string | null }>(tables: T[], sessions: { tableId: string }[]) =>
+  tables.filter((table) => !table.parentTableId || sessions.some((session) => session.tableId === table.id));
 
 @Injectable()
 export class RestaurantService {
-  constructor(private readonly db: TenantPrismaService) { }
+  constructor(private readonly db: TenantPrismaService, @Optional() private readonly vipPass?: VipPassService) { }
 
   getFinanceAnalytics(businessId: string, branchId?: string, start?: string, end?: string, compareStart?: string, compareEnd?: string) {
     const ranges = financeRanges(start, end, compareStart, compareEnd);
@@ -34,10 +46,11 @@ export class RestaurantService {
                 { docType: 'ORDER', status: 'PAID' },
               ]
             },
+            notRefunded,
             { OR: [{ createdAt: { gte: ranges.current.start, lt: ranges.current.end } }, { createdAt: { gte: ranges.previous.start, lt: ranges.previous.end } }] },
           ]
         },
-        select: { createdAt: true, grandTotal: true, channel: true },
+        select: { createdAt: true, grandTotal: true, channel: true, tableSessionId: true },
       });
       return { branchId: bId, ...financeAnalytics(bills, ranges) };
     });
@@ -79,18 +92,39 @@ export class RestaurantService {
     });
   }
 
+  /** Floor areas are saved with the branch, so every device and staff login sees the same list. */
+  async diningAreas(businessId: string, branchId?: string) {
+    return this.db.forTenant(businessId, async (tx) => {
+      const id = await this.resolveBranchId(tx, businessId, branchId);
+      const branch = await tx.branch.findFirst({ where: { id, businessId }, select: { metadata: true } });
+      const areas = (branch?.metadata as Record<string, unknown> | null)?.diningAreas;
+      return { areas: Array.isArray(areas) ? (areas as string[]) : null };
+    });
+  }
+
+  async saveDiningAreas(businessId: string, areas: string[], branchId?: string) {
+    return this.db.forTenant(businessId, async (tx) => {
+      const id = await this.resolveBranchId(tx, businessId, branchId);
+      const clean = [...new Map(areas.map((area) => area.trim()).filter(Boolean).map((area) => [area.toLowerCase(), area])).values()];
+      // Update one key in the database so other branch settings are never overwritten.
+      await tx.$executeRaw`UPDATE branches SET metadata = jsonb_set(COALESCE(metadata, '{}'::jsonb), '{diningAreas}', ${JSON.stringify(clean)}::jsonb) WHERE id = ${id}::uuid AND business_id = ${businessId}::uuid`;
+      return { areas: clean };
+    });
+  }
+
   private async setupWithin(tx: Prisma.TransactionClient, businessId: string, branchId: string) {
+    const sessions = await tx.tableSession.findMany({ where: { businessId, branchId, status: 'OPEN' }, orderBy: { openedAt: 'asc' } });
     return {
-      tables: await tx.diningTable.findMany({ where: { businessId, branchId, isActive: true }, orderBy: [{ area: 'asc' }, { code: 'asc' }] }),
+      tables: visibleTables(await tx.diningTable.findMany({ where: { businessId, branchId, isActive: true }, orderBy: [{ area: 'asc' }, { code: 'asc' }] }), sessions).sort(naturalTableOrder),
       stations: await tx.kitchenStation.findMany({ where: { businessId, branchId, isActive: true }, orderBy: { name: 'asc' } }),
-      sessions: await tx.tableSession.findMany({ where: { businessId, branchId, status: 'OPEN' }, orderBy: { openedAt: 'asc' } })
+      sessions
     };
   }
 
   listTables(businessId: string, branchId?: string) {
     return this.db.forTenant(businessId, async (tx) => {
       const bId = await this.resolveBranchId(tx, businessId, branchId);
-      const tables = await tx.diningTable.findMany({
+      const allTables = await tx.diningTable.findMany({
         where: { businessId, branchId: bId, isActive: true },
         orderBy: [{ area: 'asc' }, { code: 'asc' }]
       });
@@ -98,6 +132,7 @@ export class RestaurantService {
         where: { businessId, branchId: bId, status: 'OPEN' },
         orderBy: { openedAt: 'asc' }
       });
+      const tables = visibleTables(allTables, sessions).sort(naturalTableOrder);
       const tableIds = tables.map((t) => t.id);
       const sessionIds = sessions.map((s) => s.id);
       const openDocs = await tx.salesDocument.findMany({
@@ -114,6 +149,7 @@ export class RestaurantService {
         include: {
           discounts: true,
           lines: {
+            where: billableLines,
             include: {
               variant: {
                 include: { item: true }
@@ -142,6 +178,10 @@ export class RestaurantService {
         : [];
       const qrEventMap = new Map(qrEvents.map((e) => [e.aggregateId, (e.payload || {}) as Record<string, any>]));
 
+      const billRequests = sessionIds.length
+        ? await tx.outboxEvent.findMany({ where: { businessId, aggregateId: { in: sessionIds }, eventType: 'restaurant.bill.requested' }, select: { aggregateId: true, createdAt: true } })
+        : [];
+
       return tables.map((t) => {
         const session = sessions.find((s) => s.tableId === t.id);
         const tableDocs = openDocs.filter(
@@ -165,6 +205,7 @@ export class RestaurantService {
                 ? 'RESERVED'
                 : 'AVAILABLE',
           activeSession: session || null,
+          billRequestedAt: billRequests.find((request) => request.aggregateId === session?.id)?.createdAt ?? null,
           activeOrder
         };
       });
@@ -312,7 +353,7 @@ export class RestaurantService {
           ...(sessionIds.length ? [{ tableSessionId: { in: sessionIds } }] : []),
         ],
       },
-      include: { lines: { include: { variant: { include: { item: true } } } } },
+      include: { lines: { where: billableLines, include: { variant: { include: { item: true } } } } },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     });
 
@@ -323,7 +364,7 @@ export class RestaurantService {
     return { openDocs, sessionIds };
   }
 
-  private async priceTakeawayBill(tx: Prisma.TransactionClient, businessId: string, branchId: string, branchState: string | null, dto: PreviewBillDto) {
+  private async priceTakeawayBill(tx: Prisma.TransactionClient, businessId: string, branchId: string, branchState: string | null, dto: PreviewBillDto, maxDiscountPercent = 100) {
     const rawItems = dto.items ?? [];
     if (!rawItems.length) {
       throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Takeaway checkout requires at least one item.', HttpStatus.BAD_REQUEST);
@@ -373,6 +414,7 @@ export class RestaurantService {
       if (!variant) {
         throw new DomainException(ErrorCode.VALIDATION_FAILED, `Menu item not found: ${it.name || it.id || 'unknown'}`, HttpStatus.BAD_REQUEST);
       }
+      assertNotSoldOut(variant);
       const qty = new Prisma.Decimal(Number(it.qty ?? it.quantity) || 0);
       if (qty.lte(0) || qty.gt(99)) {
         throw new DomainException(ErrorCode.VALIDATION_FAILED, `Invalid quantity for ${variant.item.name}`, HttpStatus.BAD_REQUEST);
@@ -399,10 +441,12 @@ export class RestaurantService {
     const requestedDiscount = dto.discountPercent === undefined
       ? Prisma.Decimal.min(rawSubtotal, dto.discountAmount ?? 0)
       : rawSubtotal.mul(dto.discountPercent).div(100).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
-    const discountAllocations = allocateCouponDiscount(
-      baseLines.map((l: { gross: Prisma.Decimal }) => l.gross),
-      requestedDiscount,
-    );
+    await this.assertDiscountAllowed(tx, businessId, requestedDiscount, rawSubtotal, maxDiscountPercent, dto.couponCode);
+    const pass = await pendingVipDiscount(tx, businessId, dto.customerPhone);
+    const vip = pass ? { id: pass.id, amount: Prisma.Decimal.min(pass.amount, rawSubtotal.minus(requestedDiscount)) } : null;
+    const approved = vip ? requestedDiscount.plus(vip.amount) : requestedDiscount;
+    const rewards = await rewardsForBill(tx, businessId, dto, rawSubtotal.minus(approved));
+    const discountAllocations = allocateCouponDiscount(baseLines.map((l: { gross: Prisma.Decimal }) => l.gross), approved.plus(rewards.total));
 
     const taxedLines = baseLines.map((entry: (typeof baseLines)[number], idx: number) => ({
       ...entry,
@@ -432,15 +476,50 @@ export class RestaurantService {
     const grandTotal = unrounded.toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
     const roundOff = grandTotal.minus(unrounded).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
 
-    return { taxedLines, placeOfSupply, subtotal, discountTotal, taxableTotal, cgst, sgst, igst, cess, grandTotal, roundOff };
+    return { taxedLines, placeOfSupply, subtotal, discountTotal, taxableTotal, cgst, sgst, igst, cess, grandTotal, roundOff, vip, rewards };
   }
 
-  previewBill(businessId: string, dto: PreviewBillDto) {
+  /** Extra discount on a table bill, with the same limits as the counter. */
+  private async discountTableBill<T extends Parameters<typeof discountTableDocs>[0][number] & { id: string }>(tx: Prisma.TransactionClient, businessId: string, docs: T[], dto: PreviewBillDto, maxDiscountPercent: number) {
+    const rooms = discountableAmounts(docs);
+    const base = rooms.reduce((sum, room) => sum.plus(room), zero());
+    const manual = dto.discountPercent !== undefined
+      ? base.mul(dto.discountPercent).div(100).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP)
+      : Prisma.Decimal.min(base, dto.discountAmount ?? 0);
+    // A coupon already on the order was checked and counted when the order was placed.
+    const couponCode = dto.couponCode && !(await this.couponOnOrders(tx, businessId, docs.map((doc) => doc.id), dto.couponCode)) ? dto.couponCode : undefined;
+    if (manual.gt(0)) await this.assertDiscountAllowed(tx, businessId, manual, base, maxDiscountPercent, couponCode);
+    // The pass discount was approved when the pass was verified, so staff limits do not apply to it.
+    const vip = await pendingVipDiscount(tx, businessId, dto.customerPhone);
+    const vipAmount = vip ? Prisma.Decimal.min(vip.amount, base.minus(manual)) : zero();
+    const rewards = await rewardsForBill(tx, businessId, dto, base.minus(manual).minus(vipAmount));
+    const requested = manual.plus(vipAmount).plus(rewards.total);
+    if (requested.lte(0)) return { bills: discountTableDocs(docs, []), extra: zero(), vip: null, rewards };
+    return { bills: discountTableDocs(docs, allocateCouponDiscount(rooms, requested)), extra: requested, couponCode, vip: vip ? { id: vip.id, amount: vipAmount } : null, rewards };
+  }
+
+  private async couponOnOrders(tx: Prisma.TransactionClient, businessId: string, documentIds: string[], code: string) {
+    return Boolean(await tx.discountApplication.findFirst({ where: { businessId, documentId: { in: documentIds }, source: 'COUPON', sourceRef: code.trim().toUpperCase() }, select: { id: true } }));
+  }
+
+  /** Staff without approval rights may go over their limit only with a real promo code. */
+  private async assertDiscountAllowed(tx: Prisma.TransactionClient, businessId: string, requested: Prisma.Decimal, subtotal: Prisma.Decimal, maxDiscountPercent: number, couponCode?: string) {
+    // A named coupon is always checked, so a used-up or expired one is refused for the owner too.
+    const coupon = couponCode ? await resolveCoupon(tx, businessId, couponCode) : null;
+    if (!requested.gt(subtotal.mul(maxDiscountPercent).div(100).plus(0.01))) return;
+    if (!coupon || requested.gt(couponDiscount(coupon, subtotal).plus(0.01))) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, maxDiscountPercent ? `Discounts above ${maxDiscountPercent}% need a manager` : 'You are not allowed to give a discount', HttpStatus.FORBIDDEN);
+    }
+  }
+
+  previewBill(businessId: string, dto: PreviewBillDto, maxDiscountPercent = 100) {
     return this.db.forTenant(businessId, async (tx) => {
       const tableId = this.billTableId(dto);
       const branchId = await this.resolveBillingBranch(tx, businessId, dto.branchId, tableId);
       if (tableId) {
-        const { openDocs } = await this.readTableBill(tx, businessId, branchId, tableId);
+        const bill = await this.readTableBill(tx, businessId, branchId, tableId);
+        const discounted = await this.discountTableBill(tx, businessId, bill.openDocs, dto, maxDiscountPercent);
+        const openDocs = discounted.bills.map(entry => entry.doc);
         const sum = (pick: (doc: (typeof openDocs)[number]) => Prisma.Decimal) =>
           Number(openDocs.reduce((value, doc) => value.plus(pick(doc)), zero()));
         return {
@@ -448,6 +527,8 @@ export class RestaurantService {
           taxableAmount: sum(doc => doc.taxableTotal),
           cgst: sum(doc => doc.cgst), sgst: sum(doc => doc.sgst), igst: sum(doc => doc.igst), cess: sum(doc => doc.cess),
           grandTotal: sum(doc => doc.grandTotal.minus(doc.paidTotal)), paidTotal: sum(doc => doc.paidTotal),
+          vipDiscount: discounted.vip ? Number(discounted.vip.amount) : 0,
+          pointsDiscount: Number(discounted.rewards.points?.amount ?? 0), stampDiscount: Number(discounted.rewards.stamp?.amount ?? 0),
           items: openDocs.flatMap(doc => doc.lines.map(line => ({
             id: line.id, itemId: line.variant.itemId, variantId: line.variantId, name: line.variant.item.name,
             qty: Number(line.qty), price: Number(line.unitPrice), lineTotal: Number(line.lineTotal),
@@ -455,11 +536,13 @@ export class RestaurantService {
         };
       }
       const branch = await tx.branch.findUnique({ where: { id: branchId }, select: { state: true } });
-      const bill = await this.priceTakeawayBill(tx, businessId, branchId, branch?.state ?? null, dto);
+      const bill = await this.priceTakeawayBill(tx, businessId, branchId, branch?.state ?? null, dto, maxDiscountPercent);
       return {
         subtotal: Number(bill.subtotal), discountAmount: Number(bill.discountTotal), taxableAmount: Number(bill.taxableTotal),
         cgst: Number(bill.cgst), sgst: Number(bill.sgst), igst: Number(bill.igst), cess: Number(bill.cess),
         grandTotal: Number(bill.grandTotal), paidTotal: 0,
+        vipDiscount: bill.vip ? Number(bill.vip.amount) : 0,
+        pointsDiscount: Number(bill.rewards.points?.amount ?? 0), stampDiscount: Number(bill.rewards.stamp?.amount ?? 0),
         items: bill.taxedLines.map(line => ({
           id: line.variant.itemId, itemId: line.variant.itemId, variantId: line.variant.id, name: line.variant.item.name,
           qty: Number(line.qty), price: Number(line.unitPrice), lineTotal: Number(line.tax.lineTotal),
@@ -468,7 +551,7 @@ export class RestaurantService {
     });
   }
 
-  async settleBill(businessId: string, actorId: string, dto: SettleBillDto, idempotencyKeyHeader?: string) {
+  async settleBill(businessId: string, actorId: string, dto: SettleBillDto, idempotencyKeyHeader?: string, maxDiscountPercent = 100) {
     const idemKey = String(idempotencyKeyHeader || dto?.idempotencyKey || dto?.checkoutId || '').trim();
     const storageKey = idemKey ? `restaurant:settle:${idemKey}` : '';
     const requestHash = storageKey ? createHash('sha256').update(JSON.stringify(dto || {})).digest('hex') : '';
@@ -553,12 +636,17 @@ export class RestaurantService {
       let tenderedAmount = zero();
       let changeDue = zero();
       let responseDoc: any = null;
+      let appliedVip: { id: string; amount: Prisma.Decimal } | null = null;
+      let appliedRewards: Rewards | null = null;
 
       if (tableId) {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${tableId}, 0))`;
         const { openDocs, sessionIds } = await this.readTableBill(tx, businessId, bId, tableId);
 
-        const payableDocs = openDocs.map((d) => ({
+        const { bills, extra, vip, couponCode, rewards } = await this.discountTableBill(tx, businessId, openDocs, dto, maxDiscountPercent);
+        appliedVip = vip;
+        appliedRewards = rewards;
+        const payableDocs = bills.map(({ doc: d }) => ({
           ...d,
           balanceDue: new Prisma.Decimal(d.grandTotal).minus(d.paidTotal).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP),
         }));
@@ -596,9 +684,16 @@ export class RestaurantService {
             });
           }
 
+          const discounted = bills[i]!;
+          if (discounted.extra.gt(0)) {
+            for (const line of discounted.lines) await tx.salesLine.update({ where: { id: line.id }, data: line.data });
+            await tx.discountApplication.create({ data: { id: uuidv7(), businessId, documentId: doc.id, source: couponCode ? 'COUPON' : 'MANUAL', sourceRef: couponCode ? couponCode.trim().toUpperCase().slice(0, 120) : null, amount: discounted.extra, approvedBy: actorId } });
+          }
+
           const updated = await tx.salesDocument.updateMany({
             where: { id: doc.id, businessId, status: doc.status, paidTotal: doc.paidTotal, version: doc.version },
             data: {
+              ...(extra.gt(0) ? discounted.total : {}),
               status: SalesDocumentStatus.PAID,
               docNo: perDocNo,
               paidTotal: alloc.nextPaid,
@@ -612,6 +707,13 @@ export class RestaurantService {
             throw new DomainException(ErrorCode.VALIDATION_FAILED, 'The bill total changed. Review the updated bill before confirming payment.', HttpStatus.CONFLICT);
           }
           settledDocIds.push(doc.id);
+          await awardSaleLoyalty(tx, businessId, doc.customerId ?? customerId, doc.grandTotal, doc.id);
+          // Lines billed without ever reaching the kitchen have not used any stock yet.
+          const lines = doc.lines ?? [];
+          if (lines.length) {
+            const sent = new Set((await tx.kitchenOrderTicketLine.findMany({ where: { businessId, salesLineId: { in: lines.map((line) => line.id) } }, select: { salesLineId: true } })).map((line) => line.salesLineId));
+            await consumeForSale(tx, { businessId, branchId: bId, actorId, refType: 'SalesDocument', refId: doc.id, lines: lines.filter((line) => !sent.has(line.id)) });
+          }
         }
 
         if (sessionIds.length > 0) {
@@ -625,8 +727,10 @@ export class RestaurantService {
           data: { status: 'AVAILABLE' },
         });
       } else {
-        const { taxedLines, placeOfSupply, subtotal, discountTotal, taxableTotal, cgst, sgst, igst, cess, grandTotal, roundOff } =
-          await this.priceTakeawayBill(tx, businessId, bId, branch.state, dto);
+        const { taxedLines, placeOfSupply, subtotal, discountTotal, taxableTotal, cgst, sgst, igst, cess, grandTotal, roundOff, vip, rewards } =
+          await this.priceTakeawayBill(tx, businessId, bId, branch.state, dto, maxDiscountPercent);
+        appliedVip = vip;
+        appliedRewards = rewards;
 
         totalDue = grandTotal;
         this.assertBillTotal(dto.expectedTotal ?? dto.grandTotal, totalDue);
@@ -669,7 +773,7 @@ export class RestaurantService {
                     id: uuidv7(),
                     businessId,
                     source: dto?.couponCode ? 'COUPON' : 'MANUAL',
-                    sourceRef: dto?.couponCode ? String(dto.couponCode).slice(0, 120) : null,
+                    sourceRef: dto?.couponCode ? String(dto.couponCode).trim().toUpperCase().slice(0, 120) : null,
                     amount: discountTotal,
                     approvedBy: actorId,
                   }],
@@ -716,8 +820,24 @@ export class RestaurantService {
           },
           include: { lines: true, payments: true },
         });
+        await consumeForSale(tx, { businessId, branchId: bId, actorId, refType: 'SalesDocument', refId: created.id, lines: created.lines.map((line) => ({ variantId: line.variantId, qty: line.qty })) });
+        await this.queueCounterOrder(tx, businessId, actorId, bId, created.id, created.lines, taxedLines.map((entry) => entry.variant));
+        await awardSaleLoyalty(tx, businessId, customerId, grandTotal, created.id);
         settledDocIds.push(created.id);
         responseDoc = created;
+      }
+
+      // One visit per receipt, however many orders a table had.
+      if (settledDocIds.length) {
+        if (appliedRewards) await spendRewards(tx, businessId, appliedRewards, settledDocIds[0]!);
+        await recordVisit(tx, businessId, customerId, settledDocIds[0]!, totalDue);
+      }
+
+      const loyaltyCustomers = new Set<string>(customerId ? [customerId] : []);
+      for (const customer of loyaltyCustomers) await this.vipPass?.evaluateSpendQualificationTx(tx, { businessId, customerId: customer });
+
+      if (appliedVip) {
+        await tx.outboxEvent.create({ data: { id: uuidv7(), businessId, branchId: bId, eventType: VIP_APPLIED_EVENT, aggregateId: appliedVip.id, payload: { receiptNo, amount: Number(appliedVip.amount) } } });
       }
 
       const settledEventPayload = {
@@ -795,7 +915,72 @@ export class RestaurantService {
     });
   }
 
-  async listBills(businessId: string, branchId?: string) {
+  /** The menu with what is sold out today, for the stock-out button. */
+  menuStock(businessId: string) {
+    return this.db.forTenant(businessId, async (tx) => {
+      const items = await tx.item.findMany({
+        where: { businessId, isActive: true, kind: { in: ['GOODS', 'RECIPE', 'COMBO'] } },
+        select: { id: true, name: true, category: { select: { name: true } }, variants: { select: { attributes: true } } },
+        orderBy: { name: 'asc' },
+      });
+      return items.filter((item) => item.variants.length).map((item) => ({
+        itemId: item.id,
+        name: item.name,
+        category: item.category?.name ?? '',
+        soldOut: item.variants.some((variant) => isSoldOutToday((variant.attributes as Record<string, unknown> | null)?.menu)),
+      }));
+    });
+  }
+
+  setSoldOut(businessId: string, itemId: string, soldOut: boolean) {
+    return this.db.forTenant(businessId, async (tx) => {
+      const variants = await tx.itemVariant.findMany({ where: { businessId, itemId, item: { kind: { in: ['GOODS', 'RECIPE', 'COMBO'] } } }, include: { item: { select: { name: true } } } });
+      if (!variants.length) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Menu item not found', HttpStatus.NOT_FOUND);
+      const changed = variants.some((variant) => isSoldOutToday((variant.attributes as Record<string, unknown> | null)?.menu)) !== soldOut;
+      for (const variant of variants) {
+        const attributes = (variant.attributes ?? {}) as Prisma.JsonObject;
+        const { soldOutOn: _previous, ...menu } = (attributes.menu ?? {}) as Prisma.JsonObject;
+        await tx.itemVariant.update({ where: { id: variant.id }, data: { attributes: { ...attributes, menu: { ...menu, ...(soldOut ? { soldOutOn: indiaDayKey(new Date()) } : {}) } } } });
+      }
+      if (changed) {
+        const name = variants[0]!.item.name;
+        await publishBusinessNotification(tx, {
+          businessId,
+          sourceKey: `sold-out:${itemId}:${Date.now()}`,
+          kind: 'CAFE',
+          title: soldOut ? `Sold out: ${name}` : `Back in stock: ${name}`,
+          message: soldOut ? `${name} cannot be ordered for the rest of today.` : `${name} can be ordered again.`,
+          actionPath: '/inventory/items',
+        });
+      }
+      return { itemId, soldOut };
+    });
+  }
+
+  /** Points, stamps, tier and VIP pass of the customer with this mobile number. */
+  customerAtCheckout(businessId: string, phone: string) {
+    return this.db.forTenant(businessId, (tx) => checkoutSummary(tx, businessId, phone));
+  }
+
+  /** What the owner's rewards currently add up to. */
+  loyaltySummary(businessId: string) {
+    return this.db.forTenant(businessId, async (tx) => {
+      const [program, wallets, cards] = await Promise.all([
+        tx.loyaltyProgram.findFirst({ where: { businessId } }),
+        tx.loyaltyWallet.aggregate({ where: { businessId, pointsBalance: { gt: 0 } }, _sum: { pointsBalance: true }, _count: true }),
+        tx.$queryRaw<{ full: number }[]>`SELECT count(*)::int AS full FROM (SELECT customer_id FROM loyalty_stamps WHERE business_id = ${businessId}::uuid AND used_document_id IS NULL GROUP BY customer_id
+          HAVING count(*) >= ${loyaltyRules((await tx.loyaltyProgram.findFirst({ where: { businessId }, select: { config: true } }))?.config).stamp.required}) x`,
+      ]);
+      const points = wallets._sum.pointsBalance ?? 0;
+      return { customersWithPoints: wallets._count, pointsHeld: points, pointsWorth: Number(new Prisma.Decimal(points).mul(program?.redemptionValuePerPoint ?? 0).toDecimalPlaces(2)), rewardsReady: cards?.[0]?.full ?? 0 };
+    });
+  }
+
+  refundBill(businessId: string, actorId: string, documentId: string, reason: string) {
+    return this.db.forTenant(businessId, (tx) => refundBill(tx, businessId, actorId, documentId, reason));
+  }
+
+  async listBills(businessId: string, branchId?: string, mayRefund = false) {
     return this.db.forTenant(businessId, async (tx) => {
       const bId = await this.resolveBranchId(tx, businessId, branchId);
       const [tables, branch] = await Promise.all([
@@ -817,7 +1002,7 @@ export class RestaurantService {
           status: { in: ['PAID', 'FINALIZED'] }
         },
         orderBy: { createdAt: 'desc' },
-        take: 150,
+        take: 5000,
         include: {
           payments: true,
           discounts: true,
@@ -830,6 +1015,13 @@ export class RestaurantService {
           }
         }
       })) as any[];
+      for (const d of docs) {
+        if (d.docType === 'ORDER') d.lines = (d.lines ?? []).filter((line: any) => line.kitchenStatus !== 'CANCELLED');
+      }
+      const refundEvents = docs.length
+        ? await tx.outboxEvent.findMany({ where: { businessId, aggregateId: { in: docs.map((d) => d.id) }, eventType: 'restaurant.bill.refunded' } })
+        : [];
+      const refunds = new Map(refundEvents.map((event) => [event.aggregateId, (event.payload || {}) as Record<string, any>]));
 
       const docIds = docs.map((d) => d.id);
       const userIds = [
@@ -889,8 +1081,12 @@ export class RestaurantService {
           invoiceNo: receiptNo,
           orderCount: 1,
           channel: d.channel,
-          date: d.createdAt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
-          time: d.createdAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }),
+          refunded: refunds.has(d.id),
+          refundNo: refunds.get(d.id)?.refundNo ?? null,
+          refundReason: refunds.get(d.id)?.reason ?? null,
+          canRefund: mayRefund && !refunds.has(d.id) && (d.docType === 'ORDER' || (d.docType === 'INVOICE' && d.channel === 'TAKEAWAY')) && d.status === 'PAID' && Number(d.grandTotal) > 0,
+          date: d.createdAt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }),
+          time: d.createdAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' }),
           createdAt: d.createdAt.toISOString(),
           branchName: settleMeta?.branchName || branch?.name || branch?.business?.name || '',
           address: settleMeta?.address || branchAddress,
@@ -919,6 +1115,9 @@ export class RestaurantService {
         });
       }
 
+      const notes = await creditNotesByReceipt(tx, businessId, [...grouped.values()].filter((bill) => bill.refunded).map((bill) => bill.invoiceNo));
+      for (const bill of grouped.values()) bill.creditNote = notes.get(bill.invoiceNo) ?? null;
+
       return Array.from(grouped.values()).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
     });
   }
@@ -939,6 +1138,9 @@ export class RestaurantService {
         else if (upper === 'RESERVED') data.status = 'RESERVED';
         else if (upper === 'OUT_OF_SERVICE' || upper === 'CLEANING') data.status = 'OUT_OF_SERVICE';
         else data.status = 'AVAILABLE';
+        if (data.status === 'AVAILABLE' && await tx.salesDocument.count({ where: { businessId, diningTableId: tableId, status: { in: tableBillStatuses }, balanceDue: { gt: 0 } } })) {
+          throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Settle or cancel open orders before marking this table available', HttpStatus.CONFLICT);
+        }
       }
 
       return tx.diningTable.update({
@@ -985,11 +1187,48 @@ export class RestaurantService {
     return this.db.forTenant(businessId, async (tx) => {
       const table = await tx.diningTable.findFirst({ where: { id: tableId, businessId, isActive: true } });
       if (!table) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Table not found', HttpStatus.NOT_FOUND);
-      if (table.status !== 'AVAILABLE') throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Table is not available', HttpStatus.CONFLICT);
+      if (table.status === 'OUT_OF_SERVICE' || await tx.tableSession.count({ where: { businessId, tableId, status: 'OPEN' } })) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Table is not available', HttpStatus.CONFLICT);
       const session = await tx.tableSession.create({ data: { id: uuidv7(), businessId, branchId: table.branchId, tableId, guestCount: dto.guestCount, openedBy: actorId } });
       await tx.diningTable.update({ where: { id: tableId }, data: { status: 'OCCUPIED' } });
       await tx.outboxEvent.create({ data: { id: uuidv7(), businessId, branchId: table.branchId, eventType: 'restaurant.table.opened', aggregateId: session.id, payload: { sessionId: session.id, tableId } } });
       return session;
+    });
+  }
+
+  /**
+   * Seats a second party on a table's free seats. It gets its own table entry (for example
+   * "T-5 (B)"), so its orders, kitchen tickets and bill stay separate, and that entry
+   * disappears once the party has paid.
+   */
+  shareTable(businessId: string, actorId: string, tableId: string, seated: number, joining: number) {
+    return this.db.forTenant(businessId, async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${'share:' + tableId}, 0))`;
+      const table = await tx.diningTable.findFirst({ where: { id: tableId, businessId, isActive: true } });
+      if (!table) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Table not found', HttpStatus.NOT_FOUND);
+      if (table.parentTableId) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Add the new group from the main table', HttpStatus.CONFLICT);
+      const session = await tx.tableSession.findFirst({ where: { businessId, tableId, status: 'OPEN' } });
+      if (!session) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Seat or take an order for the first group before sharing the table', HttpStatus.CONFLICT);
+      const shares = await tx.diningTable.findMany({ where: { businessId, parentTableId: tableId } });
+      const open = await tx.tableSession.findMany({ where: { businessId, status: 'OPEN', tableId: { in: shares.map((share) => share.id) } } });
+      const taken = open.reduce((sum, entry) => sum + entry.guestCount, 0);
+      const free = table.capacity - seated - taken;
+      if (joining > free) throw new DomainException(ErrorCode.VALIDATION_FAILED, free > 0 ? `Only ${free} seat${free === 1 ? ' is' : 's are'} free on this table` : 'This table has no free seats', HttpStatus.CONFLICT);
+
+      let index = 0;
+      let letter = 'B';
+      let existing: (typeof shares)[number] | undefined;
+      for (; index < 25; index++) {
+        letter = String.fromCharCode(66 + index);
+        existing = shares.find((share) => share.code === `${table.code}-${letter}`);
+        if (!existing || !open.some((entry) => entry.tableId === existing!.id)) break;
+      }
+      const data = { name: `${table.name} (${letter})`, capacity: joining, area: table.area, status: 'OCCUPIED' as const, isActive: true, parentTableId: tableId };
+      const share = existing
+        ? await tx.diningTable.update({ where: { id: existing.id }, data })
+        : await tx.diningTable.create({ data: { id: uuidv7(), businessId, branchId: table.branchId, code: `${table.code}-${letter}`, ...data } });
+      await tx.tableSession.update({ where: { id: session.id }, data: { guestCount: seated } });
+      await tx.tableSession.create({ data: { id: uuidv7(), businessId, branchId: table.branchId, tableId: share.id, guestCount: joining, openedBy: actorId } });
+      return share;
     });
   }
 
@@ -1026,7 +1265,7 @@ export class RestaurantService {
       effectiveTo: null,
       createdAt: new Date(),
     };
-    const variants = await tx.itemVariant.findMany({ where: { businessId, id: { in: dto.lines.map((line) => line.variantId) }, item: { isActive: true, OR: [{ categoryId: null }, { category: { isActive: true } }] } }, include: { item: { include: { taxRate: true, baseUnit: true, category: true } }, conversions: true, prices: { where: { AND: [{ OR: [{ branchId: dto.branchId }, { branchId: null }] }, { OR: [{ channel: 'DINE_IN' }, { channel: null }] }, { priceList: { isActive: true } }, { validFrom: { lte: new Date() } }, { OR: [{ validTo: null }, { validTo: { gte: new Date() } }] }] }, orderBy: [{ branchId: { sort: 'desc', nulls: 'last' } }, { channel: { sort: 'desc', nulls: 'last' } }, { validFrom: 'desc' }, { id: 'asc' }] } } });
+    const variants = await tx.itemVariant.findMany({ where: { businessId, id: { in: dto.lines.map((line) => line.variantId) }, item: { isActive: true, kind: { not: 'RAW_MATERIAL' } } }, include: { item: { include: { taxRate: true, baseUnit: true, category: true } }, conversions: true, prices: { where: { AND: [{ OR: [{ branchId: dto.branchId }, { branchId: null }] }, { OR: [{ channel: 'DINE_IN' }, { channel: null }] }, { priceList: { isActive: true } }, { validFrom: { lte: new Date() } }, { OR: [{ validTo: null }, { validTo: { gte: new Date() } }] }] }, orderBy: [{ branchId: { sort: 'desc', nulls: 'last' } }, { channel: { sort: 'desc', nulls: 'last' } }, { validFrom: 'desc' }, { id: 'asc' }] } } });
     const byId = new Map(variants.map((v) => [v.id, v]));
     const allModifierIds = [...new Set(dto.lines.flatMap((line) => line.modifierIds ?? []))];
     const modifiers = await tx.modifier.findMany({ where: { businessId, id: { in: allModifierIds }, isActive: true } });
@@ -1035,6 +1274,7 @@ export class RestaurantService {
     const prepared = dto.lines.map((line) => {
       const variant = byId.get(line.variantId);
       if (!variant) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Order item not found', HttpStatus.NOT_FOUND);
+      assertNotSoldOut(variant);
       const categoryDetails = (variant.item.category?.details ?? {}) as Record<string, Prisma.JsonValue>;
       if (Array.isArray(categoryDetails.availableChannels) && categoryDetails.availableChannels.length > 0 && !categoryDetails.availableChannels.includes('Dine-in')) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Category is not available for dine-in', HttpStatus.CONFLICT);
       const menuDetails = ((variant.attributes as Record<string, Prisma.JsonValue>)?.menu ?? {}) as Record<string, Prisma.JsonValue>;
@@ -1124,16 +1364,50 @@ export class RestaurantService {
       const sequence = (existingTicket?.sequence ?? 0) + 1;
       const ticket = await tx.kitchenOrderTicket.create({ data: { id: uuidv7(), businessId, branchId: document.branchId, stationId, documentId, tableSessionId: document.tableSessionId, sequence, createdBy: actorId } });
       await tx.kitchenOrderTicketLine.createMany({ data: lines.map((line) => ({ id: uuidv7(), businessId, ticketId: ticket.id, salesLineId: line.id, itemName: line.variant.item.name, qty: line.qty, modifiers: line.modifiers as Prisma.InputJsonValue, note: line.note })) });
+      await consumeForSale(tx, { businessId, branchId: document.branchId, actorId, refType: 'KitchenTicket', refId: ticket.id, lines: lines.map((line) => ({ variantId: line.variantId, qty: line.qty, modifiers: line.modifiers })) });
       tickets.push({ ...ticket, lines: await tx.kitchenOrderTicketLine.findMany({ where: { ticketId: ticket.id } }) });
     }
     await tx.outboxEvent.create({ data: { id: uuidv7(), businessId, branchId: document.branchId, eventType: 'restaurant.kot.created', aggregateId: documentId, payload: { documentId, ticketIds: tickets.map((ticket) => ticket.id) } } });
     return tickets;
   }
 
+  /** A paid counter or takeaway bill goes to the kitchen. Its stock is already deducted with the bill. */
+  private async queueCounterOrder(
+    tx: Prisma.TransactionClient, businessId: string, actorId: string, branchId: string, documentId: string,
+    lines: { id: string; variantId: string; qty: Prisma.Decimal; note: string | null }[],
+    variants: { id: string; item: { name: string; kitchenStationId: string | null } }[],
+  ) {
+    const byId = new Map(variants.map((variant) => [variant.id, variant]));
+    let fallbackId: string | undefined;
+    const fallback = async () => {
+      if (fallbackId) return fallbackId;
+      const station = await tx.kitchenStation.findFirst({ where: { businessId, branchId, isActive: true }, orderBy: { createdAt: 'asc' } })
+        ?? await tx.kitchenStation.create({ data: { id: uuidv7(), businessId, branchId, name: 'Main Kitchen', isActive: true } });
+      fallbackId = station.id;
+      return fallbackId;
+    };
+    const groups = new Map<string, typeof lines>();
+    for (const line of lines) {
+      const stationId = byId.get(line.variantId)!.item.kitchenStationId ?? await fallback();
+      groups.set(stationId, [...(groups.get(stationId) ?? []), line]);
+    }
+    for (const [stationId, group] of groups) {
+      const ticket = await tx.kitchenOrderTicket.create({ data: { id: uuidv7(), businessId, branchId, stationId, documentId, sequence: 1, createdBy: actorId } });
+      await tx.kitchenOrderTicketLine.createMany({ data: group.map((line) => ({ id: uuidv7(), businessId, ticketId: ticket.id, salesLineId: line.id, itemName: byId.get(line.variantId)!.item.name, qty: line.qty, note: line.note })) });
+    }
+    await tx.salesLine.updateMany({ where: { businessId, id: { in: lines.map((line) => line.id) } }, data: { kitchenStatus: 'NEW' } });
+  }
+
   kitchen(businessId: string, branchId: string, includeCompleted = false) {
     return this.db.forTenant(businessId, async tx => {
       const bId = await this.resolveBranchId(tx, businessId, branchId || undefined);
-      const tickets = await tx.kitchenOrderTicket.findMany({ where: { businessId, branchId: bId, ...(includeCompleted ? {} : { status: { in: ['NEW', 'ACCEPTED', 'PREPARING', 'READY'] as KitchenTicketStatus[] } }) }, orderBy: { createdAt: includeCompleted ? 'desc' : 'asc' }, take: 200 });
+      // Open tickets are read newest first so a backlog of old unserved ones can never hide a new order.
+      const open: KitchenTicketStatus[] = ['NEW', 'ACCEPTED', 'PREPARING', 'READY'];
+      const fetch = (status: KitchenTicketStatus[], take: number) => tx.kitchenOrderTicket.findMany({ where: { businessId, branchId: bId, status: { in: status } }, orderBy: { createdAt: 'desc' }, take });
+      const active = await fetch(open, 500);
+      const tickets = includeCompleted
+        ? [...active, ...(await fetch(['SERVED', 'CANCELLED'], 200))].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+        : active.reverse();
       const lines = await tx.kitchenOrderTicketLine.findMany({ where: { businessId, ticketId: { in: tickets.map(t => t.id) } } });
       const docIds = [...new Set(tickets.map(t => t.documentId))];
       const documents = docIds.length > 0 ? await tx.salesDocument.findMany({ where: { businessId, id: { in: docIds } } }) : [];
@@ -1172,24 +1446,39 @@ export class RestaurantService {
       });
     });
   }
-  updateTicket(businessId: string, ticketId: string, dto: UpdateKitchenStatusDto) {
+  /** Marks a table as waiting for its bill so the cashier sees it. */
+  requestBill(businessId: string, actorId: string, tableId: string) {
+    return this.db.forTenant(businessId, async (tx) => {
+      const session = await tx.tableSession.findFirst({ where: { businessId, tableId, status: 'OPEN' } });
+      if (!session) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'This table has no open order', HttpStatus.NOT_FOUND);
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${'bill-request:' + session.id}, 0))`;
+      const existing = await tx.outboxEvent.findFirst({ where: { businessId, aggregateId: session.id, eventType: 'restaurant.bill.requested' } });
+      if (!existing) await tx.outboxEvent.create({ data: { id: uuidv7(), businessId, branchId: session.branchId, eventType: 'restaurant.bill.requested', aggregateId: session.id, payload: { tableId, requestedBy: actorId } } });
+      return { requested: true, tableId };
+    });
+  }
+
+  updateTicket(businessId: string, ticketId: string, dto: UpdateKitchenStatusDto, canCancelCooking = true) {
     return this.db.forTenant(businessId, async (tx) => {
       const ticket = await tx.kitchenOrderTicket.findFirst({ where: { id: ticketId, businessId } });
       if (!ticket) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Kitchen ticket not found', HttpStatus.NOT_FOUND);
       const status = dto.status as KitchenTicketStatus;
       const allowed: Record<KitchenTicketStatus, KitchenTicketStatus[]> = { NEW: ['ACCEPTED', 'CANCELLED'], ACCEPTED: ['PREPARING', 'CANCELLED'], PREPARING: ['READY', 'CANCELLED'], READY: ['SERVED'], SERVED: [], CANCELLED: [] };
       if (!allowed[ticket.status].includes(status)) throw new DomainException(ErrorCode.VALIDATION_FAILED, `Cannot move ticket from ${ticket.status} to ${status}`, HttpStatus.CONFLICT);
+      if (status === 'CANCELLED' && ticket.status === 'PREPARING' && !canCancelCooking) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'This food is already being cooked. Ask a manager to cancel it.', HttpStatus.FORBIDDEN);
       const now = new Date();
       const updated = await tx.kitchenOrderTicket.update({ where: { id: ticketId }, data: { status, ...(status === 'ACCEPTED' ? { acceptedAt: now } : {}), ...(status === 'READY' ? { readyAt: now } : {}), ...(status === 'SERVED' ? { servedAt: now } : {}) } });
       await tx.kitchenOrderTicketLine.updateMany({ where: { ticketId }, data: { status: status === 'ACCEPTED' ? 'NEW' : status } });
       const ticketLines = await tx.kitchenOrderTicketLine.findMany({ where: { businessId, ticketId } });
       await tx.salesLine.updateMany({ where: { businessId, id: { in: ticketLines.map(line => line.salesLineId) } }, data: { kitchenStatus: status === 'ACCEPTED' ? 'NEW' : status } });
-      await tx.salesDocument.updateMany({ where: { businessId, id: ticket.documentId }, data: { version: { increment: 1 } } });
+      // Paid invoices are locked by the database, so only an open order gets a new version.
+      await tx.salesDocument.updateMany({ where: { businessId, id: ticket.documentId, status: 'OPEN' }, data: { version: { increment: 1 } } });
 
       if (status === 'CANCELLED') {
-        const remainingActive = await tx.kitchenOrderTicket.count({
-          where: { businessId, documentId: ticket.documentId, status: { not: 'CANCELLED' } },
-        });
+        // Ingredients come back only if cooking had not started; otherwise they are used up.
+        if (ticket.status === 'NEW' || ticket.status === 'ACCEPTED') await returnConsumed(tx, businessId, 'KitchenTicket', ticketId, ticket.createdBy);
+        await this.removeFromOpenBill(tx, businessId, ticket.documentId, ticketLines.map((line) => line.salesLineId));
+        const remainingActive = await tx.salesLine.count({ where: { businessId, documentId: ticket.documentId, ...billableLines } });
         if (remainingActive === 0) {
           const doc = await tx.salesDocument.findFirst({
             where: { id: ticket.documentId, businessId },
@@ -1230,6 +1519,35 @@ export class RestaurantService {
 
       await tx.outboxEvent.create({ data: { id: uuidv7(), businessId, branchId: ticket.branchId, eventType: 'restaurant.kot.status_changed', aggregateId: ticketId, payload: { ticketId, status } } });
       return updated;
+    });
+  }
+
+  /** Takes cancelled lines off an unpaid order's totals. A paid bill is never rewritten. */
+  private async removeFromOpenBill(tx: Prisma.TransactionClient, businessId: string, documentId: string, lineIds: string[]) {
+    const doc = await tx.salesDocument.findFirst({ where: { id: documentId, businessId, status: 'OPEN' } });
+    if (!doc) return;
+    const lines = await tx.salesLine.findMany({ where: { businessId, documentId, id: { in: lineIds } } });
+    if (!lines.length) return;
+    const sum = (pick: (line: (typeof lines)[number]) => Prisma.Decimal) => lines.reduce((value, line) => value.plus(pick(line)), zero());
+    const lineTotal = sum((l) => l.lineTotal);
+    const taxable = sum((l) => l.taxableValue);
+    const cgst = sum((l) => l.cgst);
+    const sgst = sum((l) => l.sgst);
+    const igst = sum((l) => l.igst);
+    const grandTotal = Prisma.Decimal.max(doc.grandTotal.minus(lineTotal), zero());
+    await tx.salesDocument.update({
+      where: { id: doc.id },
+      data: {
+        subtotal: Prisma.Decimal.max(doc.subtotal.minus(sum((l) => l.qty.mul(l.unitPrice).toDecimalPlaces(2))), zero()),
+        discountTotal: Prisma.Decimal.max(doc.discountTotal.minus(sum((l) => l.discount)), zero()),
+        taxableTotal: Prisma.Decimal.max(doc.taxableTotal.minus(taxable), zero()),
+        cgst: Prisma.Decimal.max(doc.cgst.minus(cgst), zero()),
+        sgst: Prisma.Decimal.max(doc.sgst.minus(sgst), zero()),
+        igst: Prisma.Decimal.max(doc.igst.minus(igst), zero()),
+        cess: Prisma.Decimal.max(doc.cess.minus(lineTotal.minus(taxable).minus(cgst).minus(sgst).minus(igst)), zero()),
+        grandTotal,
+        balanceDue: Prisma.Decimal.max(grandTotal.minus(doc.paidTotal), zero()),
+      },
     });
   }
 
@@ -1362,49 +1680,41 @@ export class RestaurantService {
         orderBy: { createdAt: 'desc' },
       });
 
+      const sourceSessions = await tx.tableSession.findMany({ where: { businessId, tableId: sourceTableId, status: 'OPEN' } });
       if (targetDoc && sourceDocs.length > 0) {
+        const total = { subtotal: targetDoc.subtotal, discountTotal: targetDoc.discountTotal, taxableTotal: targetDoc.taxableTotal, cgst: targetDoc.cgst, sgst: targetDoc.sgst, igst: targetDoc.igst, cess: targetDoc.cess, grandTotal: targetDoc.grandTotal, balanceDue: targetDoc.balanceDue };
+        const keys = Object.keys(total) as (keyof typeof total)[];
         for (const sDoc of sourceDocs) {
           if (sDoc.id === targetDoc.id) continue;
-          await tx.salesLine.updateMany({
-            where: { businessId, documentId: sDoc.id },
-            data: { documentId: targetDoc.id },
-          });
-          await tx.kitchenOrderTicket.updateMany({
-            where: { businessId, documentId: sDoc.id },
-            data: { documentId: targetDoc.id },
-          });
-          await tx.salesDocument.update({
-            where: { id: targetDoc.id },
-            data: {
-              subtotal: targetDoc.subtotal.plus(sDoc.subtotal),
-              taxableTotal: targetDoc.taxableTotal.plus(sDoc.taxableTotal),
-              cgst: targetDoc.cgst.plus(sDoc.cgst),
-              sgst: targetDoc.sgst.plus(sDoc.sgst),
-              igst: targetDoc.igst.plus(sDoc.igst),
-              cess: targetDoc.cess.plus(sDoc.cess),
-              grandTotal: targetDoc.grandTotal.plus(sDoc.grandTotal),
-              balanceDue: targetDoc.balanceDue.plus(sDoc.balanceDue),
-            },
-          });
-          await tx.salesDocument.update({
-            where: { id: sDoc.id },
-            data: { status: 'VOID' },
-          });
+          await tx.salesLine.updateMany({ where: { businessId, documentId: sDoc.id }, data: { documentId: targetDoc.id } });
+          await tx.discountApplication.updateMany({ where: { businessId, documentId: sDoc.id }, data: { documentId: targetDoc.id } });
+          // Ticket numbers are unique per order and station, so moved tickets get the next free ones.
+          const moving = await tx.kitchenOrderTicket.findMany({ where: { businessId, documentId: sDoc.id }, orderBy: { sequence: 'asc' } });
+          for (const ticket of moving) {
+            const last = await tx.kitchenOrderTicket.findFirst({ where: { businessId, documentId: targetDoc.id, stationId: ticket.stationId }, orderBy: { sequence: 'desc' } });
+            await tx.kitchenOrderTicket.update({ where: { id: ticket.id }, data: { documentId: targetDoc.id, tableSessionId: targetDoc.tableSessionId, sequence: (last?.sequence ?? 0) + 1 } });
+          }
+          for (const key of keys) total[key] = total[key].plus(sDoc[key]);
+          await tx.salesDocument.update({ where: { id: sDoc.id }, data: { status: 'VOID' } });
         }
+        await tx.salesDocument.update({ where: { id: targetDoc.id }, data: { ...total, version: { increment: 1 } } });
       } else if (!targetDoc && sourceDocs.length > 0) {
         await tx.salesDocument.updateMany({
           where: { businessId, diningTableId: sourceTableId, status: 'OPEN' },
-          data: {
-            diningTableId: targetTableId,
-            ...(targetSession ? { tableSessionId: targetSession.id } : {}),
-          },
+          data: { diningTableId: targetTableId, ...(targetSession ? { tableSessionId: targetSession.id } : {}) },
         });
+        if (targetSession) await tx.kitchenOrderTicket.updateMany({ where: { businessId, documentId: { in: sourceDocs.map((doc) => doc.id) } }, data: { tableSessionId: targetSession.id } });
       }
 
-      await tx.tableSession.updateMany({
-        where: { businessId, tableId: sourceTableId, status: 'OPEN' },
-        data: { status: 'CLOSED', closedAt: new Date() },
-      });
+      if (!targetSession && !targetDoc && sourceDocs.length > 0) {
+        // Nothing to merge into: the party simply moves, keeping its session.
+        await tx.tableSession.updateMany({ where: { id: { in: sourceSessions.map((session) => session.id) }, businessId }, data: { tableId: targetTableId } });
+      } else {
+        if (targetSession && sourceSessions.length) {
+          await tx.tableSession.update({ where: { id: targetSession.id }, data: { guestCount: targetSession.guestCount + sourceSessions.reduce((sum, session) => sum + session.guestCount, 0) } });
+        }
+        await tx.tableSession.updateMany({ where: { businessId, tableId: sourceTableId, status: 'OPEN' }, data: { status: 'CLOSED', closedAt: new Date() } });
+      }
       await tx.diningTable.update({ where: { id: sourceTableId }, data: { status: 'AVAILABLE' } });
       await tx.diningTable.update({ where: { id: targetTableId }, data: { status: 'OCCUPIED' } });
       return { merged: true, sourceTableId, targetTableId };
@@ -1678,7 +1988,9 @@ export class RestaurantService {
             },
             orderBy: { createdAt: 'desc' },
             include: {
+              payments: { where: { status: PaymentStatus.REFUNDED }, select: { id: true } },
               lines: {
+                where: billableLines,
                 include: {
                   variant: {
                     include: {
@@ -1742,9 +2054,9 @@ export class RestaurantService {
         const isOcc = historical ? openSessionTableIds.has(t.id) : t.status === 'OCCUPIED' || openSessionTableIds.has(t.id) || openDocTableIds.has(t.id);
         if (isOcc) occupiedTables++;
         else if (!historical && t.status === 'RESERVED') reservedTables++;
-        else if (t.status !== 'OUT_OF_SERVICE') availableTables++;
+        else if (t.status !== 'OUT_OF_SERVICE' && !t.parentTableId) availableTables++;
       }
-      const totalTables = tables.length;
+      const totalTables = tables.filter((t) => !t.parentTableId || openSessionTableIds.has(t.id)).length;
       const occupancyPct = totalTables > 0 ? Math.round((occupiedTables / totalTables) * 100) : 0;
 
       // 3. Active Menu Items & Inventory Stock Alerts
@@ -1760,6 +2072,7 @@ export class RestaurantService {
         if (['GOODS', 'RECIPE', 'COMBO'].includes(it.kind)) {
           const isAvail =
             it.isActive &&
+            !isSoldOutToday(details) &&
             details?.isAvailable !== false &&
             details?.available !== false &&
             details?.status !== 'Unavailable';
@@ -1789,13 +2102,14 @@ export class RestaurantService {
         .sort((a, b) => a.onHand - b.onHand)
         .slice(0, 8);
 
-      // 4. Filter Docs by Period
-      const todayDocs = docs.filter((d) => d.createdAt >= todayStart);
-      const yesterdayDocs = docs.filter((d) => d.createdAt >= yesterdayStart && d.createdAt < todayStart);
-      const thisWeekDocs = docs.filter((d) => d.createdAt >= thisWeekStart);
-      const thisMonthDocs = docs.filter((d) => d.createdAt >= thisMonthStart);
-      const lastWeekDocs = docs.filter((d) => d.createdAt >= lastWeekStart && d.createdAt < thisWeekStart);
-      const thirtyDayDocs = docs.filter((d) => d.createdAt >= thirtyDaysStart);
+      // 4. Filter Docs by Period. Money figures count paid bills only, as Finance does.
+      const sales = docs.filter((d) => !d.payments?.length).filter((d) => d.status === 'PAID' || d.status === 'FINALIZED' || (d.docType === 'INVOICE' && d.status === 'PARTIALLY_PAID'));
+      const todayDocs = sales.filter((d) => d.createdAt >= todayStart);
+      const yesterdayDocs = sales.filter((d) => d.createdAt >= yesterdayStart && d.createdAt < todayStart);
+      const thisWeekDocs = sales.filter((d) => d.createdAt >= thisWeekStart);
+      const thisMonthDocs = sales.filter((d) => d.createdAt >= thisMonthStart);
+      const lastWeekDocs = sales.filter((d) => d.createdAt >= lastWeekStart && d.createdAt < thisWeekStart);
+      const thirtyDayDocs = sales.filter((d) => d.createdAt >= thirtyDaysStart);
 
       const sumGrand = (list: typeof docs) => list.reduce((s, d) => s + Number(d.grandTotal || 0), 0);
       const pctChange = (curr: number, prev: number) => {
@@ -1806,13 +2120,13 @@ export class RestaurantService {
       const todaySalesTotal = sumGrand(todayDocs);
       const yesterdaySalesTotal = sumGrand(yesterdayDocs);
       const thisMonthSalesTotal = sumGrand(thisMonthDocs);
-      const allTimeSalesTotal = sumGrand(docs);
+      const allTimeSalesTotal = sumGrand(sales);
       const thisWeekSalesTotal = sumGrand(thisWeekDocs);
 
       const todayOrdersCount = todayDocs.length;
       const yesterdayOrdersCount = yesterdayDocs.length;
       const thisMonthOrdersCount = thisMonthDocs.length;
-      const allTimeOrdersCount = docs.length;
+      const allTimeOrdersCount = sales.length;
       const thisWeekOrdersCount = thisWeekDocs.length;
 
       const todayAov = todayOrdersCount > 0 ? Math.round(todaySalesTotal / todayOrdersCount) : 0;
@@ -2068,7 +2382,7 @@ export class RestaurantService {
       const sparkline7d = Array.from({ length: 7 }, (_, i) => {
         const s = new Date(todayStart.getTime() - (6 - i) * 86_400_000);
         const e = new Date(s.getTime() + 86_400_000);
-        return Math.round(sumGrand(docs.filter((d) => d.createdAt >= s && d.createdAt < e)));
+        return Math.round(sumGrand(sales.filter((d) => d.createdAt >= s && d.createdAt < e)));
       });
 
       return {
@@ -2117,14 +2431,14 @@ export class RestaurantService {
           yesterday: buildHourlySeries(yesterdayDocs),
           thisWeek: buildHourlySeries(thisWeekDocs),
           thisMonth: buildHourlySeries(thisMonthDocs),
-          allTime: buildHourlySeries(docs),
+          allTime: buildHourlySeries(sales),
         },
         categorySales: {
           today: buildCategoryBreakdown(todayDocs),
           yesterday: buildCategoryBreakdown(yesterdayDocs),
           thisWeek: buildCategoryBreakdown(thisWeekDocs),
           thisMonth: buildCategoryBreakdown(thisMonthDocs),
-          allTime: buildCategoryBreakdown(docs),
+          allTime: buildCategoryBreakdown(sales),
           menuShare: menuCategoryShare,
         },
         glance: {
@@ -2132,14 +2446,14 @@ export class RestaurantService {
           yesterday: buildGlance(yesterdayDocs, yesterdayStart, todayStart),
           thisWeek: buildGlance(thisWeekDocs, thisWeekStart, tomorrowStart),
           thisMonth: buildGlance(thisMonthDocs, thisMonthStart, tomorrowStart),
-          allTime: buildGlance(docs),
+          allTime: buildGlance(sales),
         },
         topSellingItems: {
           today: buildTopItems(todayDocs),
           yesterday: buildTopItems(yesterdayDocs),
           thisWeek: buildTopItems(thisWeekDocs),
           thisMonth: buildTopItems(thisMonthDocs),
-          allTime: buildTopItems(docs),
+          allTime: buildTopItems(sales),
           catalogueFallback: sellableItems.slice(0, 5).map((it) => ({
             id: it.id,
             name: it.name,
@@ -2156,14 +2470,14 @@ export class RestaurantService {
           yesterday: buildOrdersByType(yesterdayDocs),
           thisWeek: buildOrdersByType(thisWeekDocs),
           thisMonth: buildOrdersByType(thisMonthDocs),
-          allTime: buildOrdersByType(docs),
+          allTime: buildOrdersByType(sales),
         },
         peakHours: {
           today: buildPeakHours(todayDocs),
           yesterday: buildPeakHours(yesterdayDocs),
           thisWeek: buildPeakHours(thisWeekDocs),
           thisMonth: buildPeakHours(thisMonthDocs),
-          allTime: buildPeakHours(docs),
+          allTime: buildPeakHours(sales),
         },
         weeklySalesTrend: {
           thisWeek: buildWeeklyTrend(thisWeekStart, thisWeekDocs),

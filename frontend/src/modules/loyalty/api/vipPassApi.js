@@ -2,6 +2,7 @@ import { apiClient } from '@/shared/api/client';
 import { createSecureId } from '@/shared/utils/secureId';
 
 export const vipPassApi = {
+  getSummary: () => apiClient.get('/business/vip-pass/summary'),
   getConfig: () => apiClient.get('/business/vip-pass/config'),
   saveConfig: (payload) => apiClient.put('/business/vip-pass/config', payload),
   listPasses: (params = {}) => {

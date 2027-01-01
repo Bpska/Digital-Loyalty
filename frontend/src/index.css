@@ -1239,3 +1239,7 @@ dialog[data-right-slide-closing="true"]::backdrop {
     scroll-behavior: auto !important;
   }
 }
+/* Phones and tablets: heavier icon lines so they read clearly. */
+@media (max-width: 1279px) {
+  .cafe-themed-shell svg.lucide { stroke-width: 2.4; }
+}

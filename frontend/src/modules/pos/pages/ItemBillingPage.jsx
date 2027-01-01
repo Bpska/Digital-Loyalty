@@ -1,4 +1,6 @@
 import { useBusinessGst } from '../utils/useBusinessGst';
+import { isSoldOutToday } from '@/modules/restaurant/utils/soldOut';
+import { getImageUrl } from '@/core/api/httpClient';
 import { calculateBusinessGst } from '../utils/businessGst';
 import BusinessGstSummary from '../components/BusinessGstSummary';
 import PageBreadcrumbTrail from '@/shared/components/layout/PageBreadcrumbTrail';
@@ -12,7 +14,7 @@ import { brandFoodPanelText, isHybridFoodDiningCategory } from '@/shared/utils/b
 import PosHeaderMenu from '../components/PosHeaderMenu';
 import {
   UtensilsCrossed,
-  Receipt,
+  ReceiptIndianRupee as Receipt,
   Search,
   ArrowRight,
   Plus,
@@ -27,7 +29,7 @@ import {
   Check,
   RotateCcw,
   Tag,
-  DollarSign,
+  IndianRupee as DollarSign,
   User,
   Phone,
   Home,
@@ -130,7 +132,7 @@ export default function ItemBillingPage() {
           }
         }
 
-        const mapped = (list || []).map(mapDatabaseItem);
+        const mapped = (list || []).map((item) => ({ ...mapDatabaseItem(item), soldOut: isSoldOutToday(item) }));
         setMenuItems(mapped);
       } catch (err) {
         setMenuItems([]);
@@ -171,6 +173,7 @@ export default function ItemBillingPage() {
 
   // Cart operations
   const handleAddToCart = (dish) => {
+    if (dish.soldOut) { showToast(`${dish.name} is sold out today`); return; }
     const existing = cartItems.find((i) => i.id === dish.id);
     if (existing) {
       setCartItems(cartItems.map((i) => (i.id === dish.id ? { ...i, qty: i.qty + 1 } : i)));
@@ -237,23 +240,6 @@ export default function ItemBillingPage() {
 
     // Store in localStorage for Subsection 3: "Bill"
     localStorage.setItem(tenantStorageKey('heylane_pending_bill'), JSON.stringify(pendingBillPayload));
-
-    // Also update kanban if needed
-    try {
-      const liveOrders = JSON.parse(localStorage.getItem(tenantStorageKey('heylane_live_orders')) || '[]');
-      const newLiveOrder = {
-        id: orderRef,
-        kotId: pendingBillPayload.kotId,
-        source: 'counter',
-        table: 'Counter Takeaway',
-        guest: customerPhone ? `Phone: ${customerPhone}` : 'Walk-in Counter',
-        items: cartItems.map((c) => ({ name: c.name, qty: c.qty })),
-        total: cartGrandTotal,
-        elapsed: 1,
-        status: 'NEW'
-      };
-      localStorage.setItem(tenantStorageKey('heylane_live_orders'), JSON.stringify([newLiveOrder, ...liveOrders]));
-    } catch {}
 
     // Navigate seamlessly to Subsection: "Bill"
     navigate('/pos/bill?tableId=COUNTER');
@@ -393,6 +379,7 @@ export default function ItemBillingPage() {
                 return (
                   <div
                     key={dish.id}
+                    style={dish.soldOut ? { opacity: 0.55 } : undefined}
                     className={`bg-[#FFFDFB] border-2 rounded-2xl p-3.5 flex flex-col justify-between transition-all duration-150 min-h-[156px] shadow-2xs hover:shadow-md ${
                       inCart
                         ? 'border-[#D98245] bg-[#FFF8EE] ring-1 ring-[#D98245]/30'
@@ -403,7 +390,7 @@ export default function ItemBillingPage() {
                       {/* Category & Veg indicator */}
                       <div className="flex items-center justify-between gap-1 mb-2">
                         <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-[#FAF3EB] text-[#6E391B] border border-[#EAD7C4] max-w-[85%] truncate">
-                          {dish.category}
+                          {dish.soldOut ? 'Sold out today' : dish.category}
                         </span>
                         <span
                           className={`w-2.5 h-2.5 rounded-full shrink-0 ring-2 ring-offset-1 ${
@@ -418,7 +405,7 @@ export default function ItemBillingPage() {
                       <div className="flex items-start gap-2.5">
                         {dish.image ? (
                           <img
-                            src={dish.image}
+                            src={getImageUrl(dish.image)}
                             alt={dish.name}
                             className="w-14 h-14 rounded-xl object-cover shrink-0 border border-[#EAD7C4] shadow-2xs"
                           />

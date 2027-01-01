@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
+import { reviewScores } from './lane-store';
 import { createHash } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service';
@@ -27,7 +28,7 @@ export type LaneMapSearchResponse = {
 const pageSize = 20;
 const pinLimit = 100;
 
-function serializeBranch({ metadata, timezone, ...branch }: Branch, now: Date): PublicBranch {
+function serializeBranch({ metadata, timezone, ...branch }: Branch, now: Date, score?: { count: number; average: number }): PublicBranch {
   const info = metadata ?? {};
   const text = (key: string): string | null => typeof info[key] === 'string' ? info[key] : null;
   const strings = (key: string): string[] => {
@@ -35,9 +36,6 @@ function serializeBranch({ metadata, timezone, ...branch }: Branch, now: Date): 
     return Array.isArray(values) ? values.filter((value): value is string => typeof value === 'string' && value.trim() !== '') : [];
   };
   const coverPhotos = strings('coverPhotos');
-  const reviews: unknown[] = Array.isArray(info.vibeReviews) ? info.vibeReviews : [];
-  const ratings = reviews.map(review => review && typeof review === 'object' && 'rating' in review
-    ? Number(review.rating) : 0).filter(rating => rating >= 1 && rating <= 5);
   const hours = nearbyOpeningHours(info.openingHours, timezone, now);
   return {
     ...branch, category: branch.category || branch.categoryKey, branchId: branch.id,
@@ -45,8 +43,8 @@ function serializeBranch({ metadata, timezone, ...branch }: Branch, now: Date): 
       coverPhotos[0] || text('coverPhoto') || text('coverUrl'),
     coverPhotos, logoUrl: text('logoUrl'), tagline: text('tagline'), description: text('description'),
     featuredQuote: text('featuredQuote'), offerPrice: text('offerPrice'), offerText: text('offerText'),
-    openingHours: hours.label, isOpen: hours.isOpen, vibeTags: strings('tags'), reviewCount: ratings.length,
-    vibeScore: ratings.length ? Number((ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length).toFixed(1)) : 0,
+    openingHours: hours.label, isOpen: hours.isOpen, vibeTags: strings('tags'), reviewCount: score?.count ?? 0,
+    vibeScore: score?.average ?? 0,
   };
 }
 
@@ -153,9 +151,10 @@ export class LaneMapSearchService {
     const now = new Date();
     const items = rows.page.slice(0, pageSize);
     const finalItem = items.at(-1);
+    const scores = await reviewScores(this.prisma, [...new Set([...items, ...rows.pins].map(branch => branch.id))]);
     return {
-      area, mode: area.mode, items: items.map(branch => serializeBranch(branch, now)),
-      pins: rows.pins.map(branch => serializeBranch(branch, now)),
+      area, mode: area.mode, items: items.map(branch => serializeBranch(branch, now, scores.get(branch.id))),
+      pins: rows.pins.map(branch => serializeBranch(branch, now, scores.get(branch.id))),
       clusters: rows.clusters.map(({ cell, ...cluster }) => ({ ...cluster, id: `${scope}:${cell}` })),
       nextCursor: rows.page.length > pageSize && finalItem ? `${scope}:${finalItem.id}` : null,
     };

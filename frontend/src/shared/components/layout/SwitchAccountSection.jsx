@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { ArrowLeftRight, Building2, Loader2 } from 'lucide-react';
 import { useAuthStore } from '@/shared/store/authStore';
 import { getCategoryLandingRoute } from '@/config/sidebarConfig';
@@ -32,7 +31,6 @@ export default function SwitchAccountSection({
   onSwitched,
   onError,
 }) {
-  const navigate = useNavigate();
   const { user, switchBusiness } = useAuthStore();
   const [switchingId, setSwitchingId] = useState(null);
 
@@ -69,9 +67,8 @@ export default function SwitchAccountSection({
       }
       onBeforeSwitch?.();
       onSwitched?.(result);
-      navigate(result.route || getCategoryLandingRoute(result.category || biz.category), {
-        replace: true,
-      });
+      // A full load, so nothing from the other business stays on screen or in memory.
+      window.location.assign(result.route || getCategoryLandingRoute(result.category || biz.category));
     } finally {
       setSwitchingId(null);
     }

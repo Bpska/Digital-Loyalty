@@ -19,7 +19,7 @@ export default function BusinessBreadcrumbs({ className = '', category = 'SALON'
       item.path = panel.navigation?.find(group => group.label === item.label)?.items?.[0]?.path || staffLanding(panel);
     }
   }
-  return <nav aria-label="Breadcrumb" className={`mb-1 shrink-0 ${className}`}>
+  return <nav aria-label="Breadcrumb" className={`mb-1 shrink-0 max-sm:hidden ${className}`}>
     <ol className="flex flex-wrap items-center gap-x-1 gap-y-1.5 text-[10px] leading-4 sm:text-[11px]">
       {trail.map((item, index) => {
         const current = index === trail.length - 1;

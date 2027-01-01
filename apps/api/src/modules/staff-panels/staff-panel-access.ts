@@ -1,3 +1,4 @@
+import { effectiveStaffItems } from './staff-panel-actions';
 import { staffPanelCatalog } from './staff-panel-catalog';
 import { isHotelStayCategory } from '../setup/industry-pack';
 
@@ -28,11 +29,11 @@ export async function getStaffPanelAccess(db: any, userId: string, businessId?: 
   if (!businessId) return null;
   const rows = await db.$queryRawUnsafe(`SELECT p.id, p.panel_name AS "panelName", p.role_tag AS "roleTag", p.allowed_items AS "allowedItems", m.user_id AS "userId", b.category
     FROM business_staff_panels p JOIN memberships m ON m.id=p.membership_id JOIN businesses b ON b.id=p.business_id
-    WHERE m.user_id=$1::uuid AND p.business_id=$2::uuid AND m.is_active=true AND m.deleted_at IS NULL`, userId, businessId);
+    WHERE m.user_id=$1::uuid AND p.business_id=$2::uuid AND m.role='STAFF' AND m.is_active=true AND m.deleted_at IS NULL`, userId, businessId);
   const panel = rows[0];
   if (!panel) return null;
   const sections = panelSections(panel.category || 'SALON');
-  const allowedItems: string[] = normalizeStaffItems(Array.isArray(panel.allowedItems) ? panel.allowedItems : [], panel.category || 'SALON');
+  const allowedItems: string[] = effectiveStaffItems(panel.roleTag, normalizeStaffItems(Array.isArray(panel.allowedItems) ? panel.allowedItems : [], panel.category || 'SALON'));
   const navigation = sections.map(group => ({ id: group.id, label: group.label, items: group.items.filter(item => allowedItems.includes(item.id)) })).filter(group => group.items.length);
   const routeCatalog = sections.flatMap(group => group.items.map(item => ({ id: item.id, path: item.path })));
   return { id: panel.id as string, panelName: panel.panelName as string, roleTag: panel.roleTag as string,

@@ -43,17 +43,10 @@ export class CustomerOrdersRepository {
     return this.prisma.salesDocument.findFirst({
       where: {
         id,
-        OR: [{ customerId: userId }, { createdBy: userId }],
+        customerId: userId,
         docType: 'ORDER',
       },
       select: { id: true, status: true, businessId: true },
-    });
-  }
-
-  markOrderCancelled(id: string) {
-    return this.prisma.salesDocument.update({
-      where: { id },
-      data: { status: 'CANCELLED' },
     });
   }
 

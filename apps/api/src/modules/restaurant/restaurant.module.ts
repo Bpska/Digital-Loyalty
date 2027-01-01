@@ -4,5 +4,7 @@ import { RestaurantService } from './restaurant.service';
 import { DiningController } from './dining.controller';
 import { DiningService } from './dining.service';
 import { BusinessWeeklyReportService } from '../reports/business-weekly-report.service';
-@Module({ controllers:[RestaurantController, DiningController], providers:[RestaurantService, DiningService, BusinessWeeklyReportService] })
+import { VipPassModule } from '../vip-pass/vip-pass.module';
+import { LoyaltyExpiryService } from './loyalty-expiry.service';
+@Module({ imports:[VipPassModule], controllers:[RestaurantController, DiningController], providers:[RestaurantService, DiningService, BusinessWeeklyReportService, LoyaltyExpiryService] })
 export class RestaurantModule {}

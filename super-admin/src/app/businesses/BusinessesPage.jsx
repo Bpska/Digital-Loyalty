@@ -47,15 +47,19 @@ export const BusinessesPage = () => {
   const [detailsModalOpen, setDetailsModalOpen] = useState(false);
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [confirmAction, setConfirmAction] = useState({ open: false, type: '', business: null });
+  const [ownerLogin, setOwnerLogin] = useState(null);
+  const [createError, setCreateError] = useState('');
 
   // Form state for creation / editing
   const [formData, setFormData] = useState({
     name: '',
-    category: 'Restaurant & Dining',
+    category: 'CAFE',
     phone: '',
     email: '',
     address: '',
-    subscriptionTier: 'GROWTH'
+    subscriptionTier: 'GROWTH',
+    city: '',
+    state: 'Odisha'
   });
 
   useEffect(() => {
@@ -95,20 +99,24 @@ export const BusinessesPage = () => {
 
   const handleCreateBusiness = async (e) => {
     e.preventDefault();
+    setCreateError('');
     try {
-      await adminService.createBusiness(formData);
+      const created = await adminService.createBusiness(formData);
+      setOwnerLogin((created?.data ?? created)?.ownerLogin || null);
       setCreateModalOpen(false);
       setFormData({
         name: '',
-        category: 'Restaurant & Dining',
+        category: 'CAFE',
         phone: '',
         email: '',
         address: '',
-        subscriptionTier: 'GROWTH'
+        subscriptionTier: 'GROWTH',
+    city: '',
+    state: 'Odisha'
       });
       fetchBusinesses();
     } catch (err) {
-      console.error('Failed to create business:', err);
+      setCreateError(err?.response?.data?.error?.message || err?.message || 'Could not create the business.');
     }
   };
 
@@ -421,7 +429,7 @@ export const BusinessesPage = () => {
               onChange={(e) => setFormData({ ...formData, category: e.target.value })}
               options={[
                 { value: 'Restaurant & Dining', label: 'Restaurant & Dining' },
-                { value: 'Cafe & Bakery', label: 'Cafe & Bakery' },
+                { value: 'CAFE', label: 'Cafe & Bakery' },
                 { value: 'Salon & Spa', label: 'Salon & Spa' },
                 { value: 'Fitness & Gym', label: 'Fitness & Gym' },
                 { value: 'Retail & Fashion', label: 'Retail & Fashion' },
@@ -465,6 +473,13 @@ export const BusinessesPage = () => {
             onChange={(e) => setFormData({ ...formData, address: e.target.value })}
           />
 
+          <div className="grid grid-cols-2 gap-3">
+            <Input label="City" required placeholder="Bhubaneswar" value={formData.city} onChange={(e) => setFormData({ ...formData, city: e.target.value })} />
+            <Input label="State" required value={formData.state} onChange={(e) => setFormData({ ...formData, state: e.target.value })} />
+          </div>
+
+          {createError && <p role="alert" className="text-sm text-red-600">{createError}</p>}
+
           <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
             <Button variant="secondary" type="button" onClick={() => setCreateModalOpen(false)}>
               Cancel
@@ -474,6 +489,18 @@ export const BusinessesPage = () => {
             </Button>
           </div>
         </form>
+      </Modal>
+
+      <Modal isOpen={Boolean(ownerLogin)} onClose={() => setOwnerLogin(null)} title="Owner login" description="Give these to the business owner.">
+        {ownerLogin && (
+          <div className="space-y-2 text-sm">
+            <p>Email: <strong className="break-all">{ownerLogin.email}</strong></p>
+            {ownerLogin.temporaryPassword
+              ? <><p>Temporary password: <code className="rounded bg-slate-100 px-2 py-1 font-bold break-all">{ownerLogin.temporaryPassword}</code></p><p className="text-slate-500">It is shown only once. The owner should change it after signing in.</p></>
+              : <p className="text-slate-500">This email already had an account. It keeps its current password.</p>}
+            <div className="flex justify-end pt-2"><Button variant="primary" type="button" onClick={() => setOwnerLogin(null)}>Done</Button></div>
+          </div>
+        )}
       </Modal>
 
       {/* Confirmation Modal with Mandatory Reason */}

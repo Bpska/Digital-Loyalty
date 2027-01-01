@@ -13,7 +13,7 @@ import {
   Fingerprint,
   Lock,
   ArrowUpRight,
-  Receipt,
+  ReceiptIndianRupee as Receipt,
   RotateCcw,
   SlidersHorizontal,
   KeyRound,
@@ -135,7 +135,7 @@ export default function AuditLogPage() {
                 </div>
                 <div className="flex justify-between">
                   <span>Cryptographic Mode:</span>
-                  <strong className="text-teal-700">SHA-256 Merkle Chain</strong>
+                  <strong className="text-teal-700">Recorded on the server</strong>
                 </div>
               </div>
               <p className="text-[11px] text-slate-400">
@@ -272,7 +272,7 @@ export default function AuditLogPage() {
               <span className="text-xs text-slate-400 font-bold">Intact</span>
             </div>
             <div className="flex items-center justify-between text-[11px] text-slate-500 font-medium">
-              <span>SHA-256 Merkle root</span>
+              <span>Server audit record</span>
               <span className="text-emerald-700 font-mono font-bold text-[10px]">VERIFIED</span>
             </div>
             <div className="absolute bottom-0 left-0 right-0 h-1 bg-emerald-500"></div>

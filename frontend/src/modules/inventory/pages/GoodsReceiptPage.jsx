@@ -4,7 +4,7 @@ import {
   FileCheck,
   Truck,
   Building2,
-  Receipt,
+  ReceiptIndianRupee as Receipt,
   Barcode,
   Printer,
   CheckCircle2,

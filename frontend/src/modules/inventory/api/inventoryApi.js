@@ -10,7 +10,7 @@ const categoryDetails = c => ({ code: c.code, icon: c.icon, image: c.image, desc
 const menuDetails = item => ({
   ...(item.nutrition !== undefined ? { nutrition: item.nutrition } : {}),
   ...(item.foodPreference ? { foodPreference: item.foodPreference } : {}),
-  description: item.description || '', image: item.image || '', itemType: item.itemType || '',
+  description: item.description || '', image: item.image || '', gallery: item.gallery || [], ...(item.isHighlight !== undefined ? { isHighlight: item.isHighlight } : {}), itemType: item.itemType || '',
   servingSize: item.servingSize || '', ingredients: item.ingredients || [], customizations: item.customizations || [],
   availableChannels: item.availableChannels || ['Dine-in'], sellingPrice: String(item.sellingPrice),
   isAvailable: item.status !== 'Unavailable',
@@ -59,6 +59,7 @@ export const inventoryApi = {
     });
     return res?.data ?? res;
   },
+  setMenuHighlight: (itemId, highlight) => apiClient.put(`/business/catalogue/items/${itemId}/menu-highlight`, { highlight }),
   deleteItem: async (itemId) => {
     return apiClient.delete(`/business/catalogue/items/${itemId}`);
   },

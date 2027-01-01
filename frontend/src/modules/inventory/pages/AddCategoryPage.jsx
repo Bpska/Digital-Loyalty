@@ -5,7 +5,8 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import '../components/categoryDialog.css';
 import { useInventoryDialog } from '../components/useInventoryDialog';
-import { useNavigate, Link } from 'react-router-dom';
+import { useFormGuard } from '@/shared/hooks/useUnsavedWarning';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import {
   Layers,
   Plus,
@@ -23,6 +24,7 @@ import {
   ArrowLeft,
 } from 'lucide-react';
 import { inventoryApi } from '../api/inventoryApi';
+import { compressImage } from '@/shared/utils/compressImage';
 import { useAuthStore } from '@/shared/store/authStore';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 import { brandFoodPanelText, getFoodCategoryPresets, isHybridFoodDiningCategory } from '@/shared/utils/businessPanel';
@@ -43,7 +45,8 @@ export default function AddCategoryPage() {
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const { panelRef: categoryDialogRef, close: closeDialog } = useInventoryDialog(isModalOpen, setIsModalOpen);
+  const formGuard = useFormGuard(isModalOpen);
+  const { panelRef: categoryDialogRef, close: closeDialog } = useInventoryDialog(isModalOpen, setIsModalOpen, formGuard.mayClose);
   const [isEditing, setIsEditing] = useState(false);
   const [editingId, setEditingId] = useState(null);
 
@@ -69,6 +72,14 @@ export default function AddCategoryPage() {
   useEffect(() => {
     loadCategories();
   }, []);
+
+  // "+ Add Category" on the menu page links here with ?new=1 to open the form straight away.
+  const [searchParams, setSearchParams] = useSearchParams();
+  useEffect(() => {
+    if (searchParams.get('new') !== '1') return;
+    handleOpenAddModal();
+    setSearchParams({}, { replace: true });
+  }, [searchParams]);
 
   const loadCategories = async () => {
     setLoading(true);
@@ -155,15 +166,16 @@ export default function AddCategoryPage() {
     }
   };
 
-  const handleImageFileChange = (e) => {
+  const handleImageFileChange = async (e) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        setCategoryImage(reader.result);
-        setVisualMode('image');
-      };
-      reader.readAsDataURL(file);
+    e.target.value = '';
+    if (!file) return;
+    try {
+      setCategoryImage(await compressImage(file));
+      setVisualMode('image');
+      setErrorMessage('');
+    } catch (err) {
+      setErrorMessage(err.message);
     }
   };
 
@@ -337,7 +349,7 @@ export default function AddCategoryPage() {
             className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#E9641B] to-[#C84B0B] hover:from-[#D85610] hover:to-[#B23F06] text-white font-extrabold text-xs shadow-md shadow-[#E9641B]/25 flex items-center gap-2 transition-all active:scale-95"
           >
             <Plus className="w-4 h-4 stroke-[2.8]" />
-            <span>+ Add Category</span>
+            <span>Add category</span>
           </button>
         </div>
       </div>
@@ -510,7 +522,7 @@ export default function AddCategoryPage() {
 
                     <td className="py-4 px-3 text-center align-middle whitespace-nowrap">
                       <CountBadge count={cat._count?.items ?? 0} className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#F5ECE2] text-[#5C3A24] font-bold text-[11px]">
-                        {cat._count?.items ?? 0} Dishes
+                        {cat._count?.items ?? 0} {cat._count?.items === 1 ? 'Dish' : 'Dishes'}
                       </CountBadge>
                     </td>
 
@@ -625,7 +637,7 @@ export default function AddCategoryPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="category-dialog-form">
+            <form onSubmit={handleSubmit} onChange={formGuard.onChange} className="category-dialog-form">
               <div className="category-dialog-fields space-y-4">
             {/* Quick Café Category Presets */}
             {!isEditing && (

@@ -23,14 +23,26 @@ export class SalesService {
     @Optional() private readonly vipPass?: VipPassService,
   ) {}
 
+  /**
+   * These two ways of creating a sale trust prices sent by the caller. Cafes and restaurants bill through
+   * /business/restaurant/bills/settle, where the server sets prices and discount limits, so refuse them here.
+   */
+  private async assertNotFoodService(tx: Prisma.TransactionClient, businessId: string) {
+    const business = await tx.business.findFirst({ where: { id: businessId }, select: { category: true } });
+    if (/caf[eé]|coffee|restaurant|restro|bakery|dine|dhaba|eatery|qsr|cloud kitchen/i.test(business?.category ?? '')) {
+      throw new DomainException(ErrorCode.AUTH_FORBIDDEN, 'Cafe and restaurant bills are made from POS & Billing.', HttpStatus.FORBIDDEN);
+    }
+  }
+
   list(businessId: string) {
-    return this.tenantDb.forTenant(businessId, (tx) => tx.salesDocument.findMany({ where: { businessId }, include: { lines: true, payments: true }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 50 }));
+    return this.tenantDb.forTenant(businessId, (tx) => tx.salesDocument.findMany({ where: { businessId }, include: { lines: true, payments: true }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 1000 }));
   }
 
   finalize(businessId: string, actorId: string, idempotencyKey: string, dto: FinalizeSaleDto) {
     if (!idempotencyKey || idempotencyKey.length > 128) throw new DomainException(ErrorCode.IDEMPOTENCY_KEY_REQUIRED, 'A valid Idempotency-Key header is required', HttpStatus.BAD_REQUEST);
     const requestHash = createHash('sha256').update(JSON.stringify(dto)).digest('hex');
     return this.tenantDb.forTenant(businessId, async (tx) => {
+      await this.assertNotFoodService(tx, businessId);
       const storedKey = await tx.idempotencyKey.findUnique({ where: { businessId_key: { businessId, key: idempotencyKey } } });
       if (storedKey && storedKey.requestHash !== requestHash) throw new DomainException(ErrorCode.IDEMPOTENCY_KEY_CONFLICT, 'Idempotency key was already used with a different request', HttpStatus.CONFLICT);
       const replay = await tx.salesDocument.findUnique({ where: { businessId_idempotencyKey: { businessId, idempotencyKey } }, include: { lines: true, payments: true } });
@@ -250,18 +262,23 @@ export class SalesService {
   getCustomerLoyalty(businessId: string, phone: string) {
     return this.tenantDb.forTenant(businessId, async (tx) => {
       const clean = phone ? String(phone).trim().replace(/\s+/g, '') : '';
-      if (!clean) {
+      const digits = clean.replace(/\D/g, '').slice(-10);
+      if (digits.length !== 10) {
         return { found: false, name: 'Walk-in Guest', points: 0, tier: '', timesVisited: 0 };
       }
 
-      const user = await tx.user.findFirst({
+      const match = await tx.user.findFirst({
         where: {
-          phone: { contains: clean.slice(-10) },
+          phone: { in: [digits, `+91${digits}`, `91${digits}`] },
           isActive: true,
           deletedAt: null,
         },
         select: { id: true, name: true, phone: true },
       });
+      // A number alone must not reveal who it belongs to: they need a wallet or a bill here.
+      const known = match && (await tx.loyaltyWallet.findUnique({ where: { businessId_customerId: { businessId, customerId: match.id } }, select: { id: true } })
+        || await tx.salesDocument.findFirst({ where: { businessId, customerId: match.id }, select: { id: true } }));
+      const user = known ? match : null;
 
       if (!user) {
         return {
@@ -309,6 +326,8 @@ export class SalesService {
     const requestHash = idempotencyKey ? createHash('sha256').update(JSON.stringify(dto)).digest('hex') : null;
 
     return this.tenantDb.forTenant(businessId, async (tx) => {
+      await this.assertNotFoodService(tx, businessId);
+
       // 1. Idempotency Check & In-Progress Lock
       if (idempotencyKey && requestHash) {
         const storedKey = await tx.idempotencyKey.findUnique({

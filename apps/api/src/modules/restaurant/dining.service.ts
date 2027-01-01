@@ -9,6 +9,7 @@ import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { RestaurantService } from './restaurant.service';
 import { ConfirmDiningAddition, DiningTableQuery, QuoteDiningAddition, SubmitDiningOrder } from './dining.dto';
+import { isSoldOutToday } from './sold-out';
 import { additionBlockReason, applyDiningAddition, quoteDiningAddition } from './dining-additions';
 import { calculateTax } from '../billing-core/tax-calculator';
 import { customerMenuDetails } from './menu-item-details';
@@ -102,33 +103,20 @@ export class DiningService {
     if (!q.tableId && !q.table) return missing('Invalid table QR code');
     const tableId = q.tableId;
     const tableParam = q.table ? q.table.trim() : '';
-    const numOnly = tableParam.replace(/[^0-9]/g, '');
+    const where = { businessId: q.businessId, branchId: q.branchId, isActive: true, status: { in: ['AVAILABLE' as const, 'OCCUPIED' as const] } };
+    if (tableId) return await tx.diningTable.findFirst({ where: { ...where, id: tableId } }) ?? missing('Table QR code is inactive or invalid');
 
-    return await tx.diningTable.findFirst({
-      where: {
-        businessId: q.businessId,
-        branchId: q.branchId,
-        isActive: true,
-        status: { in: ['AVAILABLE', 'OCCUPIED'] },
-        OR: [
-          ...(tableId ? [{ id: tableId }] : []),
-          ...(tableParam ? [
-            { code: tableParam },
-            { code: tableParam.toUpperCase() },
-            { code: tableParam.padStart(2, '0') },
-            { name: { contains: tableParam, mode: 'insensitive' as const } }
-          ] : []),
-          ...(numOnly ? [
-            { code: numOnly },
-            { code: numOnly.padStart(2, '0') },
-            { name: { contains: numOnly, mode: 'insensitive' as const } }
-          ] : [])
-        ]
-      }
-    }) ?? missing('Table QR code is inactive or invalid');
+    // Never match by "contains": T1 must not resolve to T10.
+    const tables = await tx.diningTable.findMany({ where });
+    const plain = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const number = (value: string) => Number(value.match(/\d+/)?.[0] ?? NaN);
+    const wanted = plain(tableParam);
+    const exact = tables.find((table) => plain(table.code) === wanted || plain(table.name) === wanted);
+    const byNumber = /^\d+$/.test(wanted) ? tables.filter((table) => !table.parentTableId && number(table.code) === Number(wanted)) : [];
+    return exact ?? (byNumber.length === 1 ? byNumber[0]! : missing('Table QR code is inactive or invalid'));
   }
 
-  async menu(businessIdOrSlug: string, branchId?: string, q?: DiningTableQuery) {
+  async menu(businessIdOrSlug: string, branchId?: string, q?: DiningTableQuery, viewerId?: string) {
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(businessIdOrSlug);
     let businessId = businessIdOrSlug;
     if (!isUuid) {
@@ -198,7 +186,7 @@ export class DiningService {
           cessRate: v.item.taxRate?.cess ?? 0, priceIncludesTax: v.item.priceIncludesTax, intraState: true,
           exempt: taxProfile?.registration === 'COMPOSITION' || (v.item.taxRate?.isExempt ?? false) });
         // Item is available if marked active and not explicitly marked unavailable by the owner
-        const isAvailable = Boolean(v.item.isActive && details.isAvailable !== false && details.available !== false && details.status !== 'Unavailable');
+        const isAvailable = Boolean(v.item.isActive && !isSoldOutToday(details) && details.isAvailable !== false && details.available !== false && details.status !== 'Unavailable');
         const imageUrl = (details.image as string) || (details.imageUrl as string) || (details.photo as string) || '';
         return [{ id: v.id, variantId: v.id, itemId: v.itemId, categoryId: v.item.categoryId, unitId: v.item.baseUnitId,
           name: v.name === 'Default' ? v.item.name : `${v.item.name} (${v.name})`, category: v.item.category?.name ?? 'Menu',
@@ -215,9 +203,13 @@ export class DiningService {
             : null,
         }];
       });
+      // Highlighted items lead the menu; the app's cafe page previews the first few.
+      items.sort((a, b) => Number(b.isHighlight) - Number(a.isHighlight));
       // Query recent settled bills / visits for this business & customer
-      const settledDocs = (await (tx.salesDocument as any).findMany({
+      // Bills are personal: only the signed-in customer's own visits are returned.
+      const settledDocs = (!viewerId ? [] : await (tx.salesDocument as any).findMany({
         where: {
+          customerId: viewerId,
           businessId,
           branchId: effectiveBranchId,
           status: { in: ['PAID', 'FINALIZED'] }
@@ -321,7 +313,7 @@ export class DiningService {
           stations.length > 0 &&
           !stations.some(s => s.id === v.item.kitchenStationId && s.isActive)
         );
-        if (!v.item.isActive || isStationInactive || menu.isAvailable === false || menu.available === false) return true;
+        if (!v.item.isActive || isStationInactive || isSoldOutToday(menu) || menu.isAvailable === false || menu.available === false) return true;
         if (Array.isArray(menu.availableChannels) && menu.availableChannels.length > 0 && !menu.availableChannels.includes('Dine-in')) return true;
         return false;
       });

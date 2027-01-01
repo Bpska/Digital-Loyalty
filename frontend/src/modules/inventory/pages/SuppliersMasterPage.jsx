@@ -14,7 +14,7 @@ import {
   Mail,
   ShieldCheck,
   CreditCard,
-  Receipt,
+  ReceiptIndianRupee as Receipt,
   FileSpreadsheet,
   X,
   Star,

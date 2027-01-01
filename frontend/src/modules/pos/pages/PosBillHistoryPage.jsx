@@ -2,8 +2,9 @@ import PageBreadcrumbTrail from '@/shared/components/layout/PageBreadcrumbTrail'
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
+  RotateCcw,
   History,
-  Receipt,
+  ReceiptIndianRupee as Receipt,
   Search,
   Filter,
   Printer,
@@ -23,7 +24,7 @@ import {
   RefreshCw,
   X,
   FileText,
-  DollarSign,
+  IndianRupee as DollarSign,
   TrendingUp,
   Sparkles,
   ChevronRight
@@ -36,6 +37,8 @@ import { brandFoodPanelText } from '@/shared/utils/businessPanel';
 import PosHeaderMenu from '../components/PosHeaderMenu';
 import CafeTaxInvoiceReceipt from '../components/CafeTaxInvoiceReceipt';
 import { restaurantApi } from '@/modules/restaurant/api/restaurantApi';
+import RefundBillDialog from '../components/RefundBillDialog';
+import { printCreditNote } from '../utils/printCreditNote';
 
 // Format Indian Rupee Currency
 const formatINR = (val) => {
@@ -54,16 +57,18 @@ export default function PosBillHistoryPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedBill, setSelectedBill] = useState(null);
+  const [refundBill, setRefundBill] = useState(null);
 
   // Filters
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(() => new URLSearchParams(window.location.search).get('q') || '');
   const [paymentFilter, setPaymentFilter] = useState('ALL'); // 'ALL' | 'CASH' | 'UPI' | 'CARD'
   const [dateFilter, setDateFilter] = useState('ALL'); // 'ALL' | 'TODAY' | 'WEEK' | 'MONTH'
 
   // Fetch Bills from backend API and sync with local storage
-  const fetchBills = async (isManual = false) => {
+  // Background refreshes keep the table on screen; only the first load shows the loader.
+  const fetchBills = async (isManual = false, quiet = false) => {
     if (isManual) setRefreshing(true);
-    else setLoading(true);
+    else if (!quiet) setLoading(true);
 
     let apiBills = [];
     try {
@@ -98,7 +103,8 @@ export default function PosBillHistoryPage() {
       if (key) {
         // If already exists from local, prefer local details if more complete, or merge
         const existing = combinedMap.get(key);
-        combinedMap.set(key, { ...b, ...existing });
+        // Refund state only ever comes from the server.
+        combinedMap.set(key, { ...b, ...existing, id: b.id, refunded: b.refunded, canRefund: b.canRefund, refundReason: b.refundReason, creditNote: b.creditNote });
       }
     });
 
@@ -117,7 +123,7 @@ export default function PosBillHistoryPage() {
     fetchBills();
 
     // Auto-poll new bills every 5 seconds
-    const interval = setInterval(fetchBills, 5000);
+    const interval = setInterval(() => fetchBills(false, true), 5000);
 
     const handleStorage = (e) => {
       if (e.key === tenantStorageKey('heylane_invoices')) {
@@ -183,29 +189,30 @@ export default function PosBillHistoryPage() {
     });
   }, [bills, paymentFilter, dateFilter, searchQuery]);
 
-  // KPIs
+  // KPIs count money kept, so refunded bills are left out.
+  const kept = useMemo(() => bills.filter((b) => !b.refunded), [bills]);
   const totalRevenue = useMemo(() => {
-    return bills.reduce((sum, b) => sum + (Number(b.grandTotal) || 0), 0);
-  }, [bills]);
+    return kept.reduce((sum, b) => sum + (Number(b.grandTotal) || 0), 0);
+  }, [kept]);
 
   const todayRevenue = useMemo(() => {
     const todayStr = new Date().toDateString();
-    return bills
+    return kept
       .filter((b) => new Date(b.createdAt || b.date).toDateString() === todayStr)
       .reduce((sum, b) => sum + (Number(b.grandTotal) || 0), 0);
-  }, [bills]);
+  }, [kept]);
 
   const cashRevenue = useMemo(() => {
-    return bills
+    return kept
       .filter((b) => (b.paymentMode || '').toUpperCase().includes('CASH'))
       .reduce((sum, b) => sum + (Number(b.grandTotal) || 0), 0);
-  }, [bills]);
+  }, [kept]);
 
   const upiRevenue = useMemo(() => {
-    return bills
+    return kept
       .filter((b) => (b.paymentMode || '').toUpperCase().includes('UPI'))
       .reduce((sum, b) => sum + (Number(b.grandTotal) || 0), 0);
-  }, [bills]);
+  }, [kept]);
 
   // Download Bill PDF
   const handleDownloadPdf = (bill) => {
@@ -503,7 +510,32 @@ export default function PosBillHistoryPage() {
           </button>
         </div>
       ) : (
-        <div className="bg-white border border-slate-200 rounded-3xl shadow-xs overflow-hidden">
+        <>
+        {/* Phones get one card per bill; the wide table needs sideways scrolling there. */}
+        <ul className="space-y-2 sm:hidden">
+          {filteredBills.map((bill) => (
+            <li key={bill.invoiceNo || bill.id} className="rounded-2xl border border-slate-200 bg-white p-3">
+              <button type="button" onClick={() => setSelectedBill(bill)} className="flex w-full items-start justify-between gap-3 text-left">
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-bold text-slate-900">{bill.tableName || 'Counter'}</span>
+                  <span className="block truncate text-[11px] text-slate-500">{bill.invoiceNo}</span>
+                  <span className="block text-[11px] text-slate-500">{bill.date} • {bill.time} • {bill.paymentMode || 'CASH'}</span>
+                </span>
+                <span className="shrink-0 text-right">
+                  <span className="block text-base font-black text-slate-900">₹{Number(bill.grandTotal || 0).toFixed(2)}</span>
+                  <span className={`text-[10px] font-extrabold uppercase ${bill.refunded ? 'text-rose-600' : 'text-emerald-600'}`}>{bill.refunded ? 'Refunded' : 'Paid'}</span>
+                </span>
+              </button>
+              <div className="mt-2 flex gap-2 border-t border-slate-100 pt-2">
+                <button type="button" onClick={() => setSelectedBill(bill)} className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700"><Eye className="h-4 w-4" />Receipt</button>
+                <button type="button" onClick={() => handleDownloadPdf(bill)} className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700"><Download className="h-4 w-4" />PDF</button>
+                {bill.creditNote && <button type="button" onClick={() => printCreditNote(bill.creditNote, bill)} className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700">Credit note</button>}
+                {bill.canRefund && <button type="button" onClick={() => setRefundBill(bill)} aria-label={`Cancel and refund ${bill.invoiceNo}`} className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-rose-200 text-xs font-bold text-rose-700"><RotateCcw className="h-4 w-4" />Refund</button>}
+              </div>
+            </li>
+          ))}
+        </ul>
+        <div className="hidden sm:block bg-white border border-slate-200 rounded-3xl shadow-xs overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
@@ -585,7 +617,7 @@ export default function PosBillHistoryPage() {
                         <span className="font-mono font-black text-sm text-slate-900 block">
                           ₹{Number(bill.grandTotal || 0).toFixed(2)}
                         </span>
-                        <span className="text-[10px] text-emerald-600 font-extrabold uppercase">Paid</span>
+                        <span className={`text-[10px] font-extrabold uppercase ${bill.refunded ? 'text-rose-600' : 'text-emerald-600'}`} title={bill.refundReason || undefined}>{bill.refunded ? 'Refunded' : 'Paid'}</span>
                       </td>
 
                       <td className="py-3.5 px-4 text-center" onClick={(e) => e.stopPropagation()}>
@@ -619,6 +651,23 @@ export default function PosBillHistoryPage() {
                           >
                             <Download className="w-3.5 h-3.5" />
                           </button>
+
+                          {bill.creditNote && (
+                            <button type="button" onClick={() => printCreditNote(bill.creditNote, bill)} className="inline-flex items-center gap-1 p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[10px] font-bold transition-colors" title="Print credit note" aria-label={`Print credit note for ${bill.invoiceNo}`}>
+                              <Printer className="w-3.5 h-3.5" />Credit note
+                            </button>
+                          )}
+                          {bill.canRefund && (
+                            <button
+                              type="button"
+                              onClick={() => setRefundBill(bill)}
+                              className="inline-flex items-center gap-1 p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg text-[10px] font-bold transition-colors"
+                              title="Cancel and refund"
+                              aria-label={`Cancel and refund ${bill.invoiceNo}`}
+                            >
+                              <RotateCcw className="w-3.5 h-3.5" />Refund
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -628,7 +677,10 @@ export default function PosBillHistoryPage() {
             </table>
           </div>
         </div>
+        </>
       )}
+
+      {refundBill && <RefundBillDialog bill={refundBill} onClose={() => setRefundBill(null)} onRefunded={() => fetchBills(true)} />}
 
       {/* ── DETAIL RECEIPT MODAL (MATCHES REFERENCE BILL FORMAT EXACTLY) ── */}
       {selectedBill && (

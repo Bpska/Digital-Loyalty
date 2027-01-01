@@ -10,6 +10,7 @@ export const loyaltyApi = {
   // ── Loyalty Program Configuration ─────────────────────────────────
   getLoyaltyProgram: () => apiClient.get('/business/phase7/loyalty/program'),
   configureLoyaltyProgram: (dto) => apiClient.post('/business/phase7/loyalty/program', dto),
+  getSummary: () => apiClient.get('/business/restaurant/loyalty/summary'),
   getCouponActivity: () => apiClient.get('/business/phase7/loyalty/coupons/activity'),
 
   // ── Wallets & Points ──────────────────────────────────────────────

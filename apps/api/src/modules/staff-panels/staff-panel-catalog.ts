@@ -180,40 +180,27 @@ export const staffPanelCatalog = {
       ]
     },
     {
-      "id": "discovery-explore",
-      "label": "Discovery & Storefront",
-      "description": "Manage your public café page & map visibility",
+      "id": "billing",
+      "label": "POS & Billing System",
+      "description": "Fast café counter billing, table tabs & invoices",
       "items": [
         {
-          "id": "lane-map-global",
-          "label": "Lane Map™ Explorer",
-          "path": "/restaurant/lane-map",
-          "description": "View live neighbourhood map & discovery pin"
+          "id": "billing-items",
+          "label": "Quick Item POS",
+          "path": "/pos/items",
+          "description": "Fast counter takeaway & beverage billing"
         },
         {
-          "id": "lane-vibe-global",
-          "label": "Lane Vibe™ & Reviews",
-          "path": "/lane-vibe",
-          "description": "Customer ratings, ambience pulse & feedback"
-        }
-      ]
-    },
-    {
-      "id": "inventory",
-      "label": "Inventory System",
-      "description": "Manage your café inventory",
-      "items": [
-        {
-          "id": "inventory-categories",
-          "label": "Add Category",
-          "path": "/inventory/categories",
-          "description": "Create and manage item categories"
+          "id": "billing-tables",
+          "label": "Table Billing",
+          "path": "/pos/tables",
+          "description": "Settle open dine-in table orders & split bills"
         },
         {
-          "id": "inventory-add",
-          "label": "Add Item",
-          "path": "/inventory/items/new",
-          "description": "Add new menu items to inventory"
+          "id": "billing-history",
+          "label": "Bill History",
+          "path": "/pos/history",
+          "description": "Browse settled café bills & reprints"
         }
       ]
     },
@@ -222,6 +209,12 @@ export const staffPanelCatalog = {
       "label": "Table Management",
       "description": "Floor plan, QR table stands, live orders & KDS",
       "items": [
+        {
+          "id": "waiter-floor",
+          "label": "Waiter View",
+          "path": "/cafe/waiter",
+          "description": "Phone screen: take orders, serve food and request the bill"
+        },
         {
           "id": "tables-floor",
           "label": "Table Management",
@@ -243,27 +236,27 @@ export const staffPanelCatalog = {
       ]
     },
     {
-      "id": "billing",
-      "label": "POS & Billing System",
-      "description": "Fast café counter billing, table tabs & invoices",
+      "id": "inventory",
+      "label": "Inventory System",
+      "description": "Manage your café inventory",
       "items": [
         {
-          "id": "billing-tables",
-          "label": "Table Billing",
-          "path": "/pos/tables",
-          "description": "Settle open dine-in table orders & split bills"
+          "id": "stock-manage",
+          "label": "Stock Management",
+          "path": "/cafe/stock",
+          "description": "Stock count, purchases, wastage and recipes"
         },
         {
-          "id": "billing-items",
-          "label": "Quick Item POS",
-          "path": "/pos/items",
-          "description": "Fast counter takeaway & beverage billing"
+          "id": "inventory-add",
+          "label": "Add & View Menu",
+          "path": "/inventory/items/new",
+          "description": "Add menu items and see all of them"
         },
         {
-          "id": "billing-history",
-          "label": "Bill History",
-          "path": "/pos/history",
-          "description": "Browse settled café bills & reprints"
+          "id": "inventory-categories",
+          "label": "Add Category",
+          "path": "/inventory/categories",
+          "description": "Create and manage item categories"
         }
       ]
     },
@@ -298,16 +291,16 @@ export const staffPanelCatalog = {
           "description": "View registered café guests & visit history"
         },
         {
-          "id": "customers-loyalty",
-          "label": "Membership Tiers",
-          "path": "/customers/loyalty",
-          "description": "VIP coffee passes & member point balances"
-        },
-        {
           "id": "loyalty-coupons",
           "label": "Offers & Coupons",
           "path": "/loyalty/coupons",
           "description": "Create happy-hour deals & discount vouchers"
+        },
+        {
+          "id": "customers-loyalty",
+          "label": "Membership Tiers",
+          "path": "/customers/loyalty",
+          "description": "VIP coffee passes & member point balances"
         },
         {
           "id": "loyalty-rewards",
@@ -324,15 +317,34 @@ export const staffPanelCatalog = {
       ]
     },
     {
+      "id": "discovery-explore",
+      "label": "Discovery & Storefront",
+      "description": "Manage your public café page & map visibility",
+      "items": [
+        {
+          "id": "lane-vibe-global",
+          "label": "Lane Vibe™ & Reviews",
+          "path": "/lane-vibe",
+          "description": "Customer ratings, ambience pulse & feedback"
+        },
+        {
+          "id": "lane-map-global",
+          "label": "Lane Map™ Explorer",
+          "path": "/restaurant/lane-map",
+          "description": "View live neighbourhood map & discovery pin"
+        }
+      ]
+    },
+    {
       "id": "cafe-staff-payroll",
       "label": "Staff & Payroll",
       "description": "Team directory, attendance, payroll & staff access",
       "items": [
         {
-          "id": "cafe-staff-add",
-          "label": "Add Staff",
-          "path": "/restaurant/staff/new",
-          "description": "Register employee details, role & monthly salary"
+          "id": "cafe-staff-attendance",
+          "label": "Staff Attendance Calendar",
+          "path": "/restaurant/staff/attendance",
+          "description": "Mark daily attendance, leave & weekly off"
         },
         {
           "id": "cafe-staff-all",
@@ -341,16 +353,16 @@ export const staffPanelCatalog = {
           "description": "Manage your team and employee records"
         },
         {
-          "id": "cafe-staff-attendance",
-          "label": "Staff Attendance Calendar",
-          "path": "/restaurant/staff/attendance",
-          "description": "Mark daily attendance, leave & weekly off"
-        },
-        {
           "id": "cafe-staff-salary",
           "label": "Staff Salary & Payslips",
           "path": "/restaurant/staff/salary",
           "description": "Monthly salary, deductions, payouts & payslips"
+        },
+        {
+          "id": "cafe-staff-add",
+          "label": "Add Staff",
+          "path": "/restaurant/staff/new",
+          "description": "Register employee details, role & monthly salary"
         },
         {
           "id": "create-staff-panel",

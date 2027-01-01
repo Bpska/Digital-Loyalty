@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Scale, ArrowLeft, ShieldAlert, Award, QrCode, DollarSign } from "lucide-react";
+import { Scale, ArrowLeft, ShieldAlert, Award, QrCode, IndianRupee as DollarSign } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 

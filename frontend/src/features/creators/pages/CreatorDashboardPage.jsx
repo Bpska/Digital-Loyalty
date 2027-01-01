@@ -4,7 +4,7 @@ import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
 import {
   Users,
-  DollarSign,
+  IndianRupee as DollarSign,
   Wallet,
   LogOut,
   Code,

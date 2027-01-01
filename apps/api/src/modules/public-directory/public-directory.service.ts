@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { LaneStore, reviewScores } from '../customer/lane-store';
 import { PrismaService } from '../../database/prisma.service';
 import { RedisCacheService } from '../../infrastructure/redis/redis-cache.service';
 import { nearbyOpeningHours } from '../customer/nearby-opening-hours';
@@ -113,6 +114,7 @@ export class PublicDirectoryService {
         take: 300,
       });
 
+      const scores = await reviewScores(this.prisma, branches.map((b) => b.id));
       const cityFilter = query.city?.trim().toLowerCase() || '';
       const areaFilter = query.area?.trim().toLowerCase() || '';
       const catFilter = query.category?.trim().toLowerCase() || '';
@@ -130,15 +132,7 @@ export class PublicDirectoryService {
           now,
           meta.openingHoursTimeFormat ?? meta.timeFormat,
         );
-        const reviews = Array.isArray(meta.vibeReviews) ? meta.vibeReviews : [];
-        const avgRating = reviews.length
-          ? Number(
-              (
-                reviews.reduce((s: number, r: any) => s + (Number(r?.rating) || 0), 0) /
-                reviews.length
-              ).toFixed(1),
-            )
-          : 0;
+        const score = scores.get(b.id);
         const address = [b.addressLine1, b.addressLine2, b.city, b.state, b.postalCode]
           .filter(Boolean)
           .join(', ');
@@ -164,8 +158,8 @@ export class PublicDirectoryService {
           openingHours: hours.label,
           openingHoursTimeFormat: hours.timeFormat,
           isOpen: hours.isOpen,
-          vibeScore: avgRating,
-          reviewCount: reviews.length,
+          vibeScore: score?.average ?? 0,
+          reviewCount: score?.count ?? 0,
           tags: Array.isArray(meta.tags) ? meta.tags.slice(0, 6) : [],
           updatedAt: b.updatedAt.toISOString(),
         };
@@ -267,12 +261,6 @@ export class PublicDirectoryService {
             orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
             take: 1,
           },
-          memberships: {
-            where: { isActive: true, deletedAt: null, user: { phone: { not: null } } },
-            orderBy: { createdAt: 'asc' },
-            take: 1,
-            select: { user: { select: { phone: true } } },
-          },
         },
       });
 
@@ -291,13 +279,13 @@ export class PublicDirectoryService {
       );
       const coverPhotos = Array.isArray(meta.coverPhotos) ? meta.coverPhotos.filter(Boolean) : [];
       const highlightPhotos = Array.isArray(meta.highlightPhotos) ? meta.highlightPhotos.filter(Boolean) : [];
-      const phone = String(meta.phone || branch?.phone || business.memberships[0]?.user?.phone || '').trim() || null;
+      const phone = String(meta.phone || branch?.phone || '').trim() || null;
       const address = [branch?.addressLine1, branch?.addressLine2, branch?.city, branch?.state, branch?.postalCode]
         .filter(Boolean)
         .join(', ');
 
-      const rawReviews = Array.isArray(meta.vibeReviews) ? meta.vibeReviews : [];
-      const reviews = rawReviews.slice(0, 15).map((r: any) => ({
+      const rawReviews = branch ? await new LaneStore(this.prisma).reviews(business.id, 200) : [];
+      const reviews = rawReviews.filter((r) => r.branchId === branch?.id).slice(0, 15).map((r: any) => ({
         id: String(r?.id || ''),
         guestName: String(r?.guestName || 'Guest'),
         rating: Number(r?.rating || 5),
@@ -348,7 +336,7 @@ export class PublicDirectoryService {
           : Promise.resolve([]),
         bType === 'CAFE' || bType === 'RESTAURANT'
           ? this.prisma.item.findMany({
-              where: { businessId: business.id, isActive: true },
+              where: { businessId: business.id, isActive: true, kind: { not: 'RAW_MATERIAL' } },
               orderBy: { name: 'asc' },
               take: 40,
               select: {

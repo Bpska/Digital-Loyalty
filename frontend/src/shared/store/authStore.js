@@ -475,6 +475,10 @@ export const useAuthStore = create((set, get) => {
           ...(options?.planId ? { planId: options.planId } : {}),
           ...(options?.planCode ? { planCode: options.planCode } : {}),
           ...(options?.gstin ? { gstin: options.gstin } : {}),
+          ...(Number.isFinite(options?.latitude) && Number.isFinite(options?.longitude) ? { latitude: options.latitude, longitude: options.longitude } : {}),
+          ...(options?.city ? { city: options.city } : {}),
+          ...(options?.state ? { state: options.state } : {}),
+          ...(options?.postalCode ? { postalCode: String(options.postalCode).slice(0, 12) } : {}),
         };
 
         const response = await api.post("/auth/register/business", payload);
@@ -586,7 +590,8 @@ export const useAuthStore = create((set, get) => {
       set({ loading: true, error: null });
       try {
         const response = await api.post("/auth/forgot-password", { email });
-        set({ loading: false });
+        // The reset step must send this token back with the emailed code.
+        set({ loading: false, passwordResetToken: response?.data?.resetToken || response?.resetToken || null });
         // The API wrapper unpacks response.data. If response has success or is a truthy wrapper:
         return response && (response.success || response.sent || response.data?.sent);
       } catch (err) {
@@ -598,7 +603,8 @@ export const useAuthStore = create((set, get) => {
     resetPassword: async (email, otp, newPassword) => {
       set({ loading: true, error: null });
       try {
-        const response = await api.post("/auth/reset-password", { email, otp, newPassword });
+        const resetToken = useAuthStore.getState().passwordResetToken;
+        const response = await api.post("/auth/reset-password", { resetToken, otp, newPassword });
         set({ loading: false });
         return response && (response.success || response.data?.success || response.message?.includes("success") || response);
       } catch (err) {
@@ -755,3 +761,13 @@ export const useAuthStore = create((set, get) => {
     clearError: () => set({ error: null }),
   };
 });
+
+// An expired session must not leave screens looking signed in.
+if (typeof window !== "undefined") {
+  window.addEventListener("auth:session-expired", () => {
+    localStorage.removeItem("user");
+    localStorage.removeItem("heylane_active_staff_panel");
+    setAuthAccessToken(null);
+    useAuthStore.setState({ user: null, accessToken: null });
+  });
+}

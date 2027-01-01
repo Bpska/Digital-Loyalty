@@ -9,7 +9,7 @@ import {
   ArrowRight,
   Send,
   Sliders,
-  DollarSign,
+  IndianRupee as DollarSign,
   FileSpreadsheet,
   Server,
   ShieldCheck,

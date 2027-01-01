@@ -19,12 +19,29 @@ import {
   Sparkles
 } from 'lucide-react';
 import { salonStaffService, formatMonthKey } from '../services/salonStaffService';
+import { useAuthStore } from '@/shared/store/authStore';
+
+/** Matches a job title to the closest login role. */
+const loginRole = (jobTitle = '') => {
+  const title = jobTitle.toLowerCase();
+  if (/\bhr\b|human resource/.test(title)) return 'HR';
+  const match = [['manager', 'MANAGER'], ['chef', 'CHEF'], ['barista', 'BARISTA'], ['waiter', 'WAITER'], ['cashier', 'CASHIER'], ['accountant', 'ACCOUNTANT']].find(([word]) => title.includes(word));
+  return match ? match[1] : 'STAFF';
+};
 
 export default function SalonAllStaffPage() {
   const workforce = useWorkforce();
   const navigate = useNavigate();
+  const user = useAuthStore((state) => state.user);
+  const canGiveLogin = workforce.kind === 'CAFE' && (user?.staffPanel
+    ? user.staffPanel.allowedItems?.includes('create-staff-panel')
+    : ['OWNER', 'ADMIN'].includes(user?.membershipRole));
+  // The login form opens with this person's details, so nothing is typed twice.
+  const giveLogin = (staff) => navigate('/settings/staff-panels', {
+    state: { newLogin: { staffRecordId: staff.id, staffName: staff.name, phone: staff.phone || '', roleTag: loginRole(staff.role) } },
+  });
   const [staffList, setStaffList] = useState([]);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(() => new URLSearchParams(window.location.search).get('q') || '');
   const [genderFilter, setGenderFilter] = useState('ALL');
   const [currentMonthKey] = useState(() => formatMonthKey(new Date()));
 
@@ -55,8 +72,16 @@ export default function SalonAllStaffPage() {
 
   const handleDelete = (id, name) => workforce.run(async () => {
     if (window.confirm(`Are you sure you want to remove staff member "${name}"?`)) {
-      await salonStaffService.deleteStaff(id);
+      const result = await salonStaffService.deleteStaff(id);
       await loadStaff();
+      for (const login of result?.loginsStillOpen || []) {
+        if (!window.confirm(`"${login.name}" still has a staff login (${login.email}). Close it too, so they cannot sign in?`)) continue;
+        try {
+          await salonStaffService.closeLogin(login.panelId);
+        } catch {
+          window.alert(`The login ${login.email} could not be closed. Ask the owner to remove it in Staff Login Panels.`);
+        }
+      }
     }
   });
 
@@ -293,6 +318,16 @@ export default function SalonAllStaffPage() {
                           <IndianRupee className="w-3.5 h-3.5 text-rose-600" />
                           <span>Salary</span>
                         </Link>
+                        {canGiveLogin && (
+                          <button
+                            type="button"
+                            onClick={() => giveLogin(staff)}
+                            className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold"
+                            title="Let this person sign in"
+                          >
+                            Give login
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => handleDelete(staff.id, staff.name)}

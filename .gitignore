@@ -31,3 +31,9 @@ heylane_deploy*
 
 .local/
 
+
+# Customer and business uploads never go into git
+apps/api/uploads/
+
+# Claude working notes, local scripts and reports (not for the repository)
+claude/

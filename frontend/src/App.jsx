@@ -1,3 +1,4 @@
+import '@/shared/hooks/useUnsavedWarning';
 import React, { Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigationType } from 'react-router-dom';
 import Loader from '@/shared/components/Loader';

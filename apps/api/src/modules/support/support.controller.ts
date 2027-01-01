@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, Header, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Query, StreamableFile, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { CurrentPrincipal } from '../../common/auth/current-principal.decorator';
+import { CurrentPrincipal, OptionalPrincipal } from '../../common/auth/current-principal.decorator';
 import { Public } from '../../common/auth/public.decorator';
 import { RequirePlatformPermission } from '../../common/auth/require-platform-permission.decorator';
 import { SuperAdminGuard } from '../../common/auth/super-admin.guard';
@@ -33,7 +33,7 @@ export class CustomerSupportController {
 
   @Public()
   @Get('tickets/:ticketNumber')
-  ticketByNumber(@Param('ticketNumber') ticketNumber: string, @CurrentPrincipal() p?: AuthPrincipal) {
+  ticketByNumber(@Param('ticketNumber') ticketNumber: string, @OptionalPrincipal() p?: AuthPrincipal) {
     return this.support.getCustomerTicketByNumber(ticketNumber, p?.userId);
   }
 }

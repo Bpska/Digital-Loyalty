@@ -7,7 +7,7 @@ import {
   CheckCircle2,
   Plus,
   Clock,
-  DollarSign,
+  IndianRupee as DollarSign,
   Camera,
   Percent,
   Sliders,

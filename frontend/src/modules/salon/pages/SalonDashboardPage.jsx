@@ -43,7 +43,7 @@ import {
   ArrowRight,
   Zap,
   UserPlus,
-  Receipt,
+  ReceiptIndianRupee as Receipt,
   Clock,
   AlertCircle,
   Check,

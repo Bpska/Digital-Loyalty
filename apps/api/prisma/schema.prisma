@@ -99,6 +99,7 @@ enum ItemKind {
   RECIPE
   COMBO
   ROOM_CHARGE
+  RAW_MATERIAL
 }
 
 enum SalesChannel {
@@ -1230,6 +1231,8 @@ model StockLedger {
   movementType StockMovementType @map("movement_type")
   refType      String            @map("ref_type") @db.VarChar(60)
   refId        String            @map("ref_id") @db.Uuid
+  supplierId   String?           @map("supplier_id") @db.Uuid
+  purchaseAmount Decimal?        @map("purchase_amount") @db.Decimal(14, 2)
   reversalOfId String?           @map("reversal_of_id") @db.Uuid
   actorId      String            @map("actor_id") @db.Uuid
   createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -1241,6 +1244,7 @@ model StockLedger {
 
   @@index([businessId, locationId, variantId, createdAt])
   @@index([businessId, refType, refId])
+  @@index([businessId, supplierId], map: "stock_ledger_business_supplier_idx")
   @@map("stock_ledger")
 }
 
@@ -1400,6 +1404,8 @@ model DiningTable {
   name       String            @db.VarChar(100)
   area       String?           @db.VarChar(100)
   capacity   Int               @default(2)
+  /// Set for a second party sharing another table's free seats.
+  parentTableId String?        @map("parent_table_id") @db.Uuid
   status     DiningTableStatus @default(AVAILABLE)
   positionX  Int?              @map("position_x")
   positionY  Int?              @map("position_y")

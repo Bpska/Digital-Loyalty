@@ -19,7 +19,7 @@ import {
   Coffee,
   Car,
   Luggage,
-  Receipt,
+  ReceiptIndianRupee as Receipt,
   Check,
   CheckCheck,
   ShieldCheck,

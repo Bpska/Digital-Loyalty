@@ -1,6 +1,6 @@
 import CountBadge from '@/shared/components/ui/CountBadge';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarDays, Clock, Search, RefreshCw, Receipt, User, Phone, Scissors, CheckCircle2, Loader2, CreditCard, Banknote, QrCode } from 'lucide-react';
+import { CalendarDays, Clock, Search, RefreshCw, ReceiptIndianRupee as Receipt, User, Phone, Scissors, CheckCircle2, Loader2, CreditCard, Banknote, QrCode } from 'lucide-react';
 import { httpClient, safeErrorMessage } from '@/core/api/httpClient';
 import { useAuthStore } from '@/shared/store/authStore';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';

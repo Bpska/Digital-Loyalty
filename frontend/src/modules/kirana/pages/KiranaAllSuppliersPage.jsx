@@ -20,7 +20,7 @@ import {
   XCircle,
   AlertTriangle,
   CreditCard,
-  Receipt,
+  ReceiptIndianRupee as Receipt,
   Download,
   Printer,
   RefreshCw,

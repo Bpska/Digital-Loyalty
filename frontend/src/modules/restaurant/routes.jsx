@@ -2,6 +2,8 @@ import React from 'react';
 import { Route, Navigate } from 'react-router-dom';
 
 const RestaurantDashboardPage = React.lazy(() => import('./pages/RestaurantDashboardPage.jsx'));
+const WaiterPage = React.lazy(() => import('./pages/WaiterPage.jsx'));
+const CafeStockPage = React.lazy(() => import('./pages/CafeStockPage.jsx'));
 const CafeFinancePage = React.lazy(() => import('./pages/CafeFinancePage.jsx'));
 const BusinessWeeklyReportPage = React.lazy(() => import('../../shared/pages/BusinessWeeklyReportPage.jsx'));
 const TablesPage = React.lazy(() => import('./pages/TablesPage.jsx'));
@@ -10,7 +12,6 @@ const TableOrderTaking = React.lazy(() => import('./pages/TableOrderTaking.jsx')
 const LiveOrdersKanban = React.lazy(() => import('./pages/LiveOrdersKanban.jsx'));
 const KitchenDisplayPage = React.lazy(() => import('./pages/KitchenDisplayPage.jsx'));
 const RestaurantPosPage = React.lazy(() => import('./pages/RestaurantPosPage.jsx'));
-const RestaurantErpSyncPage = React.lazy(() => import('./pages/RestaurantErpSyncPage.jsx'));
 const RestaurantRecipesPage = React.lazy(() => import('./pages/RestaurantRecipesPage.jsx'));
 const CustomerDisplayPage = React.lazy(() => import('./pages/CustomerDisplayPage.jsx'));
 
@@ -40,6 +41,12 @@ const SalonStaffSalaryDetailsPage = React.lazy(() => import('../salon/pages/Salo
 export function getRestaurantAppRoutes() {
   return (
     <>
+      <Route path="/cafe/waiter" element={<WaiterPage />} />
+      <Route path="/restaurant/waiter" element={<WaiterPage />} />
+      <Route path="/cafe/stock" element={<CafeStockPage />} />
+      <Route path="/cafe/stock/:tab" element={<CafeStockPage />} />
+      <Route path="/restaurant/stock" element={<CafeStockPage />} />
+      <Route path="/restaurant/stock/:tab" element={<CafeStockPage />} />
       <Route path="/restaurant/weekly-report" element={<BusinessWeeklyReportPage kind="CAFE" />} />
       <Route path="/cafe/weekly-report" element={<BusinessWeeklyReportPage kind="CAFE" />} />
       <Route path="/restaurant/finance/revenue" element={<CafeFinancePage />} />
@@ -70,8 +77,9 @@ export function getRestaurantAppRoutes() {
       <Route path="/cafe/kds" element={<KitchenDisplayPage />} />
       <Route path="/restaurant/recipes" element={<RestaurantRecipesPage />} />
       <Route path="/cafe/recipes" element={<RestaurantRecipesPage />} />
-      <Route path="/restaurant/erp-sync" element={<RestaurantErpSyncPage />} />
-      <Route path="/cafe/erp-sync" element={<RestaurantErpSyncPage />} />
+      {/* The accounting sync page shows made-up figures, so it is closed until it is rebuilt. */}
+      <Route path="/restaurant/erp-sync" element={<Navigate to="/restaurant/finance/revenue" replace />} />
+      <Route path="/cafe/erp-sync" element={<Navigate to="/cafe/finance/revenue" replace />} />
     </>
   );
 }

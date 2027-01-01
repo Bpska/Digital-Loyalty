@@ -26,7 +26,7 @@ import {
   Barcode,
   TrendingUp,
   Tag,
-  DollarSign,
+  IndianRupee as DollarSign,
   Calendar,
   Truck,
   History,

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getImageUrl } from '@/core/api/httpClient';
 import {
   X,
   Printer,
@@ -446,7 +447,7 @@ export default function CafeTaxInvoiceReceipt({
                       {/* Food thumbnail image or culinary avatar */}
                       <div className="w-8 h-8 rounded-lg overflow-hidden bg-[#FFF5EC] border border-[#FED7AA]/70 flex items-center justify-center shrink-0">
                         {it.image ? (
-                          <img src={it.image} alt={it.name} className="w-full h-full object-cover" />
+                          <img src={getImageUrl(it.image)} alt={it.name} className="w-full h-full object-cover" />
                         ) : (
                           <span className="text-sm select-none">{getItemEmoji(it.name, it.category)}</span>
                         )}

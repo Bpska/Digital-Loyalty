@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/explicit-function-return-type, @typescript-eslint/no-unused-vars */
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, MessageEvent, Param, ParseUUIDPipe, Patch, Post, Query, Req, Sse } from '@nestjs/common';
+import { ForbiddenException, Body, Controller, Delete, Get, HttpCode, HttpStatus, MessageEvent, Param, ParseUUIDPipe, Patch, Post, Query, Req, Sse } from '@nestjs/common';
 import type { FastifyRequest } from 'fastify';
 import { Observable } from 'rxjs';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
@@ -11,6 +11,15 @@ import { ChangeCustomerPasswordDto, CouponQueryDto, ValidateCouponDto, CustomerP
 import { CustomerService } from './customer.service';
 import { saveMediaImage } from '../../common/media-image';
 import { CircleFollowingDto, CirclePicksDto, CreateVibeCommentDto, SetVibeReactionDto } from './customer.dto';
+import { Throttle } from '@nestjs/throttler';
+
+/** The signed-in business; rejects customer accounts on owner-only routes. */
+/** Panel staff are limited by their ticks; other business logins need a managing role for the inbox. */
+const ownBusiness = (p: AuthPrincipal) => {
+  if (!p.businessId) throw new ForbiddenException('A business account is required.');
+  if (!p.staffPanel && ['KITCHEN', 'CASHIER', 'STAFF'].includes(p.membershipRole ?? '')) throw new ForbiddenException('This login cannot manage messages for the business.');
+  return p.businessId;
+};
 
 @ApiTags('customer')
 @ApiBearerAuth()
@@ -27,7 +36,7 @@ export class CustomerController {
   @Public()
   @Post('support')
   @HttpCode(HttpStatus.ACCEPTED)
-  support(@Body() dto: SupportMessageDto, @CurrentPrincipal() p?: AuthPrincipal) {
+  support(@Body() dto: SupportMessageDto, @OptionalPrincipal() p?: AuthPrincipal) {
     return this.customer.submitSupport(dto, p?.userId);
   }
 
@@ -45,8 +54,9 @@ export class CustomerController {
   @Get('place-profile') placeProfile(@Query('businessId') businessId?: string, @Query('branchId') branchId?: string, @OptionalPrincipal() p?: AuthPrincipal) { return this.customer.getPlaceProfile(businessId, branchId, p?.userId); }
   @Public()
   @Get('vibe') vibe(@Query() query: VibeOverviewQueryDto) { return this.customer.getVibeOverview(query.businessId); }
-  @Public()
-  @Post('vibe/reviews') submitVibe(@Body() dto: SubmitVibeReviewDto, @OptionalPrincipal() p?: AuthPrincipal) { return this.customer.submitVibeReview(dto, p?.userId); }
+  // Reviews need a signed-in account, so each one belongs to a real person.
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Post('vibe/reviews') submitVibe(@Body() dto: SubmitVibeReviewDto, @CurrentPrincipal() p: AuthPrincipal) { return this.customer.submitVibeReview(dto, p.userId); }
   @Post('vibe/my-reviews') submitMyVibe(@Body() dto: SubmitVibeReviewDto, @CurrentPrincipal() p: AuthPrincipal) { return this.customer.submitVibeReview(dto, p.userId); }
   @Get('vibe/my-reviews') myVibeReviews(@CurrentPrincipal() p: AuthPrincipal) { return this.customer.getMyVibeReviews(p.userId); }
   @Get('vibe/reactions') vibeReactions(@CurrentPrincipal() p: AuthPrincipal) {
@@ -68,19 +78,17 @@ export class CustomerController {
   @Get('circle/following') circleFollowing(@CurrentPrincipal() p: AuthPrincipal) { return this.customer.circleFollowing(p.userId); }
   @Post('circle/following') followCircleUsers(@Body() dto: CircleFollowingDto, @CurrentPrincipal() p: AuthPrincipal) { return this.customer.followCircleUsers(p.userId, dto.userIds); }
   @Post('circle/picks') circlePicks(@Body() dto: CirclePicksDto, @CurrentPrincipal() p: AuthPrincipal) { return this.customer.circlePicks(p.userId, dto.branchIds); }
-  @Public()
-  @Post('vibe/reviews/:id/reply') replyVibe(@Param('id') id: string, @Body() body: { reply: string; senderName?: string }) { return this.customer.replyVibeReview(id, body.reply, body.senderName); }
-  @Public()
+  @Post('vibe/reviews/:id/reply') replyVibe(@Param('id') id: string, @Body() body: { reply: string; senderName?: string }, @CurrentPrincipal() p: AuthPrincipal) { return this.customer.replyVibeReview(id, body.reply, body.senderName, ownBusiness(p)); }
   @Post('vibe/reviews/:id/report') reportVibe(@Param('id') id: string, @Body() body: { reason?: string }) { return this.customer.reportVibeReview(id, body.reason); }
-  @Public()
-  @Get('chat') laneChat(@Query('businessId') businessId?: string) { return this.customer.getLaneChatOverview(businessId); }
+  @Get('chat/badges') badges(@CurrentPrincipal() p: AuthPrincipal) { return this.customer.getLaneBadges(ownBusiness(p)); }
+  @Get('chat') laneChat(@CurrentPrincipal() p: AuthPrincipal, @Query('businessId') businessId?: string) { return this.customer.getLaneChatFor(p, businessId); }
   @Get('chat/feed') customerChatFeed(@CurrentPrincipal() p: AuthPrincipal) { return this.customer.getAuthenticatedChatFeed(p.userId); }
   @Public()
-  @Sse('chat/stream') chatStream(): Observable<MessageEvent> { return this.customer.chatEvents$.asObservable(); }
+  @Sse('chat/stream') chatStream(): Observable<MessageEvent> { return this.customer.chatSignals(); }
   @Get('chat/threads/:id') getChatThread(@CurrentPrincipal() p: AuthPrincipal, @Param('id') id: string) { return this.customer.authorizeChatThread(id, p); }
   @Delete('chat/threads/:id') async deleteChatThread(@CurrentPrincipal() p: AuthPrincipal, @Param('id') id: string) { const { thread } = await this.customer.authorizeChatThread(id, p); return this.customer.deleteChatThread(id, thread.businessId); }
   @Post('chat/threads') createChatThread(@CurrentPrincipal() p: AuthPrincipal, @Body() body: { businessId?: string; customerId?: string; customerName: string; customerPhone?: string; channel?: string; initialMessage?: string; sender?: 'BUSINESS' | 'CUSTOMER'; senderName?: string }) { return this.customer.createAuthenticatedChatThread(p, body); }
-  @Post('chat/threads/:id/messages') async sendChatMessage(@CurrentPrincipal() p: AuthPrincipal, @Param('id') id: string, @Body() body: { businessId?: string; text: string; sender?: 'BUSINESS' | 'CUSTOMER'; senderName?: string; type?: string; metadata?: Record<string, unknown> }) { const { thread } = await this.customer.authorizeChatThread(id, p); return this.customer.sendChatMessage(id, { ...body, businessId: thread.businessId, sender: p.businessId === thread.businessId && body.sender !== 'CUSTOMER' ? 'BUSINESS' : 'CUSTOMER' }); }
+  @Post('chat/threads/:id/messages') async sendChatMessage(@CurrentPrincipal() p: AuthPrincipal, @Param('id') id: string, @Body() body: { businessId?: string; text: string; sender?: 'BUSINESS' | 'CUSTOMER'; senderName?: string; type?: string; metadata?: Record<string, unknown> }) { const { thread } = await this.customer.authorizeChatThread(id, p); const asBusiness = p.businessId === thread.businessId && body.sender !== 'CUSTOMER'; const imageUrl = body.metadata?.imageUrl; return this.customer.sendChatMessage(id, asBusiness ? { ...body, businessId: thread.businessId, sender: 'BUSINESS' } : { text: body.text, businessId: thread.businessId, sender: 'CUSTOMER', type: body.type === 'image' ? 'image' : 'text', metadata: typeof imageUrl === 'string' ? { imageUrl } : {} }); }
 
   @Post('chat/media') uploadChatImage(@Body() body: { image: string }) { return saveMediaImage(body.image || '', 'chat').then(imageUrl => ({ imageUrl })); }
 
@@ -90,12 +98,9 @@ export class CustomerController {
     const mediaUrl = await saveMediaImage(body?.image || body?.dataUrl || '', 'statuses');
     return { mediaUrl, url: mediaUrl };
   }
-  @Public()
-  @Post('chat/statuses') createChatStatus(@Body() body: { businessId?: string; title: string; caption: string; mediaUrl?: string; bgColor?: string; category?: string }) { return this.customer.createChatStatus(body); }
-  @Public()
-  @Delete('chat/statuses/:id') deleteChatStatus(@Param('id') id: string, @Query('businessId') businessId?: string) { return this.customer.deleteChatStatus(id, businessId); }
-  @Public()
-  @Post('chat/campaigns') runChatCampaign(@Body() body: { businessId?: string; name: string; audienceSegment: string; channel?: string; message: string; offerCode?: string }) { return this.customer.runChatCampaign(body); }
+  @Post('chat/statuses') createChatStatus(@CurrentPrincipal() p: AuthPrincipal, @Body() body: { businessId?: string; title: string; caption: string; mediaUrl?: string; bgColor?: string; category?: string }) { return this.customer.createChatStatus({ ...body, businessId: ownBusiness(p) }); }
+  @Delete('chat/statuses/:id') deleteChatStatus(@CurrentPrincipal() p: AuthPrincipal, @Param('id') id: string) { return this.customer.deleteChatStatus(id, ownBusiness(p)); }
+  @Post('chat/campaigns') runChatCampaign(@CurrentPrincipal() p: AuthPrincipal, @Body() body: { businessId?: string; name: string; audienceSegment: string; channel?: string; message: string; offerCode?: string }) { return this.customer.runChatCampaign({ ...body, businessId: ownBusiness(p) }); }
   @RequirePermission('reports:view')
   @Get('analytics/loyalty-frequency') loyaltyFrequency(@CurrentPrincipal() p: AuthPrincipal, @Query() query: LoyaltyFrequencyQueryDto) { return this.customer.getLoyaltyFrequencyAnalytics(p.businessId, query.timeRange); }
   @Get('rewards') rewards(@CurrentPrincipal() p: AuthPrincipal) { return this.customer.getCustomerRewards(p.userId); }
@@ -120,62 +125,53 @@ export class CustomerController {
     return this.customer.listKiranaProducts(businessId);
   }
 
-  @Public()
   @Post('kirana/products')
-  addKiranaProduct(@Body() dto: any) {
-    return this.customer.addKiranaProduct(dto);
+  addKiranaProduct(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: any) {
+    return this.customer.addKiranaProduct({ ...dto, businessId: ownBusiness(p) });
   }
 
-  @Public()
   @Post('kirana/orders')
   createKiranaOrder(@Body() dto: any) {
     return this.customer.createKiranaOrder(dto);
   }
 
-  @Public()
   @Post('kirana/manual-bill')
-  recordKiranaManualBill(@Body() dto: any) {
-    return this.customer.recordKiranaManualBill(dto);
+  recordKiranaManualBill(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: any) {
+    return this.customer.recordKiranaManualBill({ ...dto, businessId: ownBusiness(p) });
   }
 
-  @Public()
   @Get('kirana/orders')
-  listKiranaOrders(
-    @Query('businessId') businessId?: string,
-    @Query('phone') phone?: string,
-    @Query('customerPhone') customerPhone?: string,
-  ) {
-    return this.customer.listKiranaOrders(businessId, customerPhone || phone);
+  listKiranaOrders(@CurrentPrincipal() p: AuthPrincipal, @Query('phone') phone?: string, @Query('customerPhone') customerPhone?: string) {
+    return this.customer.listKiranaOrders(ownBusiness(p), customerPhone || phone);
   }
 
-  @Public()
   @Get('kirana/customers')
-  listKiranaCustomers(@Query('businessId') businessId?: string) {
-    return this.customer.listKiranaCustomers(businessId);
+  listKiranaCustomers(@CurrentPrincipal() p: AuthPrincipal) {
+    return this.customer.listKiranaCustomers(ownBusiness(p));
   }
 
-  @Public()
   @Get('kirana/suppliers')
-  listKiranaSuppliers(@Query('businessId') businessId?: string) {
-    return this.customer.listKiranaSuppliers(businessId);
+  listKiranaSuppliers(@CurrentPrincipal() p: AuthPrincipal) {
+    return this.customer.listKiranaSuppliers(ownBusiness(p));
   }
 
-  @Public()
   @Get('kirana/low-stock')
-  listKiranaLowStock(@Query('businessId') businessId?: string) {
-    return this.customer.listKiranaLowStock(businessId);
+  listKiranaLowStock(@CurrentPrincipal() p: AuthPrincipal) {
+    return this.customer.listKiranaLowStock(ownBusiness(p));
   }
 
-  @Public()
   @Get('kirana/orders/:id')
-  getKiranaOrder(@Param('id') id: string) {
-    return this.customer.getKiranaOrderById(id);
+  async getKiranaOrder(@CurrentPrincipal() p: AuthPrincipal, @Param('id') id: string) {
+    const order: any = await this.customer.getKiranaOrderById(id);
+    if (order && order.businessId !== ownBusiness(p)) throw new ForbiddenException('This order belongs to another business.');
+    return order;
   }
 
-  @Public()
   @Post('kirana/orders/:id/create-bill')
-  createKiranaBill(@Param('id') id: string, @Body() dto: any) {
-    return this.customer.createKiranaBill(id, dto?.businessId, dto);
+  async createKiranaBill(@CurrentPrincipal() p: AuthPrincipal, @Param('id') id: string, @Body() dto: any) {
+    const order: any = await this.customer.getKiranaOrderById(id);
+    if (order && order.businessId !== ownBusiness(p)) throw new ForbiddenException('This order belongs to another business.');
+    return this.customer.createKiranaBill(id, ownBusiness(p), dto);
   }
 
   @Get('notifications')

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  Users, DollarSign, CreditCard, ArrowRightLeft,
+  Users, IndianRupee as DollarSign, CreditCard, ArrowRightLeft,
   CheckCircle2, AlertTriangle, Printer, Clock, ShieldCheck
 } from 'lucide-react';
 import { hotelApi } from '../api/hotelApi';

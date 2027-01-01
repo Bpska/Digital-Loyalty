@@ -66,9 +66,11 @@ export const salonStaffService = {
   },
   async deleteStaff(id) {
     const target = cache();
-    await httpClient.delete(`${api}/staff/${encodeURIComponent(id)}`);
+    const result = unwrap(await httpClient.delete(`${api}/staff/${encodeURIComponent(id)}`));
     target.staff = target.staff.filter(item => item.id !== id); notify();
+    return result;
   },
+  closeLogin(panelId) { return httpClient.delete(`/tenancy/staff-panels/${encodeURIComponent(panelId)}`); },
   updateBaseSalary(id, amount) { return this.updateStaff(id, { baseSalary: Number(amount) }); },
   getAllAttendance() { return cache().attendance; },
   getStaffAttendance(staffId, monthKey) { return cache().attendance[`${staffId}_${monthKey}`] || {}; },
@@ -97,7 +99,7 @@ export const salonStaffService = {
     const payments = {};
     for (const row of rows || []) {
       const key = `${row.staffId}_${row.monthKey}`;
-      if (!payments[key]) payments[key] = { status: 'PAID', paidAt: row.paymentDate, paymentMethod: row.paymentMethod, notes: row.notes };
+      if (!payments[key]) payments[key] = { status: 'PAID', paidAmount: row.paidAmount, paidAt: row.paymentDate, paymentMethod: row.paymentMethod, notes: row.notes };
     }
     target.payments = payments;
     return payments;
@@ -108,7 +110,7 @@ export const salonStaffService = {
     const record = this.getSalaryRecord(staffId, monthKey);
     if (!record) throw new Error('Staff member not found.');
     const payment = unwrap(await httpClient.post(`${api}/salaries`, { staffId, monthKey, paidAmount: details.amount ?? record.netSalary, paymentMethod: details.paymentMethod || 'BANK_TRANSFER', notes: details.notes || '' }));
-    target.payments[`${staffId}_${monthKey}`] = { status: 'PAID', paidAt: payment.paymentDate, paymentMethod: payment.paymentMethod, notes: payment.notes };
+    target.payments[`${staffId}_${monthKey}`] = { status: 'PAID', paidAmount: payment.paidAmount, paidAt: payment.paymentDate, paymentMethod: payment.paymentMethod, notes: payment.notes };
     return payment;
   },
   async markSalaryPending(staffId, monthKey) {
@@ -160,10 +162,14 @@ export const salonStaffService = {
     if (!staff) return null;
 
     const stats = this.calculateAttendanceStats(staffId, monthKey);
-    const baseSalary = Number(staff.baseSalary) || 0;
+    const monthlySalary = Number(staff.baseSalary) || 0;
     const totalDays = stats.totalDaysInMonth;
+    // Nothing is earned before joining; the joining month is paid for the days from that date.
+    const joined = String(staff.joiningDate || '').slice(0, 10);
+    const daysBefore = joined.slice(0, 7) > monthKey ? totalDays : joined.slice(0, 7) === monthKey ? Math.max(0, Number(joined.slice(8, 10)) - 1) : 0;
+    const baseSalary = Math.round(monthlySalary * ((totalDays - daysBefore) / Math.max(1, totalDays)));
 
-    const perDayRate = totalDays > 0 ? baseSalary / totalDays : 0;
+    const perDayRate = totalDays > 0 ? monthlySalary / totalDays : 0;
     const leaveDaysDeducted = stats.absentDays + stats.halfDays * 0.5;
     const deductionAmount = Math.round(leaveDaysDeducted * perDayRate);
     const netSalary = Math.max(0, Math.round(baseSalary - deductionAmount));

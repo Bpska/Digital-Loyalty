@@ -65,7 +65,7 @@ import {
   Eye,
   ArrowRight,
   Sliders,
-  DollarSign,
+  IndianRupee as DollarSign,
   Download,
   Printer,
   ShieldAlert,

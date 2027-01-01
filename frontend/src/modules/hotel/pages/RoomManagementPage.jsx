@@ -40,7 +40,7 @@ import {
   ShieldAlert,
   ArrowRight,
   ShieldCheck,
-  DollarSign,
+  IndianRupee as DollarSign,
   Calendar,
   Tag,
   Camera,

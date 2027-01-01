@@ -28,6 +28,7 @@ export function customerMenuDetails(details: Record<string, unknown>, item: {
     dietaryTags: [...new Set([...strings(details.dietaryTags), ...strings(details.tags),
       ...(approvedSwitch ? strings(item.switchPros) : [])])],
     galleryImages,
+    isHighlight: details.isHighlight === true,
     mrp: amount(item.mrp),
     sellingPrice: amount(details.sellingPrice),
     discountedPrice: amount(details.discountedPrice),

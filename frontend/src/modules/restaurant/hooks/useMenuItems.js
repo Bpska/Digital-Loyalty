@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { restaurantApi } from '@/modules/restaurant/api/restaurantApi';
+import { isSoldOutToday } from '../utils/soldOut';
 
 const SELLABLE_KINDS = ['GOODS', 'RECIPE', 'COMBO'];
 
@@ -23,7 +24,8 @@ export function useMenuItems(branchId) {
 
   useEffect(() => {
     let cancelled = false;
-    restaurantApi
+    // Refreshed quietly, so a dish marked sold out elsewhere shows up here too.
+    const load = () => restaurantApi
       .getItems()
       .then((res) => {
         if (cancelled) return;
@@ -37,6 +39,7 @@ export function useMenuItems(branchId) {
               category: item.category?.name || 'Uncategorised',
               price: priceOf(item, branchId),
               isVeg: item.isVeg !== false,
+              soldOut: isSoldOutToday(item),
               variantId: item.variants[0].id,
               unitId: item.baseUnit?.id || item.baseUnitId || null,
             }))
@@ -44,8 +47,11 @@ export function useMenuItems(branchId) {
       })
       .catch((e) => !cancelled && setError(e?.message || 'Could not load menu items'))
       .finally(() => !cancelled && setLoading(false));
+    load();
+    const timer = setInterval(load, 15000);
     return () => {
       cancelled = true;
+      clearInterval(timer);
     };
   }, [branchId]);
 

@@ -111,6 +111,8 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     const requestId = request.context?.requestId || 'req_unknown';
     const supportRef = `${canonicalHlCode}-${requestId.slice(0, 8)}`;
 
+    // A page route may already have promised HTML; the error is still sent as JSON.
+    void response.header?.('content-type', 'application/json; charset=utf-8');
     void response.status(status).send({
       success: false,
       error: {

@@ -34,6 +34,7 @@ import {
   isHotelStayCategory,
   isHybridFoodDiningCategory,
 } from '@/shared/utils/businessPanel';
+import LaneVibeIcon from '@/shared/components/icons/LaneVibeIcon';
 
 const VERTICAL_CONFIG = {
   SALON: {
@@ -629,7 +630,8 @@ export default function LaneVibePage() {
             <span>{vCfg.qrBtnLabel}</span>
           </button>
 
-          <button
+          {activeVertical !== 'CAFE' && (
+<button
             type="button"
             onClick={() => setNewReviewModalOpen(true)}
             className="h-10 px-4 rounded-xl bg-[#6E2E0B] text-white flex items-center gap-1.5 text-xs font-extrabold shadow-sm hover:opacity-95 active:scale-[0.99] transition-all cursor-pointer"
@@ -637,6 +639,7 @@ export default function LaneVibePage() {
             <Plus className="w-4 h-4" />
             <span>{vCfg.addBtnLabel}</span>
           </button>
+)}
         </div>
       </div>
 
@@ -738,7 +741,7 @@ export default function LaneVibePage() {
               </div>
             </div>
             <div className="w-10 h-10 rounded-xl bg-white/80 border border-[#B3D2FF] flex items-center justify-center text-[#1D4ED8] shrink-0">
-              <Sparkles className="w-5 h-5" />
+              <LaneVibeIcon className="w-5 h-5" />
             </div>
           </div>
           <div className="mt-2.5 text-[11px] font-bold text-[#284777] truncate">
@@ -1028,13 +1031,15 @@ export default function LaneVibePage() {
                     >
                       Show {vCfg.qrBtnLabel}
                     </button>
-                    <button
+                    {activeVertical !== 'CAFE' && (
+<button
                       type="button"
                       onClick={() => setNewReviewModalOpen(true)}
                       className="px-3.5 py-2 rounded-xl bg-[#6E2E0B] text-white text-xs font-extrabold hover:opacity-95 cursor-pointer"
                     >
                       + {vCfg.addBtnLabel}
                     </button>
+)}
                   </>
                 ) : (
                   <button

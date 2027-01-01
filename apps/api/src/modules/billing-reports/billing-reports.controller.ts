@@ -13,7 +13,7 @@ export class BillingReportsController {
   sales(@CurrentPrincipal() p: AuthPrincipal, @Query('from') from?: string, @Query('to') to?: string) {
     const start = from ? new Date(`${from}T00:00:00.000Z`) : new Date(Date.now() - 30 * 86400000);
     const end = to ? new Date(`${to}T23:59:59.999Z`) : new Date();
-    return this.db.forTenant(p.businessId!, (tx) => tx.salesDocument.findMany({ where: { businessId: p.businessId!, finalizedAt: { gte: start, lte: end }, status: { in: ['FINALIZED', 'PARTIALLY_PAID', 'PAID'] } }, select: { id: true, docNo: true, finalizedAt: true, customerId: true, placeOfSupply: true, taxableTotal: true, cgst: true, sgst: true, igst: true, cess: true, roundOff: true, grandTotal: true, paidTotal: true, balanceDue: true }, orderBy: [{ finalizedAt: 'asc' }, { id: 'asc' }] }));
+    return this.db.forTenant(p.businessId!, (tx) => tx.salesDocument.findMany({ where: { businessId: p.businessId!, finalizedAt: { gte: start, lte: end }, status: { in: ['FINALIZED', 'PARTIALLY_PAID', 'PAID'] }, payments: { none: { status: 'REFUNDED' } } }, select: { id: true, docNo: true, finalizedAt: true, customerId: true, placeOfSupply: true, taxableTotal: true, cgst: true, sgst: true, igst: true, cess: true, roundOff: true, grandTotal: true, paidTotal: true, balanceDue: true }, orderBy: [{ finalizedAt: 'asc' }, { id: 'asc' }] }));
   }
   @Get('gst-summary') @RequirePermission('reports:view')
   async gst(@CurrentPrincipal() p: AuthPrincipal, @Query('from') from?: string, @Query('to') to?: string) {

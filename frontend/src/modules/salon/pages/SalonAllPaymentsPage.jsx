@@ -2,7 +2,7 @@ import { StaffLink as Link } from '@/shared/components/navigation/StaffLink';
 import React, { useState, useEffect, useMemo } from 'react';
 
 import {
-  Receipt,
+  ReceiptIndianRupee as Receipt,
   IndianRupee,
   Calendar,
   Clock,

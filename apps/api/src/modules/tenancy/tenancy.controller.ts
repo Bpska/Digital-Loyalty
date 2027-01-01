@@ -70,7 +70,7 @@ export class TenancyController {
   @RequirePermission('settings:manage')
   @ApiOperation({ summary: 'Invite or add a team member to the current business' })
   inviteStaff(@CurrentPrincipal() principal: AuthPrincipal, @Body() dto: InviteStaffDto) {
-    return this.tenancy.inviteStaff(principal.businessId!, principal.userId, dto);
+    return this.tenancy.inviteStaff(principal.businessId!, principal.userId, dto, principal.membershipRole);
   }
 
   @Delete('staff/:membershipId')
@@ -80,7 +80,7 @@ export class TenancyController {
     @CurrentPrincipal() principal: AuthPrincipal,
     @Param('membershipId', new ParseUUIDPipe()) membershipId: string,
   ) {
-    return this.tenancy.removeStaff(principal.businessId!, membershipId);
+    return this.tenancy.removeStaff(principal.businessId!, membershipId, principal.membershipRole);
   }
 
   @Get('modules')

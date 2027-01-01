@@ -13,7 +13,7 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useSearchParams, useNavigate, Link } from 'react-router-dom';
 import {
   TrendingUp,
-  DollarSign,
+  IndianRupee as DollarSign,
   Calendar,
   CalendarDays,
   Percent,
@@ -48,7 +48,7 @@ import {
   Trash2,
   Power,
   Award,
-  Receipt,
+  ReceiptIndianRupee as Receipt,
   Tv,
   Snowflake,
   Wind,

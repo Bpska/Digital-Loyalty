@@ -20,7 +20,7 @@ export default function SavedLoyaltyProgramCard({ program, editing, saving, onEd
     ['Minimum redemption', `${number(program.minRedeemPoints)} points`],
     ['Maximum bill discount', `${number(program.maxRedeemPercent)}%`],
     ['Points validity', program.pointsValidityDays == null ? 'No expiry' : `${number(program.pointsValidityDays)} days`],
-    ['Daily check-in bonus', `${number(config.visitBonusPoints)} points`],
+    ['First bill of the day bonus', `${number(config.visitBonusPoints)} points`],
   ];
 
   return (
@@ -52,11 +52,11 @@ export default function SavedLoyaltyProgramCard({ program, editing, saving, onEd
         </dl>
         <div className="rounded-2xl border border-slate-200 p-4 text-xs">
           <h3 className="font-bold text-slate-900">Digital stamp card <span className="ml-1 font-medium text-slate-500">{stamp?.enabled ? 'Enabled' : 'Disabled'}</span></h3>
-          {stamp && <p className="mt-1.5 text-slate-600">{number(stamp.stampsRequired)} stamps required · Reward: {stamp.reward || 'Not configured'}</p>}
+          {stamp && <p className="mt-1.5 text-slate-600">{number(stamp.stampsRequired)} stamps required · Reward: {stamp.reward || 'Not configured'}{Number(stamp.rewardValue) > 0 ? ` (up to ₹${number(stamp.rewardValue)} off)` : ''} · one stamp {stamp.perBill ? 'per bill' : 'per day'}{Number(stamp.minBill) > 0 ? ` on bills of ₹${number(stamp.minBill)} or more` : ''}</p>}
         </div>
         <div className="space-y-2 text-xs">
           <h3 className="font-bold text-slate-900">Membership tiers {countSuffix(tiers.length)}</h3>
-          {tiers.length ? tiers.map((tier, index) => <div key={index} className="rounded-xl border border-slate-200 p-3"><div className="flex flex-wrap justify-between gap-2 font-bold text-slate-800"><span>{tier.tier || tier.name}</span><span>{number(tier.threshold ?? tier.minPoints)} lifetime points · {number(tier.multiplier ?? 1)}× points</span></div>{tier.perks && <p className="mt-1 text-slate-500">{tier.perks}</p>}</div>) : <p className="text-slate-500">No membership tiers configured.</p>}
+          {tiers.length ? tiers.map((tier, index) => <div key={index} className="rounded-xl border border-slate-200 p-3"><div className="flex flex-wrap justify-between gap-2 font-bold text-slate-800"><span>{tier.tier || tier.name}</span><span>{number(tier.threshold ?? tier.minPoints)} points {Number(config.tierPeriodDays ?? 365) ? `in ${number(config.tierPeriodDays ?? 365)} days` : 'in all'} · {number(tier.multiplier ?? 1)}× points</span></div>{tier.perks && <p className="mt-1 text-slate-500">{tier.perks}</p>}</div>) : <p className="text-slate-500">No membership tiers configured.</p>}
         </div>
         <div className="grid gap-3 text-xs sm:grid-cols-2">
           <details className="rounded-xl border border-slate-200 p-3"><summary className="cursor-pointer font-bold text-slate-800">Rewards {countSuffix(rewards.length)}</summary><ul className="mt-2 space-y-2 text-slate-600">{rewards.length ? rewards.map((reward) => <li key={reward.id}>{reward.title} · {number(reward.points)} points{reward.desc && <p className="mt-0.5 text-slate-500">{reward.desc}</p>}</li>) : <li>No rewards published.</li>}</ul></details>

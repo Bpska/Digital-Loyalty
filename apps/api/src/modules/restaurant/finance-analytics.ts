@@ -16,7 +16,7 @@ export function financeRanges(start?: string, end?: string, compareStart?: strin
   return { current: { start: from.start, end: to.end, days }, previous: { start: previousStart, end: previousEnd, days: previousDays } };
 }
 
-type Bill = { createdAt: Date; grandTotal: unknown; channel: string };
+type Bill = { createdAt: Date; grandTotal: unknown; channel: string; tableSessionId?: string | null };
 type Range = ReturnType<typeof financeRanges>['current'];
 function summarize(bills: Bill[], range: Range, hourly: boolean) {
   const selected = bills.filter(bill => bill.createdAt >= range.start && bill.createdAt < range.end);
@@ -26,23 +26,28 @@ function summarize(bills: Bill[], range: Range, hourly: boolean) {
   }));
   const channels = new Map<string, { channel: string; revenue: number; orders: number; averageOrderValue: number }>();
   let cents = 0;
+  const counted = new Set<string>();
+  let orders = 0;
   for (const bill of selected) {
+    const repeat = Boolean(bill.tableSessionId && counted.has(bill.tableSessionId));
+    if (bill.tableSessionId) counted.add(bill.tableSessionId);
+    if (!repeat) orders++;
     const amount = Math.round(Number(bill.grandTotal) * 100);
     cents += amount;
     const index = hourly ? indiaHour(bill.createdAt) : Math.floor((bill.createdAt.getTime() - range.start.getTime()) / DAY);
     const bucket = buckets[index]!;
     bucket.revenue += amount;
-    bucket.orders++;
+    if (!repeat) bucket.orders++;
     const channel = channels.get(bill.channel) || { channel: bill.channel, revenue: 0, orders: 0, averageOrderValue: 0 };
     channel.revenue += amount;
-    channel.orders++;
+    if (!repeat) channel.orders++;
     channels.set(bill.channel, channel);
   }
   for (const bucket of buckets) { bucket.revenue /= 100; bucket.averageOrderValue = bucket.orders ? round(bucket.revenue / bucket.orders) : 0; }
   for (const channel of channels.values()) { channel.revenue /= 100; channel.averageOrderValue = round(channel.revenue / channel.orders); }
   return {
     start: indiaDayKey(range.start), end: indiaDayKey(new Date(range.end.getTime() - DAY)), days: range.days,
-    revenue: cents / 100, orders: selected.length, averageOrderValue: selected.length ? round(cents / 100 / selected.length) : 0,
+    revenue: cents / 100, orders, averageOrderValue: orders ? round(cents / 100 / orders) : 0,
     series: buckets, channels: [...channels.values()].sort((a, b) => b.revenue - a.revenue),
   };
 }

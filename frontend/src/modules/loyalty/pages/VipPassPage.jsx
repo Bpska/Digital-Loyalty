@@ -17,6 +17,7 @@ import {
 import PageBreadcrumbTrail from '@/shared/components/layout/PageBreadcrumbTrail';
 import { safeErrorMessage } from '@/core/api/apiError';
 import { vipPassApi } from '../api/vipPassApi';
+import OwnerFeedback from '@/shared/components/OwnerFeedback';
 
 const STATUS_BADGE = {
   ACTIVE: 'bg-emerald-50 text-emerald-700 border-emerald-200',
@@ -37,6 +38,10 @@ export default function VipPassPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [banner, setBanner] = useState(null);
+  const [month, setMonth] = useState(null);
+  useEffect(() => {
+    vipPassApi.getSummary().then((response) => setMonth(response?.data ?? response)).catch(() => setMonth(null));
+  }, []);
   const [error, setError] = useState('');
 
   // Rules config state
@@ -337,6 +342,15 @@ export default function VipPassPage() {
         </div>
       </div>
 
+      {month && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-700">
+          <p className="font-black text-slate-900">Is the pass paying off? Last 30 days</p>
+          <p className="mt-1">Pass holders spent <strong>₹{Number(month.holderSpendIn30Days).toLocaleString('en-IN')}</strong> and got <strong>₹{Number(month.discountGivenIn30Days).toLocaleString('en-IN')}</strong> off over <strong>{month.usesIn30Days}</strong> visits.</p>
+          <p className="text-xs text-slate-500 mt-1">{month.activePasses} active passes · {month.expiringIn30Days} expire in the next 30 days. A guest earns the next pass only with new spending.</p>
+        </div>
+      )}
+      <OwnerFeedback feature="the VIP pass" />
+
       {/* Tabs */}
       <div className="flex flex-wrap items-center gap-2 bg-slate-100 p-1.5 rounded-2xl w-fit">
         {[
@@ -369,6 +383,13 @@ export default function VipPassPage() {
               <div>
                 <h2 className="text-base font-black text-slate-900">Configure VIP Pass Unlock &amp; Discount</h2>
                 <p className="text-xs text-slate-500">Set the purchase amount required to become a VIP and the per-visit discount.</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {[['Careful', 10000, 5, 250], ['Balanced', 5000, 10, 300], ['Generous', 3000, 15, 500]].map(([label, spend, percent, cap]) => (
+                    <button key={label} type="button" onClick={() => setConfig((c) => ({ ...c, minSpendThreshold: spend, discountType: 'PERCENT', discountValue: percent, maxDiscountPerVisit: cap, validityDays: 365 }))} className="min-h-9 rounded-xl border border-slate-300 px-3 text-xs font-bold text-slate-800 hover:bg-slate-50">
+                      {label}: ₹{spend.toLocaleString('en-IN')} → {percent}% off
+                    </button>
+                  ))}
+                </div>
               </div>
               <label className="inline-flex items-center gap-2 cursor-pointer">
                 <input

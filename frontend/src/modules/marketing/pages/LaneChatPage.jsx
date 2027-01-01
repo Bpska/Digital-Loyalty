@@ -1,6 +1,7 @@
 import { countSuffix } from '@/shared/utils/countDisplay';
 import CountBadge from '@/shared/components/ui/CountBadge';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import LaneChatMobile from '../components/LaneChatMobile';
 import { useNavigate } from 'react-router-dom';
 import {
   MessageSquare,
@@ -97,10 +98,10 @@ function readStatusPhotoAsDataUrl(file) {
 }
 
 const STATUS_GRADIENTS = [
-  { id: 'emerald', label: 'Emerald', cls: 'from-emerald-600 to-teal-700' },
+  { id: 'emerald', label: 'Emerald', cls: 'from-[#059669] to-[#0F766E]' },
   { id: 'indigo', label: 'Indigo', cls: 'from-indigo-600 to-violet-700' },
   { id: 'amber', label: 'Amber', cls: 'from-amber-500 to-orange-600' },
-  { id: 'rose', label: 'Rose', cls: 'from-rose-500 to-pink-600' },
+  { id: 'rose', label: 'Rose', cls: 'from-[#F43F5E] to-[#DB2777]' },
   { id: 'slate', label: 'Midnight', cls: 'from-slate-800 to-slate-950' },
 ];
 
@@ -141,6 +142,19 @@ function formatThreadTime(iso) {
   return date.toLocaleDateString([], { day: '2-digit', month: 'short' });
 }
 
+/** Phones and tablets get their own messenger layout. */
+function useCompactScreen() {
+  const query = '(max-width: 1023px)';
+  const [compact, setCompact] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const media = window.matchMedia(query);
+    const update = () => setCompact(media.matches);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+  return compact;
+}
+
 export default function LaneChatPage() {
   const navigate = useNavigate();
   const { user } = useAuthStore();
@@ -165,6 +179,8 @@ export default function LaneChatPage() {
     'BUSINESS'
   ).toUpperCase();
 
+  
+  const isCompact = useCompactScreen();
   const [activeTab, setActiveTab] = useState('CHAT'); // CHAT | STATUS | PROFILE
   const [threadFilter, setThreadFilter] = useState('ALL'); // ALL | UNREAD
   const [data, setData] = useState(EMPTY_CHAT_DATA);
@@ -376,10 +392,303 @@ export default function LaneChatPage() {
     await loadOverview();
   };
 
+  const statusPanel = (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Status Builder */}
+          <form
+            onSubmit={handleCreateStatus}
+            className="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4"
+          >
+            <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Radio className="h-4 w-4 text-emerald-600" />
+              Post 24-Hour Status Update
+            </h2>
+
+            <div>
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                Status Headline *
+              </label>
+              <input
+                type="text"
+                value={statusForm.title}
+                onChange={(e) => setStatusForm({ ...statusForm, title: e.target.value })}
+                placeholder="e.g. Weekend Flash Deal — Flat 20% Off!"
+                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+              />
+            </div>
+
+            <div>
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                Caption / Details *
+              </label>
+              <textarea
+                rows={3}
+                value={statusForm.caption}
+                onChange={(e) => setStatusForm({ ...statusForm, caption: e.target.value })}
+                placeholder="Write what customers see on their HeyLane Status feed..."
+                className="w-full p-3 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                  Category
+                </label>
+                <select
+                  value={statusForm.category}
+                  onChange={(e) => setStatusForm({ ...statusForm, category: e.target.value })}
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                >
+                  <option value="OFFER">Special Offer</option>
+                  <option value="NEW_ARRIVAL">New Arrival</option>
+                  <option value="ANNOUNCEMENT">Announcement</option>
+                  <option value="EVENT">Live Event</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                  Theme Color
+                </label>
+                <div className="flex items-center gap-1.5 pt-1">
+                  {STATUS_GRADIENTS.map((g) => (
+                    <button
+                      key={g.id}
+                      type="button"
+                      onClick={() => setStatusForm({ ...statusForm, bgColor: g.cls })}
+                      className={`h-7 w-7 rounded-full bg-gradient-to-br ${g.cls} ${
+                        statusForm.bgColor === g.cls ? 'ring-2 ring-offset-2 ring-emerald-500' : ''
+                      }`}
+                      title={g.label}
+                    />
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center justify-between gap-2 mb-1.5">
+                <span className="inline-flex items-center gap-1">
+                  <ImageIcon className="h-3.5 w-3.5" /> Status Photo (Optional)
+                </span>
+                <span className="text-[10px] font-medium text-emerald-700 dark:text-emerald-400">
+                  Auto-deletes after 24h
+                </span>
+              </label>
+
+              <input
+                ref={statusFileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={handleStatusPhotoSelect}
+                className="hidden"
+              />
+
+              {statusForm.mediaUrl ? (
+                <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-2 bg-slate-50 dark:bg-slate-800/60 space-y-2">
+                  <div className="relative overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-900">
+                    <img
+                      src={getImageUrl(statusForm.mediaUrl) || statusForm.mediaUrl}
+                      alt="Uploaded status preview"
+                      className="w-full h-32 object-cover"
+                    />
+                    <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black/65 text-white text-[10px] font-semibold">
+                      Expires in 24h
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      disabled={uploadingStatusPhoto}
+                      onClick={() => statusFileInputRef.current?.click()}
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-50"
+                    >
+                      <Upload className="h-3.5 w-3.5" />
+                      {uploadingStatusPhoto ? 'Uploading...' : 'Change Photo'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={uploadingStatusPhoto}
+                      onClick={() => setStatusForm((prev) => ({ ...prev, mediaUrl: '' }))}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold"
+                    >
+                      <X className="h-3.5 w-3.5" /> Remove
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  disabled={uploadingStatusPhoto}
+                  onClick={() => statusFileInputRef.current?.click()}
+                  className="w-full py-3 px-4 rounded-xl border-2 border-dashed border-emerald-500/40 hover:border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/20 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 text-xs font-bold flex items-center justify-center gap-2 transition disabled:opacity-50"
+                >
+                  {uploadingStatusPhoto ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Uploading photo from device...
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="h-4 w-4" />
+                      Upload Photo from Device
+                    </>
+                  )}
+                </button>
+              )}
+
+              {statusUploadError && (
+                <p className="mt-1.5 text-[11px] font-medium text-rose-600">{statusUploadError}</p>
+              )}
+            </div>
+
+            <button
+              type="submit"
+              disabled={publishingStatus || uploadingStatusPhoto || !statusForm.title.trim() || (!statusForm.caption.trim() && !statusForm.mediaUrl)}
+              className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold disabled:opacity-50 shadow-md shadow-emerald-600/20"
+            >
+              {publishingStatus ? 'Publishing...' : 'Publish Status (24h)'}
+            </button>
+          </form>
+
+          {/* Active Statuses */}
+          <div className="max-lg:order-first lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                Active Status Updates {countSuffix((data.statuses || []).length)}
+              </h2>
+              <span className="text-xs text-slate-500">Visible to your customers for 24 hours</span>
+            </div>
+
+            {(data.statuses || []).length === 0 ? (
+              <div className="p-10 text-center border border-dashed border-slate-200 dark:border-slate-700 rounded-2xl">
+                <Radio className="h-8 w-8 text-slate-300 mx-auto mb-2" />
+                <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">No active statuses</p>
+                <p className="text-[11px] text-slate-400 mt-1">
+                  Post a status update to tell customers about deals and fresh items.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {data.statuses.map((st) => (
+                  <div
+                    key={st.id}
+                    className={`relative rounded-2xl p-5 text-white bg-gradient-to-br ${st.bgColor || 'from-emerald-600 to-teal-700'} shadow-md flex flex-col justify-between min-h-[190px]`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-2">
+                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/20">
+                          {st.category || 'UPDATE'}
+                        </span>
+                        <button
+                          onClick={() => handleDeleteStatus(st.id)}
+                          className="p-1 rounded-lg bg-black/20 hover:bg-black/40 text-white"
+                          title="Delete Status"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                      {st.mediaUrl && (
+                        <img
+                          src={getImageUrl(st.mediaUrl) || st.mediaUrl}
+                          alt={st.title}
+                          className="w-full h-24 object-cover rounded-xl mb-2 border border-white/20"
+                        />
+                      )}
+                      <h3 className="text-sm font-extrabold">{st.title}</h3>
+                      <p className="text-xs text-white/90 mt-1 leading-relaxed">{st.caption}</p>
+                    </div>
+                    <div className="mt-3 pt-2 border-t border-white/15 flex items-center justify-between text-[10px] text-white/80">
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="h-3 w-3" />
+                        {st.createdAt ? new Date(st.createdAt).toLocaleString() : 'Active'}
+                      </span>
+                      <span>24h Story</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      
+  );
+
+  const profilePanel = (
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm max-w-2xl space-y-5">
+          <div className="flex items-center gap-4">
+            <div className="w-14 h-14 rounded-2xl bg-emerald-600 text-white flex items-center justify-center font-extrabold text-xl">
+              {businessName.slice(0, 2).toUpperCase()}
+            </div>
+            <div>
+              <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">{businessName}</h2>
+              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">{activeCategory} • Lane Chat Profile</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-xl border border-slate-200 p-3 text-center">
+              <div className="text-lg font-extrabold text-slate-900">{(data.threads || []).length}</div>
+              <div className="text-[11px] text-slate-500">Active Chats</div>
+            </div>
+            <div className="rounded-xl border border-slate-200 p-3 text-center">
+              <div className="text-lg font-extrabold text-slate-900">{(data.statuses || []).length}</div>
+              <div className="text-[11px] text-slate-500">Live Statuses</div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => navigate('/settings/heylane-page')}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:opacity-90 transition"
+            >
+              <Store className="h-4 w-4" />
+              Edit Store Profile
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('CHAT')}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 transition"
+            >
+              Back to Chats
+            </button>
+          </div>
+        </div>
+      
+  );
+
   return (
-    <div className="owner-page-container cafe-discovery-page max-w-[1480px] mx-auto pb-2">
+    <div className="owner-page-container cafe-discovery-page max-w-[1480px] mx-auto pt-2 pb-2">
+      {isCompact ? (
+        <LaneChatMobile
+          businessName={businessName}
+          tab={activeTab}
+          setTab={setActiveTab}
+          threads={filteredThreads}
+          unreadCount={totalUnreadCount}
+          filter={threadFilter}
+          setFilter={setThreadFilter}
+          search={searchQuery}
+          setSearch={setSearchQuery}
+          activeThread={activeThread}
+          onOpenThread={setSelectedThreadId}
+          onCloseThread={() => setSelectedThreadId(null)}
+          messageText={messageText}
+          setMessageText={setMessageText}
+          onSend={handleSendMessage}
+          sending={sending}
+          onNewChat={() => setNewChatOpen(true)}
+          onExit={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/restaurant/dashboard'))}
+          statusPanel={statusPanel}
+          category={activeCategory}
+          chatCount={(data.threads || []).length}
+          statusCount={(data.statuses || []).length}
+          onEditProfile={() => navigate('/settings/heylane-page')}
+        />
+      ) : (
       <div
-        className="flex flex-col md:flex-row rounded-2xl border overflow-hidden shadow-xs min-h-[calc(100vh-120px)]"
+        className="flex flex-col md:flex-row rounded-2xl border overflow-hidden shadow-xs min-h-[calc(100vh-90px)]"
         style={{
           backgroundColor: '#ECEAE2',
           borderColor: 'var(--cafe-border, #E4E2DA)',
@@ -748,274 +1057,13 @@ export default function LaneChatPage() {
         </div>
       )}
 
-      {/* TAB 2: STATUS */}
-      {activeTab === 'STATUS' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Status Builder */}
-          <form
-            onSubmit={handleCreateStatus}
-            className="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4"
-          >
-            <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <Radio className="h-4 w-4 text-emerald-600" />
-              Post 24-Hour Status Update
-            </h2>
+      {activeTab === 'STATUS' && statusPanel}
 
-            <div>
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                Status Headline *
-              </label>
-              <input
-                type="text"
-                value={statusForm.title}
-                onChange={(e) => setStatusForm({ ...statusForm, title: e.target.value })}
-                placeholder="e.g. Weekend Flash Deal — Flat 20% Off!"
-                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
-              />
-            </div>
-
-            <div>
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                Caption / Details *
-              </label>
-              <textarea
-                rows={3}
-                value={statusForm.caption}
-                onChange={(e) => setStatusForm({ ...statusForm, caption: e.target.value })}
-                placeholder="Write what customers see on their HeyLane Status feed..."
-                className="w-full p-3 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                  Category
-                </label>
-                <select
-                  value={statusForm.category}
-                  onChange={(e) => setStatusForm({ ...statusForm, category: e.target.value })}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
-                >
-                  <option value="OFFER">Special Offer</option>
-                  <option value="NEW_ARRIVAL">New Arrival</option>
-                  <option value="ANNOUNCEMENT">Announcement</option>
-                  <option value="EVENT">Live Event</option>
-                </select>
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                  Theme Color
-                </label>
-                <div className="flex items-center gap-1.5 pt-1">
-                  {STATUS_GRADIENTS.map((g) => (
-                    <button
-                      key={g.id}
-                      type="button"
-                      onClick={() => setStatusForm({ ...statusForm, bgColor: g.cls })}
-                      className={`h-7 w-7 rounded-full bg-gradient-to-br ${g.cls} ${
-                        statusForm.bgColor === g.cls ? 'ring-2 ring-offset-2 ring-emerald-500' : ''
-                      }`}
-                      title={g.label}
-                    />
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center justify-between gap-2 mb-1.5">
-                <span className="inline-flex items-center gap-1">
-                  <ImageIcon className="h-3.5 w-3.5" /> Status Photo (Optional)
-                </span>
-                <span className="text-[10px] font-medium text-emerald-700 dark:text-emerald-400">
-                  Auto-deletes after 24h
-                </span>
-              </label>
-
-              <input
-                ref={statusFileInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={handleStatusPhotoSelect}
-                className="hidden"
-              />
-
-              {statusForm.mediaUrl ? (
-                <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-2 bg-slate-50 dark:bg-slate-800/60 space-y-2">
-                  <div className="relative overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-900">
-                    <img
-                      src={getImageUrl(statusForm.mediaUrl) || statusForm.mediaUrl}
-                      alt="Uploaded status preview"
-                      className="w-full h-32 object-cover"
-                    />
-                    <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black/65 text-white text-[10px] font-semibold">
-                      Expires in 24h
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      disabled={uploadingStatusPhoto}
-                      onClick={() => statusFileInputRef.current?.click()}
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-50"
-                    >
-                      <Upload className="h-3.5 w-3.5" />
-                      {uploadingStatusPhoto ? 'Uploading...' : 'Change Photo'}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={uploadingStatusPhoto}
-                      onClick={() => setStatusForm((prev) => ({ ...prev, mediaUrl: '' }))}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold"
-                    >
-                      <X className="h-3.5 w-3.5" /> Remove
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  disabled={uploadingStatusPhoto}
-                  onClick={() => statusFileInputRef.current?.click()}
-                  className="w-full py-3 px-4 rounded-xl border-2 border-dashed border-emerald-500/40 hover:border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/20 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 text-xs font-bold flex items-center justify-center gap-2 transition disabled:opacity-50"
-                >
-                  {uploadingStatusPhoto ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      Uploading photo from device...
-                    </>
-                  ) : (
-                    <>
-                      <Upload className="h-4 w-4" />
-                      Upload Photo from Device
-                    </>
-                  )}
-                </button>
-              )}
-
-              {statusUploadError && (
-                <p className="mt-1.5 text-[11px] font-medium text-rose-600">{statusUploadError}</p>
-              )}
-            </div>
-
-            <button
-              type="submit"
-              disabled={publishingStatus || uploadingStatusPhoto || !statusForm.title.trim() || (!statusForm.caption.trim() && !statusForm.mediaUrl)}
-              className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold disabled:opacity-50 shadow-md shadow-emerald-600/20"
-            >
-              {publishingStatus ? 'Publishing...' : 'Publish Status (24h)'}
-            </button>
-          </form>
-
-          {/* Active Statuses */}
-          <div className="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                Active Status Updates {countSuffix((data.statuses || []).length)}
-              </h2>
-              <span className="text-xs text-slate-500">Visible to your customers for 24 hours</span>
-            </div>
-
-            {(data.statuses || []).length === 0 ? (
-              <div className="p-10 text-center border border-dashed border-slate-200 dark:border-slate-700 rounded-2xl">
-                <Radio className="h-8 w-8 text-slate-300 mx-auto mb-2" />
-                <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">No active statuses</p>
-                <p className="text-[11px] text-slate-400 mt-1">
-                  Post a Status update on the left to notify customers of deals, fresh stock, or room availability.
-                </p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {data.statuses.map((st) => (
-                  <div
-                    key={st.id}
-                    className={`relative rounded-2xl p-5 text-white bg-gradient-to-br ${st.bgColor || 'from-emerald-600 to-teal-700'} shadow-md flex flex-col justify-between min-h-[190px]`}
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2 mb-2">
-                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/20">
-                          {st.category || 'UPDATE'}
-                        </span>
-                        <button
-                          onClick={() => handleDeleteStatus(st.id)}
-                          className="p-1 rounded-lg bg-black/20 hover:bg-black/40 text-white"
-                          title="Delete Status"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                      {st.mediaUrl && (
-                        <img
-                          src={getImageUrl(st.mediaUrl) || st.mediaUrl}
-                          alt={st.title}
-                          className="w-full h-24 object-cover rounded-xl mb-2 border border-white/20"
-                        />
-                      )}
-                      <h3 className="text-sm font-extrabold">{st.title}</h3>
-                      <p className="text-xs text-white/90 mt-1 leading-relaxed">{st.caption}</p>
-                    </div>
-                    <div className="mt-3 pt-2 border-t border-white/15 flex items-center justify-between text-[10px] text-white/80">
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="h-3 w-3" />
-                        {st.createdAt ? new Date(st.createdAt).toLocaleString() : 'Active'}
-                      </span>
-                      <span>24h Story</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* TAB 3: BUSINESS PROFILE */}
-      {activeTab === 'PROFILE' && (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm max-w-2xl space-y-5">
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-emerald-600 text-white flex items-center justify-center font-extrabold text-xl">
-              {businessName.slice(0, 2).toUpperCase()}
-            </div>
-            <div>
-              <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">{businessName}</h2>
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">{activeCategory} • Lane Chat Profile</p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-xl border border-slate-200 p-3 text-center">
-              <div className="text-lg font-extrabold text-slate-900">{(data.threads || []).length}</div>
-              <div className="text-[11px] text-slate-500">Active Chats</div>
-            </div>
-            <div className="rounded-xl border border-slate-200 p-3 text-center">
-              <div className="text-lg font-extrabold text-slate-900">{(data.statuses || []).length}</div>
-              <div className="text-[11px] text-slate-500">Live Statuses</div>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap gap-3 pt-2">
-            <button
-              type="button"
-              onClick={() => navigate('/settings/heylane-page')}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:opacity-90 transition"
-            >
-              <Store className="h-4 w-4" />
-              Edit Store Profile
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('CHAT')}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 transition"
-            >
-              Back to Chats
-            </button>
-          </div>
-        </div>
-      )}
+      {activeTab === 'PROFILE' && profilePanel}
 
         </div>
       </div>
+      )}
 
       {/* New Chat Modal */}
       {newChatOpen && (

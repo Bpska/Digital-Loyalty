@@ -12,6 +12,7 @@ const CommandPalettePage = React.lazy(() => import('./pages/CommandPalettePage.j
 const PrintersTerminalsPage = React.lazy(() => import('./pages/PrintersTerminalsPage.jsx'));
 const AccountProfilePage = React.lazy(() => import('./pages/AccountProfilePage.jsx'));
 const HeyLanePageEditor = React.lazy(() => import('./pages/HeyLanePageEditor.jsx'));
+const HelpSupportPage = React.lazy(() => import('../help/HelpSupportPage.jsx'));
 const CustomThemePage = React.lazy(() => import('./pages/CustomThemePage.jsx'));
 const CustomFontPage = React.lazy(() => import('./pages/CustomFontPage.jsx'));
 
@@ -40,6 +41,7 @@ export function getSettingsRoutes() {
       <Route path="/business/profile" element={<HeyLanePageEditor />} />
       <Route path="/account" element={<AccountProfilePage />} />
       <Route path="/account/profile" element={<AccountProfilePage />} />
+      <Route path="/help" element={<HelpSupportPage />} />
       <Route path="/account/notifications" element={<NotificationsPanelPage />} />
       <Route path="/shared/command-palette" element={<CommandPalettePage />} />
       {/* HeyLane customer-facing page editor */}

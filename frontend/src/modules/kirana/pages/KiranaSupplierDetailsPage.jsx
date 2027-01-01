@@ -16,7 +16,7 @@ import {
   Clock,
   Printer,
   Download,
-  Receipt,
+  ReceiptIndianRupee as Receipt,
   IndianRupee,
   CreditCard,
   Check,

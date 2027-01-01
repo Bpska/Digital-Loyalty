@@ -35,6 +35,64 @@ export interface OpenOrderSummaryInput {
   }>;
 }
 
+/** Cancelled kitchen lines stay on the order for history but are never shown or charged. */
+export const billableLines = { OR: [{ kitchenStatus: null }, { kitchenStatus: { not: 'CANCELLED' as const } }] };
+
+/** Orders T-2 before T-11, unlike a plain text sort. */
+/**
+ * A refunded bill stays on record (paid bills cannot be edited) with a negative REFUNDED payment
+ * against it. It no longer counts as a sale anywhere.
+ */
+export const notRefunded = { payments: { none: { status: 'REFUNDED' as const } } };
+
+export const naturalTableOrder = (a: { area: string | null; name: string }, b: { area: string | null; name: string }) =>
+  String(a.area ?? '').localeCompare(String(b.area ?? '')) || a.name.localeCompare(b.name, 'en', { numeric: true });
+
+type BillDoc = {
+  discountTotal: Prisma.Decimal; taxableTotal: Prisma.Decimal; cgst: Prisma.Decimal; sgst: Prisma.Decimal; igst: Prisma.Decimal; cess: Prisma.Decimal; grandTotal: Prisma.Decimal;
+  lines: { id: string; qty: Prisma.Decimal; unitPrice: Prisma.Decimal; discount: Prisma.Decimal; taxableValue: Prisma.Decimal; cgst: Prisma.Decimal; sgst: Prisma.Decimal; igst: Prisma.Decimal; lineTotal: Prisma.Decimal }[];
+};
+
+/** What can still be discounted on each line: its price minus any discount it already has. */
+export const discountableAmounts = (docs: BillDoc[]) =>
+  docs.flatMap((doc) => (doc.lines ?? []).map((line) => Prisma.Decimal.max(money(line.qty.mul(line.unitPrice)).minus(line.discount), zero())));
+
+/**
+ * Applies extra per-line discounts to open table orders. Tax, taxable value and line total shrink
+ * in the same proportion, which holds for both tax-inclusive and tax-exclusive prices.
+ */
+export function discountTableDocs<T extends BillDoc>(docs: T[], allocations: Prisma.Decimal[]) {
+  let index = 0;
+  return docs.map((doc) => {
+    const total = { discountTotal: doc.discountTotal, taxableTotal: doc.taxableTotal, cgst: doc.cgst, sgst: doc.sgst, igst: doc.igst, cess: doc.cess, grandTotal: doc.grandTotal };
+    const lines: { id: string; data: Record<string, Prisma.Decimal> }[] = [];
+    let extra = zero();
+    for (const line of doc.lines ?? []) {
+      const room = Prisma.Decimal.max(money(line.qty.mul(line.unitPrice)).minus(line.discount), zero());
+      const cut = allocations[index++] ?? zero();
+      if (cut.lte(0) || room.lte(0)) continue;
+      const factor = room.minus(cut).div(room);
+      const taxableValue = money(line.taxableValue.mul(factor));
+      const cgst = money(line.cgst.mul(factor));
+      const sgst = money(line.sgst.mul(factor));
+      const igst = money(line.igst.mul(factor));
+      const oldCess = line.lineTotal.minus(line.taxableValue).minus(line.cgst).minus(line.sgst).minus(line.igst);
+      const cess = money(oldCess.mul(factor));
+      const lineTotal = taxableValue.plus(cgst).plus(sgst).plus(igst).plus(cess);
+      lines.push({ id: line.id, data: { discount: line.discount.plus(cut), taxableValue, cgst, sgst, igst, lineTotal } });
+      extra = extra.plus(cut);
+      total.discountTotal = total.discountTotal.plus(cut);
+      total.taxableTotal = total.taxableTotal.minus(line.taxableValue).plus(taxableValue);
+      total.cgst = total.cgst.minus(line.cgst).plus(cgst);
+      total.sgst = total.sgst.minus(line.sgst).plus(sgst);
+      total.igst = total.igst.minus(line.igst).plus(igst);
+      total.cess = total.cess.minus(oldCess).plus(cess);
+      total.grandTotal = total.grandTotal.minus(line.lineTotal).plus(lineTotal);
+    }
+    return { doc: { ...doc, ...total }, total, lines, extra };
+  });
+}
+
 export function aggregateTableOpenOrders(
   docs: OpenOrderSummaryInput[],
   qrEventMap: Map<string, Record<string, any>>,
@@ -124,7 +182,7 @@ export function aggregateTableOpenOrders(
     orderRef: sorted.map((d) => d.docNo || `#ORD-${d.id.slice(-4).toUpperCase()}`).join(', '),
     kotId: sorted.map((d) => d.docNo || `#ORD-${d.id.slice(-4).toUpperCase()}`).join(' + '),
     openedAt: sorted[0]!.createdAt.toISOString(),
-    time: sorted[0]!.createdAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+    time: sorted[0]!.createdAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }),
     orderSource: sorted.some((d) => qrEventMap.has(d.id)) ? 'QR_TABLE' : 'STAFF',
     guestCount: 1,
     customerId,

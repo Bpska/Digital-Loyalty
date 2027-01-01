@@ -21,6 +21,7 @@ import { useNavigate } from 'react-router-dom';
 import { getStaffPrimaryRoute } from '@/config/sidebarConfig';
 import { isFoodDiningCategory, isHotelStayCategory, normalizeBusinessCategory } from '@/shared/utils/businessPanel';
 import { Menu } from 'lucide-react';
+import FloatingChatButton from './FloatingChatButton';
 
 export default function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -257,6 +258,8 @@ export default function AppShell() {
     );
   }
 
+  const isCafePanel = /CAFE|COFFEE|BAKERY|REST|DINE/.test(activeCategory);
+
   const isCafeTopNavLayout =
     activeCategory === 'CAFE' ||
     activeCategory === 'RESTAURANT' ||
@@ -288,7 +291,7 @@ export default function AppShell() {
     return (
       <div
         ref={shellRef}
-        className={`cafe-themed-shell font-sans antialiased flex flex-col ${isFixedPosViewport ? 'h-screen max-h-screen overflow-hidden' : 'min-h-screen'
+        className={`cafe-themed-shell font-sans antialiased flex flex-col ${isCafePanel ? 'max-xl:pb-16 ' : ''}${isFixedPosViewport ? 'h-screen max-h-screen overflow-hidden' : 'min-h-screen'
           }`}
         style={{
           backgroundColor: 'var(--cafe-page-bg, #F6F7F8)',
@@ -320,7 +323,7 @@ export default function AppShell() {
                   : 'max-w-[1640px] w-full mx-auto'
             }
           >
-            {showBusinessBreadcrumbs && <BusinessBreadcrumbs category={activeCategory} className={pathname.startsWith('/pos/') || pathname.startsWith('/billing/') ? 'mx-3 mt-4 sm:mx-5 lg:mx-6' : ''} />}
+            {showBusinessBreadcrumbs && !pathname.endsWith('/lane-chat') && <BusinessBreadcrumbs category={activeCategory} className={pathname.startsWith('/pos/') || pathname.startsWith('/billing/') ? 'mx-3 mt-4 sm:mx-5 lg:mx-6' : ''} />}
             <Outlet
               context={{
                 hasOwnerBreadcrumbs: showBusinessBreadcrumbs,
@@ -336,6 +339,7 @@ export default function AppShell() {
         <CommandPalette isOpen={commandOpen} onClose={() => setCommandOpen(false)} />
         <BusinessNotificationHost scope={notificationScope} panelOpen={notificationsOpen} />
         <NotificationsPanel isOpen={notificationsOpen} onClose={() => setNotificationsOpen(false)} />
+        {isCafePanel && <FloatingChatButton className="!bottom-20 xl:hidden" />}
         {typeof window !== 'undefined' && !window.location.search.includes('themePreview=1') && <DevToolbar />}
       </div>
     );
@@ -425,7 +429,7 @@ export default function AppShell() {
                 : 'max-w-[1640px] w-full mx-auto flex-1'
             }
           >
-          {showBusinessBreadcrumbs && <BusinessBreadcrumbs category={activeCategory} className={pathname.startsWith('/pos/') || pathname.startsWith('/billing/') ? 'mx-4 mt-4 md:mx-6' : ''} />}
+          {showBusinessBreadcrumbs && !pathname.endsWith('/lane-chat') && <BusinessBreadcrumbs category={activeCategory} className={pathname.startsWith('/pos/') || pathname.startsWith('/billing/') ? 'mx-4 mt-4 md:mx-6' : ''} />}
           <Outlet
             context={{
               hasOwnerBreadcrumbs: showBusinessBreadcrumbs,
@@ -450,6 +454,7 @@ export default function AppShell() {
         onClose={() => setNotificationsOpen(false)}
       />
 
+      {isCafePanel && <FloatingChatButton />}
       <DevToolbar />
     </div>
   );

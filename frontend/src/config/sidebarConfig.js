@@ -24,7 +24,7 @@ import {
   Coffee,
   LayoutDashboard,
   BarChart3,
-  Receipt,
+  ReceiptIndianRupee as Receipt,
   Sparkles,
   ClipboardCheck,
   Sliders,
@@ -44,7 +44,7 @@ import {
   Moon,
   Wrench,
   ShieldCheck,
-  DollarSign,
+  IndianRupee as DollarSign,
   IndianRupee,
   Scissors,
   Image,
@@ -59,6 +59,7 @@ import {
   LogOut,
   DoorOpen
 } from 'lucide-react';
+import { orderCafeMenus } from './cafeMenuOrder';
 import {
   brandFoodPanelText,
   isHotelStayCategory,
@@ -66,6 +67,7 @@ import {
   isRestroHotelCategory,
   normalizeBusinessCategory,
 } from '@/shared/utils/businessPanel';
+import LaneVibeIcon from '@/shared/components/icons/LaneVibeIcon';
 
 // ── GLOBAL DISCOVERY & CITY EXPLORATION (Promoted Top-Level Section) ──
 export const DISCOVERY_SIDEBAR_GROUP = {
@@ -91,7 +93,7 @@ export const DISCOVERY_SIDEBAR_GROUP = {
       id: 'lane-vibe-global',
       label: '✨ Lane Vibe™ (Pulse & Reviews)',
       path: '/lane-vibe',
-      icon: Sparkles,
+      icon: LaneVibeIcon,
       permission: 'dashboard:view',
     },
     {
@@ -103,7 +105,7 @@ export const DISCOVERY_SIDEBAR_GROUP = {
     },
   ],
 };
-export const CAFE_SIDEBAR_GROUPS = [
+const CAFE_GROUPS = [
   {
     id: 'cafe-overview',
     title: 'Operations Dashboard',
@@ -120,9 +122,14 @@ export const CAFE_SIDEBAR_GROUPS = [
   },
   {
     id: 'inventory',
-    title: '1. Inventory System',
+    title: 'Inventory System',
     icon: Boxes,
     items: [
+      { id: 'stock-manage', label: 'Evening Stock Count', path: '/restaurant/stock/count', icon: ClipboardCheck, permission: 'inventory:manage' },
+      { id: 'stock-items', label: 'Stock in Hand', path: '/restaurant/stock/items', icon: Boxes, permission: 'inventory:manage' },
+      { id: 'stock-recipes', label: 'Recipes', path: '/restaurant/stock/recipes', icon: ChefHat, permission: 'inventory:manage' },
+      { id: 'stock-vendors', label: 'Vendors', path: '/restaurant/stock/vendors', icon: Truck, permission: 'inventory:manage' },
+      { id: 'stock-history', label: 'Count History', path: '/restaurant/stock/history', icon: History, permission: 'inventory:manage' },
       {
         id: 'inventory-categories',
         label: 'Add Category',
@@ -141,7 +148,7 @@ export const CAFE_SIDEBAR_GROUPS = [
   },
   {
     id: 'billing',
-    title: '2. POS & Billing System',
+    title: 'POS & Billing System',
     icon: CreditCard,
     items: [
       {
@@ -184,7 +191,7 @@ export const CAFE_SIDEBAR_GROUPS = [
   },
   {
     id: 'loyalty',
-    title: '3. VIP Loyalty & Offers',
+    title: 'VIP Loyalty & Offers',
     icon: Award,
     items: [
       {
@@ -226,9 +233,10 @@ export const CAFE_SIDEBAR_GROUPS = [
   },
   {
     id: 'table-management',
-    title: '4. Table Management',
+    title: 'Table Management',
     icon: UtensilsCrossed,
     items: [
+      { id: 'waiter-floor', label: 'Waiter View', path: '/restaurant/waiter', icon: Smartphone, permission: 'restaurant:orders' },
       {
         id: 'create-table',
         label: 'Create Table',
@@ -262,6 +270,8 @@ export const CAFE_SIDEBAR_GROUPS = [
   },
   { id: 'cafe-staff-payroll', title: 'Staff & Payroll',  icon: ShieldCheck, items: [{ id: 'cafe-staff-add', label: 'Add Staff', path: '/restaurant/staff/new', icon: UserPlus, permission: 'settings:manage' },{ id: 'cafe-staff-all', label: 'All Staff Directory', path: '/restaurant/staff', icon: Users, permission: 'settings:manage' },{ id: 'cafe-staff-attendance', label: 'Staff Attendance Calendar', path: '/restaurant/staff/attendance', icon: Calendar, permission: 'settings:manage' },{ id: 'cafe-staff-salary', label: 'Staff Salary & Payslips', path: '/restaurant/staff/salary', icon: IndianRupee, permission: 'settings:manage' },{ id: 'create-staff-panel', label: 'Staff Login Panels', path: '/settings/staff-panels', icon: ShieldCheck, permission: 'settings:manage' }] }
 ];
+
+export const CAFE_SIDEBAR_GROUPS = orderCafeMenus(CAFE_GROUPS);
 
 // ── 2. RESTAURANT BUSINESS PANEL (Cafe + Restaurant Unified) ───────
 export const RESTAURANT_SIDEBAR_GROUPS = CAFE_SIDEBAR_GROUPS;
@@ -455,7 +465,7 @@ export const HOTEL_SIDEBAR_GROUPS = [
         id: 'lane-vibe',
         label: '✨ Lane Vibe™ (Pulse & Reviews)',
         path: '/lane-vibe',
-        icon: Sparkles,
+        icon: LaneVibeIcon,
         permission: 'hotel:view'
       },
       {
@@ -1791,7 +1801,9 @@ export function getSidebarGroupsForCategory(category = 'CAFE', modules = {}) {
   const discovery = useUnifiedProfile
     ? { ...DISCOVERY_SIDEBAR_GROUP, items: DISCOVERY_SIDEBAR_GROUP.items.filter((item) => item.id !== 'own-heylane-page') }
     : DISCOVERY_SIDEBAR_GROUP;
-  return [discovery, ...categoryGroups.map((group) => useUnifiedProfile ? { ...group, items: group.items.filter((item) => item.path !== '/billing/invoices') } : group)];
+  const groups = [discovery, ...categoryGroups.map((group) => useUnifiedProfile ? { ...group, items: group.items.filter((item) => item.path !== '/billing/invoices') } : group)];
+  // Cafe and restaurant menus put discovery after the daily work.
+  return groups.some((group) => group.id === 'cafe-overview') ? orderCafeMenus(groups) : groups;
 }
 
 /**

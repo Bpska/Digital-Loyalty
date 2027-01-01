@@ -60,3 +60,9 @@ test('permits nested salary details only when salary is assigned', () => {
 test('legacy hotel report grants continue to open the combined revenue page',()=>{const revenue={id:'hotel-frontdesk-revenue-dash',path:'/hotel/front-desk/revenue-dashboard'};const legacy={allowedItems:['hotel-frontdesk-revenue-reports'],routeCatalog:[revenue]};assert.equal(staffCanNavigate(legacy,'/hotel/front-desk/revenue-dashboard'),true);assert.equal(staffCanNavigate(legacy,'/hotel/front-desk/revenue-reports'),true);assert.deepEqual(filterStaffMenus([{id:'front-desk',items:[revenue]}],legacy)[0].items,[revenue]);});
 
 test('Hotel full-history and Front Desk revenue pages require their own grants',()=>{const catalog=[{id:'hotel-dashboard',path:'/hotel/dashboard'},{id:'hotel-revenue-dashboard',path:'/hotel/dashboard/revenue'},{id:'hotel-frontdesk-revenue-dash',path:'/hotel/front-desk/revenue-dashboard'}];const front={allowedItems:['hotel-frontdesk-revenue-dash'],routeCatalog:catalog};const full={allowedItems:['hotel-revenue-dashboard'],routeCatalog:catalog};assert.equal(staffCanNavigate(front,'/hotel/dashboard/revenue'),false);assert.equal(staffCanNavigate(full,'/hotel/dashboard/revenue'),true);assert.equal(staffCanNavigate(full,'/hotel/revenue'),true);assert.equal(staffCanNavigate({allowedItems:['hotel-dashboard'],routeCatalog:catalog},'/hotel/dashboard/revenue'),false);});
+
+test('cafe and restaurant addresses grant the same pages and nothing more', () => {
+  const panel = { allowedItems: ['tables-floor'], routeCatalog: [{ id: 'tables-floor', path: '/restaurant/tables' }, { id: 'kds', path: '/restaurant/kds' }] };
+  assert.equal(staffCanNavigate(panel, '/cafe/tables'), true);
+  assert.equal(staffCanNavigate(panel, '/cafe/kds'), false);
+});

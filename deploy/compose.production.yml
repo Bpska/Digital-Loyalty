@@ -78,4 +78,3 @@ volumes:
   api_backups:
   api_uploads:
   api_logs:
-  api_uploads:

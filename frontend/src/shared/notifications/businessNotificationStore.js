@@ -5,7 +5,7 @@ const unwrap = response => response?.success === true ? response.data : response
 export const notificationOwnerKey = (user, category) => {
   const kind = String(category || user?.businessCategory || user?.business?.category || '').toUpperCase();
   const businessId = user?.businessId || user?.business?.id || user?.memberships?.[0]?.businessId;
-  if (!user?.id || !businessId || user.staffPanel || (user.membershipRole && !['OWNER', 'ADMIN'].includes(user.membershipRole)) || !/HOTEL|LODGE|CAFE|COFFEE|BAKERY|RESTAURANT|SALON/.test(kind)) return null;
+  if (!user?.id || !businessId || user.staffPanel || (user.membershipRole && !['OWNER', 'ADMIN', 'MANAGER'].includes(user.membershipRole)) || !/HOTEL|LODGE|CAFE|COFFEE|BAKERY|RESTAURANT|SALON/.test(kind)) return null;
   return `${businessId}:${user.id}`;
 };
 

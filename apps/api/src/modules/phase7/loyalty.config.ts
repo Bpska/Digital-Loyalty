@@ -24,6 +24,7 @@ export function validateLoyaltyConfig(config: Record<string, unknown> | undefine
     if (coupon.discountType === 'PERCENT' && Number(coupon.discountValue) > 100) fail('Percentage discounts cannot exceed 100');
     if (typeof coupon.minSpend !== 'number' || !Number.isFinite(coupon.minSpend) || coupon.minSpend < 0) fail('Minimum spend must be a non-negative number');
     if (coupon.expiry && (typeof coupon.expiry !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(coupon.expiry) || !Number.isFinite(Date.parse(coupon.expiry)) || new Date(coupon.expiry).toISOString().slice(0, 10) !== coupon.expiry)) fail('Coupon expiry must be a valid date');
+    if (coupon.maxUses !== undefined && coupon.maxUses !== null && (!Number.isInteger(coupon.maxUses) || Number(coupon.maxUses) < 1)) fail('Maximum uses must be a whole number of 1 or more');
     const code = String(coupon.code).trim().toUpperCase();
     if (codes.has(code)) fail('Coupon codes must be unique');
     codes.add(code);
@@ -31,7 +32,13 @@ export function validateLoyaltyConfig(config: Record<string, unknown> | undefine
   if (config.stampCard !== undefined) {
     const stamp = config.stampCard;
     if (!object(stamp) || typeof stamp.enabled !== 'boolean' || !Number.isInteger(stamp.stampsRequired) || Number(stamp.stampsRequired) < 2 || Number(stamp.stampsRequired) > 20 || typeof stamp.reward !== 'string' || (stamp.enabled && !stamp.reward.trim())) fail('Stamp cards require 2–20 stamps and a reward when enabled');
+    const card = stamp as Record<string, unknown>;
+    for (const key of ['rewardValue', 'minBill']) {
+      if (card[key] !== undefined && (typeof card[key] !== 'number' || !Number.isFinite(card[key]) || Number(card[key]) < 0 || Number(card[key]) > 100000)) fail('Stamp reward value and minimum bill must be rupee amounts of 0 or more');
+    }
+    if (card.perBill !== undefined && typeof card.perBill !== 'boolean') fail('Choose one stamp per day or one per bill');
   }
+  if (config.tierPeriodDays !== undefined && (typeof config.tierPeriodDays !== 'number' || !Number.isInteger(config.tierPeriodDays) || config.tierPeriodDays < 0 || config.tierPeriodDays > 3650)) fail('Tier period must be between 0 and 3650 days');
   if (config.visitBonusPoints !== undefined && (typeof config.visitBonusPoints !== 'number' || !Number.isInteger(config.visitBonusPoints) || config.visitBonusPoints < 0)) fail('Visit bonus must be a non-negative integer');
   if (config.passTerms !== undefined && (typeof config.passTerms !== 'string' || config.passTerms.length > 4000)) fail('Pass terms must be text up to 4000 characters');
   for (const tier of (config.tiers ?? []) as unknown[]) {

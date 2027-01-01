@@ -10,7 +10,7 @@ import {
   X,
   RefreshCw,
   UtensilsCrossed,
-  Receipt,
+  ReceiptIndianRupee as Receipt,
   Search,
   Filter,
   Layers,
@@ -32,7 +32,6 @@ import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 import { restaurantApi } from '@/modules/restaurant/api/restaurantApi';
 import { useAuthStore } from '@/shared/store/authStore';
 import { brandFoodPanelText } from '@/shared/utils/businessPanel';
-import { tenantStorageKey } from '@/shared/api/tenantStorage';
 
 const NEXT_STATUS = {
   NEW: 'ACCEPTED',
@@ -40,6 +39,13 @@ const NEXT_STATUS = {
   PREPARING: 'READY',
   READY: 'SERVED'
 };
+
+const BOARD = [
+  { label: 'New', statuses: ['NEW'] },
+  { label: 'Cooking', statuses: ['ACCEPTED', 'PREPARING'] },
+  { label: 'Ready', statuses: ['READY'] },
+  { label: 'Served', statuses: ['SERVED', 'CANCELLED'] },
+];
 
 const STATUS_LABELS = {
   NEW: 'New Order',
@@ -56,9 +62,23 @@ export default function KitchenTicketsView(props) {
   return <ScopedKitchenTicketsView key={`${businessId}:${branchId}`} {...props} />;
 }
 
-function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders', isKds = false }) {
+// Live Orders: where every order is, for the counter or manager. The chef's screen is KitchenDisplayPage.
+function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders' }) {
   const navigate = useNavigate();
   const activeBranch = useMockSessionStore((state) => state.getActiveBranch());
+  // Staff logins only see the steps the server will accept from them.
+  const staffItems = useAuthStore((state) => state.user?.staffPanel?.allowedItems);
+  const can = (...ids) => !staffItems || ids.some((id) => staffItems.includes(id));
+  const canCook = can('kds') || (can('live-orders') && !can('tables-floor', 'waiter-floor'));
+  const canCancelCooking = can('act-cancel-cooking');
+  // Cooking steps live on the KDS. A staff login that may cook but has no KDS screen keeps them here.
+  const cookHere = canCook && !can('kds');
+  const [stations, setStations] = useState([]);
+  const [stationId, setStationId] = useState('');
+  useEffect(() => {
+    if (!activeBranch?.id) return;
+    restaurantApi.getFloorPlan(activeBranch.id).then((response) => setStations((response?.data ?? response)?.stations || [])).catch(() => {});
+  }, [activeBranch?.id]);
   const businessCategory = useMockSessionStore((state) => state.businessCategory) || useAuthStore((state) => state.user?.businessCategory || state.user?.business?.category || '');
   const resolvedTitle = brandFoodPanelText(title, businessCategory);
   const [tickets, setTickets] = useState([]);
@@ -107,7 +127,7 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders', is
     try {
       const result = await restaurantApi.getKitchenTickets({
         branchId: activeBranch.id,
-        includeCompleted
+        includeCompleted: true
       });
       apiTickets = Array.isArray(result?.data) ? result.data : Array.isArray(result) ? result : [];
       setError('');
@@ -115,37 +135,6 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders', is
       apiTickets = [];
       setError(requestError?.message || 'Could not load kitchen tickets');
     }
-
-    // Merge with any local live orders (e.g. from counter POS)
-    try {
-      const localOrders = JSON.parse(
-        localStorage.getItem(tenantStorageKey('heylane_live_orders')) || '[]'
-      );
-      if (Array.isArray(localOrders) && localOrders.length > 0) {
-        const localMapped = localOrders.map((lo) => ({
-          id: lo.id || lo.kotId,
-          ticketNumber: lo.kotId || lo.id,
-          orderNumber: lo.id,
-          tableNumber: lo.table || 'Counter Takeaway',
-          status: lo.status || 'NEW',
-          total: lo.total || 0,
-          createdAt: lo.createdAt || new Date().toISOString(),
-          isLocal: true,
-          lines: (lo.items || []).map((i, idx) => ({
-            id: `line-${idx}`,
-            name: i.name,
-            itemName: i.name,
-            quantity: i.qty || 1,
-            note: i.notes || ''
-          }))
-        }));
-
-        // Combine deduplicating by ID
-        const existingIds = new Set(apiTickets.map((t) => t.id || t.ticketNumber));
-        const nonDupLocal = localMapped.filter((t) => !existingIds.has(t.id));
-        apiTickets = [...nonDupLocal, ...apiTickets];
-      }
-    } catch {}
 
     setTickets(apiTickets);
     setLastSyncTime(new Date());
@@ -163,26 +152,13 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders', is
       alive = false;
       clearInterval(timer);
     };
-  }, [activeBranch?.id, includeCompleted]);
+  }, [activeBranch?.id]);
 
   const advance = async (ticket, status = NEXT_STATUS[ticket.status]) => {
     setBusyId(ticket.id);
     setError('');
     try {
-      if (ticket.isLocal) {
-        // Update local order
-        try {
-          const localOrders = JSON.parse(
-            localStorage.getItem(tenantStorageKey('heylane_live_orders')) || '[]'
-          );
-          const updated = localOrders.map((o) =>
-            o.id === ticket.id || o.kotId === ticket.id ? { ...o, status } : o
-          );
-          localStorage.setItem(tenantStorageKey('heylane_live_orders'), JSON.stringify(updated));
-        } catch {}
-      } else {
-        await restaurantApi.updateTicketStationStatus(ticket.id, status);
-      }
+      await restaurantApi.updateTicketStationStatus(ticket.id, status);
       await load();
     } catch (requestError) {
       setError(requestError?.message || 'Could not update ticket');
@@ -196,13 +172,15 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders', is
   const newTickets = tickets.filter((t) => t.status === 'NEW');
   const prepTickets = tickets.filter((t) => t.status === 'ACCEPTED' || t.status === 'PREPARING');
   const readyTickets = tickets.filter((t) => t.status === 'READY');
-  const completedTickets = tickets.filter((t) => t.status === 'SERVED');
+  const isToday = (t) => new Date(t.createdAt).toDateString() === new Date().toDateString();
+  const completedTickets = tickets.filter((t) => t.status === 'SERVED' && isToday(t));
 
   // Filtered tickets
   const filteredTickets = useMemo(() => {
     return tickets.filter((ticket) => {
       // Completed check
-      if (!includeCompleted && (ticket.status === 'SERVED' || ticket.status === 'CANCELLED')) {
+      // Served orders from today stay on the board; older and cancelled ones need the history switch.
+      if (!includeCompleted && (ticket.status === 'CANCELLED' || (ticket.status === 'SERVED' && !isToday(ticket)))) {
         return false;
       }
 
@@ -216,6 +194,8 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders', is
         return false;
       if (statusFilter === 'READY' && ticket.status !== 'READY') return false;
       if (statusFilter === 'SERVED' && ticket.status !== 'SERVED') return false;
+
+      if (stationId && ticket.stationId !== stationId) return false;
 
       // Search filter
       const q = searchQuery.trim().toLowerCase();
@@ -234,7 +214,7 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders', is
 
       return true;
     });
-  }, [tickets, statusFilter, includeCompleted, searchQuery]);
+  }, [tickets, statusFilter, includeCompleted, searchQuery, stationId]);
 
   return (
     <div
@@ -263,7 +243,7 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders', is
           </Link>
           <ChevronRight className="w-3.5 h-3.5 text-[#B49B8A]" />
           <span className="font-extrabold text-[#2B1409]">
-            {isKds ? 'Kitchen Display (KDS)' : 'Live Orders'}
+            Live Orders
           </span>
         </PageBreadcrumbTrail>
 
@@ -271,7 +251,7 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders', is
           {/* Left Title + Outlet Badge */}
           <div className="flex items-start sm:items-center gap-3.5">
             <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#F59E0B] to-[#EA580C] text-white shadow-[0_6px_16px_rgba(234,88,12,0.28)] flex items-center justify-center shrink-0">
-              {isKds ? <ChefHat className="w-6 h-6" /> : <Radio className="w-6 h-6" />}
+              <Radio className="w-6 h-6" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2.5">
@@ -284,7 +264,7 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders', is
                 </span>
               </div>
               <p className="text-xs sm:text-[13px] text-[#6F5444] font-medium mt-0.5">
-                Real-time kitchen order ticket (KOT) board, preparation station tracker, and chef dispatch queue.
+                Every order and where it is: new, cooking, ready or served.
               </p>
             </div>
           </div>
@@ -341,18 +321,16 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders', is
                   <span className="truncate">Counter POS</span>
                 </Link>
 
+                {can('kds') && (
                 <Link
-                  to={isKds ? '/restaurant/live-orders' : '/restaurant/kds'}
+                  to="/restaurant/kds"
                   onClick={() => setHeaderMenuOpen(false)}
                   className="w-full h-8 px-2.5 rounded-xl hover:bg-[#FAF1E6] text-[#3B1A0B] text-[11.5px] font-extrabold flex items-center gap-2 transition-colors"
                 >
-                  {isKds ? (
-                    <Radio className="w-3.5 h-3.5 text-[#D95D1E] shrink-0" />
-                  ) : (
-                    <ChefHat className="w-3.5 h-3.5 text-[#8B3E12] shrink-0" />
-                  )}
-                  <span className="truncate">{isKds ? 'Live Orders Board' : 'Kitchen KDS'}</span>
+                  <ChefHat className="w-3.5 h-3.5 text-[#8B3E12] shrink-0" />
+                  <span className="truncate">Kitchen KDS</span>
                 </Link>
+                )}
 
                 <button
                   type="button"
@@ -552,6 +530,15 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders', is
         </div>
 
         {/* ── TICKETS GRID ── */}
+        {stations.length > 1 && (
+          <label className="mb-3 flex items-center gap-2 text-xs font-bold text-slate-600">
+            Station
+            <select aria-label="Kitchen station" className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm" value={stationId} onChange={(event) => setStationId(event.target.value)}>
+              <option value="">All stations</option>
+              {stations.map((station) => <option key={station.id} value={station.id}>{station.name}</option>)}
+            </select>
+          </label>
+        )}
         {filteredTickets.length === 0 ? (
           <div className="py-16 text-center bg-[#FAF4EC]/55 border border-dashed border-[#E5D3C1] rounded-2xl p-6">
             <div className="w-12 h-12 rounded-2xl bg-[#F7E6D5] text-[#8B3E12] flex items-center justify-center mx-auto mb-3">
@@ -583,8 +570,14 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders', is
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {filteredTickets.map((ticket) => {
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 items-start">
+          {BOARD.map((column) => {
+            const inColumn = filteredTickets.filter((ticket) => column.statuses.includes(ticket.status));
+            return (
+            <div key={column.label} className="rounded-2xl bg-slate-50 border border-slate-200 p-2.5 space-y-2.5">
+              <h3 className="flex justify-between px-1 text-xs font-extrabold uppercase tracking-wider text-slate-600"><span>{column.label}</span><span>{inColumn.length}</span></h3>
+              {!inColumn.length && <p className="px-1 py-4 text-center text-xs text-slate-400">Nothing here</p>}
+          {inColumn.map((ticket) => {
             const isNew = ticket.status === 'NEW';
             const isPrep = ticket.status === 'ACCEPTED' || ticket.status === 'PREPARING';
             const isReady = ticket.status === 'READY';
@@ -594,7 +587,7 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders', is
             return (
               <div
                 key={ticket.id}
-                className={`bg-white border-2 rounded-3xl p-5 sm:p-6 flex flex-col justify-between transition-all duration-150 shadow-2xs hover:shadow-md ${
+                className={`bg-white border-2 rounded-3xl p-5 sm:p-6 flex flex-col justify-between transition-all duration-150 !p-3.5 !rounded-2xl shadow-2xs hover:shadow-md ${
                   isNew
                     ? 'border-sky-300 ring-2 ring-sky-100 bg-sky-50/10'
                     : isPrep
@@ -611,20 +604,14 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders', is
                   <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-100 mb-3">
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-mono font-black text-base text-slate-900">
-                          #{ticket.ticketNumber || ticket.id}
-                        </span>
-                        {ticket.orderNumber && (
-                          <span className="text-[10px] font-bold text-slate-400 font-mono">
-                            ({ticket.orderNumber})
-                          </span>
-                        )}
+                        <span className="font-black text-base text-slate-900">{ticket.tableNumber || 'Takeaway'}</span>
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5 mt-1">
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-xs font-black text-emerald-900">
                           {ticket.tableNumber || 'Table Order'}
                           {ticket.tableCode && !String(ticket.tableNumber || '').includes(ticket.tableCode) ? ` (${ticket.tableCode})` : ''}
                         </span>
+                        <span className="text-[10px] font-bold text-slate-500">{new Date(ticket.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</span>
                         {ticket.orderSource === 'QR_TABLE' && (
                           <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[10px] font-extrabold uppercase tracking-wide">
                             QR Order
@@ -695,7 +682,7 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders', is
                             )}
                           </div>
                           <span className="font-mono font-black text-xs px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-800 shrink-0">
-                            × {line.quantity}
+                            × {Number(line.quantity)}
                           </span>
                         </li>
                       ))}
@@ -705,15 +692,17 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders', is
 
                 {/* Footer & Actions */}
                 <div className="pt-3 border-t border-slate-100 space-y-3">
+                  {ticket.total !== undefined && (
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-slate-400 font-medium">Order Total:</span>
                     <span className="font-mono font-black text-sm text-slate-900">
                       ₹{Number(ticket.total || 0).toFixed(2)}
                     </span>
                   </div>
+                  )}
 
                   <div className="flex items-center gap-2">
-                    {NEXT_STATUS[ticket.status] && (
+                    {NEXT_STATUS[ticket.status] && (ticket.status === 'READY' || cookHere) && (
                       <button
                         disabled={Boolean(busyId)}
                         onClick={() => advance(ticket)}
@@ -742,7 +731,7 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders', is
                       </button>
                     )}
 
-                    {['NEW', 'ACCEPTED', 'PREPARING'].includes(ticket.status) && (
+                    {(['NEW', 'ACCEPTED'].includes(ticket.status) || (ticket.status === 'PREPARING' && canCancelCooking)) && (
                       <button
                         disabled={Boolean(busyId)}
                         onClick={() => advance(ticket, 'CANCELLED')}
@@ -756,6 +745,9 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders', is
                   </div>
                 </div>
               </div>
+            );
+          })}
+            </div>
             );
           })}
         </div>

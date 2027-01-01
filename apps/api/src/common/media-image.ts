@@ -3,7 +3,7 @@ import { mkdir, readdir, stat, unlink, writeFile } from 'node:fs/promises';
 import { join, resolve, sep } from 'node:path';
 import { randomUUID } from 'node:crypto';
 
-export type MediaImageFolder = 'notifications' | 'chat' | 'category-banners' | 'vibes' | 'statuses' | 'branches';
+export type MediaImageFolder = 'notifications' | 'chat' | 'category-banners' | 'vibes' | 'statuses' | 'branches' | 'menu';
 
 export function decodeMediaImage(value: string, maxMegabytes = 5) {
   const match = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=\r\n]+)$/.exec(value);

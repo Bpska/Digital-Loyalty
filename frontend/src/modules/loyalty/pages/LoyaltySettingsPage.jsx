@@ -30,6 +30,7 @@ import {
   X
 } from 'lucide-react';
 import { loyaltyApi } from '@/modules/loyalty/api/loyaltyApi';
+import OwnerFeedback from '@/shared/components/OwnerFeedback';
 import SavedLoyaltyProgramCard from '@/modules/loyalty/components/SavedLoyaltyProgramCard';
 import QRCode from 'qrcode';
 import { useAuthStore } from '@/store/authStore';
@@ -104,7 +105,11 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
   const [couponActivityError, setCouponActivityError] = useState('');
   const [couponActivityReload, setCouponActivityReload] = useState(0);
   const [tiersList, setTiersList] = useState([]);
-  const [stampConfig, setStampConfig] = useState({ enabled: false, stampsRequired: 6, reward: '' });
+  const [stampConfig, setStampConfig] = useState({ enabled: false, stampsRequired: 6, reward: '', rewardValue: 0, perBill: false, minBill: 0 });
+  const [held, setHeld] = useState(null);
+  useEffect(() => {
+    loyaltyApi.getSummary().then((response) => setHeld(response?.data ?? response)).catch(() => setHeld(null));
+  }, []);
   const [loadFailed, setLoadFailed] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [branches, setBranches] = useState([]);
@@ -147,12 +152,13 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
       maxRedeemPercent: String(prog?.maxRedeemPercent ?? 50),
       pointsValidityDays: String(prog?.pointsValidityDays ?? 365),
       visitBonusPoints: String(prog?.config?.visitBonusPoints ?? 0),
+      tierPeriodDays: String(prog?.config?.tierPeriodDays ?? 365),
     });
     const cfg = prog?.config ?? {};
     setRewardsList(Array.isArray(cfg.rewards) ? cfg.rewards : []);
     setCouponsList(Array.isArray(cfg.coupons) ? cfg.coupons : []);
     setTiersList(Array.isArray(cfg.tiers) ? cfg.tiers : []);
-    setStampConfig({ enabled: cfg.stampCard?.enabled === true, stampsRequired: cfg.stampCard?.stampsRequired ?? 6, reward: cfg.stampCard?.reward ?? '' });
+    setStampConfig({ enabled: cfg.stampCard?.enabled === true, stampsRequired: cfg.stampCard?.stampsRequired ?? 6, reward: cfg.stampCard?.reward ?? '', rewardValue: cfg.stampCard?.rewardValue ?? 0, perBill: cfg.stampCard?.perBill === true, minBill: cfg.stampCard?.minBill ?? 0 });
   };
 
   useEffect(() => {
@@ -242,7 +248,8 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
         visitBonusPoints: Number(form.visitBonusPoints ?? 0),
         rewards: configOverrides.rewards ?? rewardsList,
         coupons: configOverrides.coupons ?? couponsList,
-        stampCard: configOverrides.stampCard ?? stampConfig,
+        tierPeriodDays: Math.max(0, Math.floor(Number(form.tierPeriodDays ?? 365))),
+        stampCard: configOverrides.stampCard ?? { ...stampConfig, rewardValue: Number(stampConfig.rewardValue) || 0, minBill: Number(stampConfig.minBill) || 0 },
         tiers: configOverrides.tiers ?? tiersList,
       },
     };
@@ -345,7 +352,7 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
     const minSpend = Number(newCoupon.minSpend || 0);
     if (!Number.isFinite(minSpend) || minSpend < 0) { setError('Minimum spend cannot be negative.'); return; }
     if (couponsList.some((c) => c.code === code)) { setError('This promo code already exists.'); return; }
-    const item = { id: createSecureId(), code, discountType: newCoupon.discountType, discountValue: dVal, minSpend, expiry: newCoupon.expiry, desc: newCoupon.desc.trim() };
+    const item = { id: createSecureId(), code, discountType: newCoupon.discountType, discountValue: dVal, minSpend, expiry: newCoupon.expiry, desc: newCoupon.desc.trim(), ...(Number(newCoupon.maxUses) >= 1 ? { maxUses: Math.floor(Number(newCoupon.maxUses)) } : {}) };
     return saveCatalogue({ coupons: [item, ...couponsList] }, 'Coupon published.', () => {
       setNewCoupon({ code: '', discountType: 'PERCENT', discountValue: 10, minSpend: 0, expiry: '', desc: '' });
       setShowAddCouponModal(false);
@@ -550,7 +557,7 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
                       </div>
 
                       <div>
-                        <label className="text-xs font-bold text-slate-700">Points per daily check-in</label>
+                        <label className="text-xs font-bold text-slate-700">Bonus points on a guest’s first bill of the day (0 for none)</label>
                         <input type="number" min="0" step="1" value={form.visitBonusPoints ?? '0'} onChange={setField('visitBonusPoints')} className={inputClass} />
                       </div>
                       <div className="space-y-3">
@@ -559,12 +566,23 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
                         {tiersList.map((tier, index) => (
                           <div key={index} className="grid grid-cols-2 gap-3 rounded-xl border p-3">
                             <label className="text-xs">Tier name<input required value={tier.tier} onChange={(e) => setTiersList(tiersList.map((t, i) => i === index ? { ...t, tier: e.target.value } : t))} className={inputClass} /></label>
-                            <label className="text-xs">Lifetime points required<input required type="number" min="0" step="1" value={tier.threshold} onChange={(e) => setTiersList(tiersList.map((t, i) => i === index ? { ...t, threshold: Number(e.target.value) } : t))} className={inputClass} /></label>
+                            <label className="text-xs">Points needed<input required type="number" min="0" step="1" value={tier.threshold} onChange={(e) => setTiersList(tiersList.map((t, i) => i === index ? { ...t, threshold: Number(e.target.value) } : t))} className={inputClass} /></label>
+                            <label className="text-xs col-span-2">Points earned in this tier (1 = normal, 1.5 = half as much again)<input required type="number" min="1" max="10" step="0.1" value={tier.multiplier ?? 1} onChange={(e) => setTiersList(tiersList.map((t, i) => i === index ? { ...t, multiplier: Number(e.target.value) } : t))} className={inputClass} /></label>
                             <label className="text-xs col-span-2">Perks<input value={tier.perks || ''} onChange={(e) => setTiersList(tiersList.map((t, i) => i === index ? { ...t, perks: e.target.value } : t))} className={inputClass} /></label>
                             <button type="button" onClick={() => setTiersList(tiersList.filter((_, i) => i !== index))} className="text-xs text-rose-700">Remove tier</button>
                           </div>
                         ))}
                         <button type="button" onClick={() => setTiersList([...tiersList, { tier: '', threshold: 0, multiplier: 1, perks: '' }])} className="text-xs font-bold text-teal-700">Add membership tier</button>
+                        {tiersList.length > 0 && (
+                          <label className="block text-xs font-bold text-slate-700">A guest keeps a tier based on points earned in
+                            <select value={form.tierPeriodDays ?? '365'} onChange={setField('tierPeriodDays')} className={inputClass}>
+                              <option value="90">the last 3 months</option>
+                              <option value="180">the last 6 months</option>
+                              <option value="365">the last 12 months (recommended)</option>
+                              <option value="0">all time (tiers never drop)</option>
+                            </select>
+                          </label>
+                        )}
                       </div>
                       <div className="pt-3 flex items-center justify-between border-t border-slate-100">
                         <span className="text-[11px] text-slate-500 font-medium">
@@ -645,8 +663,24 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
                       </div>
                     </div>
 
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      <label className="text-xs font-bold text-slate-700">Reward takes up to (₹ off)
+                        <input type="number" min="0" value={stampConfig.rewardValue} onChange={(e) => setStampConfig({ ...stampConfig, rewardValue: e.target.value })} className={inputClass} />
+                      </label>
+                      <label className="text-xs font-bold text-slate-700">Give a stamp
+                        <select value={stampConfig.perBill ? 'bill' : 'day'} onChange={(e) => setStampConfig({ ...stampConfig, perBill: e.target.value === 'bill' })} className={inputClass}>
+                          <option value="day">Once per day</option>
+                          <option value="bill">On every bill</option>
+                        </select>
+                      </label>
+                      <label className="text-xs font-bold text-slate-700">Smallest bill for a stamp (₹)
+                        <input type="number" min="0" value={stampConfig.minBill} onChange={(e) => setStampConfig({ ...stampConfig, minBill: e.target.value })} className={inputClass} />
+                      </label>
+                    </div>
+                    {stampConfig.enabled && !(Number(stampConfig.rewardValue) > 0) && <p className="text-xs font-bold text-amber-800">Enter the reward’s value, so the cashier can give it at checkout.</p>}
+
                     {/* Stamp visual preview */}
-                    <div className="rounded-2xl bg-linear-to-br from-slate-900 to-indigo-950 p-5 text-white flex items-center justify-between gap-4">
+                    <div className="rounded-2xl bg-slate-900 p-5 text-white flex items-center justify-between gap-4">
                       <div className="space-y-1">
                         <span className="text-[10px] font-black text-amber-400 uppercase tracking-widest block">Stamp Card Preview</span>
                         <span className="text-xs font-bold">
@@ -683,6 +717,14 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
 
               {/* Right Column: Simulation & Shortcuts */}
               <div className="space-y-6">
+                {isCafeMode && held && (
+                  <div className="rounded-3xl border border-slate-200 bg-white p-5 text-xs text-slate-700 space-y-1">
+                    <p className="text-sm font-black text-slate-900">What your rewards add up to</p>
+                    <p><strong>{held.customersWithPoints}</strong> guests hold <strong>{held.pointsHeld}</strong> points, worth <strong>₹{held.pointsWorth}</strong> off future bills.</p>
+                    <p><strong>{held.rewardsReady}</strong> full stamp cards are waiting for their reward.</p>
+                  </div>
+                )}
+                {isCafeMode && <OwnerFeedback feature="points and rewards" />}
                 <div className="rounded-3xl border border-amber-200 bg-amber-50/50 p-6 space-y-4">
                   <div className="flex items-center gap-2 text-amber-900 font-black text-xs uppercase tracking-wider">
                     <Zap className="h-4 w-4 text-amber-600" />
@@ -889,6 +931,7 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
                   <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
                     <span>Min Spend: <strong>₹{coupon.minSpend}</strong></span>
                     <span>Expires: <strong>{coupon.expiry || 'Permanent'}</strong></span>
+                    {coupon.maxUses ? <span>Limit: <strong>{coupon.maxUses} uses</strong></span> : null}
                   </div>
                   <button type="button" onClick={() => handleToggleCoupon(coupon.id)} className="text-xs font-bold text-teal-700">{coupon.status === 'PAUSED' ? 'Resume promo code' : 'Pause promo code'}</button>
                   <div className="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-3 text-center text-[11px] text-slate-500">
@@ -1056,6 +1099,16 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
                       min="0"
                       value={newCoupon.minSpend}
                       onChange={(e) => setNewCoupon({ ...newCoupon, minSpend: e.target.value })}
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold text-slate-700">Maximum uses (blank = no limit)</label>
+                    <input
+                      type="number"
+                      min="1"
+                      value={newCoupon.maxUses || ''}
+                      onChange={(e) => setNewCoupon({ ...newCoupon, maxUses: e.target.value })}
                       className={inputClass}
                     />
                   </div>

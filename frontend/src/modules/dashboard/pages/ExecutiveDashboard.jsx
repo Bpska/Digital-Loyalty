@@ -9,7 +9,7 @@ import {
   UtensilsCrossed,
   Award,
   TrendingUp,
-  Receipt,
+  ReceiptIndianRupee as Receipt,
   BedDouble,
   Clock,
   ArrowRight,

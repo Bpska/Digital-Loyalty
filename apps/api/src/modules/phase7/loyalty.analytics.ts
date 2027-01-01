@@ -5,7 +5,7 @@ export async function loadLoyaltyAnalytics(db: Pick<Prisma.TransactionClient, 's
   const now = new Date();
   const since = new Date(now.getTime() - days * 86400000);
   const docs = await db.salesDocument.findMany({
-    where: { businessId, customerId: { not: null }, status: { in: ['FINALIZED', 'PARTIALLY_PAID', 'PAID'] }, finalizedAt: { gte: since, lte: now } },
+    where: { businessId, customerId: { not: null }, status: { in: ['FINALIZED', 'PARTIALLY_PAID', 'PAID'] }, finalizedAt: { gte: since, lte: now }, payments: { none: { status: 'REFUNDED' } } },
     select: { customerId: true, grandTotal: true, finalizedAt: true },
     orderBy: { finalizedAt: 'asc' },
   });

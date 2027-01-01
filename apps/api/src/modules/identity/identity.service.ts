@@ -24,6 +24,7 @@ import type { VerifyEmailOtpDto } from './dto/email-otp.dto';
 import { EmailOtpService } from './email-otp.service';
 import type { RefreshDto } from './dto/refresh.dto';
 import type { RegisterBusinessDto } from './dto/register-business.dto';
+import type { AddBusinessDto } from './dto/add-business.dto';
 import type { RegisterCustomerDto } from './dto/register-customer.dto';
 import type { ChangePasswordDto } from './dto/change-password.dto';
 import type { UpdateProfileDto } from './dto/update-profile.dto';
@@ -45,6 +46,9 @@ const loginUserInclude = {
   },
 } satisfies Prisma.UserInclude;
 type LoginUser = Prisma.UserGetPayload<{ include: typeof loginUserInclude }>;
+
+/** One challenge per reset token, so wrong codes can be counted against it. */
+const resetChallengeId = (token: string) => createHash('sha256').update(`reset:${token}`).digest('hex').replace(/^(.{8})(.{4}).(.{3}).(.{3})(.{12}).*$/, '$1-$2-7$3-8$4-$5');
 
 @Injectable()
 export class IdentityService {
@@ -101,8 +105,140 @@ export class IdentityService {
       digits,
       digits ? `+91${digits}` : '',
       digits ? `+${digits}` : '',
+      // Numbers are stored as ten digits; match them when +91 is typed.
+      digits.length === 12 && digits.startsWith('91') ? digits.slice(2) : '',
     ];
     return Array.from(new Set(rawCandidates.filter((c) => c.length > 0 && c.length <= 20)));
+  }
+
+  /** One business with its owner membership, branch, trial plan and audit trail. Used by sign-up and "Add business". */
+  private async createBusinessWithin(
+    transaction: Prisma.TransactionClient,
+    input: {
+      spec: { id: string; category: string; slugSuffix: string; membershipCreatedAt: Date };
+      ownerId: string; ownerEmail: string; ownerPhone: string; businessName: string; slugBase: string;
+      place: { address?: string | undefined; latitude?: number | undefined; longitude?: number | undefined; city?: string | undefined; state?: string | undefined; postalCode?: string | undefined };
+      gstin: string | null; planId?: string | undefined; bundleSourceCategory?: string | undefined; ipAddress?: string | undefined; nowMs: number;
+    },
+  ) {
+    const { spec } = input;
+        const allocatedCode = await allocateBusinessCode(transaction, spec.id);
+        const slug = `${input.slugBase || 'business'}${spec.slugSuffix ? `-${spec.slugSuffix}` : ''}-${spec.id.slice(0, 8)}`;
+        const auditContext = getAuditContext();
+        if (auditContext) {
+          auditContext.actorId = input.ownerId;
+          auditContext.actorRole = 'OWNER';
+          auditContext.businessId = spec.id;
+          await auditContextQuery(transaction);
+        }
+        await transaction.business.create({
+          data: {
+            id: spec.id,
+            businessCode: allocatedCode,
+            name: input.businessName,
+            slug,
+            category: spec.category,
+            ...(input.gstin ? { gstin: input.gstin } : {}),
+            status: 'ACTIVE',
+          },
+        });
+        await transaction.membership.create({
+          data: {
+            id: uuidv7(),
+            userId: input.ownerId,
+            businessId: spec.id,
+            role: 'OWNER',
+            createdAt: spec.membershipCreatedAt,
+          },
+        });
+        const hasCoords =
+          typeof input.place.latitude === 'number' &&
+          Number.isFinite(input.place.latitude) &&
+          typeof input.place.longitude === 'number' &&
+          Number.isFinite(input.place.longitude);
+        const trimmedAddress = input.place.address?.trim() || '';
+        if (hasCoords || trimmedAddress) {
+          await transaction.branch.create({
+            data: {
+              id: uuidv7(),
+              businessId: spec.id,
+              name: input.businessName.slice(0, 160),
+              code: 'MAIN',
+              phone: input.ownerPhone.slice(0, 20),
+              addressLine1: (trimmedAddress || input.businessName).slice(0, 240),
+              city: (input.place.city?.trim() || 'Bhubaneswar').slice(0, 100),
+              state: (input.place.state?.trim() || 'Odisha').slice(0, 100),
+              postalCode: (input.place.postalCode?.trim() || '000000').slice(0, 12),
+              ...(hasCoords ? { latitude: input.place.latitude!, longitude: input.place.longitude! } : {}),
+              isPrimary: true,
+              isActive: true,
+            },
+          });
+        }
+        if (input.planId) {
+          const periodStart = new Date(input.nowMs);
+          const trialEnd = new Date(input.nowMs + 14 * 24 * 60 * 60 * 1000);
+          await transaction.subscription.create({
+            data: {
+              id: uuidv7(),
+              businessId: spec.id,
+              planId: input.planId,
+              status: 'TRIAL',
+              currentPeriodStart: periodStart,
+              currentPeriodEnd: trialEnd,
+              trialEndsAt: trialEnd,
+            },
+          });
+        }
+        // Food businesses can take orders straight away; GST details can be edited later.
+        if (/CAFE|COFFEE|BAKERY|RESTRO|RESTAURANT/i.test(spec.category) && !/HOTEL$/i.test(spec.category)) {
+          const registeredGstin = input.gstin;
+          const stateCode = registeredGstin?.slice(0, 2) ?? '21';
+          await transaction.businessTaxProfile?.create({
+            data: { id: uuidv7(), businessId: spec.id, gstin: registeredGstin, registration: registeredGstin ? 'REGULAR' : 'UNREGISTERED', stateCode, defaultPlaceOfSupply: stateCode, effectiveFrom: new Date(input.nowMs) },
+          });
+        }
+        await transaction.outboxEvent.create({
+          data: {
+            id: uuidv7(),
+            eventType: 'business.created',
+            businessId: spec.id,
+            aggregateId: spec.id,
+            payload: { businessId: spec.id, businessCode: allocatedCode, ownerId: input.ownerId, category: spec.category },
+          },
+        });
+        await this.audit?.record(
+          {
+            businessId: spec.id,
+            businessCode: allocatedCode,
+            actorId: input.ownerId,
+            actorRole: 'OWNER',
+            sourcePanel: 'BUSINESS_PANEL',
+            action: 'BUSINESS_REGISTERED',
+            entityType: 'Business',
+            entityId: spec.id,
+            recordId: spec.id,
+            outcome: 'SUCCESS',
+            after: {
+              businessCode: allocatedCode,
+              name: input.businessName,
+              category: spec.category,
+              status: 'ACTIVE',
+              ownerEmail: input.ownerEmail,
+              ownerPhone: input.ownerPhone,
+              bundleSourceCategory: input.bundleSourceCategory,
+            },
+            ipAddress: input.ipAddress,
+          },
+          transaction,
+        );
+        return {
+          id: spec.id,
+          businessCode: allocatedCode,
+          name: input.businessName,
+          role: 'OWNER' as MembershipRole,
+          category: spec.category ? spec.category.toUpperCase() : 'CAFE',
+        };
   }
 
   async registerBusiness(
@@ -201,115 +337,11 @@ export class IdentityService {
       }> = [];
 
       for (const spec of businessSpecs) {
-        const allocatedCode = await allocateBusinessCode(transaction, spec.id);
-        const slug = `${slugBase || 'business'}${spec.slugSuffix ? `-${spec.slugSuffix}` : ''}-${spec.id.slice(0, 8)}`;
-        const auditContext = getAuditContext();
-        if (auditContext) {
-          auditContext.actorId = createdUser.id;
-          auditContext.actorRole = 'OWNER';
-          auditContext.businessId = spec.id;
-          await auditContextQuery(transaction);
-        }
-        await transaction.business.create({
-          data: {
-            id: spec.id,
-            businessCode: allocatedCode,
-            name: businessName,
-            slug,
-            category: spec.category,
-            ...(validGstin && !gstinTaken && spec.id === businessSpecs[0]?.id ? { gstin: validGstin } : {}),
-            status: 'ACTIVE',
-          },
-        });
-        await transaction.membership.create({
-          data: {
-            id: uuidv7(),
-            userId,
-            businessId: spec.id,
-            role: 'OWNER',
-            createdAt: spec.membershipCreatedAt,
-          },
-        });
-        const hasCoords =
-          typeof dto.latitude === 'number' &&
-          Number.isFinite(dto.latitude) &&
-          typeof dto.longitude === 'number' &&
-          Number.isFinite(dto.longitude);
-        const trimmedAddress = dto.address?.trim() || '';
-        if (hasCoords || trimmedAddress) {
-          await transaction.branch.create({
-            data: {
-              id: uuidv7(),
-              businessId: spec.id,
-              name: businessName.slice(0, 160),
-              code: 'MAIN',
-              phone: normalizedPhone.slice(0, 20),
-              addressLine1: (trimmedAddress || businessName).slice(0, 240),
-              city: (dto.city?.trim() || 'Bhubaneswar').slice(0, 100),
-              state: (dto.state?.trim() || 'Odisha').slice(0, 100),
-              postalCode: (dto.postalCode?.trim() || '000000').slice(0, 12),
-              ...(hasCoords ? { latitude: dto.latitude!, longitude: dto.longitude! } : {}),
-              isPrimary: true,
-              isActive: true,
-            },
-          });
-        }
-        if (selectedPlan) {
-          const periodStart = new Date(nowMs);
-          const trialEnd = new Date(nowMs + 14 * 24 * 60 * 60 * 1000);
-          await transaction.subscription.create({
-            data: {
-              id: uuidv7(),
-              businessId: spec.id,
-              planId: selectedPlan.id,
-              status: 'TRIAL',
-              currentPeriodStart: periodStart,
-              currentPeriodEnd: trialEnd,
-              trialEndsAt: trialEnd,
-            },
-          });
-        }
-        await transaction.outboxEvent.create({
-          data: {
-            id: uuidv7(),
-            eventType: 'business.created',
-            businessId: spec.id,
-            aggregateId: spec.id,
-            payload: { businessId: spec.id, businessCode: allocatedCode, ownerId: userId, category: spec.category },
-          },
-        });
-        await this.audit?.record(
-          {
-            businessId: spec.id,
-            businessCode: allocatedCode,
-            actorId: userId,
-            actorRole: 'OWNER',
-            sourcePanel: 'BUSINESS_PANEL',
-            action: 'BUSINESS_REGISTERED',
-            entityType: 'Business',
-            entityId: spec.id,
-            recordId: spec.id,
-            outcome: 'SUCCESS',
-            after: {
-              businessCode: allocatedCode,
-              name: businessName,
-              category: spec.category,
-              status: 'ACTIVE',
-              ownerEmail: email,
-              ownerPhone: normalizedPhone,
-              bundleSourceCategory: isRestroHotelBundle ? rawCategory : undefined,
-            },
-            ipAddress: network.ipAddress,
-          },
-          transaction,
-        );
-        results.push({
-          id: spec.id,
-          businessCode: allocatedCode,
-          name: businessName,
-          role: 'OWNER',
-          category: spec.category ? spec.category.toUpperCase() : 'CAFE',
-        });
+        results.push(await this.createBusinessWithin(transaction, {
+          spec, ownerId: createdUser.id, ownerEmail: email, ownerPhone: normalizedPhone, businessName, slugBase,
+          place: dto, gstin: validGstin && !gstinTaken && spec.id === businessSpecs[0]?.id ? validGstin : null,
+          planId: selectedPlan?.id, bundleSourceCategory: isRestroHotelBundle ? rawCategory : undefined, ipAddress: network.ipAddress, nowMs,
+        }));
       }
 
       return { user: createdUser, createdBusinesses: results };
@@ -758,6 +790,33 @@ export class IdentityService {
     };
   }
 
+  /** An owner opens another business under the same account. It starts on the chosen plan's trial. */
+  async addBusiness(userId: string, dto: AddBusinessDto, ipAddress?: string) {
+    const owner = await this.prisma.user.findFirst({
+      where: { id: userId, isActive: true, deletedAt: null },
+      select: { id: true, email: true, phone: true, memberships: { where: { role: 'OWNER', isActive: true, deletedAt: null }, select: { businessId: true } } },
+    });
+    if (!owner || !owner.memberships.length) {
+      throw new DomainException(ErrorCode.AUTH_FORBIDDEN, 'Only a business owner can add another business', HttpStatus.FORBIDDEN);
+    }
+    if (owner.memberships.length >= 10) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, 'An account can own up to 10 businesses. Contact HeyLane support for more.', HttpStatus.CONFLICT);
+    }
+    const plan = await this.prisma.plan.findFirst({ where: { isActive: true, code: { equals: dto.planCode.trim(), mode: 'insensitive' } }, select: { id: true } });
+    if (!plan) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Choose a plan', HttpStatus.BAD_REQUEST);
+
+    const businessName = dto.businessName.trim();
+    const spec = { id: uuidv7(), category: dto.category.trim().toUpperCase(), slugSuffix: '', membershipCreatedAt: new Date() };
+    const created = await this.prisma.$transaction((transaction) => this.createBusinessWithin(transaction, {
+      spec, ownerId: owner.id, ownerEmail: owner.email ?? '', ownerPhone: owner.phone ?? '', businessName,
+      slugBase: businessName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
+      place: dto, gstin: null, planId: plan.id, ipAddress, nowMs: Date.now(),
+    }));
+    this.audit?.primeBusinessCode(created.id, created.businessCode);
+    await this.setup.provisionDefaults(created.id, dto.address);
+    return created;
+  }
+
   async switchBusiness(
     userId: string,
     sessionId: string,
@@ -951,7 +1010,7 @@ export class IdentityService {
 
   // ─── Authenticated password change ──────────────────────────────────────────
 
-  async changePassword(userId: string, dto: ChangePasswordDto): Promise<{ success: true }> {
+  async changePassword(userId: string, dto: ChangePasswordDto, keepSessionId?: string): Promise<{ success: true }> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: {
@@ -987,6 +1046,10 @@ export class IdentityService {
     const primaryMembership = user.memberships[0];
     await this.prisma.$transaction(async (tx) => {
       await tx.user.update({ where: { id: userId }, data: { passwordHash: newHash } });
+      await tx.authSession?.updateMany({
+        where: { userId, revokedAt: null, ...(keepSessionId ? { id: { not: keepSessionId } } : {}) },
+        data: { revokedAt: new Date(), revokeReason: 'password_changed' },
+      });
       await tx.platformStaff.updateMany({
         where: { userId },
         data: { mustChangePassword: false },
@@ -1148,7 +1211,7 @@ export class IdentityService {
         }),
         this.prisma.otpChallenge.create({
           data: {
-            id: uuidv7(),
+            id: resetChallengeId(resetToken),
             userId: user.id,
             destination: email,
             purpose: 'PASSWORD_RESET',
@@ -1177,6 +1240,11 @@ export class IdentityService {
     });
 
     if (!challenge || !challenge.userId) {
+      // Counted in the database, so the limit holds across servers and restarts.
+      await this.prisma.otpChallenge.updateMany({
+        where: { id: resetChallengeId(dto.resetToken.trim()), purpose: 'PASSWORD_RESET', consumedAt: null },
+        data: { attempts: { increment: 1 } },
+      });
       throw new DomainException(ErrorCode.AUTH_INVALID_CREDENTIALS, 'Invalid or expired OTP', HttpStatus.BAD_REQUEST);
     }
 

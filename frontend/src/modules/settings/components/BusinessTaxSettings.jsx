@@ -1,11 +1,26 @@
 import React, { forwardRef, useEffect, useImperativeHandle, useState } from 'react';
-import { CheckCircle2, Percent, Receipt, Loader2 } from 'lucide-react';
+import { CheckCircle2, Percent, ReceiptIndianRupee as Receipt, Loader2 } from 'lucide-react';
 import { httpClient, safeErrorMessage } from '@/core/api/httpClient';
 import { GST_STATES } from '../utils/gstStates';
 import { isFoodDiningCategory, isHotelStayCategory } from '@/shared/utils/businessPanel';
 
 const fieldClass = 'mt-1.5 h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100';
 const initial = { registration: 'UNREGISTERED', gstin: '', stateCode: '', defaultGstRate: 0, priceIncludesTax: false };
+// General GST rules for cafes and restaurants, in plain words. Review when the GST Council changes rates.
+const CAFE_GST_RULES = [
+  ['When must you register?', 'Once yearly turnover crosses ₹20 lakh (₹10 lakh in some special category states). You may register earlier by choice.'],
+  ['Regular GST rate', 'Most cafes charge 5% (CGST 2.5% + SGST 2.5%) with no input tax credit. Restaurants in "specified premises", mainly hotels with rooms above ₹7,500 a night, charge 18% with credit.'],
+  ['Composition scheme', 'For turnover up to ₹1.5 crore (lower in some states). You pay 5% from your own earnings, cannot add GST to the bill, and must issue a bill of supply marked "composition taxable person, not eligible to collect tax on supplies".'],
+  ['CGST and SGST', 'Food served at your cafe is a sale within your state, so the bill shows CGST and SGST as two equal halves. IGST does not apply.'],
+  ['What a tax invoice must show', 'Your name, address and GSTIN, a serial invoice number, date, items with HSN/SAC code (restaurant service is 9963), taxable value, CGST and SGST amounts, and the total.'],
+];
+function CafeGstGuide() {
+  return <details className="rounded-xl border border-slate-200 bg-white p-4">
+    <summary className="cursor-pointer text-sm font-semibold text-slate-800">GST rules and guidelines for cafes</summary>
+    <dl className="mt-3 space-y-3 text-sm">{CAFE_GST_RULES.map(([title, text]) => <div key={title}><dt className="font-semibold text-slate-800">{title}</dt><dd className="mt-0.5 leading-relaxed text-slate-600">{text}</dd></div>)}</dl>
+    <p className="mt-3 text-xs leading-relaxed text-slate-500">General guidance, not tax advice. Rates and limits change, so confirm with your accountant or on <a className="font-semibold underline" href="https://cbic-gst.gov.in" target="_blank" rel="noreferrer">cbic-gst.gov.in</a>.</p>
+  </details>;
+}
 const BusinessTaxSettings = forwardRef(function BusinessTaxSettings({ category = '', onSavingChange, onMessage }, ref) {
   const isHotel = isHotelStayCategory(category);
   const isCafe = isFoodDiningCategory(category);
@@ -60,7 +75,8 @@ const BusinessTaxSettings = forwardRef(function BusinessTaxSettings({ category =
         {form.registration === 'REGULAR' && <label className="text-sm font-semibold text-slate-700 sm:col-span-2">Price treatment<select aria-label="Service pricing" className={fieldClass} value={form.priceIncludesTax ? 'INCLUSIVE' : 'EXCLUSIVE'} onChange={(event) => set('priceIncludesTax', event.target.value === 'INCLUSIVE')}><option value="EXCLUSIVE">Add GST to the entered price</option><option value="INCLUSIVE">Entered prices already include GST</option></select></label>}
       </fieldset>
       <div className="rounded-xl border border-emerald-100 bg-emerald-50 p-4 text-sm leading-relaxed text-emerald-900">{form.registration === 'REGULAR' ? isHotel ? 'The business GST rate is the default for new room quotes and service bills. Specific accommodation tax slabs take priority where configured.' : isCafe ? 'Your saved GST rate applies automatically to your menu and new bills, including items added later. Discounts use the same GST settings.' : 'Your saved GST rate applies automatically to all services, including existing services and services added later. Offer prices use the same GST settings.' : 'GST will not be added to customer bills with this registration setting.'} Existing bookings and completed payments keep their recorded amounts.</div>
-      <div className="rounded-xl border border-slate-200 bg-slate-50 p-4"><h3 className="text-sm font-semibold text-slate-800">Example · ₹1,000 entered {priceLabel} price</h3><div className="mt-3 grid grid-cols-3 gap-3 text-sm">{[['Service value', base], [`GST (${activeRate}%)`, tax], ['Customer pays', total]].map(([label, value]) => <div key={label}><p className="text-slate-500">{label}</p><p className="mt-1 font-bold text-slate-900">₹{value.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p></div>)}</div></div>
+      <div className="rounded-xl border border-slate-200 bg-slate-50 p-4"><h3 className="text-sm font-semibold text-slate-800">Example · ₹1,000 entered {priceLabel} price</h3><div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">{[['Service value', base], [`CGST (${activeRate / 2}%)`, tax / 2], [`SGST (${activeRate / 2}%)`, tax / 2], ['Customer pays', total]].map(([label, value]) => <div key={label}><p className="text-slate-500">{label}</p><p className="mt-1 font-bold text-slate-900">₹{value.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p></div>)}</div></div>
+      {isCafe && <CafeGstGuide />}
       <button type="button" onClick={save} disabled={saving || !loaded} className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50">{saving && <Loader2 className="h-4 w-4 animate-spin" />}{saving ? 'Saving…' : 'Save Tax & GST'}</button>
     </div>
   </section>;

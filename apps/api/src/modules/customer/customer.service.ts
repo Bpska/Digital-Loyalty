@@ -1,3 +1,7 @@
+import { map } from 'rxjs/operators';
+import { withSchemaLock } from '../../database/schema-lock';
+import { tenantScope } from '../../database/tenant-prisma.service';
+import { LaneStore, type ChatStatus } from './lane-store';
 import { deleteMediaImage, purgeExpiredMediaFiles, saveMediaImage } from '../../common/media-image';
 import { nearbyOpeningHours, formatWeeklyOpeningHours } from './nearby-opening-hours';
 import type { AuthPrincipal } from '../../common/http/request-context';
@@ -7,6 +11,8 @@ import { HttpStatus, Injectable, OnModuleDestroy, OnModuleInit, Optional, BadReq
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ClientPlatform, Prisma } from '@prisma/client';
+import { returnConsumed } from '../inventory/cafe-stock';
+import { publishBusinessNotification } from '../business-notifications/publish-business-notification';
 import * as argon2 from 'argon2';
 import { Subject } from 'rxjs';
 import { v7 as uuidv7 } from 'uuid';
@@ -36,28 +42,14 @@ import type {
 
 const STATUS_TTL_MS = 24 * 60 * 60 * 1000;
 
+/** Keeps 200 reviews, dropping the oldest anonymous ones first so a flood cannot erase real customers. */
+
 @Injectable()
 export class CustomerService implements OnModuleInit, OnModuleDestroy {
-  private customVibeReviews: Array<{
-    id: string;
-    businessId?: string | undefined;
-    guestName: string;
-    guestAvatar: string;
-    rating: number;
-    vibeScore: number;
-    date: string;
-    stayDetails: string;
-    verified: boolean;
-    sentiment: string;
-    vibeTags: string[];
-    dimensionRatings: { ambience: number; service: number; cleanliness: number; value: number };
-    comment: string;
-    photos: string[];
-    reply: string | null;
-    repliedAt: string | null;
-    repliedBy: string | null;
-  }> = [];
-  private laneChatStore = new Map<string, { threads: any[]; statuses: any[]; campaigns: any[] }>();
+  private laneStore: LaneStore | undefined;
+  private get lane(): LaneStore {
+    return this.laneStore ??= new LaneStore(this.prisma);
+  }
   private statusCleanupTimer: NodeJS.Timeout | null = null;
   readonly chatEvents$ = new Subject<{ data: { type: string; businessId?: string; threadId?: string; payload?: any } }>();
 
@@ -76,7 +68,8 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
 
   async onModuleInit() {
     try {
-      await this.prisma.$executeRawUnsafe(`
+      await withSchemaLock(this.prisma, async (tx) => {
+      await tx.$executeRawUnsafe(`
         CREATE TABLE IF NOT EXISTS kirana_orders (
           id VARCHAR(64) PRIMARY KEY,
           order_number VARCHAR(64) NOT NULL,
@@ -99,26 +92,27 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
           updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
         )
       `);
-      await this.prisma.$executeRawUnsafe(`
+      await tx.$executeRawUnsafe(`
         CREATE INDEX IF NOT EXISTS idx_kirana_orders_biz ON kirana_orders(business_id)
       `);
-      await this.prisma.$executeRawUnsafe(`
+      await tx.$executeRawUnsafe(`
         CREATE INDEX IF NOT EXISTS idx_kirana_orders_created ON kirana_orders(created_at DESC)
       `);
-      await this.prisma.$executeRawUnsafe(`
+      await tx.$executeRawUnsafe(`
         CREATE INDEX IF NOT EXISTS idx_kirana_orders_phone ON kirana_orders(customer_phone)
       `);
-      await this.prisma.$executeRawUnsafe(`
+      await tx.$executeRawUnsafe(`
         ALTER TABLE kirana_orders ADD COLUMN IF NOT EXISTS gst_rate NUMERIC(5, 2) DEFAULT 0
       `);
-      await this.prisma.$executeRawUnsafe(`
+      await tx.$executeRawUnsafe(`
         ALTER TABLE kirana_orders ADD COLUMN IF NOT EXISTS tax_amount NUMERIC(10, 2) DEFAULT 0
       `);
-      await this.prisma.$executeRawUnsafe(`
+      await tx.$executeRawUnsafe(`
         ALTER TABLE kirana_orders ADD COLUMN IF NOT EXISTS subtotal NUMERIC(10, 2) DEFAULT 0
       `);
       console.log('kirana_orders table initialized successfully');
-      await this.prisma.$executeRaw`SELECT install_business_audit_triggers()`;
+      await tx.$executeRaw`SELECT install_business_audit_triggers()`;
+      });
     } catch (e) {
       console.error('Failed to initialize kirana_orders table:', e);
     }
@@ -143,7 +137,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async computeProfileStats(userId: string, userName: string) {
-    const [salesBiz, checkinBiz, activePasses, branchVibes] = await Promise.all([
+    const [salesBiz, checkinBiz, activePasses, vibesShared] = await Promise.all([
       this.prisma.salesDocument.findMany({
         where: { customerId: userId, status: { in: ['FINALIZED', 'PARTIALLY_PAID', 'PAID'] } },
         distinct: ['businessId'],
@@ -160,11 +154,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
           OR: [{ pointsBalance: { gt: 0 } }, { lifetimeEarned: { gt: 0 } }],
         },
       }),
-      this.prisma.$queryRaw<Array<{ reviews: Prisma.JsonValue | null }>>`
-        SELECT metadata->'vibeReviews' AS reviews
-        FROM branches
-        WHERE deleted_at IS NULL AND metadata ? 'vibeReviews'
-      `.catch(() => [] as Array<{ reviews: Prisma.JsonValue | null }>),
+      this.lane.reviewCountBy(userId, userName.trim().toLowerCase()).catch(() => 0),
     ]);
 
     const visitedBizIds = new Set<string>();
@@ -173,20 +163,6 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
     }
     for (const c of checkinBiz) {
       if (c.businessId) visitedBizIds.add(c.businessId);
-    }
-
-    const normalizedName = userName.trim().toLowerCase();
-    let vibesShared = 0;
-    for (const row of branchVibes) {
-      if (!Array.isArray(row.reviews)) continue;
-      for (const rev of row.reviews as Array<Record<string, any>>) {
-        if (!rev || typeof rev !== 'object') continue;
-        if (rev.userId === userId) {
-          vibesShared++;
-        } else if (!rev.userId && normalizedName && typeof rev.guestName === 'string' && rev.guestName.trim().toLowerCase() === normalizedName) {
-          vibesShared++;
-        }
-      }
     }
 
     return {
@@ -209,6 +185,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
       const dupPhone = await this.prisma.user.findFirst({ where: { phone, id: { not: userId }, deletedAt: null }, select: { id: true } });
       if (dupPhone) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Phone number is already in use', HttpStatus.CONFLICT);
     }
+    if (phone) await this.assertPhoneNotOnOtherRecords(userId, phone);
     const otp = this.emailOtp;
     const requiresVerification = emailChanged && otp?.enabled;
     if (requiresVerification && (!dto.emailChallengeId || !dto.emailCode)) {
@@ -242,6 +219,22 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
     });
     await this.cache.delPattern(`customer:${userId}:*`);
     return this.toProfile(user);
+  }
+
+  /**
+   * Chats and bookings are matched by phone number, and numbers are not verified yet. So a number
+   * that businesses already hold records under cannot be moved onto another account.
+   */
+  private async assertPhoneNotOnOtherRecords(userId: string, phone: string) {
+    const digits = (value: unknown) => String(value ?? '').replace(/\D/g, '').slice(-10);
+    const wanted = digits(phone);
+    const current = await this.prisma.user.findUnique({ where: { id: userId }, select: { phone: true } });
+    if (wanted.length < 10 || digits(current?.phone) === wanted) return;
+    const booking = await this.prisma.hotelBooking?.findFirst({ where: { guestPhone: { endsWith: wanted }, NOT: { customerUserId: userId } }, select: { id: true } });
+    const chatted = booking ? false : await this.lane.phoneHasThreadWithSomeoneElse(wanted, userId);
+    if (booking || chatted) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, 'A business already has records under this number. It can be added once phone verification is available.', HttpStatus.CONFLICT);
+    }
   }
 
   async uploadAvatar(userId: string, avatarUrl?: string) {
@@ -937,48 +930,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
   }
 
   async getVibeOverview(businessId?: string) {
-    // Load persisted vibe reviews from branch metadata in PostgreSQL
-    let persistedReviews: any[] = [];
-    try {
-      const branches = await this.prisma.branch.findMany({
-        where: {
-          ...(businessId ? { businessId } : {}),
-          deletedAt: null,
-          business: { deletedAt: null, status: 'ACTIVE' },
-          metadata: { path: ['vibeReviews'], not: Prisma.AnyNull },
-        },
-        select: { id: true, businessId: true, name: true, city: true, metadata: true, business: { select: { name: true, category: true } } },
-        orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
-        take: businessId ? 5 : 80,
-      });
-      for (const b of branches) {
-        const meta = b.metadata && typeof b.metadata === 'object' ? (b.metadata as Record<string, any>) : {};
-        if (Array.isArray(meta.vibeReviews)) {
-          for (const rev of meta.vibeReviews) {
-            persistedReviews.push({
-              ...rev,
-              businessId: b.businessId,
-              branchId: b.id,
-              branchName: b.name,
-              businessName: b.business?.name,
-              businessCategory: b.business?.category,
-              city: b.city,
-            });
-          }
-        }
-      }
-    } catch {
-      // Fallback gracefully if branch metadata read fails
-    }
-
-    // Merge with in-memory reviews, deduplicating by id
-    const seen = new Set(persistedReviews.map((r) => r.id));
-    for (const r of this.customVibeReviews) {
-      if ((!businessId || r.businessId === businessId) && !seen.has(r.id)) {
-        persistedReviews.push(r);
-        seen.add(r.id);
-      }
-    }
+    const persistedReviews = await this.lane.reviews(businessId);
 
     const reviewTime = (review: { id?: string; createdAt?: string }) => {
       const date = Date.parse(review.createdAt ?? '');
@@ -1059,16 +1011,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async requireVibeReview(reviewId: string) {
-    if (reviewId.length > 120 || !reviewId.trim()) throw new NotFoundException('Vibe not found');
-    const branch = await this.prisma.branch.findFirst({
-      where: {
-        deletedAt: null,
-        business: { deletedAt: null, status: 'ACTIVE' },
-        metadata: { path: ['vibeReviews'], array_contains: [{ id: reviewId }] },
-      },
-      select: { id: true },
-    });
-    if (!branch) throw new NotFoundException('Vibe not found');
+    if (reviewId.length > 120 || !reviewId.trim() || !await this.lane.reviewExists(reviewId)) throw new NotFoundException('Vibe not found');
   }
 
   getVibeReactions(userId: string) {
@@ -1119,49 +1062,11 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
 
   async getMyVibeReviews(userId: string) {
     if (!userId) return { reviews: [] as Array<Record<string, unknown>> };
-    const branches = await this.prisma.branch.findMany({
-      where: { deletedAt: null, metadata: { path: ['vibeReviews'], array_contains: [{ userId }] } },
-      select: { id: true, businessId: true, name: true, metadata: true, business: { select: { name: true } } },
-    });
-    const timestampMs = (rev: Record<string, unknown>): number => {
-      if (typeof rev['createdAt'] === 'string' || rev['createdAt'] instanceof Date) {
-        const parsed = new Date(rev['createdAt'] as string | Date).getTime();
-        if (Number.isFinite(parsed)) return parsed;
-      }
-      const id = typeof rev['id'] === 'string' ? rev['id'] : '';
-      const match = id.match(/^vibe-(\d+)/);
-      return match ? Number(match[1]) : 0;
-    };
-    const reviews: Array<Record<string, unknown>> = [];
-    const seen = new Set<string>();
-    for (const b of branches) {
-      const meta = this.jsonObject(b.metadata);
-      const list = Array.isArray(meta['vibeReviews']) ? meta['vibeReviews'] : [];
-      for (const item of list) {
-        if (!item || typeof item !== 'object') continue;
-        const rev = item as Record<string, unknown>;
-        const id = rev['id'];
-        if (rev['userId'] !== userId || typeof id !== 'string' || seen.has(id)) continue;
-        seen.add(id);
-        const ms = timestampMs(rev);
-        const createdAt = typeof rev['createdAt'] === 'string'
-          ? rev['createdAt']
-          : ms > 0 && Number.isFinite(new Date(ms).getTime())
-            ? new Date(ms).toISOString()
-            : undefined;
-        reviews.push({
-          ...rev,
-          businessId: rev['businessId'] || b.businessId,
-          branchId: rev['branchId'] || b.id,
-          branchName: rev['branchName'] || b.name,
-          businessName: rev['businessName'] || b.business?.name || null,
-          photos: Array.isArray(rev['photos']) ? rev['photos'].filter((p): p is string => typeof p === 'string' && p.length > 0) : [],
-          ...(createdAt ? { createdAt } : {}),
-        });
-      }
-    }
-    reviews.sort((a, b) => timestampMs(b) - timestampMs(a) || String(b['id']).localeCompare(String(a['id'])));
-    return { reviews };
+    const reviews = (await this.lane.reviewsBy(userId)).map((review) => ({
+      ...review,
+      photos: Array.isArray(review.photos) ? review.photos.filter((photo: unknown) => typeof photo === 'string' && photo.length > 0) : [],
+    }));
+    return { reviews: reviews as Array<Record<string, unknown>> };
   }
 
   async submitVibeReview(dto: SubmitVibeReviewDto, userId?: string) {
@@ -1187,7 +1092,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
       }
     } catch { }
 
-    if (userId && !branch) {
+    if (!branch) {
       throw new BadRequestException('Choose a valid place');
     }
 
@@ -1204,7 +1109,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
       vibeScore: Number(dto.rating.toFixed(1)),
       date: 'Just now',
       stayDetails: dto.stayDetails || 'Verified Customer Visit',
-      verified: true,
+      verified: Boolean(userId),
       sentiment: dto.rating >= 4 ? 'POSITIVE' : 'NEGATIVE',
       vibeTags: dto.vibeTags && dto.vibeTags.length ? dto.vibeTags : ['✨ Cozy Aesthetics'],
       dimensionRatings: {
@@ -1220,71 +1125,34 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
       repliedBy: null,
     };
 
-    try {
-      if (branch) {
-        const branchId = branch.id;
-        await this.prisma.$transaction(async (tx) => {
-          const [row] = await tx.$queryRaw<Array<{ metadata: Prisma.JsonValue | null }>>`
-            SELECT metadata FROM branches WHERE id = ${branchId}::uuid FOR UPDATE
-          `;
-          const meta = this.jsonObject(row?.metadata ?? null);
-          const existing = Array.isArray(meta['vibeReviews']) ? meta['vibeReviews'] : [];
-          await tx.branch.update({
-            where: { id: branchId },
-            data: { metadata: { ...meta, vibeReviews: [newReview, ...existing].slice(0, 200) } as Prisma.InputJsonValue },
-          });
-          if (!userId) return;
-          const pick = { userId, branchId };
-          if (dto.rating >= 4) {
-            await tx.customerCirclePick.upsert({ where: { userId_branchId: pick }, create: pick, update: {} });
-          } else {
-            await tx.customerCirclePick.deleteMany({ where: pick });
-          }
-        });
+    // A review is acknowledged only once it is stored.
+    if (!branch) throw new BadRequestException('Choose a valid place');
+    const place = branch;
+    await this.prisma.$transaction(async (tx) => {
+      await this.lane.addReview(tx, place, { ...newReview, branchId: place.id });
+      await publishBusinessNotification(tx, {
+        businessId: place.businessId,
+        sourceKey: `vibe:${id}`,
+        kind: 'CAFE',
+        title: `New Lane Vibe review: ${newReview.rating} of 5`,
+        message: `${newReview.guestName}: ${newReview.comment.slice(0, 160) || 'left a rating'}`,
+        actionPath: '/lane-vibe',
+      });
+      if (!userId) return;
+      const pick = { userId, branchId: place.id };
+      if (dto.rating >= 4) {
+        await tx.customerCirclePick.upsert({ where: { userId_branchId: pick }, create: pick, update: {} });
+      } else {
+        await tx.customerCirclePick.deleteMany({ where: pick });
       }
-    } catch (error) {
-      if (userId) throw error;
-    }
-
-    this.customVibeReviews.unshift(newReview);
+    });
     return { success: true, review: newReview };
   }
 
-  async replyVibeReview(id: string, replyText: string, senderName?: string) {
-    const rev = this.customVibeReviews.find(r => r.id === id);
-    if (rev) {
-      rev.reply = replyText;
-      rev.repliedAt = 'Just now';
-      rev.repliedBy = senderName || 'Management';
-    }
-    try {
-      const branches = await this.prisma.branch.findMany({
-        where: { deletedAt: null },
-        select: { id: true, metadata: true },
-        take: 30,
-      });
-      for (const b of branches) {
-        const meta = b.metadata && typeof b.metadata === 'object' ? { ...(b.metadata as Record<string, any>) } : {};
-        if (Array.isArray(meta.vibeReviews)) {
-          const idx = meta.vibeReviews.findIndex((r: any) => r.id === id);
-          if (idx >= 0) {
-            meta.vibeReviews[idx] = {
-              ...meta.vibeReviews[idx],
-              reply: replyText,
-              repliedAt: 'Just now',
-              repliedBy: senderName || 'Management',
-            };
-            await this.prisma.branch.update({
-              where: { id: b.id },
-              data: { metadata: meta as Prisma.InputJsonValue },
-            });
-            break;
-          }
-        }
-      }
-    } catch { }
-    if (rev) return { success: true, review: rev };
-    return { success: true, reply: replyText, repliedAt: 'Just now', repliedBy: senderName || 'Management' };
+  async replyVibeReview(id: string, replyText: string, senderName?: string, businessId?: string) {
+    const reply = { reply: replyText, repliedAt: 'Just now', repliedBy: senderName || 'Management' };
+    if (!await this.lane.replyToReview(id, businessId, reply)) throw new NotFoundException('Review not found for this business');
+    return { success: true, ...reply };
   }
 
   reportVibeReview(id: string, reason?: string) {
@@ -1629,9 +1497,34 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
     if (['PAID', 'FINALIZED', 'VOID'].includes(order.status)) {
       throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Completed or paid orders cannot be cancelled', HttpStatus.BAD_REQUEST);
     }
-    await this.ordersRepository.markOrderCancelled(order.id);
+    await this.releaseCancelledOrder(order.id, userId);
     await this.cache.delPattern(`customer:${userId}:*`);
     return { cancelled: true, id: order.id, status: 'CANCELLED' };
+  }
+
+  /** Removes a cancelled order from the kitchen, returns unused ingredients, frees the table and tells the owner. */
+  private async releaseCancelledOrder(orderId: string, userId: string) {
+    const doc = await this.prisma.salesDocument.findUnique({ where: { id: orderId }, select: { businessId: true, diningTableId: true, tableSessionId: true } });
+    if (!doc) return;
+    const { businessId } = doc;
+    await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw(tenantScope(businessId));
+      await tx.salesDocument.update({ where: { id: orderId }, data: { status: 'CANCELLED' } });
+      // Tickets already being prepared stay on the kitchen screen: that food and stock are used.
+      const waiting = await tx.kitchenOrderTicket.findMany({ where: { businessId, documentId: orderId, status: { in: ['NEW', 'ACCEPTED'] } } });
+      for (const ticket of waiting) {
+        await tx.kitchenOrderTicket.update({ where: { id: ticket.id }, data: { status: 'CANCELLED' } });
+        await tx.kitchenOrderTicketLine.updateMany({ where: { ticketId: ticket.id }, data: { status: 'CANCELLED' } });
+        await returnConsumed(tx, businessId, 'KitchenTicket', ticket.id, userId);
+      }
+      const otherOpen = await tx.salesDocument.count({ where: { businessId, id: { not: orderId }, status: { in: ['OPEN', 'DRAFT'] }, OR: [...(doc.tableSessionId ? [{ tableSessionId: doc.tableSessionId }] : []), ...(doc.diningTableId ? [{ diningTableId: doc.diningTableId }] : [])] } });
+      const cooking = await tx.kitchenOrderTicket.count({ where: { businessId, documentId: orderId, status: { in: ['PREPARING', 'READY', 'SERVED'] } } });
+      if (!otherOpen && !cooking) {
+        if (doc.tableSessionId) await tx.tableSession.updateMany({ where: { id: doc.tableSessionId, businessId, status: 'OPEN' }, data: { status: 'CLOSED', closedAt: new Date() } });
+        if (doc.diningTableId) await tx.diningTable.updateMany({ where: { id: doc.diningTableId, businessId }, data: { status: 'AVAILABLE' } });
+      }
+      await publishBusinessNotification(tx, { businessId, sourceKey: `cafe-cancel:${orderId}`, kind: 'CAFE', title: 'App order cancelled', message: cooking ? 'A customer cancelled an order that is already being prepared.' : 'A customer cancelled their order.', actionPath: '/restaurant/live-orders' });
+    });
   }
 
   async order(userId: string, id: string) {
@@ -1698,8 +1591,8 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
     });
 
     // 3. Loyalty point calculation
-    const earnRate = program?.isActive ? Number(program.earnPointsPerRupee) : 0;
-    const spendPoints = dto.billAmount && dto.billAmount > 0 ? Math.floor(dto.billAmount * earnRate) : 0;
+    // Spend points are earned from real bills only; a check-in never trusts a customer-typed amount.
+    const spendPoints = 0;
     const config = program?.config && typeof program.config === 'object' && !Array.isArray(program.config) ? program.config as Record<string, unknown> : {};
     const configuredVisitPoints = Number(config.visitBonusPoints ?? 0);
     const visitPoints = !program?.isActive || alreadyVisitedToday ? 0 : Math.max(0, Math.floor(configuredVisitPoints));
@@ -1747,7 +1640,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
           points: totalPointsEarned,
           balanceAfter: wallet.pointsBalance,
           monetaryValue: redemptionVal,
-          sourceType: dto.billAmount ? 'RESTAURANT_BILL' : 'QR_CHECKIN',
+          sourceType: 'QR_CHECKIN',
           sourceId: checkInId,
           idempotencyKey: `checkin:${checkInId}:earn`,
           ...(program?.pointsValidityDays ? { expiresAt: new Date(Date.now() + program.pointsValidityDays * 86400000) } : {}),
@@ -1881,6 +1774,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
     try {
       const where: Prisma.ItemWhereInput = {
         isActive: true,
+        kind: { not: 'RAW_MATERIAL' },
       };
       if (businessId && businessId !== 'all') {
         where.businessId = businessId;
@@ -2372,7 +2266,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
 
   async listKiranaLowStock(businessId?: string) {
     try {
-      const where: Prisma.ItemWhereInput = { isActive: true };
+      const where: Prisma.ItemWhereInput = { isActive: true, kind: { not: 'RAW_MATERIAL' } };
       if (businessId && businessId !== 'kirana-biz-1' && businessId !== 'all') {
         where.businessId = businessId;
       }
@@ -2709,7 +2603,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
     const businessId = String(matched.businessId);
     const code = String(matched.redemptionCode);
     await this.prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT set_config('app.business_id', ${businessId}, true)`;
+      await tx.$executeRaw(tenantScope(businessId));
       const lock = `coupon-claim:${businessId}:${userId}:${code}`;
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lock}, 0))`;
       await resolveCoupon(tx, businessId, code);
@@ -2874,181 +2768,16 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
     return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, Prisma.JsonValue> : {};
   }
 
-  private async readLaneChatState(businessId?: string) {
-    const key = businessId || 'default-business';
-    const redisKey = RedisCacheService.tenantKey(key, 'lane-chat');
-    const cached = await this.cache?.get?.<{ threads: any[]; statuses: any[]; campaigns: any[] }>(redisKey);
-    if (cached && typeof cached === 'object') {
-      return cached;
-    }
-    try {
-      if (businessId) {
-        const branch = await this.prisma.branch.findFirst({
-          where: { businessId, deletedAt: null },
-          orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
-          select: { id: true, metadata: true },
-        });
-        if (branch) {
-          const meta = this.jsonObject(branch.metadata) as Record<string, any>;
-          if (meta.laneChat && typeof meta.laneChat === 'object') {
-            const state = {
-              threads: Array.isArray(meta.laneChat.threads) ? meta.laneChat.threads : [],
-              statuses: Array.isArray(meta.laneChat.statuses) ? meta.laneChat.statuses : [],
-              campaigns: Array.isArray(meta.laneChat.campaigns) ? meta.laneChat.campaigns : [],
-            };
-            await this.cache?.set?.(redisKey, state, 3600);
-            return state;
-          }
-        }
-      }
-    } catch { }
-    return this.laneChatStore.get(key) || { threads: [], statuses: [], campaigns: [] };
-  }
-
-  private async saveLaneChatState(businessId: string | undefined, state: { threads: any[]; statuses: any[]; campaigns: any[] }) {
-    const key = businessId || 'default-business';
-    const redisKey = RedisCacheService.tenantKey(key, 'lane-chat');
-    this.laneChatStore.set(key, state);
-    await this.cache?.set?.(redisKey, state, 3600);
-    await this.cache?.delPattern?.('customer:*:chat-feed');
-    try {
-      if (businessId) {
-        const branch = await this.prisma.branch.findFirst({
-          where: { businessId, deletedAt: null },
-          orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
-          select: { id: true, metadata: true },
-        });
-        if (branch) {
-          const meta = this.jsonObject(branch.metadata) as Record<string, any>;
-          meta.laneChat = {
-            threads: state.threads.slice(0, 200),
-            statuses: state.statuses.slice(0, 100),
-            campaigns: state.campaigns.slice(0, 100),
-          };
-          await this.prisma.branch.update({
-            where: { id: branch.id },
-            data: { metadata: meta as Prisma.InputJsonValue },
-          });
-        }
-      }
-    } catch { }
-  }
-
-  private isChatStatusExpired(status: any, nowMs = Date.now()): boolean {
-    if (!status || typeof status !== 'object') return false;
-    if (status.expiresAt) {
-      const exp = new Date(status.expiresAt).getTime();
-      if (Number.isFinite(exp)) return exp <= nowMs;
-    }
-    if (status.createdAt) {
-      const created = new Date(status.createdAt).getTime();
-      if (Number.isFinite(created)) return created + STATUS_TTL_MS <= nowMs;
-    }
-    return false;
-  }
-
-  private async pruneLaneChatStatuses(
-    businessId: string | undefined,
-    state: { threads: any[]; statuses: any[]; campaigns: any[] },
-    nowMs = Date.now(),
-  ) {
-    const activeStatuses: any[] = [];
-    const expiredStatuses: any[] = [];
-    for (const st of Array.isArray(state.statuses) ? state.statuses : []) {
-      if (this.isChatStatusExpired(st, nowMs)) {
-        expiredStatuses.push(st);
-      } else {
-        activeStatuses.push(st);
-      }
-    }
-    if (expiredStatuses.length > 0) {
-      for (const exp of expiredStatuses) {
-        if (exp?.mediaUrl) {
-          await deleteMediaImage(exp.mediaUrl, 'statuses');
-        }
-      }
-      state.statuses = activeStatuses;
-      await this.saveLaneChatState(businessId, state);
-    }
-    return { activeStatuses, expiredStatuses };
+  /** Deletes statuses past their 24 hours, with their photos. */
+  private async removeExpiredStatuses(now: Date) {
+    const media = await this.lane.removeExpiredStatuses(now);
+    for (const url of media) if (url) await deleteMediaImage(url, 'statuses');
+    return media.length;
   }
 
   async purgeExpiredChatStatuses(nowMs = Date.now()) {
-    let removedStatuses = 0;
-    const activeUrls = new Set<string>();
-    const processedBizKeys = new Set<string>();
-
-    try {
-      const branches = await this.prisma?.branch?.findMany?.({
-        where: { deletedAt: null },
-        select: { id: true, businessId: true, metadata: true },
-        orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
-        take: 500,
-      });
-
-      if (Array.isArray(branches)) {
-        for (const branch of branches) {
-          const meta = this.jsonObject(branch.metadata) as Record<string, any>;
-          const laneChat = meta.laneChat;
-          if (!laneChat || typeof laneChat !== 'object' || !Array.isArray(laneChat.statuses)) continue;
-          const bizKey = branch.businessId || 'default-business';
-          processedBizKeys.add(bizKey);
-
-          const activeStatuses: any[] = [];
-          const expiredStatuses: any[] = [];
-          for (const st of laneChat.statuses) {
-            if (this.isChatStatusExpired(st, nowMs)) {
-              expiredStatuses.push(st);
-            } else {
-              activeStatuses.push(st);
-              if (typeof st?.mediaUrl === 'string' && st.mediaUrl.trim()) {
-                activeUrls.add(st.mediaUrl.trim());
-              }
-            }
-          }
-
-          if (expiredStatuses.length > 0) {
-            removedStatuses += expiredStatuses.length;
-            for (const exp of expiredStatuses) {
-              if (exp?.mediaUrl) {
-                await deleteMediaImage(exp.mediaUrl, 'statuses');
-              }
-            }
-            const nextState = {
-              threads: Array.isArray(laneChat.threads) ? laneChat.threads : [],
-              statuses: activeStatuses,
-              campaigns: Array.isArray(laneChat.campaigns) ? laneChat.campaigns : [],
-            };
-            this.laneChatStore.set(bizKey, nextState);
-            meta.laneChat = {
-              threads: nextState.threads.slice(0, 200),
-              statuses: nextState.statuses.slice(0, 100),
-              campaigns: nextState.campaigns.slice(0, 100),
-            };
-            await this.prisma.branch.update({
-              where: { id: branch.id },
-              data: { metadata: meta as Prisma.InputJsonValue },
-            });
-          }
-        }
-      }
-    } catch { }
-
-    for (const [key, storeState] of this.laneChatStore.entries()) {
-      if (processedBizKeys.has(key)) continue;
-      const { activeStatuses, expiredStatuses } = await this.pruneLaneChatStatuses(
-        key === 'default-business' ? undefined : key,
-        storeState,
-        nowMs,
-      );
-      removedStatuses += expiredStatuses.length;
-      for (const st of activeStatuses) {
-        if (typeof st?.mediaUrl === 'string' && st.mediaUrl.trim()) {
-          activeUrls.add(st.mediaUrl.trim());
-        }
-      }
-    }
-
+    const removedStatuses = await this.removeExpiredStatuses(new Date(nowMs));
+    const activeUrls = new Set((await this.lane.liveStatusMedia()).map((url) => url.trim()));
     const removedOrphanFiles = await purgeExpiredMediaFiles('statuses', STATUS_TTL_MS, activeUrls, nowMs);
     if (removedStatuses > 0) {
       this.chatEvents$.next({ data: { type: 'STATUS_UPDATED' } });
@@ -3056,13 +2785,36 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
     return { removedStatuses, removedOrphanFiles };
   }
 
+  /** The owning business sees everything; a customer sees statuses and only their own conversations. */
+  async getLaneChatFor(principal: AuthPrincipal, businessId?: string) {
+    const overview = await this.getLaneChatOverview(businessId ?? principal.businessId ?? undefined);
+    if (principal.businessId && principal.businessId === (businessId ?? principal.businessId)) return overview;
+    const user = await this.requireUser(principal.userId);
+    const phone = (user.phone || '').replace(/\D/g, '').slice(-10);
+    const mine = (thread: any) => thread.customerId === principal.userId || (phone.length === 10 && String(thread.customerPhone || '').replace(/\D/g, '').slice(-10) === phone);
+    return { threads: (overview.threads as any[]).filter(mine), statuses: overview.statuses, campaigns: [], contacts: [] };
+  }
+
+  /** Public "something changed" signals. Message content is never broadcast. */
+  chatSignals() {
+    return this.chatEvents$.pipe(map(({ data }) => ({ data: { type: data.type, ...(data.businessId ? { businessId: data.businessId } : {}) } })));
+  }
+
+  /** Unread chat messages and reviews still waiting for a reply, for the navbar counts. */
+  async getLaneBadges(businessId: string) {
+    const [chat, vibe] = await Promise.all([this.lane.unreadTotal(businessId), this.lane.unansweredCount(businessId)]);
+    return { chat, vibe };
+  }
+
   async getLaneChatOverview(businessId?: string) {
     if (!businessId) {
       return { threads: [], statuses: [], campaigns: [], contacts: [] };
     }
-    const state = await this.readLaneChatState(businessId);
-    const now = Date.now();
-    const { activeStatuses } = await this.pruneLaneChatStatuses(businessId, state, now);
+    const now = new Date(Date.now());
+    await this.removeExpiredStatuses(now);
+    const [threads, statuses, campaigns] = await Promise.all([
+      this.lane.threadsForBusiness(businessId), this.lane.statuses(now, businessId), this.lane.campaigns(businessId),
+    ]);
     const contacts: Array<{ id: string; name: string; phone: string | null; email: string | null }> = [];
     try {
       const bookings = await this.prisma.hotelBooking.findMany({
@@ -3081,159 +2833,52 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
       }
     } catch { }
     return {
-      threads: state.threads,
-      statuses: activeStatuses,
-      campaigns: state.campaigns,
+      threads,
+      statuses,
+      // Campaigns saved earlier carry invented delivery figures; none of them was sent.
+      campaigns: campaigns.map((campaign) => ({ ...campaign, status: 'NOT_SENT', sentCount: 0, deliveredCount: 0, readCount: 0 })),
       contacts,
     };
   }
 
   async getCustomerChatFeed(customerId?: string, customerPhone?: string) {
-    const now = Date.now();
-    const threads: any[] = [];
-    const statuses: any[] = [];
-    const campaigns: any[] = [];
-    const availableBusinesses: Array<{ id: string; name: string; category: string }> = [];
-    const seenBiz = new Set<string>();
-    const cleanPhone = (customerPhone || '').replace(/\D/g, '');
-
-    try {
-      const branches = await this.prisma.branch.findMany({
+    const now = new Date(Date.now());
+    await this.removeExpiredStatuses(now);
+    const [branches, mine, statuses, campaigns] = await Promise.all([
+      this.prisma.branch.findMany({
         where: { deletedAt: null, business: { status: 'ACTIVE', deletedAt: null } },
-        select: {
-          id: true,
-          businessId: true,
-          metadata: true,
-          business: { select: { id: true, name: true, category: true } },
-        },
+        select: { businessId: true, metadata: true, business: { select: { id: true, name: true, category: true } } },
         orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
-        take: 100,
-      });
-
-      for (const b of branches) {
-        if (b.business && !seenBiz.has(b.business.id)) {
-          seenBiz.add(b.business.id);
-          availableBusinesses.push({
-            id: b.business.id,
-            name: b.business.name,
-            category: b.business.category || 'BUSINESS',
-          });
-        }
-
-        const meta = this.jsonObject(b.metadata) as Record<string, any>;
-        const laneChat = meta.laneChat;
-        if (!laneChat || typeof laneChat !== 'object') continue;
-        const bizName = b.business?.name || 'Business';
-        const businessLogo = typeof meta.logoUrl === 'string' ? meta.logoUrl : null;
-        const photos = Array.isArray(meta.coverPhotos) ? meta.coverPhotos : [];
-        const businessImageUrl = [businessLogo, ...photos, meta.coverUrl, meta.coverPhoto]
-          .find((value) => typeof value === 'string' && value.trim()) ?? null;
-
-        if (Array.isArray(laneChat.statuses)) {
-          const activeBranchStatuses: any[] = [];
-          const expiredBranchStatuses: any[] = [];
-          for (const st of laneChat.statuses) {
-            if (this.isChatStatusExpired(st, now)) {
-              expiredBranchStatuses.push(st);
-            } else {
-              activeBranchStatuses.push(st);
-              statuses.push({
-                ...st,
-                businessId: st.businessId || b.businessId,
-                businessName: st.businessName || bizName,
-                businessLogo: st.businessLogo || businessLogo,
-              });
-            }
-          }
-          if (expiredBranchStatuses.length > 0) {
-            for (const exp of expiredBranchStatuses) {
-              if (exp?.mediaUrl) {
-                await deleteMediaImage(exp.mediaUrl, 'statuses');
-              }
-            }
-            meta.laneChat = {
-              threads: Array.isArray(laneChat.threads) ? laneChat.threads : [],
-              statuses: activeBranchStatuses,
-              campaigns: Array.isArray(laneChat.campaigns) ? laneChat.campaigns : [],
-            };
-            this.laneChatStore.set(b.businessId || 'default-business', meta.laneChat);
-            await this.prisma.branch.update({
-              where: { id: b.id },
-              data: { metadata: meta as Prisma.InputJsonValue },
-            });
-          }
-        }
-
-        if (Array.isArray(laneChat.campaigns)) {
-          for (const camp of laneChat.campaigns) {
-            campaigns.push({
-              ...camp,
-              businessId: camp.businessId || b.businessId,
-              businessName: camp.businessName || bizName,
-            });
-          }
-        }
-
-        if (Array.isArray(laneChat.threads) && (customerId || cleanPhone)) {
-          for (const t of laneChat.threads) {
-            const tPhone = String(t.customerPhone || '').replace(/\D/g, '');
-            const matchesCustomer =
-              (customerId && t.customerId === customerId) ||
-              (cleanPhone && tPhone && tPhone.endsWith(cleanPhone.slice(-10)));
-            if (matchesCustomer) {
-              threads.push({
-                ...t,
-                businessId: t.businessId || b.businessId,
-                businessName: t.businessName || bizName,
-                businessImageUrl,
-                unreadCount_user: (t.messages || []).filter((m: any) => m.sender === 'BUSINESS' && !m.seen).length,
-                type: t.type || ((t.messages || []).some((m: any) => m.type === 'booking_card') ? 'booking' : 'chat'),
-              });
-            }
-          }
-        }
-      }
-    } catch { }
-
-    threads.sort((a, b) => new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime());
-    statuses.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+        take: 5000,
+      }),
+      this.lane.threadsForCustomer(customerId, customerPhone),
+      this.lane.statuses(now),
+      this.lane.campaigns(),
+    ]);
+    const availableBusinesses: Array<{ id: string; name: string; category: string }> = [];
+    const images = new Map<string, string | null>();
+    for (const b of branches) {
+      if (!b.business || images.has(b.business.id)) continue;
+      availableBusinesses.push({ id: b.business.id, name: b.business.name, category: b.business.category || 'BUSINESS' });
+      const meta = this.jsonObject(b.metadata) as Record<string, any>;
+      const photos = Array.isArray(meta.coverPhotos) ? meta.coverPhotos : [];
+      images.set(b.business.id, [meta.logoUrl, ...photos, meta.coverUrl, meta.coverPhoto].find((value) => typeof value === 'string' && value.trim()) ?? null);
+    }
+    const threads = mine.map((thread) => ({
+      ...thread,
+      businessImageUrl: images.get(thread.businessId) ?? null,
+      unreadCount_user: thread.messages.filter((m) => m.sender === 'BUSINESS' && !m.seen).length,
+      type: thread.type || (thread.messages.some((m) => m.type === 'booking_card') ? 'booking' : 'chat'),
+    }));
     return { threads, statuses, campaigns, availableBusinesses };
   }
 
   async getChatThread(threadId: string, businessId?: string) {
-    if (businessId) {
-      const state = await this.readLaneChatState(businessId);
-      const found = state.threads.find((t: any) => t.id === threadId);
-      if (found) return { thread: found };
+    const thread = await this.lane.thread(threadId);
+    if (!thread || (businessId && thread.businessId !== businessId)) {
+      throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Chat thread not found', HttpStatus.NOT_FOUND);
     }
-    try {
-      const branches = await this.prisma.branch.findMany({
-        where: { deletedAt: null },
-        select: { businessId: true, metadata: true, business: { select: { name: true } } },
-        take: 100,
-      });
-      for (const b of branches) {
-        const meta = this.jsonObject(b.metadata) as Record<string, any>;
-        const list = meta?.laneChat?.threads;
-        if (Array.isArray(list)) {
-          const found = list.find((t: any) => t.id === threadId);
-          if (found) {
-            return {
-              thread: {
-                ...found,
-                businessId: found.businessId || b.businessId,
-                businessName: found.businessName || b.business?.name || 'Business',
-              },
-            };
-          }
-        }
-      }
-    } catch { }
-    for (const [, st] of this.laneChatStore.entries()) {
-      const found = st.threads.find((t: any) => t.id === threadId);
-      if (found) return { thread: found };
-    }
-    throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Chat thread not found', HttpStatus.NOT_FOUND);
+    return { thread };
   }
 
   async authorizeChatThread(threadId: string, principal: AuthPrincipal) {
@@ -3254,105 +2899,69 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
   }
 
   async createOrOpenChatThread(dto: { businessId?: string; customerId?: string; customerName: string; customerPhone?: string; channel?: string; initialMessage?: string; sender?: 'BUSINESS' | 'CUSTOMER'; senderName?: string }) {
-    const state = await this.readLaneChatState(dto.businessId);
+    const businessId = dto.businessId;
+    if (!businessId) throw new BadRequestException('Choose a business to chat with');
     const cleanName = (dto.customerName || 'Guest').trim();
     const cleanPhone = (dto.customerPhone || '').trim();
-    let businessName = 'Business';
-    try {
-      if (dto.businessId) {
-        const biz = await this.prisma.business.findUnique({ where: { id: dto.businessId }, select: { name: true } });
-        if (biz?.name) businessName = biz.name;
-      }
-    } catch { }
 
-    let thread = state.threads.find((t: any) =>
-      (dto.customerId && t.customerId && t.customerId === dto.customerId) ||
-      (cleanPhone && t.customerPhone && t.customerPhone === cleanPhone) ||
-      (!cleanPhone && !dto.customerId && t.customerName.toLowerCase() === cleanName.toLowerCase()),
-    );
-
-    const nowIso = new Date().toISOString();
-    if (!thread) {
-      thread = {
-        id: `chat-${Date.now()}`,
-        businessId: dto.businessId || 'default-business',
-        businessName,
-        customerId: dto.customerId || null,
-        customerName: cleanName,
-        customerPhone: cleanPhone || null,
-        channel: dto.channel || 'LANE_CHAT',
-        unreadCount: 0,
-        lastMessage: '',
-        updatedAt: nowIso,
-        messages: [],
-      };
-      state.threads.unshift(thread);
-    } else if (dto.customerId && !thread.customerId) {
-      thread.customerId = dto.customerId;
+    let threadId = await this.lane.findThread(businessId, { customerId: dto.customerId, phone: cleanPhone || undefined, name: cleanName });
+    if (!threadId) {
+      threadId = `chat-${uuidv7()}`;
+      await this.lane.createThread({ id: threadId, businessId, customerId: dto.customerId || null, customerName: cleanName, customerPhone: cleanPhone || null, channel: dto.channel || 'LANE_CHAT' });
+    } else if (dto.customerId) {
+      await this.lane.claimThread(threadId, dto.customerId);
     }
 
-    if (dto.initialMessage?.trim()) {
-      const msg = {
-        id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    const text = dto.initialMessage?.trim();
+    if (text) {
+      const business = await this.prisma.business.findUnique({ where: { id: businessId }, select: { name: true } });
+      await this.lane.addMessage(threadId, businessId, {
+        id: `msg-${uuidv7()}`,
         sender: dto.sender || 'BUSINESS',
-        senderName: dto.senderName || (dto.sender === 'CUSTOMER' ? cleanName : businessName),
-        text: dto.initialMessage.trim(),
-        createdAt: nowIso,
-      };
-      thread.messages = [...(thread.messages || []), msg];
-      thread.lastMessage = msg.text;
-      thread.updatedAt = nowIso;
+        senderName: dto.senderName || (dto.sender === 'CUSTOMER' ? cleanName : business?.name || 'Business'),
+        text: text.slice(0, 5000), type: 'text', metadata: {},
+        createdAt: new Date().toISOString(), seen: false, seenAt: null,
+      });
     }
 
-    await this.saveLaneChatState(dto.businessId, state);
-    this.chatEvents$.next({
-      data: {
-        type: 'THREAD_UPDATED',
-        ...(dto.businessId ? { businessId: dto.businessId } : {}),
-        threadId: String(thread.id),
-      },
-    });
-    return { success: true, thread };
+    const thread = await this.lane.thread(threadId);
+    await this.chatChanged();
+    this.chatEvents$.next({ data: { type: 'THREAD_UPDATED', businessId, threadId } });
+    return { success: true, thread: thread! };
+  }
+
+  private async chatChanged() {
+    await this.cache?.delPattern?.('customer:*:chat-feed');
   }
 
   async sendChatMessage(threadId: string, dto: { businessId?: string; text: string; sender?: 'BUSINESS' | 'CUSTOMER'; senderName?: string; type?: string; metadata?: Record<string, unknown> }) {
-    let targetBizId = dto.businessId;
-    if (!targetBizId) {
-      const found = await this.getChatThread(threadId);
-      targetBizId = found.thread?.businessId;
-    }
-    const state = await this.readLaneChatState(targetBizId);
-    const thread = state.threads.find((t: any) => t.id === threadId);
-    if (!thread) {
+    const existing = await this.lane.thread(threadId);
+    if (!existing || (dto.businessId && existing.businessId !== dto.businessId)) {
       throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Chat thread not found', HttpStatus.NOT_FOUND);
     }
+    const targetBizId = existing.businessId;
     const type = dto.type || 'text';
     if (!['text', 'image', 'booking_card', 'campaign_card', 'status_update'].includes(type)) throw new BadRequestException('Unsupported message type');
     if (type === 'text' && !dto.text?.trim()) throw new BadRequestException('Message cannot be empty');
     if (type === 'image' && !(typeof dto.metadata?.imageUrl === 'string' && (dto.metadata.imageUrl.startsWith('/uploads/chat/') || dto.metadata.imageUrl.startsWith('https://')))) throw new BadRequestException('Upload an image before sending');
-    const nowIso = new Date().toISOString();
     const msg = {
-      id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      id: `msg-${uuidv7()}`,
       sender: dto.sender || 'BUSINESS',
-      senderName: dto.senderName || (dto.sender === 'CUSTOMER' ? thread.customerName : 'Business Team'),
+      senderName: dto.senderName || (dto.sender === 'CUSTOMER' ? existing.customerName : 'Business Team'),
       text: (dto.text || '').trim().slice(0, 5000),
       type,
       metadata: dto.metadata || {},
-      createdAt: nowIso,
+      createdAt: new Date().toISOString(),
       seen: false,
       seenAt: null as string | null,
     };
-    thread.messages = [...(thread.messages || []), msg];
-    thread.lastMessage = msg.text || (type === 'image' ? 'Photo' : 'Booking update');
-    if (type === 'booking_card') thread.type = 'booking';
-    thread.updatedAt = nowIso;
-    thread.unreadCount = dto.sender === 'CUSTOMER' ? (thread.unreadCount || 0) + 1 : 0;
-    state.threads = [thread, ...state.threads.filter((t: any) => t.id !== threadId)];
-    await this.saveLaneChatState(targetBizId, state);
+    await this.lane.addMessage(threadId, targetBizId, msg);
+    const thread = (await this.lane.thread(threadId))!;
+    await this.chatChanged();
     this.chatEvents$.next({
       data: {
         type: 'MESSAGE_CREATED',
-        ...(targetBizId ? { businessId: targetBizId } : {}),
+        businessId: targetBizId,
         threadId,
         payload: msg,
       },
@@ -3374,66 +2983,31 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
   }
 
   async markChatThreadSeen(threadId: string, dto: { businessId?: string; reader?: 'BUSINESS' | 'CUSTOMER' }) {
-    let targetBizId = dto?.businessId;
-    if (!targetBizId) {
-      try {
-        const branches = await this.prisma.branch.findMany({
-          where: { deletedAt: null },
-          select: { businessId: true, metadata: true },
-          take: 100,
-        });
-        for (const b of branches) {
-          const meta = this.jsonObject(b.metadata) as Record<string, any>;
-          if (Array.isArray(meta?.laneChat?.threads) && meta.laneChat.threads.some((t: any) => t.id === threadId)) {
-            targetBizId = b.businessId;
-            break;
-          }
-        }
-      } catch { }
-    }
-
-    const state = await this.readLaneChatState(targetBizId);
-    const thread = state.threads.find((t: any) => t.id === threadId);
-    if (!thread) {
+    const existing = await this.lane.thread(threadId);
+    if (!existing || (dto?.businessId && existing.businessId !== dto.businessId)) {
       return { success: false, updated: 0 };
     }
 
     const reader = dto?.reader === 'CUSTOMER' ? 'CUSTOMER' : 'BUSINESS';
-    const targetSender = reader === 'CUSTOMER' ? 'BUSINESS' : 'CUSTOMER';
-    const nowIso = new Date().toISOString();
-    let updated = 0;
-
-    thread.messages = (thread.messages || []).map((m: any) => {
-      if (m.sender === targetSender && !m.seen) {
-        updated += 1;
-        return { ...m, seen: true, seenAt: nowIso };
-      }
-      return m;
-    });
-
-    if (reader === 'BUSINESS' && (thread.unreadCount || 0) > 0) {
-      thread.unreadCount = 0;
-      updated += 1;
-    }
-
+    const updated = await this.lane.markSeen(threadId, reader);
+    let thread = existing;
     if (updated > 0) {
-      await this.saveLaneChatState(targetBizId, state);
-      this.chatEvents$.next({
-        data: {
-          type: 'THREAD_SEEN',
-          ...(targetBizId ? { businessId: targetBizId } : {}),
-          threadId,
-          payload: { reader },
-        },
-      });
+      thread = (await this.lane.thread(threadId))!;
+      await this.chatChanged();
+      this.chatEvents$.next({ data: { type: 'THREAD_SEEN', businessId: existing.businessId, threadId, payload: { reader } } });
     }
 
     return { success: true, updated, thread };
   }
 
   async createChatStatus(dto: { businessId?: string; title: string; caption: string; mediaUrl?: string; bgColor?: string; category?: string }) {
-    const state = await this.readLaneChatState(dto.businessId);
-    await this.pruneLaneChatStatuses(dto.businessId, state);
+    const businessId = dto.businessId?.trim();
+    if (!businessId) throw new BadRequestException('A business is needed to post a status');
+    await this.removeExpiredStatuses(new Date(Date.now()));
+    const media = dto.mediaUrl?.trim();
+    if (media?.startsWith('/uploads/') && await this.lane.mediaUsedByAnotherBusiness(media, businessId)) {
+      throw new BadRequestException('Upload your own photo for this status');
+    }
     let businessName = 'Business';
     try {
       if (dto.businessId) {
@@ -3444,8 +3018,8 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
     const now = new Date();
     const expiresAt = new Date(now.getTime() + STATUS_TTL_MS).toISOString();
     const statusItem = {
-      id: `status-${Date.now()}`,
-      businessId: dto.businessId || 'default-business',
+      id: `status-${uuidv7()}`,
+      businessId,
       businessName,
       title: (dto.title || 'Update').trim(),
       caption: (dto.caption || '').trim(),
@@ -3457,8 +3031,8 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
       expiresAt,
       active: true,
     };
-    state.statuses.unshift(statusItem);
-    await this.saveLaneChatState(dto.businessId, state);
+    await this.lane.addStatus(businessId, statusItem as ChatStatus);
+    await this.chatChanged();
     this.chatEvents$.next({
       data: {
         type: 'STATUS_UPDATED',
@@ -3498,7 +3072,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
         const recipientIds = Array.from(
           new Set([
             ...wallets.map((w) => w.customerId),
-            ...(state.threads || []).map((t: any) => String(t.customerId || '')).filter(Boolean),
+            ...await this.lane.threadCustomerIds(targetBizId),
           ]),
         );
         if (recipientIds.length > 0) {
@@ -3528,28 +3102,19 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
   }
 
   async deleteChatThread(threadId: string, businessId?: string) {
-    const state = await this.readLaneChatState(businessId);
-    const before = state.threads.length;
-    state.threads = state.threads.filter((t: any) => t.id !== threadId);
-    if (state.threads.length !== before) {
-      await this.saveLaneChatState(businessId, state);
-      this.chatEvents$.next({
-        data: { type: 'THREAD_DELETED', threadId, ...(businessId ? { businessId } : {}) },
-      });
+    if (businessId && await this.lane.deleteThread(threadId, businessId)) {
+      await this.chatChanged();
+      this.chatEvents$.next({ data: { type: 'THREAD_DELETED', threadId, businessId } });
     }
     return { success: true, deletedId: threadId };
   }
 
   async deleteChatStatus(id: string, businessId?: string) {
-    const state = await this.readLaneChatState(businessId);
-    const removed = state.statuses.filter((s: any) => s.id === id);
-    state.statuses = state.statuses.filter((s: any) => s.id !== id);
-    await this.saveLaneChatState(businessId, state);
-    for (const item of removed) {
-      if (item?.mediaUrl) {
-        await deleteMediaImage(item.mediaUrl, 'statuses');
-      }
+    const removed = businessId ? await this.lane.removeStatus(id, businessId) : [];
+    for (const media of removed) {
+      if (media) await deleteMediaImage(media, 'statuses');
     }
+    await this.chatChanged();
     this.chatEvents$.next({
       data: { type: 'STATUS_UPDATED', ...(businessId ? { businessId } : {}) },
     });
@@ -3557,8 +3122,9 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
   }
 
   async runChatCampaign(dto: { businessId?: string; name: string; audienceSegment: string; channel?: string; message: string; offerCode?: string }) {
-    const state = await this.readLaneChatState(dto.businessId);
-    let customerCount = state.threads.length;
+    const businessId = dto.businessId;
+    if (!businessId) throw new BadRequestException('A business is needed to save a campaign');
+    let customerCount = await this.lane.threadCount(businessId);
     try {
       if (dto.businessId) {
         const bookingCount = await this.prisma.hotelBooking.count({ where: { businessId: dto.businessId } });
@@ -3570,23 +3136,23 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
       : Math.max(0, Math.round(customerCount * (dto.audienceSegment === 'VIP' ? 0.35 : 0.6)));
 
     const campaign = {
-      id: `camp-${Date.now()}`,
-      businessId: dto.businessId || 'default-business',
+      id: `camp-${uuidv7()}`,
+      businessId,
       name: (dto.name || 'Customer Campaign').trim(),
       audienceSegment: dto.audienceSegment || 'ALL',
       audienceCount,
       channel: dto.channel || 'LANE_CHAT',
       message: (dto.message || '').trim(),
       offerCode: dto.offerCode?.trim() || null,
-      status: 'SENT',
-      sentCount: audienceCount,
-      deliveredCount: audienceCount,
+      // No sending provider is connected yet, so nothing may claim to have been delivered.
+      status: 'NOT_SENT',
+      sentCount: 0,
+      deliveredCount: 0,
       readCount: 0,
       createdAt: new Date().toISOString(),
     };
-    state.campaigns.unshift(campaign);
-    await this.saveLaneChatState(dto.businessId, state);
-    return { success: true, campaign };
+    await this.lane.addCampaign(businessId, campaign);
+    return { success: true, campaign, message: 'Saved as a draft. Sending is not available yet, so no customer received it.' };
   }
 
   async getPlaceProfile(businessId?: string, branchId?: string, userId?: string) {
@@ -3831,24 +3397,12 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
     const resolvedLat = rawLat ?? (fallbackSeed ? Number(((isPuriFallback ? 19.8135 : 20.2961) + (((Math.abs(fallbackSeed.charCodeAt(0) * 31) % 100) - 50) * 0.0004)).toFixed(6)) : null);
     const resolvedLng = rawLng ?? (fallbackSeed ? Number(((isPuriFallback ? 85.8312 : 85.8245) + (((Math.abs(fallbackSeed.charCodeAt(fallbackSeed.length - 1) * 31) % 100) - 50) * 0.0004)).toFixed(6)) : null);
 
-    let ownerPhone = '';
-    if (!(meta.phone || branch?.phone || hotelProperty?.contactPhone) && targetBizId) {
-      try {
-        const owner = await this.prisma.membership.findFirst({
-          where: { businessId: targetBizId, isActive: true, deletedAt: null, user: { phone: { not: null } } },
-          orderBy: { createdAt: 'asc' },
-          select: { user: { select: { phone: true } } },
-        });
-        ownerPhone = owner?.user?.phone || '';
-      } catch { }
-    }
-
     return {
       businessId: targetBizId || '',
       branchId: branch?.id || '',
       businessName: branch?.business?.name || hotelProperty?.name || branch?.name || '',
       category: branch?.business?.category || (hotelProperty ? 'HOTEL' : 'BUSINESS'),
-      phone: String(meta.phone || branch?.phone || hotelProperty?.contactPhone || ownerPhone || '').trim(),
+      phone: String(meta.phone || branch?.phone || hotelProperty?.contactPhone || '').trim(),
       address: addressParts.join(', '),
       latitude: resolvedLat,
       longitude: resolvedLng,

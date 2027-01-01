@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { ArrowDownToLine, CalendarDays, ChevronLeft, ChevronRight, IndianRupee, BedDouble, Receipt, RefreshCw, TrendingUp } from 'lucide-react';
+import { ArrowDownToLine, CalendarDays, ChevronLeft, ChevronRight, IndianRupee, BedDouble, ReceiptIndianRupee as Receipt, RefreshCw, TrendingUp } from 'lucide-react';
 import { apiClient } from '@/shared/api/client';
 import { hotelApi } from '../api/hotelApi';
 import { safeErrorMessage } from '@/core/api/apiError';

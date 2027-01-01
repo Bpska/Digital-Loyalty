@@ -1,5 +1,7 @@
 import { CategoryDto } from './dto/category.dto';
-import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
+import { withStoredPhotos } from './menu-photos';
+import { MenuHighlightDto } from './dto/menu-details.dto';
+import { ForbiddenException, Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { ItemKind } from '@prisma/client';
 import { CurrentPrincipal } from '../../common/auth/current-principal.decorator';
@@ -74,23 +76,31 @@ export class CatalogueController {
   @Post('setup/retail')
   @RequirePermission('settings:manage')
   provision(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: ProvisionRetailDto) {
+    // Business-wide setup (tax profile included) is not a staff-panel action.
+    if (p.staffPanel) throw new ForbiddenException('Only the owner or a manager can run business setup.');
     return this.service.provisionRetail(p.businessId!, dto);
   }
 
   @Post('items')
   @RequirePermission('inventory:create')
-  create(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: CreateItemDto) {
-    return this.service.create(p.businessId!, dto);
+  async create(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: CreateItemDto) {
+    return this.service.create(p.businessId!, await withStoredPhotos(dto));
   }
 
   @Put('items/:id')
   @RequirePermission('catalogue:manage')
-  update(
+  async update(
     @CurrentPrincipal() p: AuthPrincipal,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateItemDto,
   ) {
-    return this.service.update(p.businessId!, id, dto);
+    return this.service.update(p.businessId!, id, await withStoredPhotos(dto));
+  }
+
+  @Put('items/:id/menu-highlight')
+  @RequirePermission('catalogue:manage')
+  menuHighlight(@CurrentPrincipal() p: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string, @Body() dto: MenuHighlightDto) {
+    return this.service.setMenuHighlight(p.businessId!, id, dto.highlight);
   }
 
   @Delete('items/:id')

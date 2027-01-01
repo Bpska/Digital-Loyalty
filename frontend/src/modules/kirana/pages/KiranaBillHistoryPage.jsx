@@ -22,7 +22,7 @@ import {
   RefreshCw,
   Zap,
   Smartphone,
-  Receipt,
+  ReceiptIndianRupee as Receipt,
   Tag,
   X,
   Percent,

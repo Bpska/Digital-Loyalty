@@ -10,7 +10,7 @@ import {
   CheckCircle2,
   Printer,
   Send,
-  DollarSign,
+  IndianRupee as DollarSign,
   User,
   Phone,
   BedDouble,

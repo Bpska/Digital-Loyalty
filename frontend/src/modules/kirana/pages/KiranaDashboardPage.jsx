@@ -19,7 +19,7 @@ import {
   ShoppingBag,
   Calendar,
   TrendingUp,
-  Receipt,
+  ReceiptIndianRupee as Receipt,
   FileText,
   Printer,
   Download,

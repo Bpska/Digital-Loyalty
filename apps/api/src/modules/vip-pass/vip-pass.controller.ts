@@ -30,6 +30,12 @@ export class BusinessVipPassController {
     return this.service.upsertConfig(p.businessId!, dto);
   }
 
+  @Get('summary')
+  @RequirePermission('reports:view')
+  summary(@CurrentPrincipal() p: AuthPrincipal) {
+    return this.service.summary(p.businessId!);
+  }
+
   @Get('passes')
   @RequirePermission('billing:read')
   listPasses(

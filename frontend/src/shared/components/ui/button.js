@@ -12,10 +12,10 @@ const buttonVariants = cva(
         destructive:
           "bg-danger text-white hover:bg-danger/90 shadow-sm",
         outline:
-          "border border-primary text-primary bg-surface hover:bg-primary-container",
+          "border border-primary text-primary bg-surface hover:bg-primary-container disabled:bg-surface disabled:text-slate-500 disabled:border-slate-300",
         secondary:
-          "bg-surface text-text-primary border border-border hover:bg-canvas",
-        ghost: "text-text-secondary hover:bg-canvas hover:text-text-primary",
+          "bg-surface text-text-primary border border-border hover:bg-canvas disabled:bg-surface disabled:text-slate-500",
+        ghost: "text-text-secondary hover:bg-canvas hover:text-text-primary disabled:bg-transparent disabled:text-slate-400",
         link: "text-primary underline-offset-4 hover:underline",
         glass: "bg-surface/80 backdrop-blur-md text-text-primary border border-border hover:bg-canvas shadow-xs",
       },

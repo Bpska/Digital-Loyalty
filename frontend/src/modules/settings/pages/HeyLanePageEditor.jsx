@@ -19,12 +19,13 @@
  */
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useFormGuard } from '@/shared/hooks/useUnsavedWarning';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Camera, MapPin, Clock, Phone, MessageSquare,
   Plus, Trash2, Save, CheckCircle2, AlertCircle, Eye, EyeOff,
   Globe, Instagram, Facebook, Loader2, Upload, X, ChevronDown,
-  Image, Star, Receipt, Building2, Sparkles, GripVertical, LogIn, Lock
+  Image, Star, ReceiptIndianRupee as Receipt, Building2, Sparkles, GripVertical, LogIn, Lock
 } from 'lucide-react';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import { Card, CardHeader, CardTitle, CardContent } from '@/shared/components/ui/card';
@@ -47,7 +48,7 @@ import { hotelProfileSource } from '../utils/hotelProfileSource';
 import BusinessLocationPicker from '../components/BusinessLocationPicker';
 import StorefrontAppPreview from '../components/StorefrontAppPreview';
 import { branchProfilePatch, profileValidationMessage } from '../utils/branchProfilePatch';
-import { sanitizeBasicPhoneInput, validateBasicPhone } from '@/shared/utils/validation';
+import { sanitizeBasicPhoneInput } from '@/shared/utils/validation';
 import {
   FACILITY_ICON_OPTIONS,
   getFacilityIconComponent,
@@ -57,6 +58,7 @@ import {
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
+const CAFE_PHOTO_LIMIT = 20;
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const SOCIAL_PLATFORM_OPTIONS = [
   'YouTube',
@@ -315,6 +317,14 @@ const resolveAdminImg = (url) => (url ? getImageUrl(url) : '');
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
+/** "+91XXXXXXXXXX" or "91XXXXXXXXXX" shown as the 10 digits. */
+const localMobile = (value) => {
+  const digits = String(value || '').replace(/\D/g, '');
+  return digits.length === 12 && digits.startsWith('91') ? digits.slice(2) : digits;
+};
+const mobileError = (value) => (value && !/^[6-9]\d{9}$/.test(value) ? 'Enter a 10-digit mobile number starting with 6, 7, 8 or 9.' : '');
+const pinError = (value) => (value && !/^[1-9]\d{5}$/.test(value) ? 'Enter a 6-digit PIN code.' : '');
+
 function SectionLabel({ icon: Icon, children, color = 'orange' }) {
   const colorMap = {
     orange: 'text-orange-500',
@@ -340,7 +350,7 @@ function FieldLabel({ children, hint }) {
   );
 }
 
-function PhotoCard({ url, onRemove, index }) {
+function PhotoCard({ url, onRemove, index, highlighted, onToggleHighlight }) {
   const [loaded, setLoaded] = useState(false);
   return (
     <div className="relative group rounded-xl overflow-hidden border border-slate-200 bg-slate-50 aspect-video flex items-center justify-center">
@@ -349,6 +359,7 @@ function PhotoCard({ url, onRemove, index }) {
           <img
             src={resolveAdminImg(url)}
             alt={`Business photo ${index + 1}`}
+            draggable={false}
             className="w-full h-full object-cover"
             onLoad={() => setLoaded(true)}
             onError={() => setLoaded(false)}
@@ -366,6 +377,16 @@ function PhotoCard({ url, onRemove, index }) {
               <Trash2 className="w-4 h-4" />
             </button>
           </div>
+          {onToggleHighlight && (
+            <button
+              type="button"
+              onClick={onToggleHighlight}
+              aria-pressed={highlighted}
+              className={`absolute bottom-2 right-2 z-10 rounded-full px-2.5 py-1 text-[10px] font-bold shadow ${highlighted ? 'bg-purple-600 text-white' : 'bg-white/95 text-slate-700'}`}
+            >
+              {highlighted ? '★ Highlighted' : '☆ Highlight'}
+            </button>
+          )}
           {index === 0 && (
             <span className="absolute top-2 left-2 bg-slate-900/70 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
               Cover
@@ -384,6 +405,7 @@ function PhotoCard({ url, onRemove, index }) {
 
 export default function HeyLanePageEditor() {
   const [form, setForm] = useState(emptyState());
+  const formGuard = useFormGuard();
   const [branchId, setBranchId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -487,7 +509,7 @@ export default function HeyLanePageEditor() {
     window.addEventListener('auth:session-expired', onExpired);
     const onHighlightsChanged = (e) => {
       if (Array.isArray(e?.detail?.highlightPhotos)) {
-        setForm((f) => ({ ...f, highlightPhotos: e.detail.highlightPhotos }));
+        setForm((f) => ({ ...f, highlightPhotos: e.detail.highlightPhotos, ...(isFoodDiningCategory(registeredCategory) ? { coverPhotos: [...new Set([...f.coverPhotos, ...e.detail.highlightPhotos])] } : {}) }));
       }
     };
     window.addEventListener('branch_highlights_changed', onHighlightsChanged);
@@ -537,12 +559,12 @@ export default function HeyLanePageEditor() {
             getFoodPanelBrand(nextCat).defaultBusinessName;
           const loadedForm = {
             name: resolvedCafeName,
-            phone: primary.phone || user?.phone || '',
+            phone: localMobile(primary.phone || user?.phone),
             addressLine1: primary.addressLine1 || '',
             addressLine2: primary.addressLine2 || '',
             city: primary.city || '',
             state: primary.state || '',
-            postalCode: primary.postalCode || '',
+            postalCode: primary.postalCode === '000000' ? '' : primary.postalCode || '',
             latitude: primary.latitude?.toString() || '',
             longitude: primary.longitude?.toString() || '',
             tagline: meta.tagline || '',
@@ -575,6 +597,7 @@ export default function HeyLanePageEditor() {
               ? meta.facilityIcons
               : {},
           };
+          if (isFoodDiningCategory(nextCat)) loadedForm.coverPhotos = [...new Set([...loadedForm.coverPhotos, ...loadedForm.highlightPhotos])];
           initialFormRef.current = loadedForm;
           setForm(loadedForm);
         } else {
@@ -583,7 +606,7 @@ export default function HeyLanePageEditor() {
           setForm((f) => ({
             ...f,
             name: user?.business?.name || '',
-            phone: user?.phone || '',
+            phone: localMobile(user?.phone),
             coverPhotos: []
           }));
         }
@@ -610,8 +633,35 @@ export default function HeyLanePageEditor() {
 
 
 
+  const cafeGallery = isFoodDiningCategory(registeredCategory);
+  const photoLimit = cafeGallery ? CAFE_PHOTO_LIMIT : 10;
+  // Cafe highlights are a subset of the gallery, so a photo marked twice counts once.
+  const photoCount = cafeGallery ? new Set([...form.coverPhotos, ...(form.highlightPhotos || [])]).size : form.coverPhotos.length;
+
+  const toggleHighlight = (url) => setForm(f => {
+    formGuard.mark();
+    const current = f.highlightPhotos || [];
+    const next = current.includes(url) ? current.filter(item => item !== url) : [...current, url];
+    return { ...f, highlightPhotos: f.coverPhotos.filter(item => next.includes(item)) };
+  });
+
+  const [draggedPhoto, setDraggedPhoto] = useState(null);
+  // Highlights follow the order of the photos, so reordering here reorders them in the app too.
+  const movePhoto = (from, to) => setForm(f => {
+    formGuard.mark();
+    if (from === to || from < 0 || to < 0 || from >= f.coverPhotos.length || to >= f.coverPhotos.length) return f;
+    const coverPhotos = [...f.coverPhotos];
+    coverPhotos.splice(to, 0, ...coverPhotos.splice(from, 1));
+    return { ...f, coverPhotos, ...(cafeGallery ? { highlightPhotos: coverPhotos.filter(url => (f.highlightPhotos || []).includes(url)) } : {}) };
+  });
+
   const removePhoto = (idx) => {
-    setForm(f => ({ ...f, coverPhotos: f.coverPhotos.filter((_, i) => i !== idx) }));
+    formGuard.mark();
+    setForm(f => ({
+      ...f,
+      coverPhotos: f.coverPhotos.filter((_, i) => i !== idx),
+      ...(cafeGallery ? { highlightPhotos: (f.highlightPhotos || []).filter(url => url !== f.coverPhotos[idx]) } : {}),
+    }));
     setPendingHeroDelete(null);
   };
 
@@ -662,16 +712,18 @@ export default function HeyLanePageEditor() {
   const handleFilePick = async (e) => {
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
+    const room = Math.max(0, photoLimit - photoCount);
     setUploadingMedia(true);
     try {
-      for (const file of files) {
+      for (const file of files.slice(0, room)) {
         const optimizedUrl = await compressImage(file);
         if (optimizedUrl) {
           const serverUrl = await uploadMediaDataUrl(optimizedUrl);
           setForm((f) => ({ ...f, coverPhotos: [...f.coverPhotos, serverUrl] }));
         }
       }
-      showToast('success', 'Photo uploaded! Click Save Changes to publish.');
+      if (files.length > room) showToast('error', `You can keep up to ${photoLimit} photos. ${files.length - room} not added.`);
+      else showToast('success', 'Photo uploaded! Click Save Changes to publish.');
     } catch (err) {
       showToast('error', safeErrorMessage(err, 'Failed to upload image.'));
     } finally {
@@ -766,13 +818,8 @@ export default function HeyLanePageEditor() {
 
   const handleSave = async () => {
     if (activeSection === 'tax') { await taxSettingsRef.current?.save(); return; }
-    if (form.phone?.trim()) {
-      const phoneErr = validateBasicPhone(form.phone, 'Business phone number', { required: false, allowCountryPrefix: true });
-      if (phoneErr) { showToast('error', phoneErr); setActiveSection('identity'); return; }
-    }
-    if (form.postalCode?.trim() && !/^\d{4,10}$/.test(form.postalCode.trim())) {
-      showToast('error', 'Postal code must contain 4 to 10 numeric digits.'); setActiveSection('identity'); return;
-    }
+    const contactError = mobileError(form.phone?.trim()) || pinError(form.postalCode?.trim());
+    if (contactError) { showToast('error', contactError); setActiveSection('identity'); return; }
     if (form.hotelContactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.hotelContactEmail.trim())) {
       showToast('error', 'Enter a valid hotel contact email.'); setActiveSection('identity'); return;
     }
@@ -913,6 +960,7 @@ export default function HeyLanePageEditor() {
           },
         }),
       );
+      formGuard.saved();
       showToast('success', 'Your HeyLane page has been updated! Changes will appear in the app.');
     } catch (err) {
       const status = err?.statusCode || err?.response?.status || err?.status;
@@ -940,7 +988,7 @@ export default function HeyLanePageEditor() {
   }
 
   return (
-    <div className="cafe-discovery-page min-h-screen bg-slate-50/60 pb-24">
+    <div className="cafe-discovery-page min-h-screen bg-slate-50/60 pb-24" onChange={formGuard.onChange}>
       <PageHeader
         title="My Business Profile"
         description="Everything customers see when they tap your business in the HeyLane app"
@@ -1171,26 +1219,30 @@ export default function HeyLanePageEditor() {
                       <FieldLabel>Postal / PIN Code</FieldLabel>
                       <Input
                         value={form.postalCode}
-                        maxLength={10}
+                        maxLength={6}
                         inputMode="numeric"
-                        onChange={(e) => set('postalCode', e.target.value.replace(/\D/g, '').slice(0, 10))}
-                        placeholder="Enter your PIN / postal code"
+                        aria-invalid={Boolean(pinError(form.postalCode))}
+                        onChange={(e) => set('postalCode', e.target.value.replace(/\D/g, '').slice(0, 6))}
+                        placeholder="6-digit PIN code"
                       />
+                      {pinError(form.postalCode) && <p role="alert" className="mt-1 text-xs font-semibold text-rose-600">{pinError(form.postalCode)}</p>}
                     </div>
                     <div>
                       <FieldLabel>Business Phone Number</FieldLabel>
                       <Input
                         type="tel"
                         inputMode="numeric"
-                        maxLength={11}
                         value={form.phone}
-                        onChange={(e) => set('phone', sanitizeBasicPhoneInput(e.target.value, 11))}
-                        placeholder="Enter 10 or 11-digit phone number"
+                        aria-invalid={Boolean(mobileError(form.phone))}
+                        onChange={(e) => set('phone', sanitizeBasicPhoneInput(e.target.value, 10))}
+                        placeholder="10-digit mobile number"
                       />
+                      {mobileError(form.phone) && <p role="alert" className="mt-1 text-xs font-semibold text-rose-600">{mobileError(form.phone)}</p>}
                     </div>
                   </div>
 
                   <BusinessLocationPicker latitude={form.latitude} longitude={form.longitude} address={[form.addressLine1, form.city, form.state].filter(Boolean).join(', ')} onChange={updateLocation} />
+                  {isFoodDiningCategory(registeredCategory) && <Link to="/restaurant/lane-map" className="inline-block text-xs font-semibold underline">Or place the pin on a satellite map</Link>}
                 </div>
               </CardContent>
             </Card>
@@ -1204,18 +1256,26 @@ export default function HeyLanePageEditor() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <p className="text-xs text-slate-500">
-                  Upload cover photos and highlight photos directly from your device below.
+                  {cafeGallery ? `Upload up to ${photoLimit} photos, then tap ☆ Highlight on the ones to feature in your profile highlights.` : 'Upload cover photos and highlight photos directly from your device below.'}
                 </p>
 
                 <section aria-label="Cover photos" className="space-y-3">
-                  <FieldLabel hint="(up to 10 photos)">{isHotelStayCategory(registeredCategory) ? 'Hotel Hero Photos' : 'Cover Photos'} ({form.coverPhotos.length}/10)</FieldLabel>
-                  <p className="text-xs text-slate-500">The first photo is the cover shown in the app. Use the arrows to reorder your cover photos.</p>
+                  <FieldLabel hint={`(up to ${photoLimit} photos)`}>{isHotelStayCategory(registeredCategory) ? 'Hotel Hero Photos' : cafeGallery ? 'Your Photos' : 'Cover Photos'} ({photoCount}/{photoLimit})</FieldLabel>
+                  <p className="text-xs text-slate-500">The first photo is the cover shown in the app. Drag a photo, or use its arrows, to reorder.</p>
                 {/* Photo grid with sequence controls */}
                 {form.coverPhotos.length > 0 && (
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                     {form.coverPhotos.map((url, idx) => (
-                      <div key={idx} className="space-y-1">
-                        <PhotoCard url={url} index={idx} onRemove={() => isHotelStayCategory(registeredCategory) ? setPendingHeroDelete(url) : removePhoto(idx)} />
+                      <div
+                        key={url}
+                        draggable
+                        onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(idx)); setDraggedPhoto(idx); }}
+                        onDragOver={(e) => { if (draggedPhoto !== null) e.preventDefault(); }}
+                        onDrop={(e) => { e.preventDefault(); if (draggedPhoto !== null) movePhoto(draggedPhoto, idx); setDraggedPhoto(null); }}
+                        onDragEnd={() => setDraggedPhoto(null)}
+                        className={`space-y-1 cursor-grab ${draggedPhoto === idx ? 'opacity-40' : ''}`}
+                      >
+                        <PhotoCard url={url} index={idx} onRemove={() => isHotelStayCategory(registeredCategory) ? setPendingHeroDelete(url) : removePhoto(idx)} highlighted={(form.highlightPhotos || []).includes(url)} onToggleHighlight={cafeGallery ? () => toggleHighlight(url) : undefined} />
                         {isHotelStayCategory(registeredCategory) && (
                           <div className="space-y-2 rounded-lg border border-[#3D1C00] bg-[#1A1A1A] p-2 text-xs text-white">
                             <label className="grid gap-1">Title<Input value={form.hotelHeroCaptions.find(item => item.url === url)?.title || ''} maxLength={120} onChange={event => editHeroCaption(url, 'title', event.target.value)} className="border-[#3D1C00] bg-[#0D0D0D] text-white" /></label>
@@ -1229,11 +1289,7 @@ export default function HeyLanePageEditor() {
                             <button
                               type="button"
                               disabled={idx === 0}
-                              onClick={() => {
-                                const next = [...form.coverPhotos];
-                                [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
-                                setForm((f) => ({ ...f, coverPhotos: next }));
-                              }}
+                              onClick={() => movePhoto(idx, idx - 1)}
                               className="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-40 font-bold"
                               title="Move earlier"
                             >
@@ -1242,11 +1298,7 @@ export default function HeyLanePageEditor() {
                             <button
                               type="button"
                               disabled={idx === form.coverPhotos.length - 1}
-                              onClick={() => {
-                                const next = [...form.coverPhotos];
-                                [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
-                                setForm((f) => ({ ...f, coverPhotos: next }));
-                              }}
+                              onClick={() => movePhoto(idx, idx + 1)}
                               className="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-40 font-bold"
                               title="Move later"
                             >
@@ -1273,20 +1325,20 @@ export default function HeyLanePageEditor() {
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    disabled={form.coverPhotos.length >= 10 || uploadingMedia}
+                    disabled={photoCount >= photoLimit || uploadingMedia}
                     className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs transition-all disabled:opacity-50 cursor-pointer"
                   >
                     <Upload className="w-3.5 h-3.5" />
                     <span>{uploadingMedia ? 'Uploading…' : 'Upload Photo'}</span>
                   </button>
                   <span className="text-[11px] text-slate-400">
-                    {form.coverPhotos.length >= 10 ? 'Maximum 10 cover photos reached.' : 'Add up to 10 PNG/JPG photos'}
+                    {photoCount >= photoLimit ? `Maximum ${photoLimit} photos reached.` : `Add up to ${photoLimit} PNG/JPG photos`}
                   </span>
                 </div>
                 </section>
 
                 {/* Highlight Images Section */}
-                <section aria-label="Highlight photos" className="pt-4 border-t border-slate-100 space-y-2.5">
+                {!cafeGallery && <section aria-label="Highlight photos" className="pt-4 border-t border-slate-100 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <FieldLabel hint="(featured gallery images shown in your profile highlights)">
                       Highlight Photos ({(form.highlightPhotos || []).length})
@@ -1331,7 +1383,7 @@ export default function HeyLanePageEditor() {
                       ))}
                     </div>
                   )}
-                </section>
+                </section>}
 
               </CardContent>
             </Card>

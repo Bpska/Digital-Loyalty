@@ -1,5 +1,6 @@
 
 
+import { publicBranch, withoutPrivateKeys } from './branch-privacy';
 import { HttpStatus, Injectable, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -79,6 +80,11 @@ export class BranchesService {
     if (ext === 'quicktime') ext = 'mov';
     if (ext === 'xmsvideo') ext = 'avi';
     if (!ext) ext = mediaKind === 'VIDEO' ? 'mp4' : 'png';
+    const allowed = mediaKind === 'VIDEO' ? ['mp4', 'webm', 'mov'] : ['png', 'jpg', 'webp', 'gif', 'avif'];
+    const maxBytes = (mediaKind === 'VIDEO' ? 50 : 8) * 1024 * 1024;
+    if (!allowed.includes(ext) || (base64Data.length * 3) / 4 > maxBytes) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, mediaKind === 'VIDEO' ? 'Upload an MP4, WebM or MOV video up to 50 MB' : 'Upload a JPG, PNG or WebP image up to 8 MB', HttpStatus.BAD_REQUEST);
+    }
 
     const dir = join(process.cwd(), 'uploads', 'branches');
     if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
@@ -221,7 +227,7 @@ export class BranchesService {
       where: { businessId, deletedAt: null },
       select: branchSelect,
       orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
-    }));
+    })).then((branches) => branches.map(publicBranch));
   }
 
   async get(businessId: string, branchId: string) {
@@ -230,7 +236,7 @@ export class BranchesService {
       select: branchSelect,
     }));
     if (!branch) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Branch not found', HttpStatus.NOT_FOUND);
-    return branch;
+    return publicBranch(branch);
   }
 
   create(businessId: string, dto: CreateBranchDto) {
@@ -247,7 +253,7 @@ export class BranchesService {
           ...(dto.phone === undefined ? {} : { phone: dto.phone }),
           ...(dto.geofenceRadiusMeters === undefined ? {} : { geofenceRadiusMeters: dto.geofenceRadiusMeters }),
           ...(dto.isPrimary === undefined ? {} : { isPrimary: dto.isPrimary }),
-          ...(dto.metadata === undefined ? {} : { metadata: dto.metadata as Prisma.InputJsonObject }),
+          ...(dto.metadata === undefined ? {} : { metadata: withoutPrivateKeys(dto.metadata) as Prisma.InputJsonObject }),
         },
         select: branchSelect,
       });
@@ -270,7 +276,7 @@ export class BranchesService {
         },
         tx,
       );
-      return branch;
+      return publicBranch(branch);
     });
   }
 
@@ -301,7 +307,7 @@ export class BranchesService {
           throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Enter a valid UPI ID (e.g. merchant@bank)', HttpStatus.BAD_REQUEST);
         }
       }
-      const data = { ...dto, ...(dto.metadata === undefined ? {} : { metadata: { ...(exists.metadata as Prisma.JsonObject || {}), ...dto.metadata } }) } as Prisma.BranchUpdateInput;
+      const data = { ...dto, ...(dto.metadata === undefined ? {} : { metadata: { ...(exists.metadata as Prisma.JsonObject || {}), ...withoutPrivateKeys(dto.metadata) } }) } as Prisma.BranchUpdateInput;
       const branch = await tx.branch.update({ where: { id: branchId }, data, select: branchSelect });
       if (isHotelStayCategory(branch.business?.category)) {
         const metadata = (dto.metadata || {}) as Record<string, unknown>;
@@ -352,7 +358,7 @@ export class BranchesService {
         },
         tx,
       );
-      return branch;
+      return publicBranch(branch);
     });
   }
 

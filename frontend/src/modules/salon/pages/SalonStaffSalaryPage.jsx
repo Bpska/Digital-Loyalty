@@ -31,6 +31,7 @@ export default function SalonStaffSalaryPage() {
   const [editingSalaryId, setEditingSalaryId] = useState(null);
   const [editSalaryValue, setEditSalaryValue] = useState('');
   const [refreshTrigger, setRefreshTrigger] = useState(0);
+  const [loadedAt, setLoadedAt] = useState(0);
 
   const monthInfo = useMemo(() => parseMonthKey(currentMonthKey), [currentMonthKey]);
 
@@ -41,6 +42,8 @@ export default function SalonStaffSalaryPage() {
     if (live && Array.isArray(live)) {
       setStaffList(live);
     }
+    // Attendance and payments arrive after the staff list, so figure the month again.
+    setLoadedAt(Date.now());
   };
 
   useEffect(() => {
@@ -66,7 +69,7 @@ export default function SalonStaffSalaryPage() {
     return staffList.map((s) => {
       return salonStaffService.getSalaryRecord(s.id, currentMonthKey);
     }).filter(Boolean);
-  }, [staffList, currentMonthKey, refreshTrigger]);
+  }, [staffList, currentMonthKey, refreshTrigger, loadedAt]);
 
   // Overall metrics
   const totals = useMemo(() => {

@@ -8,7 +8,7 @@ import {
   CheckCircle2,
   AlertTriangle,
   FileText,
-  DollarSign,
+  IndianRupee as DollarSign,
   TrendingDown,
   TrendingUp,
   PackageCheck,

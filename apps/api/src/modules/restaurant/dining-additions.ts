@@ -1,3 +1,5 @@
+import { publishBusinessNotification } from '../business-notifications/publish-business-notification';
+import { isSoldOutToday } from './sold-out';
 import { HttpStatus } from '@nestjs/common';
 import { Prisma, type SalesDocument, type KitchenOrderTicket } from '@prisma/client';
 import { createHash } from 'node:crypto';
@@ -34,7 +36,7 @@ async function price(tx: Prisma.TransactionClient, restaurant: RestaurantService
   const stations = await tx.kitchenStation.findMany({ where: { businessId: doc.businessId, branchId: doc.branchId, isActive: true } });
   if (variants.length !== new Set(items.map(i => i.variantId)).size || variants.some(v => {
     const menu = ((v.attributes as Record<string, Prisma.JsonValue>)?.menu ?? {}) as Record<string, Prisma.JsonValue>;
-    return !v.item.isActive || menu.isAvailable === false || menu.available === false || menu.status === 'Unavailable'
+    return !v.item.isActive || isSoldOutToday(menu) || menu.isAvailable === false || menu.available === false || menu.status === 'Unavailable'
       || (Array.isArray(menu.availableChannels) && menu.availableChannels.length > 0 && !menu.availableChannels.includes('Dine-in'))
       || (v.item.kitchenStationId && !stations.some(s => s.id === v.item.kitchenStationId));
   })) conflict('One or more selected items are no longer available. Review the menu and try again.');
@@ -93,6 +95,7 @@ export async function applyDiningAddition(tx: Prisma.TransactionClient, restaura
       grandTotal: { increment: sum('lineTotal') }, balanceDue: { increment: sum('lineTotal') }, version: { increment: 1 } } });
   if (updated.count !== 1) conflict('The order changed and could not accept these items. Please refresh.');
   await restaurant.sendToKitchenWithin(tx, businessId, userId, id, lineIds);
+  await publishBusinessNotification(tx, { businessId, sourceKey: `cafe-addition:${requestKey.slice(0, 100)}`, kind: 'CAFE', title: 'Items added to an app order', message: `${lineIds.length} item(s) added, INR ${result.additionTotal}.`, actionPath: '/restaurant/live-orders' });
   await tx.outboxEvent.create({ data: { id: uuidv7(), businessId, branchId: doc.branchId, aggregateId: id,
     eventType: 'restaurant.order.items_added', payload: { requestKey, fingerprint, lineIds,
       additionTotal: result.additionTotal, updatedTotal: result.updatedTotal } } });

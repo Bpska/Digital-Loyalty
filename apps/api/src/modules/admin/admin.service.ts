@@ -9,7 +9,8 @@ import { allocateBusinessCode, isValidBusinessCode } from '../../common/utils/bu
 import { PrismaService } from '../../database/prisma.service';
 import { PushNotificationService } from '../../infrastructure/push/push-notification.service';
 import { BusinessStatus, PlatformRole, Prisma } from '@prisma/client';
-import { randomUUID } from 'crypto';
+import { randomBytes, randomUUID } from 'crypto';
+import * as argon2 from 'argon2';
 import { packForCategory } from '../setup/industry-pack';
 
 const isUuid = (v: string): boolean =>
@@ -330,12 +331,26 @@ export class AdminService {
       email?: string | undefined;
       phone?: string | undefined;
       address?: string | undefined;
+      city?: string | undefined;
+      state?: string | undefined;
+      subscriptionTier?: string | undefined;
     },
     principal?: AuthPrincipal,
   ) {
+    const email = data.email?.trim().toLowerCase() || '';
+    const phone = (data.phone ?? '').replace(/[\s-]/g, '').replace(/^(\+91|91(?=\d{10}$))/, '');
+    const category = data.category?.trim() || 'CAFE';
+    const existingOwner = email ? await this.prisma.user.findUnique({ where: { email }, select: { id: true } }) : null;
+    if (email && !existingOwner && phone && await this.prisma.user.findFirst({ where: { phone: { in: [phone, `+91${phone}`] } }, select: { id: true } })) {
+      throw new ConflictException('That phone number already belongs to another account.');
+    }
+    // Shown to the admin once; only the hash is stored.
+    const temporaryPassword = email && !existingOwner ? `Hl@${randomBytes(9).toString('base64url')}7` : null;
+    const passwordHash = temporaryPassword ? await argon2.hash(temporaryPassword, { type: argon2.argon2id }) : null;
+    const plan = email && data.subscriptionTier ? await this.prisma.plan.findFirst({ where: { isActive: true, code: { equals: data.subscriptionTier, mode: 'insensitive' } }, select: { id: true } }) : null;
     const slug = data.name.toLowerCase().replace(/[^a-z0-9]/g, '-') + '-' + Math.floor(Math.random() * 1000);
     const bizId = randomUUID();
-    const pack = packForCategory(data.category);
+    const pack = packForCategory(category);
     const branchId = randomUUID();
 
     return this.prisma.$transaction(async (tx) => {
@@ -346,7 +361,7 @@ export class AdminService {
           businessCode,
           name: data.name.trim(),
           slug,
-          category: data.category ?? 'Retail',
+          category,
           status: BusinessStatus.ACTIVE,
         },
       });
@@ -358,10 +373,10 @@ export class AdminService {
           name: data.address ? `${data.name} Main` : 'Main Branch',
           code: 'MAIN',
           addressLine1: data.address ?? '',
-          city: 'Bhubaneswar',
-          state: 'OD',
-          postalCode: '751001',
-          phone: data.phone ?? '',
+          city: data.city?.trim() || 'Bhubaneswar',
+          state: data.state?.trim() || 'Odisha',
+          postalCode: '000000',
+          phone,
           isPrimary: true,
           isActive: true,
         },
@@ -393,7 +408,21 @@ export class AdminService {
         tx,
       );
 
-      return newBiz;
+      if (email) {
+        const ownerId = existingOwner?.id ?? randomUUID();
+        if (!existingOwner) await tx.user.create({ data: { id: ownerId, name: data.name.trim().slice(0, 160), email, phone: phone || null, passwordHash: passwordHash! } });
+        await tx.membership.create({ data: { id: randomUUID(), businessId: newBiz.id, userId: ownerId, role: 'OWNER' } });
+        if (plan) {
+          const start = new Date();
+          const trialEnd = new Date(start.getTime() + 14 * 24 * 60 * 60 * 1000);
+          await tx.subscription.create({ data: { id: randomUUID(), businessId: newBiz.id, planId: plan.id, status: 'TRIAL', currentPeriodStart: start, currentPeriodEnd: trialEnd, trialEndsAt: trialEnd } });
+        }
+        if (pack === 'CAFE' || pack === 'RESTAURANT') {
+          await tx.businessTaxProfile.create({ data: { id: randomUUID(), businessId: newBiz.id, registration: 'UNREGISTERED', stateCode: '21', defaultPlaceOfSupply: '21', effectiveFrom: new Date() } });
+        }
+      }
+
+      return email ? { ...newBiz, ownerLogin: { email, temporaryPassword } } : newBiz;
     });
   }
 

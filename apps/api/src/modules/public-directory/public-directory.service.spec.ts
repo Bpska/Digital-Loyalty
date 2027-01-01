@@ -38,6 +38,7 @@ describe('PublicDirectoryService', () => {
   it('filters directory places by city, category, and query', async () => {
     const prisma = {
       branch: { findMany: jest.fn().mockResolvedValue([sampleBranch]) },
+      $queryRaw: jest.fn().mockResolvedValue([{ branchId: sampleBranch.id, count: 1, average: 5 }]),
     };
     const service = new PublicDirectoryService(prisma as never, cache as never);
 
@@ -50,6 +51,8 @@ describe('PublicDirectoryService', () => {
 
   it('builds public place profile with Schema.org JSON-LD and SEO HTML', async () => {
     const prisma = {
+      // One stored review for the branch shown on the page.
+      $queryRaw: jest.fn(async () => [{ data: { id: 'vibe-1', guestName: 'Riya', rating: 5, comment: 'Great', vibeTags: [] }, createdAt: new Date('2026-12-01'), branchId: sampleBranch.id }]),
       business: {
         findFirst: jest.fn().mockResolvedValue({
           id: 'biz-1',

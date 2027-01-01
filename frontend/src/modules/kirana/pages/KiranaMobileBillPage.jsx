@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Smartphone,
-  Receipt,
+  ReceiptIndianRupee as Receipt,
   FileText,
   CheckCircle2,
   Clock,

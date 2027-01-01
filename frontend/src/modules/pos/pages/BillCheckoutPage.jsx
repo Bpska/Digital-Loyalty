@@ -11,10 +11,10 @@ import { brandFoodPanelText, getFoodPanelBrand } from '@/shared/utils/businessPa
 import PosHeaderMenu from '../components/PosHeaderMenu';
 import CafeTaxInvoiceReceipt from '../components/CafeTaxInvoiceReceipt';
 import {
-  Receipt,
+  ReceiptIndianRupee as Receipt,
   UtensilsCrossed,
   CreditCard,
-  DollarSign,
+  IndianRupee as DollarSign,
   QrCode,
   Printer,
   Download,
@@ -41,6 +41,7 @@ import {
 import QRCode from 'qrcode';
 import { jsPDF } from 'jspdf';
 import { restaurantApi } from '@/modules/restaurant/api/restaurantApi';
+import CustomerRewards from '../components/CustomerRewards';
 
 export default function BillCheckoutPage() {
   const [params] = useSearchParams();
@@ -70,6 +71,9 @@ function ConfirmedBillCheckoutPage({ draft }) {
   const [discountType, setDiscountType] = useState('PERCENT'); // 'PERCENT' | 'FLAT'
   const [discountValue, setDiscountValue] = useState(0); // 0, 5, 10, 15, 20 etc.
   const couponCode = draft.couponCode || null;
+  // Points and stamp reward the guest chose to spend on this bill.
+  const [redeemPoints, setRedeemPoints] = useState(0);
+  const [useStampReward, setUseStampReward] = useState(false);
   const isExistingTableOrder = Boolean(selectedTableId && selectedTableId !== 'COUNTER');
   // Payment method
   const [paymentMode, setPaymentMode] = useState('CASH'); // 'CASH' | 'UPI' | 'CARD'
@@ -120,11 +124,15 @@ function ConfirmedBillCheckoutPage({ draft }) {
       items: billItems.map(item => ({
         id: item.id, itemId: item.itemId || item.id, variantId: item.variantId || undefined, qty: Number(item.qty),
       })),
-      ...(discountType === 'PERCENT'
-        ? { discountPercent: Number(discountValue) || 0 }
-        : { discountAmount: Math.max(0, Number(discountValue) || 0) }),
     }),
-  }), [activeBranch?.id, isExistingTableOrder, selectedTableId, billItems, discountType, discountValue]);
+    ...(discountType === 'PERCENT'
+      ? { discountPercent: Number(discountValue) || 0 }
+      : { discountAmount: Math.max(0, Number(discountValue) || 0) }),
+    // A full mobile number lets a verified VIP pass come off the bill.
+    ...(customerPhone.replace(/\D/g, '').length >= 10 ? { customerPhone } : {}),
+    ...(redeemPoints > 0 ? { redeemPoints } : {}),
+    ...(useStampReward ? { useStampReward } : {}),
+  }), [activeBranch?.id, isExistingTableOrder, selectedTableId, billItems, discountType, discountValue, customerPhone, redeemPoints, useStampReward]);
 
   useEffect(() => {
     if (!isExistingTableOrder && !billItems.length) return;
@@ -147,6 +155,8 @@ function ConfirmedBillCheckoutPage({ draft }) {
   const displayItems = quote?.items ?? billItems;
   const { subtotal = 0, discountAmount = 0, taxableAmount = 0, cgst = 0, sgst = 0, igst = 0, cess = 0, grandTotal = 0, paidTotal = 0 } = quote ?? {};
   const gstAmount = cgst + sgst + igst + cess;
+  // Kept while a new total loads, so the reward buttons do not flicker or reset.
+  const subtotalForRewards = quote?.subtotal ?? billItems.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.qty || 0), 0);
   const taxRows = [['CGST', cgst], ['SGST', sgst], ['IGST', igst], ['Cess', cess]].filter(([, amount]) => amount > 0);
 
   const parsedCashTendered = cashTendered === '' ? NaN : Number(cashTendered);
@@ -331,14 +341,6 @@ function ConfirmedBillCheckoutPage({ draft }) {
         console.warn('Free table notice:', err);
       }
 
-      // 2. Mark order as settled in live orders
-      try {
-        const liveOrders = JSON.parse(localStorage.getItem(tenantStorageKey('heylane_live_orders')) || '[]');
-        const updatedLive = liveOrders.map((lo) =>
-          lo.table === currentTable?.name ? { ...lo, status: 'SERVED' } : lo
-        );
-        localStorage.setItem(tenantStorageKey('heylane_live_orders'), JSON.stringify(updatedLive));
-      } catch { }
     }
 
     // 3. Save completed invoice to storage
@@ -640,6 +642,15 @@ function ConfirmedBillCheckoutPage({ draft }) {
                 </div>
               </div>
             </div>
+            <CustomerRewards
+              phone={customerPhone}
+              billAmount={subtotalForRewards}
+              redeemPoints={redeemPoints}
+              onRedeemPoints={setRedeemPoints}
+              useStampReward={useStampReward}
+              onStampReward={setUseStampReward}
+              onVipApplied={() => setQuoteRevision((value) => value + 1)}
+            />
           </div>
 
           {/* 2. Order Items Table Card */}
@@ -719,7 +730,11 @@ function ConfirmedBillCheckoutPage({ draft }) {
             )}
           </div>
 
-          {isExistingTableOrder ? <p className="text-xs text-[#6F5444]">Edit items on the table’s active order before returning to checkout.</p> : <fieldset disabled={isProcessingPayment} className="bg-[#FFFDFB] border border-[#EFE2D3] rounded-2xl p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] space-y-4">
+          {quote?.pointsDiscount > 0 && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-xs font-bold text-emerald-800">Points used: ₹{quote.pointsDiscount.toFixed(2)} off</p>}
+          {quote?.stampDiscount > 0 && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-xs font-bold text-emerald-800">Stamp card reward: ₹{quote.stampDiscount.toFixed(2)} off</p>}
+          {quote?.vipDiscount > 0 && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-xs font-bold text-emerald-800">VIP pass applied: ₹{quote.vipDiscount.toFixed(2)} off</p>}
+          {isExistingTableOrder && <p className="text-xs text-[#6F5444]">Edit items on the table’s active order before returning to checkout.</p>}
+          <fieldset disabled={isProcessingPayment} className="bg-[#FFFDFB] border border-[#EFE2D3] rounded-2xl p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] space-y-4">
             <span className="text-xs font-extrabold text-[#4A1D0A] uppercase tracking-wider block">
               Discounts & Tax Configuration
             </span>
@@ -776,7 +791,7 @@ function ConfirmedBillCheckoutPage({ draft }) {
               </div>
             </div>
 
-          </fieldset>}
+          </fieldset>
         </div>
 
         {/* ════════ RIGHT COLUMN (5 COLS): PAYMENT & FINAL SUMMARY ════════ */}

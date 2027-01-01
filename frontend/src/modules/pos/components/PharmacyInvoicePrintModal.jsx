@@ -1,5 +1,5 @@
 import React from 'react';
-import { Receipt, X, Plus, Printer } from 'lucide-react';
+import { ReceiptIndianRupee as Receipt, X, Plus, Printer } from 'lucide-react';
 import { KeyHint } from '@/shared/components/ui/KeyHint';
 
 export function PharmacyInvoicePrintModal({

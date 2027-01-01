@@ -1,7 +1,7 @@
 import { countSuffix } from '@/shared/utils/countDisplay';
 import React, { useState, useEffect } from 'react';
 import {
-  Receipt, Plus, Filter, Download, DollarSign,
+  ReceiptIndianRupee as Receipt, Plus, Filter, Download, IndianRupee as DollarSign,
   TrendingUp, Calendar, CheckCircle2, FileText, Image as ImageIcon
 } from 'lucide-react';
 import { hotelApi } from '../api/hotelApi';

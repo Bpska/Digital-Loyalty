@@ -18,7 +18,7 @@ import {
   Sparkles,
   Maximize2,
   Minimize2,
-  Receipt,
+  ReceiptIndianRupee as Receipt,
   RotateCcw,
   CheckCircle
 } from 'lucide-react';

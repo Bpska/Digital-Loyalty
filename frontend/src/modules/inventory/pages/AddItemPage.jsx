@@ -1,13 +1,14 @@
-import CountBadge from '@/shared/components/ui/CountBadge';
 import { createPortal } from 'react-dom';
 import { useInventoryDialog } from '../components/useInventoryDialog';
+import { useFormGuard } from '@/shared/hooks/useUnsavedWarning';
 import '../components/categoryDialog.css';
 import PageBreadcrumbTrail from '@/shared/components/layout/PageBreadcrumbTrail';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 import { restaurantApi } from '@/modules/restaurant/api/restaurantApi';
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
+  Ban,
   Layers,
   Plus,
   Search,
@@ -30,23 +31,34 @@ import {
   ChevronRight,
   PackagePlus,
   Clock,
-  Sparkles,
+  Star,
   ArrowRight,
   FolderPlus,
   Sliders,
-  DollarSign,
+  IndianRupee as DollarSign,
   Loader2
 } from 'lucide-react';
 import { inventoryApi } from '../api/inventoryApi';
 import MenuNutritionEditor from '../components/MenuNutritionEditor';
-import { emptyNutrition, editNutrition, saveNutrition } from '../utils/menuNutrition';
+import { emptyNutrition, editNutrition, saveNutrition, NUTRIENTS } from '../utils/menuNutrition';
 import SwitchComparisonSection from '../components/SwitchComparisonSection';
-import { fetchBranchHighlightPhotos, updateBranchHighlightPhotos } from '@/shared/utils/highlightsHelper';
+import { MENU_PHOTO } from '@/shared/utils/compressImage';
+import PhotoCropper from '../components/PhotoCropper';
 import { getImageUrl } from '@/core/api/httpClient';
 import { useAuthStore } from '@/shared/store/authStore';
 import { brandFoodPanelText, getFoodItemTypes, isHybridFoodDiningCategory } from '@/shared/utils/businessPanel';
+import { notificationOwnerKey } from '@/shared/notifications/businessNotificationStore';
 
 const CUSTOM_ITEM_TYPE_KEY = '__CUSTOM__';
+const MAX_PHOTOS = 6;
+const rupees = (value) => `₹${Number(value || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+// Common choices only; the field also accepts anything typed.
+const SERVING_SIZES = [
+  ['Drinks', ['90 ml', '150 ml', '180 ml', '240 ml', '300 ml', '350 ml', '450 ml', '500 ml', '750 ml', '1 L']],
+  ['By weight', ['50 g', '100 g', '150 g', '200 g', '250 g', '500 g', '1 kg']],
+  ['By count', ['1 Piece', '2 Pieces', '4 Pieces', '6 Pieces', '1 Slice', '1 Scoop', '2 Scoops', '1 Plate', '1 Bowl', '1 Cup', '1 Glass', '1 Pot']],
+  ['By size', ['Small', 'Regular', 'Medium', 'Large', 'Half', 'Full', 'Serves 2', 'Serves 4']],
+];
 
 /** Official Indian FSSAI Veg (green circle in square) & Non-Veg (brown-red triangle in square) marks. */
 function FssaiMark({ isVeg = true, size = 16 }) {
@@ -72,6 +84,7 @@ function FssaiMark({ isVeg = true, size = 16 }) {
 
 export default function AddItemPage() {
   const navigate = useNavigate();
+  const recipeCategory = useAuthStore((state) => state.user?.businessCategory || state.user?.business?.category || '');
   const [searchParams] = useSearchParams();
   const { user } = useAuthStore();
   const businessCategory = useMockSessionStore((s) => s.businessCategory) || user?.businessCategory || user?.business?.category || 'CAFE';
@@ -83,39 +96,27 @@ export default function AddItemPage() {
   const [items, setItems] = useState([]);
   const [selectedCategoryId, setSelectedCategoryId] = useState('ALL');
   const [loading, setLoading] = useState(true);
-  const [categorySearchQuery, setCategorySearchQuery] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
-  const categoryScrollRef = useRef(null);
-  const itemsScrollRef = useRef(null);
-
-  useEffect(() => {
-    if (categoryScrollRef.current) {
-      categoryScrollRef.current.scrollTop = 0;
-    }
-  }, [categorySearchQuery]);
-
-  useEffect(() => {
-    if (itemsScrollRef.current) {
-      itemsScrollRef.current.scrollTop = 0;
-    }
-  }, [selectedCategoryId, searchQuery]);
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const { panelRef: itemDialogRef, close: closeDialog } = useInventoryDialog(isModalOpen, setIsModalOpen);
+  const formGuard = useFormGuard(isModalOpen);
+  const { panelRef: itemDialogRef, close: closeDialog } = useInventoryDialog(isModalOpen, setIsModalOpen, formGuard.mayClose);
   const [isEditing, setIsEditing] = useState(false);
   const [editingId, setEditingId] = useState(null);
 
   // Form Fields (Exact 4 Sections from Prompt)
   // Section 1: Basic Information
   const [itemName, setItemName] = useState('');
-  const [itemImage, setItemImage] = useState('');
+  const [itemPhotos, setItemPhotos] = useState([]); // first one is the main photo
+  const [isHighlight, setIsHighlight] = useState(false);
+  const [cropQueue, setCropQueue] = useState(null); // photos waiting to be positioned
   const [itemCategory, setItemCategory] = useState('');
   const [itemDescription, setItemDescription] = useState('');
   const [itemType, setItemType] = useState('Beverage'); // Preset type or CUSTOM_ITEM_TYPE_KEY
   const [customItemType, setCustomItemType] = useState('');
   const [foodPreference, setFoodPreference] = useState('Vegetarian'); // 'Vegetarian' | 'Non-Vegetarian'
-  const [servingSize, setServingSize] = useState('180 ml');
+  const [servingSize, setServingSize] = useState('');
 
   // Section 2: Pricing Details
   const [sellingPrice, setSellingPrice] = useState('');
@@ -144,9 +145,25 @@ export default function AddItemPage() {
   const [editingSwitchMeta, setEditingSwitchMeta] = useState(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [addToHighlights, setAddToHighlights] = useState(false);
-  const [highlightPhotos, setHighlightPhotos] = useState([]);
   const [highlightingItemId, setHighlightingItemId] = useState(null);
+  const [soldOutIds, setSoldOutIds] = useState(() => new Set());
+  const getsPopups = useAuthStore((state) => Boolean(notificationOwnerKey(state.user, state.user?.businessCategory)));
+  useEffect(() => {
+    restaurantApi.getMenuStock()
+      .then((response) => setSoldOutIds(new Set((response?.data ?? response).filter((row) => row.soldOut).map((row) => row.itemId))))
+      .catch(() => {});
+  }, []);
+  const handleToggleSoldOut = async (it) => {
+    const soldOut = !soldOutIds.has(it.id);
+    try {
+      await restaurantApi.setSoldOut(it.id, soldOut);
+      setSoldOutIds((current) => { const next = new Set(current); if (soldOut) next.add(it.id); else next.delete(it.id); return next; });
+      // Owners and managers get the side popup; other logins get this line instead.
+      if (!getsPopups) showToast(soldOut ? `"${it.name}" is sold out for today.` : `"${it.name}" is back in stock.`);
+    } catch (err) {
+      showToast(err?.message || 'Could not update this item.');
+    }
+  };
   const [toastMessage, setToastMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -165,25 +182,6 @@ export default function AddItemPage() {
   useEffect(() => {
     loadData();
   }, [searchParams]);
-
-  useEffect(() => {
-    let alive = true;
-    const branchId = useMockSessionStore.getState().getActiveBranch?.()?.id;
-    const loadHighlights = async () => {
-      const photos = await fetchBranchHighlightPhotos(branchId);
-      if (alive) setHighlightPhotos(photos);
-    };
-    const syncHighlights = (e) => {
-      if (Array.isArray(e?.detail?.highlightPhotos)) setHighlightPhotos(e.detail.highlightPhotos);
-      else loadHighlights();
-    };
-    loadHighlights();
-    window.addEventListener('branch_highlights_changed', syncHighlights);
-    return () => {
-      alive = false;
-      window.removeEventListener('branch_highlights_changed', syncHighlights);
-    };
-  }, []);
 
   const loadData = async () => {
     setLoading(true);
@@ -215,7 +213,8 @@ export default function AddItemPage() {
 
       // 2. Fetch Items
       const savedItems = await inventoryApi.getItems({ isActive: 'all' });
-      setItems(Array.isArray(savedItems) ? savedItems.map(item => {
+      // Deleted items are archived on the server; they do not belong on the menu screen.
+      setItems(Array.isArray(savedItems) ? savedItems.filter(item => item.isActive !== false).map(item => {
         const details = item.variants?.[0]?.attributes?.menu || {};
         return {
           ...item, ...details, categoryName: item.category?.name || '',
@@ -232,23 +231,6 @@ export default function AddItemPage() {
   };
 
   const isAllSelected = selectedCategoryId === 'ALL';
-
-  const filteredCategories = useMemo(() => {
-    const q = categorySearchQuery.trim().toLowerCase();
-    if (!q) return categories;
-    return categories.filter(
-      (cat) =>
-        cat.name?.toLowerCase().includes(q) ||
-        cat.code?.toLowerCase().includes(q) ||
-        cat.description?.toLowerCase().includes(q)
-    );
-  }, [categories, categorySearchQuery]);
-
-  const showAllItemsCard = useMemo(() => {
-    const q = categorySearchQuery.trim().toLowerCase();
-    if (!q) return true;
-    return 'all items'.includes(q);
-  }, [categorySearchQuery]);
 
   const activeCategory = useMemo(() => {
     if (selectedCategoryId === 'ALL') return null;
@@ -287,13 +269,15 @@ export default function AddItemPage() {
     setIsEditing(false);
     setEditingId(null);
     setItemName('');
-    setItemImage('');
-    setItemCategory(activeCategory?.name || (categories[0]?.name ?? (isHybridDining ? 'Starters & Appetizers' : 'Coffee & Hot Beverages')));
+    setItemPhotos([]);
+    setCropQueue(null);
+    setIsHighlight(false);
+    setItemCategory(activeCategory?.name || (categories[0]?.name ?? ''));
     setItemDescription('');
     setItemType('Beverage');
     setCustomItemType('');
     setFoodPreference('Vegetarian');
-    setServingSize('180 ml');
+    setServingSize('');
     setSellingPrice('');
     setDiscountPercent('');
     setDiscountedPrice('');
@@ -310,7 +294,6 @@ export default function AddItemPage() {
     setSwitchAlternativeIds([]);
     setSwitchValidationErrors([]);
     setEditingSwitchMeta(null);
-    setAddToHighlights(false);
     setErrorMessage('');
     setIsModalOpen(true);
   };
@@ -320,8 +303,9 @@ export default function AddItemPage() {
     setIsEditing(true);
     setEditingId(it.id);
     setItemName(it.name || '');
-    setItemImage(it.image || '');
-    setAddToHighlights(Boolean(it.image && highlightPhotos.includes(it.image)));
+    setItemPhotos([it.image, ...(it.gallery || [])].filter(Boolean));
+    setCropQueue(null);
+    setIsHighlight(Boolean(it.isHighlight));
     setItemCategory(it.categoryName || activeCategory?.name || '');
     setItemDescription(it.description || '');
     const loadedType = String(it.itemType || 'Beverage').trim();
@@ -337,7 +321,7 @@ export default function AddItemPage() {
         ? 'Non-Vegetarian'
         : 'Vegetarian';
     setFoodPreference(normalizedPref);
-    setServingSize(it.servingSize || '180 ml');
+    setServingSize(it.servingSize || '');
     const spNum = Number(it.sellingPrice || 0);
     const dpNum = Number(it.discountedPrice || 0);
     setSellingPrice(it.sellingPrice ? String(it.sellingPrice) : '');
@@ -380,41 +364,21 @@ export default function AddItemPage() {
     setIsModalOpen(true);
   };
 
-  const handleImageFileChange = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = reader.result;
-      if (typeof dataUrl !== 'string') return;
-      // Convert any browser-supported format (including AVIF/WebP/PNG) to compact JPEG so Flutter Android/iOS renders it reliably
-      const img = new Image();
-      img.onload = () => {
-        try {
-          const maxDim = 800;
-          let { width, height } = img;
-          if (width > maxDim || height > maxDim) {
-            const ratio = Math.min(maxDim / width, maxDim / height);
-            width = Math.round(width * ratio);
-            height = Math.round(height * ratio);
-          }
-          const canvas = document.createElement('canvas');
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-          ctx.fillStyle = '#FFFFFF';
-          ctx.fillRect(0, 0, width, height);
-          ctx.drawImage(img, 0, 0, width, height);
-          setItemImage(canvas.toDataURL('image/jpeg', 0.82));
-        } catch {
-          setItemImage(dataUrl);
-        }
-      };
-      img.onerror = () => setItemImage(dataUrl);
-      img.src = dataUrl;
-    };
-    reader.readAsDataURL(file);
+  // Each chosen photo is positioned by the owner before it is added.
+  const handlePhotoFiles = (e) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    const room = MAX_PHOTOS - itemPhotos.length;
+    if (files.length > room) setErrorMessage(`An item can have up to ${MAX_PHOTOS} photos.`);
+    const chosen = files.slice(0, room);
+    if (chosen.length) setCropQueue({ files: chosen, index: 0 });
   };
+  const nextCrop = () => setCropQueue((queue) => (queue && queue.index + 1 < queue.files.length ? { ...queue, index: queue.index + 1 } : null));
+  const addCroppedPhoto = (photo) => {
+    setItemPhotos((current) => [...current, photo].slice(0, MAX_PHOTOS));
+    nextCrop();
+  };
+  const cancelCrop = useCallback(() => setCropQueue(null), []);
 
   const toggleAvailableChannel = (ch) => {
     if (availableFor.includes(ch)) {
@@ -494,7 +458,9 @@ export default function AddItemPage() {
 
     const payload = {
       name: itemName.trim(),
-      image: itemImage,
+      image: itemPhotos[0] || '',
+      gallery: itemPhotos.slice(1),
+      isHighlight,
       icon: targetCat?.icon || '☕',
       categoryId: targetCat?.id || undefined,
       categoryName: targetCat?.name || itemCategory,
@@ -555,23 +521,6 @@ export default function AddItemPage() {
       }
 
       let toastText = 'Item saved.';
-      if (addToHighlights && itemImage) {
-        try {
-          const hlRes = await updateBranchHighlightPhotos({
-            urls: [itemImage],
-            action: 'add',
-            branchId: branch.id,
-          });
-          setHighlightPhotos(hlRes.highlightPhotos);
-          const resolvedUrl = hlRes.added[0] || hlRes.highlightPhotos.at(-1);
-          if (savedItemId && resolvedUrl && itemImage.startsWith('data:')) {
-            await inventoryApi.updateItem(savedItemId, { ...payload, image: resolvedUrl }).catch(() => { });
-          }
-          toastText = 'Item saved and photo added to Profile Highlights!';
-        } catch (hlErr) {
-          toastText = `Item saved, but Highlights failed: ${hlErr.message}`;
-        }
-      }
       if (savedItemId && (switchEnabled || switchWasEnabled)) {
         const swRes = await inventoryApi.updateProductSwitch(savedItemId, {
           enabled: switchEnabled,
@@ -604,30 +553,16 @@ export default function AddItemPage() {
     }
   };
 
-  const handleToggleItemHighlights = async (it) => {
-    if (!it?.image || highlightingItemId) return;
-    const branchId = useMockSessionStore.getState().getActiveBranch?.()?.id;
-    const inHighlights = highlightPhotos.includes(it.image);
+  const handleToggleMenuHighlight = async (it) => {
+    if (highlightingItemId) return;
     setHighlightingItemId(it.id);
     setErrorMessage('');
     try {
-      const res = await updateBranchHighlightPhotos({
-        urls: [it.image],
-        action: inHighlights ? 'remove' : 'add',
-        branchId,
-      });
-      setHighlightPhotos(res.highlightPhotos);
-      if (!inHighlights && it.image.startsWith('data:') && res.added[0]) {
-        await inventoryApi.updateItem(it.id, { image: res.added[0] }).catch(() => { });
-        setItems((prev) => prev.map((row) => (row.id === it.id ? { ...row, image: res.added[0] } : row)));
-      }
-      showToast(
-        inHighlights
-          ? `Removed "${it.name}" photo from Highlights.`
-          : `Added "${it.name}" photo to Profile Highlights!`,
-      );
+      await inventoryApi.setMenuHighlight(it.id, !it.isHighlight);
+      setItems((prev) => prev.map((row) => (row.id === it.id ? { ...row, isHighlight: !it.isHighlight } : row)));
+      showToast(it.isHighlight ? `"${it.name}" removed from menu highlights.` : `"${it.name}" now shows first on your app menu.`);
     } catch (err) {
-      setErrorMessage(err?.message || 'Could not update Highlights.');
+      setErrorMessage(err?.message || 'Could not update the menu highlight.');
     } finally {
       setHighlightingItemId(null);
     }
@@ -650,481 +585,181 @@ export default function AddItemPage() {
     setTimeout(() => setToastMessage(''), 4500);
   };
 
-  return (
-    <div className="owner-page-container min-h-screen bg-[#FBF8F3] text-[#291F18] p-4 md:p-6 lg:p-8 font-sans">
-      <div className="owner-page-container max-w-7xl mx-auto space-y-6">
-        {/* Header Breadcrumbs */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[#EAE1D5]">
-          <div>
-            <PageBreadcrumbTrail className="flex items-center gap-2 text-xs text-[#9B5123] font-semibold mb-1 uppercase tracking-wider">
-              <span>{t('☕ Café Panel')}</span>
-              <span className="text-[#C5B7A8]">/</span>
-              <span>1. Inventory System</span>
-              <span className="text-[#C5B7A8]">/</span>
-              <span className="text-[#645347]">Add Item</span>
-            </PageBreadcrumbTrail>
-            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-[#231812] flex items-center gap-2.5">
-              <Coffee className="w-7 h-7 text-[#B45F28]" />
-              <span>{t('Café Menu Items')}</span>
-            </h1>
-            <p className="text-xs text-[#6B5B50] mt-1 max-w-2xl">
-              First select any category below to view its items, then click <strong>+ Add Item</strong> to add new menu creations under that category.
-            </p>
-          </div>
+  const categoryOf = (item) => categories.find((c) => c.id === item.categoryId || c.name?.toLowerCase() === item.categoryName?.toLowerCase());
+  const countIn = (category) => items.filter((it) => it.categoryId === category.id || it.categoryName?.toLowerCase() === category.name?.toLowerCase()).length;
+  const imageSrc = (value) => (value.startsWith('data:') ? value : getImageUrl(value));
+  const chips = [{ id: 'ALL', name: 'All items', count: items.length }, ...categories.map((c) => ({ id: c.id, name: c.name, image: c.image, icon: c.icon, count: countIn(c) }))];
+  const secondaryButton = 'h-10 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50';
+  const iconButton = 'h-9 w-9 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900';
 
-          <div className="flex items-center gap-3">
+  return (
+    <div className="owner-page-container min-h-screen p-3 md:p-4 font-sans text-slate-900">
+      <div className="owner-page-container max-w-none mx-auto space-y-3">
+        <header className="flex flex-col lg:flex-row lg:flex-wrap lg:items-end gap-3">
+          <div className="shrink-0">
+            <PageBreadcrumbTrail className="flex items-center gap-2 text-xs text-slate-500 font-semibold mb-2">
+              <span>{t('Café Panel')}</span>
+              <span>/</span>
+              <span>Inventory</span>
+              <span>/</span>
+              <span>Menu</span>
+            </PageBreadcrumbTrail>
+            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight">{t('Add & View Menu Items')}</h1>
+          </div>
+          <div className="relative lg:flex-1 lg:min-w-[16rem]">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+            <input
+              type="search"
+              aria-label="Search menu items"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search by item or category"
+              className="w-full h-10 pl-9 pr-3 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:border-slate-900 focus:bg-white"
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" onClick={() => navigate('/inventory/categories')} className={secondaryButton}>
+              <FolderPlus className="w-4 h-4" /> Manage categories
+            </button>
+            {/(cafe|restaurant)/.test(window.location.pathname) || /CAFE|COFFEE|BAKERY|REST/i.test(recipeCategory) ? (
+              <button type="button" onClick={() => navigate('/restaurant/stock/recipes')} className={secondaryButton}>
+                <Layers className="w-4 h-4" /> Set recipes
+              </button>
+            ) : null}
             <button
-              onClick={() => navigate('/inventory/categories')}
-              className="px-3.5 py-2 rounded-xl bg-white hover:bg-[#F7F2EA] border border-[#DECFC0] text-[#5A4B40] hover:text-[#231812] font-semibold text-xs flex items-center gap-1.5 transition-colors shadow-2xs"
+              type="button"
+              onClick={categories.length ? handleOpenAddModal : () => navigate('/inventory/categories?new=1')}
+              className="h-10 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 text-sm font-semibold text-white hover:bg-slate-800"
             >
-              <FolderPlus className="w-4 h-4 text-[#B45F28]" />
-              <span>Manage Categories</span>
+              <Plus className="w-4 h-4" /> {categories.length ? 'Add item' : 'Add category'}
             </button>
           </div>
-        </div>
+        </header>
 
-        {/* Notifications Toast */}
         {toastMessage && (
-          <div className="p-3.5 rounded-xl bg-[#EAF7ED] border border-[#BCE8C6] text-[#1E6B35] text-xs font-semibold flex items-center gap-2.5 shadow-sm animate-in fade-in duration-200">
-            <CheckCircle2 className="w-4 h-4 text-[#1E6B35] shrink-0" />
+          <div role="status" className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-semibold flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>{toastMessage}</span>
           </div>
         )}
-
-        {errorMessage && (
-          <div className="p-3.5 rounded-xl bg-[#FDF0EE] border border-[#F8C8C1] text-[#9A2D23] text-xs font-semibold flex items-center gap-2.5 shadow-sm animate-in fade-in duration-200">
-            <AlertCircle className="w-4 h-4 text-[#9A2D23] shrink-0" />
+        {errorMessage && !isModalOpen && (
+          <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-semibold flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{errorMessage}</span>
           </div>
         )}
 
-        {/* ── STEP 1: CATEGORY SELECTION CARDS (2-Row Scroll + Category Search) ── */}
-        <div className="rounded-3xl bg-white/80 border border-[#EBE2D5] p-4 md:p-5 space-y-3.5 shadow-2xs">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-[#9B5123] uppercase tracking-wider">
-                Step 1: Select Category
-              </span>
-              <span className="text-[10px] text-[#7E6D62]">
-                ({categories.length} Categories Available)
-              </span>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3">
-              {/* Category Search Input */}
-              <div className="relative w-full sm:w-60">
-                <Search className="w-3.5 h-3.5 text-[#9C8C80] absolute left-3 top-2.5 pointer-events-none" />
-                <input
-                  type="text"
-                  value={categorySearchQuery}
-                  onChange={(e) => setCategorySearchQuery(e.target.value)}
-                  placeholder="Search category..."
-                  className="w-full pl-8 pr-7 py-1.5 rounded-xl bg-[#FAF7F2] border border-[#DECFC0] text-xs text-[#231812] placeholder-[#A49488] focus:outline-none focus:border-[#A7541E] focus:bg-white font-medium transition-colors"
-                />
-                {categorySearchQuery && (
+        <section aria-label="Menu items" className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
+          <div className="border-b border-slate-200 p-2">
+            <div role="group" aria-label="Filter by category" className="flex gap-2 overflow-x-auto pb-1">
+              {chips.map((chip) => {
+                const selected = selectedCategoryId === chip.id;
+                return (
                   <button
+                    key={chip.id}
                     type="button"
-                    onClick={() => setCategorySearchQuery('')}
-                    className="absolute right-2 top-2 text-[#9C8C80] hover:text-[#231812]"
-                    title="Clear category search"
+                    aria-pressed={selected}
+                    onClick={() => setSelectedCategoryId(chip.id)}
+                    className={`h-11 shrink-0 inline-flex items-center gap-2 rounded-xl border ${chip.id === 'ALL' ? 'pl-3' : 'pl-1.5'} pr-3 text-sm font-semibold ${selected ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-400'}`}
                   >
-                    <X className="w-3.5 h-3.5" />
+                    {chip.id !== 'ALL' && <span className="w-8 h-8 rounded-lg overflow-hidden bg-slate-100 flex items-center justify-center text-base">
+                      {chip.image ? <img src={imageSrc(chip.image)} alt="" className="w-full h-full object-cover" /> : chip.icon || '☕'}
+                    </span>}
+                    <span className="max-w-[12rem] truncate">{chip.name}</span>
+                    <span className={selected ? 'text-slate-300' : 'text-slate-400'}>{chip.count}</span>
                   </button>
-                )}
-              </div>
-
-              <button
-                onClick={() => navigate('/inventory/categories')}
-                className="text-[11px] text-[#A7541E] hover:text-[#883E10] hover:underline font-semibold flex items-center gap-1 shrink-0"
-              >
-                <span>+ Add New Category</span>
-                <ArrowRight className="w-3 h-3" />
-              </button>
+                );
+              })}
             </div>
           </div>
 
-          {!showAllItemsCard && filteredCategories.length === 0 ? (
-            <div className="py-6 text-center rounded-2xl border border-dashed border-[#DECFC0] bg-[#FAF7F2]/60 text-xs text-[#7E6D62]">
-              No categories matching &ldquo;<span className="font-bold text-[#231812]">{categorySearchQuery}</span>&rdquo;.
+          {loading ? (
+            <p role="status" className="flex items-center justify-center gap-2 py-16 text-sm text-slate-500"><Loader2 className="w-5 h-5 animate-spin" /> Loading your menu…</p>
+          ) : !itemsInActiveCategory.length ? (
+            <div className="py-16 px-4 text-center space-y-3">
+              <h2 className="text-base font-bold">{searchQuery ? 'No items match your search' : !categories.length ? 'Start with a category' : 'No items here yet'}</h2>
+              <p className="text-sm text-slate-500">{searchQuery ? 'Try another name.' : !categories.length ? 'Add a category such as Hot Coffee or Bakery, then add items to it.' : 'Add the first item to this list.'}</p>
+              <button
+                type="button"
+                onClick={searchQuery ? () => setSearchQuery('') : categories.length ? handleOpenAddModal : () => navigate('/inventory/categories?new=1')}
+                className={secondaryButton}
+              >
+                {searchQuery ? 'Clear search' : categories.length ? 'Add item' : 'Add category'}
+              </button>
             </div>
           ) : (
-            <div
-              ref={categoryScrollRef}
-              className="max-h-[164px] overflow-y-auto overscroll-contain p-1 pr-1.5 scroll-smooth"
-              style={{ scrollbarWidth: 'thin', scrollbarColor: 'var(--cafe-accent, #111111) var(--cafe-page-bg, #F6F7F8)' }}
-            >
-              <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                {/* Auto-Selected First Card: All Items */}
-                {showAllItemsCard && (
-                  <button
-                    type="button"
-                    onClick={() => setSelectedCategoryId('ALL')}
-                    className={`h-[70px] p-3.5 rounded-2xl border text-left transition-all duration-200 flex items-center justify-between gap-3 ${isAllSelected
-                        ? 'bg-gradient-to-br from-[#FFF8EE] to-[#FDF3E5] border-[#C87941] shadow-md ring-2 ring-[#C87941]/40'
-                        : 'bg-white border-[#EBE2D5] hover:border-[#D5C6B5] hover:bg-[#FAF6EF] shadow-2xs'
-                      }`}
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div
-                        className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors ${isAllSelected
-                            ? 'bg-[#F6EDE2] border border-[#DE9463] text-[#8D4B20]'
-                            : 'bg-[#FAF7F2] border border-[#EBE2D5] text-[#4A3B32]'
-                          }`}
-                      >
-                        <Layers className="w-5 h-5" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 mb-0.5">
-                          <span className="px-1.5 py-0.5 rounded font-mono font-bold text-[9px] bg-[#F6EDE2] text-[#A7541E] border border-[#E9D9C7] shrink-0">
-                            ALL
-                          </span>
-                          <p className={`text-xs font-bold truncate ${isAllSelected ? 'text-[#8D4B20]' : 'text-[#231812]'}`}>
-                            All Items
-                          </p>
-                        </div>
-                        <p className="text-[10px] text-[#7E6D62]">
-                          {items.length} item{items.length === 1 ? '' : 's'} registered
-                        </p>
-                      </div>
+            <ul className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(12rem,13rem))] gap-2 sm:gap-4 p-2 sm:p-4 bg-slate-50">
+              {itemsInActiveCategory.map((it) => {
+                const hasDiscount = it.discountedPrice && Number(it.discountedPrice) < Number(it.sellingPrice);
+                const nonVeg = it.foodPreference === 'Non-Vegetarian' || it.foodPreference === 'Contains Egg';
+                const category = categoryOf(it);
+                const photos = [it.image, ...(it.gallery || [])].filter(Boolean);
+                const cover = photos[0] || category?.image;
+                const nutrients = (it.nutrition?.nutrients || []).map((n) => `${n.name || NUTRIENTS.find(([key]) => key === n.key)?.[1] || n.key} ${n.amount} ${n.unit}`);
+                const details = [['Type', it.itemType], ['Serving', it.servingSize], ['Ingredients', it.ingredients?.join(', ')], ['Options', it.customizations?.join(', ')], ['Nutrition', nutrients.join(', ')], ['Available for', (it.availableChannels || ['Dine-in']).join(', ')]];
+                return (
+                  <li key={it.id} className="min-w-0 flex flex-col overflow-hidden rounded-2xl border-2 border-slate-300 bg-white shadow-md">
+                    <div className="relative aspect-[4/3] shrink-0 border-b-2 border-slate-200 bg-slate-100 flex items-center justify-center text-3xl">
+                      {cover ? <img src={imageSrc(cover)} alt={it.name} className="absolute inset-0 w-full h-full object-cover" /> : category?.icon || <Coffee className="w-10 h-10 text-slate-400" />}
+                      {it.isHighlight && <span className="absolute left-1.5 top-1.5 rounded-md bg-slate-900 px-1.5 py-0.5 text-[10px] sm:text-xs leading-4 font-semibold text-white inline-flex items-center gap-1"><Star className="w-3 h-3 fill-amber-400 text-amber-400" />Highlight</span>}
+                      {photos.length > 1 && <span className="absolute bottom-1.5 right-1.5 rounded-md bg-slate-900/80 px-1.5 py-0.5 text-[10px] sm:text-xs leading-4 font-semibold text-white">{photos.length} photos</span>}
                     </div>
-
-                    {isAllSelected && (
-                      <span className="w-2.5 h-2.5 rounded-full bg-[#A7541E] shadow-xs shrink-0"></span>
-                    )}
-                  </button>
-                )}
-
-                {filteredCategories.map((cat) => {
-                  const isSelected = selectedCategoryId === cat.id;
-                  const count = items.filter(
-                    (it) => it.categoryId === cat.id || it.categoryName?.toLowerCase() === cat.name?.toLowerCase()
-                  ).length;
-
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => setSelectedCategoryId(cat.id)}
-                      className={`h-[70px] p-3.5 rounded-2xl border text-left transition-all duration-200 flex items-center justify-between gap-3 ${isSelected
-                          ? 'bg-gradient-to-br from-[#FFF8EE] to-[#FDF3E5] border-[#C87941] shadow-md ring-2 ring-[#C87941]/40'
-                          : 'bg-white border-[#EBE2D5] hover:border-[#D5C6B5] hover:bg-[#FAF6EF] shadow-2xs'
-                        }`}
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-xl shrink-0 transition-colors ${isSelected ? 'bg-[#F6EDE2] border border-[#DE9463] text-[#8D4B20]' : 'bg-[#FAF7F2] border border-[#EBE2D5] text-[#4A3B32]'
-                          }`}>
-                          {cat.icon || '☕'}
-                        </div>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 mb-0.5">
-                            <span className="px-1.5 py-0.5 rounded font-mono font-bold text-[9px] bg-[#F6EDE2] text-[#A7541E] border border-[#E9D9C7] shrink-0">
-                              {cat.code || 'CAT'}
-                            </span>
-                            <p className={`text-xs font-bold truncate ${isSelected ? 'text-[#8D4B20]' : 'text-[#231812]'}`}>
-                              {cat.name}
-                            </p>
-                          </div>
-                          <p className="text-[10px] text-[#7E6D62]">
-                            {count} item{count === 1 ? '' : 's'} registered
-                          </p>
-                        </div>
-                      </div>
-
-                      {isSelected && (
-                        <span className="w-2.5 h-2.5 rounded-full bg-[#A7541E] shadow-xs shrink-0"></span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* ── STEP 2: ACTIVE CATEGORY WORKSPACE & ADD ITEM ACTION ── */}
-        <div className="rounded-3xl bg-white border border-[#EBE2D5] p-5 md:p-6 space-y-5 shadow-xs">
-          {/* Active Category Header Banner */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#EAE1D5]">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-[#F6EDE2] border border-[#E8DAC8] text-[#A7541E] flex items-center justify-center text-2xl shrink-0">
-                {isAllSelected ? <Layers className="w-6 h-6" /> : activeCategory?.icon || '☕'}
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-base md:text-lg font-bold text-[#231812]">
-                    {isAllSelected ? 'All Items' : activeCategory?.name || 'Selected Category'}
-                  </h2>
-                  <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-mono font-bold bg-[#F6EDE2] text-[#A7541E] border border-[#E9D9C7]">
-                    {isAllSelected ? `${categories.length} CATEGORIES` : activeCategory?.code || 'ACTIVE'}
-                  </span>
-                </div>
-                <p className="text-xs text-[#6B5B50] mt-0.5">
-                  {isAllSelected
-                    ? t('Showing all menu items across every café category.')
-                    : activeCategory?.description || 'Showing all products configured under this menu category.'}
-                </p>
-              </div>
-            </div>
-
-            {/* THE PROMINENT ADD ITEM BUTTON AS REQUESTED IN AUDIO */}
-            <div className="flex items-center gap-2">
-              <button
-                onClick={handleOpenAddModal}
-                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#A7541E] to-[#C46D32] hover:from-[#924515] hover:to-[#AF5D26] text-white font-bold text-xs tracking-wide shadow-md shadow-[#924515]/20 flex items-center gap-2 transition-all hover:scale-[1.02] ring-1 ring-[#DE9463]/40"
-              >
-                <Plus className="w-4 h-4 stroke-[2.5]" />
-                <span>Add Item</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Search within this Category */}
-          <div className="flex items-center justify-between gap-3">
-            <div className="relative flex-1 max-w-sm">
-              <Search className="w-4 h-4 text-[#9C8C80] absolute left-3 top-2.5" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={
-                  isAllSelected
-                    ? 'Search across all items & categories...'
-                    : `Search in ${activeCategory?.name || 'category'}...`
-                }
-                className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#FAF7F2] border border-[#DECFC0] text-xs text-[#231812] placeholder-[#A49488] focus:outline-none focus:border-[#A7541E] focus:bg-white font-medium"
-              />
-            </div>
-            <span className="text-xs text-[#7E6D62] font-medium">
-              Showing {itemsInActiveCategory.length} item{itemsInActiveCategory.length === 1 ? '' : 's'}
-            </span>
-          </div>
-
-          {/* Items Grid */}
-          {itemsInActiveCategory.length === 0 ? (
-            <div className="py-12 text-center space-y-3 border border-dashed border-[#DECFC0] rounded-2xl bg-[#FAF7F2]/60">
-              <div className="w-12 h-12 rounded-2xl bg-[#F6EDE2] border border-[#E8DAC8] text-[#A7541E] flex items-center justify-center mx-auto">
-                <Coffee className="w-6 h-6" />
-              </div>
-              <h3 className="text-sm font-bold text-[#231812]">
-                {isAllSelected ? 'No Menu Items Found' : 'No Items in this Category Yet'}
-              </h3>
-              <p className="text-xs text-[#6B5B50] max-w-sm mx-auto">
-                {isAllSelected ? (
-                  <>
-                    {t('Click the')} <strong>Add Item</strong> {t('button to add a new menu creation to your café catalogue.')}
-                  </>
-                ) : (
-                  <>
-                    Click the <strong>Add Item</strong> button to add a new product under &ldquo;{activeCategory?.name}&rdquo;.
-                  </>
-                )}
-              </p>
-              <button
-                onClick={handleOpenAddModal}
-                className="mt-2 px-4 py-2 rounded-xl bg-[#A7541E] hover:bg-[#8F4414] text-white font-semibold text-xs inline-flex items-center gap-1.5 shadow-sm transition-all"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Add First Item</span>
-              </button>
-            </div>
-          ) : (
-            <div
-              ref={itemsScrollRef}
-              className="max-h-[420px] overflow-y-auto overscroll-contain pr-1.5 scroll-smooth"
-              style={{ scrollbarWidth: 'thin', scrollbarColor: 'var(--cafe-accent, #111111) var(--cafe-page-bg, #F6F7F8)' }}
-            >
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pb-1">
-                {itemsInActiveCategory.map((it) => {
-                  const hasDiscount = it.discountedPrice && Number(it.discountedPrice) < Number(it.sellingPrice);
-                  return (
-                    <div
-                      key={it.id}
-                      className="min-h-[194px] p-4 rounded-2xl bg-[#FCFAF7] hover:bg-white border border-[#EBE2D5] hover:border-[#D5C6B5] transition-all shadow-2xs hover:shadow-sm flex flex-col justify-between gap-3 group"
-                    >
+                    <div className="flex-1 space-y-1 p-2">
                       <div>
-                        {/* Top Bar: Food Preference & Status */}
-                        <div className="flex items-center justify-between mb-2">
-                          <div className="flex items-center gap-1.5">
-                            {it.foodPreference === 'Non-Vegetarian' || it.foodPreference === 'Contains Egg' ? (
-                              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#FDF0EE] text-[#9A2D23] border border-[#F8C8C1] inline-flex items-center gap-1">
-                                <FssaiMark isVeg={false} size={13} />
-                                <span>Non-Veg</span>
-                              </span>
-                            ) : (
-                              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#EAF7ED] text-[#1E6B35] border border-[#BCE8C6] inline-flex items-center gap-1">
-                                <FssaiMark isVeg={true} size={13} />
-                                <span>Veg</span>
-                              </span>
-                            )}
-
-                            <span className="px-1.5 py-0.5 rounded text-[9px] font-mono text-[#69584C] bg-[#F4EDE2] border border-[#EAE0D2]">
-                              {it.servingSize || 'Standard'}
-                            </span>
-                            {isAllSelected && it.categoryName && (
-                              <span className="px-1.5 py-0.5 rounded text-[9px] font-bold text-[#8D4B20] bg-[#FDF3E5] border border-[#E9D2B8] truncate max-w-[115px]">
-                                {it.categoryName}
-                              </span>
-                            )}
-                          </div>
-
-                          <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${it.status === 'Available'
-                              ? 'bg-[#EAF7ED] text-[#1E6B35] border border-[#BCE8C6]'
-                              : 'bg-[#F1EBE4] text-[#7A695C] border border-[#DFD3C6]'
-                            }`}>
-                            {it.status}
-                          </span>
-                        </div>
-
-                        {/* Image / Icon + Title */}
-                        <div className="flex items-start gap-3">
-                          {it.image ? (
-                            <img
-                              src={it.image.startsWith('data:') ? it.image : getImageUrl(it.image)}
-                              alt={it.name}
-                              className="w-12 h-12 rounded-xl object-cover border border-[#DECFC0] shrink-0"
-                            />
-                          ) : (
-                            <div className="w-12 h-12 rounded-xl bg-[#F6EDE2] border border-[#E8DAC8] text-[#A7541E] flex items-center justify-center text-2xl shrink-0">
-                              {it.icon || '☕'}
-                            </div>
-                          )}
-                          <div className="min-w-0">
-                            <h4 className="font-bold text-[#231812] text-sm truncate">{it.name}</h4>
-                            <p className="text-[11px] text-[#6B5B50] line-clamp-2 mt-0.5 leading-snug">
-                              {it.description || t('Delicious handcrafted café creation.')}
-                            </p>
-                          </div>
-                        </div>
-
-                        {/* Pricing Display */}
-                        <div className="mt-3 flex items-baseline gap-2">
-                          {hasDiscount ? (
-                            <>
-                              <span className="text-base font-extrabold text-[#231812]">
-                                ₹{it.discountedPrice}
-                              </span>
-                              <span className="text-xs text-[#9C8C80] line-through">
-                                ₹{it.sellingPrice}
-                              </span>
-                              <span className="text-[10px] font-bold text-[#1E6B35] bg-[#EAF7ED] border border-[#BCE8C6] px-1.5 py-0.5 rounded">
-                                SAVE ₹{it.sellingPrice - it.discountedPrice}
-                              </span>
-                            </>
-                          ) : (
-                            <span className="text-base font-extrabold text-[#231812]">
-                              ₹{it.sellingPrice}
-                            </span>
-                          )}
-                        </div>
-
-                        {/* Ingredients & Customizations Preview */}
-                        {it.ingredients?.length > 0 && (
-                          <div className="mt-2 text-[10px] text-[#6B5B50] truncate">
-                            <span className="text-[#7E6D62] font-semibold">Ingredients: </span>
-                            <span>{it.ingredients.join(', ')}</span>
-                          </div>
-                        )}
-
-                        {it.customizations?.length > 0 && (
-                          <div className="mt-2 flex flex-wrap gap-1">
-                            {it.customizations.slice(0, 3).map((cust) => (
-                              <span
-                                key={cust}
-                                className="px-1.5 py-0.5 rounded text-[9px] bg-[#F6EDE2] text-[#8D4B20] border border-[#E8DAC8]"
-                              >
-                                +{cust}
-                              </span>
-                            ))}
-                            {it.customizations.length > 3 && (
-                              <CountBadge count={it.customizations.length - 3} className="px-1.5 py-0.5 rounded text-[9px] bg-[#F1EBE4] text-[#7A695C]">
-                                +{it.customizations.length - 3} more
-                              </CountBadge>
-                            )}
-                          </div>
-                        )}
+                        <h3 className="flex items-center gap-1.5 text-sm font-bold">
+                          <span title={nonVeg ? 'Non-vegetarian' : 'Vegetarian'}><FssaiMark isVeg={!nonVeg} size={14} /></span>
+                          <span className="truncate">{it.name}</span>
+                        </h3>
+                        <p className="text-xs text-slate-500">{category?.name || 'No category'}</p>
                       </div>
-
-                      {/* Bottom Actions */}
-                      <div className="pt-2 border-t border-[#EAE1D5] flex items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-1 text-[10px] text-[#7E6D62]">
-                          {(it.availableChannels || ['Dine-in']).map((ch) => (
-                            <span key={ch} className="px-1 rounded bg-[#F4EDE2] border border-[#EAE0D2]">
-                              {ch === 'Dine-in' && '🍽️'}
-                              {ch === 'Takeaway' && '🥡'}
-                              {ch === 'Online Ordering' && '🌐'}
-                            </span>
-                          ))}
-                          {it.isSwitchEligible && (
-                            <span
-                              className={`px-1.5 py-0.5 rounded-full text-[9px] font-extrabold ${it.switchApproved
-                                  ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                                  : 'bg-amber-100 text-amber-800 border border-amber-200'
-                                }`}
-                            >
-                              {it.switchApproved ? 'Live' : 'In review'}
-                            </span>
-                          )}
-                          {!it.isSwitchEligible && it.switchRejectionReason && (
-                            <span
-                              title={it.switchRejectionReason}
-                              className="px-1.5 py-0.5 rounded-full text-[9px] font-extrabold bg-rose-100 text-rose-800 border border-rose-200 max-w-[140px] truncate"
-                            >
-                              Rejected: {it.switchRejectionReason}
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="flex items-center gap-1">
-                          {it.image && (
-                            <button
-                              type="button"
-                              disabled={highlightingItemId === it.id}
-                              onClick={() => handleToggleItemHighlights(it)}
-                              className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold border transition-colors ${highlightPhotos.includes(it.image)
-                                  ? 'bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100'
-                                  : 'bg-white border-[#DECFC0] text-[#7E6D62] hover:text-[#231812] hover:border-amber-400'
-                                }`}
-                              title={highlightPhotos.includes(it.image) ? 'In Highlights (click to remove)' : 'Add item photo to Highlights'}
-                            >
-                              {highlightingItemId === it.id ? (
-                                <Loader2 className="w-3 h-3 animate-spin" />
-                              ) : highlightPhotos.includes(it.image) ? (
-                                <Check className="w-3 h-3 text-amber-700" />
-                              ) : (
-                                <Sparkles className="w-3 h-3 text-amber-600" />
-                              )}
-                              <span>{highlightPhotos.includes(it.image) ? 'In Highlights' : 'Highlight'}</span>
-                            </button>
-                          )}
-                          <button
-                            onClick={() => handleOpenEditModal(it)}
-                            className="p-1.5 rounded-lg text-[#7E6D62] hover:text-[#231812] hover:bg-[#F2EAE0] transition-colors"
-                            title="Edit Item"
-                          >
-                            <Edit3 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            onClick={() => handleDeleteItem(it)}
-                            className="p-1.5 rounded-lg text-[#7E6D62] hover:text-[#9A2D23] hover:bg-[#FDF0EE] transition-colors"
-                            title="Delete Item"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
+                      <div className="flex items-baseline flex-wrap gap-x-2">
+                        <span className="text-base font-extrabold">{rupees(hasDiscount ? it.discountedPrice : it.sellingPrice)}</span>
+                        {hasDiscount && <span className="text-xs text-slate-500"><span className="line-through">{rupees(it.sellingPrice)}</span> · save {rupees(it.sellingPrice - it.discountedPrice)}</span>}
+                        {it.status !== 'Available' && <span className="text-xs font-semibold text-rose-700">{it.status}</span>}
                       </div>
+                      {it.description && <p className="text-xs text-slate-600 line-clamp-2">{it.description}</p>}
+                      <dl className="space-y-1 border-t border-slate-200 pt-1.5 text-[11px] leading-4">
+                        {details.filter(([, value]) => value).map(([label, value]) => (
+                          <div key={label}><dt className="inline text-slate-500">{label}: </dt><dd className="inline break-words text-slate-800">{value}</dd></div>
+                        ))}
+                      </dl>
+                      {it.isSwitchEligible && <p className="text-xs font-semibold text-slate-600">Switch comparison: {it.switchApproved ? 'live' : 'in review'}</p>}
+                      {!it.isSwitchEligible && it.switchRejectionReason && <p className="text-xs font-semibold text-rose-700">Switch comparison rejected: {it.switchRejectionReason}</p>}
                     </div>
-                  );
-                })}
-              </div>
-            </div>
+                    <div className="flex items-center justify-between gap-1 border-t-2 border-slate-200 p-1">
+                      <button type="button" disabled={highlightingItemId === it.id} onClick={() => handleToggleMenuHighlight(it)} aria-pressed={Boolean(it.isHighlight)} title={it.isHighlight ? 'Remove highlight' : 'Highlight on menu'} className="h-9 w-9 inline-flex items-center justify-center gap-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-100">
+                        {highlightingItemId === it.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Star className={`w-4 h-4 ${it.isHighlight ? 'fill-amber-400 text-amber-500' : ''}`} />}
+                        <span className="sr-only">{it.isHighlight ? 'Remove highlight' : 'Highlight on menu'}</span>
+                      </button>
+                      <button type="button" onClick={() => handleToggleSoldOut(it)} aria-pressed={soldOutIds.has(it.id)} title={soldOutIds.has(it.id) ? 'Back in stock' : 'Sold out today'} className={`h-9 inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1.5 text-xs font-bold ${soldOutIds.has(it.id) ? 'bg-rose-600 text-white' : 'text-rose-700 hover:bg-rose-50'}`}>
+                        <Ban className="w-4 h-4" /><span className={soldOutIds.has(it.id) ? '' : 'sr-only'}>{soldOutIds.has(it.id) ? 'Sold out' : 'Mark sold out today'}</span>
+                      </button>
+                      <button type="button" onClick={() => handleOpenEditModal(it)} className={iconButton} title="Edit item" aria-label={`Edit ${it.name}`}><Edit3 className="w-4 h-4" /></button>
+                      <button type="button" onClick={() => handleDeleteItem(it)} className={`${iconButton} hover:text-rose-700`} title="Delete item" aria-label={`Delete ${it.name}`}><Trash2 className="w-4 h-4" /></button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
           )}
-        </div>
+        </section>
       </div>
 
       {/* ── ADD / EDIT ITEM MODAL (Creamy Light Theme, 4 Sections) ── */}
       {isModalOpen && createPortal(
         <div className="category-dialog-overlay item-dialog-overlay" onClick={event => { if (event.target === event.currentTarget) closeDialog(); }}>
-          <div ref={itemDialogRef} role="dialog" aria-modal="true" aria-labelledby="item-dialog-title" className="category-dialog-panel">
+          <div ref={itemDialogRef} role="dialog" aria-modal="true" aria-labelledby="item-dialog-title" className="category-dialog-panel relative">
+            {cropQueue && (
+              <PhotoCropper
+                file={cropQueue.files[cropQueue.index]}
+                output={MENU_PHOTO}
+                position={cropQueue.index + 1}
+                total={cropQueue.files.length}
+                onDone={addCroppedPhoto}
+                onSkip={nextCrop}
+                onCancel={cancelCrop}
+              />
+            )}
             {/* Modal Header */}
             <div className="category-dialog-header">
               <div className="flex items-center gap-3">
@@ -1150,7 +785,7 @@ export default function AddItemPage() {
             </div>
 
             {/* Modal Form with 4 Sections */}
-            <form onSubmit={handleSubmitItem} className="category-dialog-form">
+            <form onSubmit={handleSubmitItem} onChange={formGuard.onChange} className="category-dialog-form">
               <div className="category-dialog-fields space-y-4">
                 {errorMessage && (
                   <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
@@ -1195,12 +830,18 @@ export default function AddItemPage() {
                         className="w-full px-3.5 py-2.5 rounded-xl border text-xs font-semibold focus:outline-none shadow-2xs"
                         required
                       >
+                        {!categories.length && <option value="">No category added yet</option>}
                         {((!isEditing && activeCategory) ? [activeCategory] : categories).map((cat) => (
                           <option key={cat.id} value={cat.name}>
                             {cat.name}
                           </option>
                         ))}
                       </select>
+                      {!categories.length && (
+                        <button type="button" onClick={() => navigate('/inventory/categories?new=1')} className="text-xs font-bold text-[#A7541E] hover:underline">
+                          + Add Category
+                        </button>
+                      )}
                     </div>
 
                     <div className="space-y-1">
@@ -1236,55 +877,32 @@ export default function AddItemPage() {
                     </div>
                   </div>
 
-                  {/* Item Image Upload */}
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-bold uppercase tracking-wider">
-                      Item Image <span className="text-rose-500">*</span>
-                    </label>
-                    <div className="flex items-center gap-3">
-                      <label className="cursor-pointer px-3.5 py-2 rounded-xl border text-xs font-semibold flex items-center gap-2 transition-colors shadow-2xs">
-                        <Upload className="w-3.5 h-3.5" />
-                        <span>Upload Item Photo</span>
-                        <input
-                          type="file" aria-label="Upload item photo"
-                          accept="image/*"
-                          onChange={handleImageFileChange}
-                          className="sr-only"
-                        />
-                      </label>
-                      {itemImage ? (
-                        <div className="flex items-center gap-2">
-                          <img
-                            src={itemImage.startsWith('data:') ? itemImage : getImageUrl(itemImage)}
-                            alt="Preview"
-                            className="w-9 h-9 rounded-lg object-cover border"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setItemImage('')}
-                            className="text-[10px] text-rose-600 hover:underline"
-                          >
-                            Remove
-                          </button>
+                  {/* Item Photos */}
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold uppercase tracking-wider">Item Photos ({itemPhotos.length}/{MAX_PHOTOS})</label>
+                    <div className="flex flex-wrap gap-2">
+                      {itemPhotos.map((photo, index) => (
+                        <div key={photo.slice(-40) + index} className="w-24 space-y-1">
+                          <img src={photo.startsWith('data:') ? photo : getImageUrl(photo)} alt={`Item photo ${index + 1}`} className="w-24 aspect-[4/3] rounded-xl object-cover border" />
+                          <div className="flex justify-between gap-1 text-[10px] font-semibold">
+                            {index === 0 ? <span>Main photo</span> : <button type="button" className="hover:underline" onClick={() => setItemPhotos((current) => [current[index], ...current.filter((_, i) => i !== index)])}>Make main</button>}
+                            <button type="button" className="text-rose-600 hover:underline" onClick={() => setItemPhotos((current) => current.filter((_, i) => i !== index))}>Remove</button>
+                          </div>
                         </div>
-                      ) : (
-                        <span className="text-[11px] italic">No file chosen (Category icon will represent this item)</span>
+                      ))}
+                      {itemPhotos.length < MAX_PHOTOS && (
+                        <label className="w-24 aspect-[4/3] cursor-pointer rounded-xl border border-dashed flex flex-col items-center justify-center gap-1 text-[11px] font-semibold">
+                          <Upload className="w-4 h-4" />
+                          <span>Add photos</span>
+                          <input type="file" aria-label="Upload item photos" accept="image/*" multiple onChange={handlePhotoFiles} className="sr-only" />
+                        </label>
                       )}
                     </div>
-                    {itemImage && (
-                      <label className="mt-2 flex items-center gap-2.5 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={addToHighlights}
-                          onChange={(e) => setAddToHighlights(e.target.checked)}
-                          className="h-4 w-4 rounded border-amber-400 accent-amber-600"
-                        />
-                        <span className="text-xs font-semibold text-[#231812] flex items-center gap-1.5">
-                          <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-                          Add this item photo to Profile Highlights
-                        </span>
-                      </label>
-                    )}
+                    <p className="text-[11px]">You can drag and zoom each photo before it is added.</p>
+                    <label className="flex items-center gap-2.5 rounded-xl border px-3 py-2 cursor-pointer">
+                      <input type="checkbox" checked={isHighlight} onChange={(e) => setIsHighlight(e.target.checked)} className="h-4 w-4 rounded" />
+                      <span className="text-xs font-semibold flex items-center gap-1.5"><Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" /> Menu highlight: show this item first on the app menu</span>
+                    </label>
                   </div>
 
                   {/* Item Description */}
@@ -1338,27 +956,29 @@ export default function AddItemPage() {
                         <label className="text-xs font-bold uppercase tracking-wider">
                           Serving Size
                         </label>
-                        <span className="text-[10px]">e.g. 180 ml, 250 ml, 1 Pc</span>
+                        <span className="text-[10px]">ml, g, pieces or size</span>
                       </div>
                       <input
                         type="text"
                         aria-label="Serving size" value={servingSize}
                         onChange={(e) => setServingSize(e.target.value)}
-                        placeholder="180 ml"
+                        maxLength={80}
+                        placeholder="Type any size, e.g. 275 ml or 3 Pieces"
                         className="w-full px-3.5 py-2 rounded-xl border text-xs font-semibold focus:outline-none shadow-2xs"
                       />
-                      <div className="flex flex-wrap gap-1 pt-1">
-                        {['180 ml', '240 ml', '300 ml', '1 Piece', 'Regular'].map((sz) => (
-                          <button
-                            key={sz}
-                            type="button"
-                            onClick={() => setServingSize(sz)} aria-pressed={servingSize === sz} data-item-choice
-                            className="px-1.5 py-0.5 rounded text-[10px] border"
-                          >
-                            {sz}
-                          </button>
+                      <select
+                        aria-label="Common serving sizes"
+                        value=""
+                        onChange={(e) => e.target.value && setServingSize(e.target.value)}
+                        className="w-full px-3.5 py-2 rounded-xl border text-xs font-semibold focus:outline-none cursor-pointer"
+                      >
+                        <option value="">Or choose a common size…</option>
+                        {SERVING_SIZES.map(([group, sizes]) => (
+                          <optgroup key={group} label={group}>
+                            {sizes.map((size) => <option key={size} value={size}>{size}</option>)}
+                          </optgroup>
                         ))}
-                      </div>
+                      </select>
                     </div>
                   </div>
                 </div>
@@ -1663,7 +1283,7 @@ export default function AddItemPage() {
                     allProducts={items}
                     currentProductId={editingId}
                     currentProductName={itemName}
-                    currentProductImage={itemImage}
+                    currentProductImage={itemPhotos[0] || ''}
                     proSuggestions={[foodPreference, itemType, ...ingredientsList, ...customizationsList].filter(Boolean)}
                     statusMeta={editingSwitchMeta}
                     validationErrors={switchValidationErrors}

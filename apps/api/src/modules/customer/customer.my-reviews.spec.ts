@@ -11,11 +11,16 @@ describe('Authenticated submitted review history', () => {
   const newer = { id: 'new-id', createdAt: '2026-12-12T10:00:00Z', userId: 'account-a', comment: 'Newer review', rating: 5, photos: ['/uploads/vibes/a.png'] };
   const other = { id: 'vibe-1800000000000-b', userId: 'account-b', guestName: 'Same display name', comment: 'Other account', rating: 2 };
   const guest = { id: 'vibe-1900000000000-g', guestName: 'Same display name', comment: 'Guest review', rating: 5 };
-  const branch = { id: 'branch-a', businessId: 'business-a', name: 'Main', business: { name: 'Dummy Cafe' }, metadata: { vibeReviews: [older, other, guest, newer] } };
-  const findMany = jest.fn();
-  const service = () => new CustomerService({ branch: { findMany } } as unknown as PrismaService, {} as RedisCacheService);
+  const place = { businessId: 'business-a', branchId: 'branch-a', businessName: 'Dummy Cafe' };
+  const stored = [newer, other, { ...older, createdAt: new Date(1700000000000).toISOString() }, guest].map((review) => ({ ...place, ...review }));
+  const reviewsBy = jest.fn();
+  const service = () => {
+    const instance = new CustomerService({} as PrismaService, {} as RedisCacheService);
+    (instance as unknown as { laneStore: unknown }).laneStore = { reviewsBy };
+    return instance;
+  };
 
-  beforeEach(() => { jest.resetAllMocks(); findMany.mockResolvedValue([branch]); });
+  beforeEach(() => { jest.resetAllMocks(); reviewsBy.mockImplementation(async (userId: string) => stored.filter((review) => (review as { userId?: string }).userId === userId)); });
 
   it('returns only each of two accounts own reviews, excluding anonymous or name-matched reviews', async () => {
     expect((await service().getMyVibeReviews('account-a')).reviews.map(r => r['id'])).toEqual(['new-id', older.id]);
@@ -23,12 +28,9 @@ describe('Authenticated submitted review history', () => {
     expect((await service().getMyVibeReviews('account-c')).reviews).toEqual([]);
   });
 
-  it('scopes the database query by identity without the public feed branch limit', async () => {
+  it('asks for reviews by identity only', async () => {
     await service().getMyVibeReviews('account-a');
-    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { deletedAt: null, metadata: { path: ['vibeReviews'], array_contains: [{ userId: 'account-a' }] } },
-    }));
-    expect(findMany.mock.calls[0][0]).not.toHaveProperty('take');
+    expect(reviewsBy).toHaveBeenCalledWith('account-a');
   });
 
   it('includes persisted photos, business details, and a real timestamp for legacy IDs', async () => {
@@ -38,9 +40,9 @@ describe('Authenticated submitted review history', () => {
   });
 
   it('returns an empty history when none is stored and propagates database errors', async () => {
-    findMany.mockResolvedValueOnce([]);
+    reviewsBy.mockResolvedValueOnce([]);
     expect((await service().getMyVibeReviews('account-a')).reviews).toEqual([]);
-    findMany.mockRejectedValueOnce(new Error('Database unavailable'));
+    reviewsBy.mockRejectedValueOnce(new Error('Database unavailable'));
     await expect(service().getMyVibeReviews('account-a')).rejects.toThrow('Database unavailable');
   });
 
@@ -53,7 +55,7 @@ describe('Authenticated submitted review history', () => {
   });
 
   it('does not acknowledge an authenticated review that cannot be persisted to a real branch', async () => {
-    const submit = new CustomerService({ branch: { findFirst: jest.fn().mockResolvedValue(null) } } as unknown as PrismaService, {} as RedisCacheService);
+    const submit = new CustomerService({ branch: { findFirst: jest.fn().mockResolvedValue(null) }, user: { findUnique: jest.fn().mockResolvedValue(null) } } as unknown as PrismaService, {} as RedisCacheService);
     await expect(submit.submitVibeReview({ businessId: 'missing', guestName: 'Dummy', rating: 5 }, 'account-a')).rejects.toThrow('Choose a valid place');
   });
 });

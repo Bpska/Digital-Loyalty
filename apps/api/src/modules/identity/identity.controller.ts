@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Body, Controller, Delete, Get, Param, Patch, Post, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
@@ -15,6 +16,7 @@ import { RegisterBusinessDto } from './dto/register-business.dto';
 import { RegisterCustomerDto } from './dto/register-customer.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { SwitchBusinessDto } from './dto/switch-business.dto';
+import { AddBusinessDto } from './dto/add-business.dto';
 import { IdentityService } from './identity.service';
 import { UploadProfilePhotoDto } from './dto/upload-profile-photo.dto';
 
@@ -125,7 +127,16 @@ export class IdentityController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Change password while authenticated (requires current password)' })
   changePassword(@CurrentPrincipal() principal: AuthPrincipal, @Body() dto: ChangePasswordDto) {
-    return this.identity.changePassword(principal.userId, dto);
+    return this.identity.changePassword(principal.userId, dto, principal.sessionId);
+  }
+
+  @Post('businesses')
+  @ApiBearerAuth()
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Add another business to the signed-in owner account' })
+  addBusiness(@CurrentPrincipal() principal: AuthPrincipal, @Body() dto: AddBusinessDto, @Req() request: FastifyRequest) {
+    if (principal.membershipRole !== 'OWNER') throw new ForbiddenException('Only the owner can add a business.');
+    return this.identity.addBusiness(principal.userId, dto, request.ip);
   }
 
   @Post('switch-business')

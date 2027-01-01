@@ -4,7 +4,7 @@ import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 import {
   BarChart3,
   TrendingUp,
-  Receipt,
+  ReceiptIndianRupee as Receipt,
   Users,
   AlertCircle,
   Percent,
@@ -16,7 +16,7 @@ import {
   ArrowRight,
   ShieldCheck,
   CheckCircle2,
-  DollarSign
+  IndianRupee as DollarSign
 } from 'lucide-react';
 import {
   BarChart,

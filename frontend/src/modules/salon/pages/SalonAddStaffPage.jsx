@@ -1,5 +1,6 @@
 import { useWorkforce } from '@/modules/workforce/useWorkforce';
 import { StaffLink as Link } from '@/shared/components/navigation/StaffLink';
+import { useFormGuard } from '@/shared/hooks/useUnsavedWarning';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -39,6 +40,7 @@ export default function SalonAddStaffPage() {
   const [baseSalary, setBaseSalary] = useState('25000');
   const [joiningDate, setJoiningDate] = useState(() => new Date().toISOString().slice(0, 10));
 
+  const formGuard = useFormGuard();
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
@@ -80,6 +82,7 @@ export default function SalonAddStaffPage() {
         joiningDate
       });
 
+      formGuard.saved();
       setSuccessMsg(`Staff member "${created.name}" created successfully! Redirecting to All Staff...`);
       setTimeout(() => {
         navigate((workforce.basePath + ""), { replace: true });
@@ -145,7 +148,7 @@ export default function SalonAddStaffPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Form Card (8 cols) */}
         <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm">
-          <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          <form onSubmit={handleSubmit} onChange={formGuard.onChange} noValidate className="space-y-4">
             <h2 className="text-sm font-extrabold text-slate-900 uppercase tracking-wider mb-2 flex items-center gap-2">
               <User className="w-4 h-4 text-rose-500" />
               <span>Staff Personal & Contact Details</span>

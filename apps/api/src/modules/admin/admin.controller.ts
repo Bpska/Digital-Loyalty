@@ -87,7 +87,7 @@ export class AdminController {
   @ApiOperation({ summary: 'Provision new commercial tenant' })
   createBusiness(
     @CurrentPrincipal() principal: AuthPrincipal,
-    @Body() body: { name: string; category?: string; email?: string; phone?: string; address?: string },
+    @Body() body: { name: string; category?: string; email?: string; phone?: string; address?: string; city?: string; state?: string; subscriptionTier?: string },
   ) {
     return this.admin.createBusiness(body, principal);
   }

@@ -13,7 +13,7 @@ import { useAuthStore } from '@/shared/store/authStore';
 import { brandFoodPanelText } from '@/shared/utils/businessPanel';
 import {
   UtensilsCrossed,
-  Receipt,
+  ReceiptIndianRupee as Receipt,
   Users,
   Search,
   ArrowRight,
@@ -24,7 +24,7 @@ import {
   X,
   CreditCard,
   FileText,
-  DollarSign,
+  IndianRupee as DollarSign,
   ChevronRight,
   RefreshCw,
   Sparkles,
@@ -43,6 +43,7 @@ import {
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import { restaurantApi } from '@/modules/restaurant/api/restaurantApi';
+import SeatGroupDialog, { canShareTable } from '@/modules/restaurant/components/SeatGroupDialog';
 import PosHeaderMenu from '../components/PosHeaderMenu';
 
 function BillingTableSvg({ id, code, seats = 4, isOccupied = false, isReserved = false }) {
@@ -268,6 +269,9 @@ export default function TableBillingPage() {
   const [recentInvoices, setRecentInvoices] = useState([]);
   const [toastMessage, setToastMessage] = useState(null);
   const [viewInvoice, setViewInvoice] = useState(null);
+  const [shareTarget, setShareTarget] = useState(null);
+  const staffItems = useAuthStore((state) => state.user?.staffPanel?.allowedItems);
+  const canTakeOrder = !staffItems || staffItems.includes('tables-floor');
 
   // GST comes from the saved business profile.
   const businessGst = useBusinessGst();
@@ -293,8 +297,10 @@ export default function TableBillingPage() {
           capacity: Number(t.capacity) || 4,
           area: t.area || 'Dining Floor',
           status: t.status || (t.activeOrder ? 'OCCUPIED' : 'AVAILABLE'),
+          parentTableId: t.parentTableId || null,
           activeOrder: t.activeOrder || null,
-          activeSession: t.activeSession || null
+          activeSession: t.activeSession || null,
+          billRequestedAt: t.billRequestedAt || null
         }));
       }
     } catch (e) {
@@ -327,8 +333,12 @@ export default function TableBillingPage() {
     }
 
     try {
-      const invoices = JSON.parse(localStorage.getItem(tenantStorageKey('heylane_invoices')) || '[]');
-      setRecentInvoices(invoices.slice(0, 5));
+      if (activeBranch?.id) {
+        const res = await restaurantApi.getBills({ branchId: activeBranch.id });
+        const bills = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : []);
+        const day = (value) => new Date(value).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+        setRecentInvoices(bills.filter((bill) => !bill.refunded && day(bill.createdAt) === day(Date.now())));
+      }
     } catch { }
   };
 
@@ -430,6 +440,7 @@ export default function TableBillingPage() {
   });
 
   // KPI Calculations
+  const tablesToBill = tables.filter((t) => t.activeOrder?.items?.length);
   const occupiedList = tables.filter((t) => t.status === 'OCCUPIED');
   const totalPendingBillAmount = occupiedList.reduce((sum, t) => sum + (Number(t.activeOrder?.total) || 0), 0);
   const totalCollectedToday = recentInvoices.reduce((sum, inv) => sum + (Number(inv.grandTotal) || 0), 0);
@@ -598,7 +609,7 @@ export default function TableBillingPage() {
                 <span>Available {countSuffix(tables.length - occupiedList.length)}</span>
               </button>
 
-              <div className="inline-flex items-center p-0.5 rounded-xl bg-[#F5ECE2] border border-[#E5D3C1] h-8">
+              <div className="inline-flex items-center p-0.5 rounded-xl bg-[#F5ECE2] border border-[#E5D3C1] min-h-8">
                 <button
                   type="button"
                   onClick={() => setViewMode('GRID')}
@@ -622,6 +633,14 @@ export default function TableBillingPage() {
           </div>
 
           {/* Table Cards Grid or List View */}
+          {tables.some((table) => table.billRequestedAt) && (
+            <div role="status" className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 p-2.5 text-xs font-bold text-rose-800">
+              Bill requested:
+              {tables.filter((table) => table.billRequestedAt).map((table) => (
+                <button key={table.id} type="button" className="rounded-full bg-rose-600 px-3 py-1.5 text-white" onClick={() => setSelectedTable(table)}>{table.name}</button>
+              ))}
+            </div>
+          )}
           {tables.length === 0 ? (
             <div className="bg-[#FAF4EC]/55 border border-dashed border-[#E5D3C1] rounded-2xl p-10 text-center flex flex-col items-center justify-center space-y-3">
               <div className="w-12 h-12 rounded-2xl bg-[#F7E6D5] text-[#8B3E12] flex items-center justify-center">
@@ -673,7 +692,7 @@ export default function TableBillingPage() {
                         className={`cursor-pointer transition-colors ${isSelected ? 'bg-[#FFF5E8]' : 'hover:bg-[#FDF7F0]'
                           }`}
                       >
-                        <td className="py-2.5 px-3 font-extrabold text-[#2B1409]">{table.name}</td>
+                        <td className="py-2.5 px-3 font-extrabold text-[#2B1409]">{table.name}{table.billRequestedAt && <span className="ml-1.5 rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-bold text-white">Bill requested</span>}</td>
                         <td className="py-2.5 px-3 text-[#6F5444]">{table.area || 'Dining Floor'}</td>
                         <td className="py-2.5 px-3 font-bold">{table.seats}</td>
                         <td className="py-2.5 px-3">
@@ -748,10 +767,22 @@ export default function TableBillingPage() {
                     </div>
 
                     <div className="pt-2 border-t border-[#F2E5D7] flex items-center justify-between text-[11px] font-extrabold">
-                      <span className={hasOrder ? 'text-[#2B1409] font-mono font-black text-xs' : 'text-[#9C8171]'}>
-                        {hasOrder ? `₹${billTotal}` : 'No bill'}
-                      </span>
-                      <ChevronRight className="w-3.5 h-3.5 text-[#8B3E12]" />
+                      {hasOrder ? (
+                        <>
+                          <span className="text-[#2B1409] font-mono font-black text-xs">₹{billTotal}</span>
+                          <ChevronRight className="w-3.5 h-3.5 text-[#8B3E12]" />
+                        </>
+                      ) : canTakeOrder ? (
+                        <button
+                          type="button"
+                          onClick={(event) => { event.stopPropagation(); navigate(`/restaurant/tables/${table.id}/order`); }}
+                          className="flex h-8 w-full items-center justify-center gap-1 rounded-lg border border-slate-300 bg-white text-slate-800 hover:bg-slate-100"
+                        >
+                          <Plus className="w-3.5 h-3.5" />Take order
+                        </button>
+                      ) : (
+                        <span className="text-[#9C8171]">No bill</span>
+                      )}
                     </div>
                   </div>
                 );
@@ -890,6 +921,12 @@ export default function TableBillingPage() {
                     );
                   })()}
 
+                  {canShareTable(selectedTable) && (
+                    <button type="button" onClick={() => setShareTarget(selectedTable)} className="flex w-full items-center justify-center gap-2 rounded-2xl border border-slate-300 bg-white py-2.5 text-xs font-bold text-slate-800">
+                      <Users className="w-4 h-4" />Seat another group
+                    </button>
+                  )}
+
                   {/* ── BIG BUTTON: CONFIRM BILL ── */}
                   <button
                     onClick={() => handleConfirmBill(selectedTable)}
@@ -900,35 +937,26 @@ export default function TableBillingPage() {
                   </button>
                 </div>
               ) : (
-                /* EMPTY STATE WHEN TABLE IS AVAILABLE */
-                <div className="py-12 text-center text-slate-400 space-y-3">
-                  <div className="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 mx-auto shadow-2xs">
-                    <Coffee className="w-7 h-7 stroke-[1.5]" />
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-extrabold text-slate-800 capitalize">
-                      {selectedTable?.name ? (selectedTable.name.charAt(0).toUpperCase() + selectedTable.name.slice(1)) : 'Select a Table'} is Available
-                    </h4>
-                    <p className="text-xs text-slate-400 mt-1 max-w-xs mx-auto">
-                      No active bill on this table right now. Pick an occupied table from the left to inspect its bill.
-                    </p>
-                  </div>
-
-                  <div className="pt-3 flex flex-col gap-2">
-                    <button
-                      onClick={() => navigate('/pos/items')}
-                      className="w-full py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold rounded-xl shadow-xs transition-colors"
-                    >
-                      + Direct Counter Sale
-                    </button>
-
-                    <button
-                      onClick={() => navigate('/restaurant/tables')}
-                      className="w-full py-2 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold rounded-xl transition-colors"
-                    >
-                      Take New Order in Table & Orders
-                    </button>
-                  </div>
+                /* Nothing to bill on the selected table: show every table that is waiting. */
+                <div className="space-y-2">
+                  <p className="text-xs font-bold text-slate-500">
+                    {tablesToBill.length ? `Tables to bill (${tablesToBill.length})` : 'No table is waiting for a bill.'}
+                  </p>
+                  <ul className="max-h-[420px] space-y-2 overflow-y-auto">
+                    {tablesToBill.map((table) => (
+                      <li key={table.id} className="flex items-center gap-2 rounded-xl border border-slate-200 p-2">
+                        <button type="button" onClick={() => setSelectedTable(table)} className="min-w-0 flex-1 text-left">
+                          <span className="block truncate text-sm font-extrabold text-slate-900">
+                            {table.name}
+                            {table.billRequestedAt && <span className="ml-1.5 rounded-full bg-rose-600 px-2 py-0.5 text-[10px] text-white">Bill requested</span>}
+                          </span>
+                          <span className="block text-[11px] text-slate-500">{table.area} · {table.activeOrder.items.length} item{table.activeOrder.items.length === 1 ? '' : 's'}</span>
+                        </button>
+                        <span className="font-mono text-sm font-black text-slate-900">₹{resolveTableOrderBillSummary(table.activeOrder, businessGst).total.toFixed(2)}</span>
+                        <button type="button" onClick={() => handleConfirmBill(table)} className="h-10 shrink-0 rounded-xl bg-emerald-700 px-3 text-xs font-extrabold text-white hover:bg-emerald-800">Bill</button>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               )}
             </div>
@@ -950,7 +978,7 @@ export default function TableBillingPage() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-            {recentInvoices.map((inv, idx) => (
+            {recentInvoices.slice(0, 8).map((inv, idx) => (
               <div
                 key={idx}
                 onClick={() => setViewInvoice(inv)}
@@ -979,6 +1007,14 @@ export default function TableBillingPage() {
             ))}
           </div>
         </div>
+      )}
+
+      {shareTarget && (
+        <SeatGroupDialog table={shareTarget} onClose={() => setShareTarget(null)} onSeated={(share) => {
+          setShareTarget(null);
+          if (canTakeOrder) navigate(`/restaurant/tables/${share.id}/order`);
+          else { showToast(`${share.name} is seated. A waiter can now take the order.`); loadData(); }
+        }} />
       )}
 
       {/* ── REPRINT / VIEW INVOICE MODAL ── */}
