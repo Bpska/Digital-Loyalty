@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { money } from '../utils/money';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeftRight, Combine, FileText, Info, MoreVertical, ShoppingCart, Users, X } from 'lucide-react';
@@ -130,7 +131,7 @@ export default function TableActions({ table, tables, mayTakeOrder, onSeat, onCh
           <ul className="max-h-64 space-y-1 overflow-y-auto">
             {order.items.map((item, index) => (
               <li key={index} className="flex justify-between gap-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-900">
-                <span className="min-w-0 truncate">{item.qty}× {item.name}</span><span className="font-mono">₹{item.price * item.qty}</span>
+                <span className="min-w-0 truncate">{item.qty}× {item.name}</span><span className="font-mono">{money(item.price * item.qty)}</span>
               </li>
             ))}
           </ul>

@@ -11,7 +11,7 @@ const chosen = 'border-emerald-700 bg-emerald-700 text-white';
 const idle = 'border-[#DFC8B0] bg-white text-[#4A200D]';
 
 /** What the guest with this mobile number can use on this bill. */
-export default function CustomerRewards({ phone, billAmount, redeemPoints, onRedeemPoints, useStampReward, onStampReward, onVipApplied }) {
+export default function CustomerRewards({ phone, billAmount, redeemPoints, onRedeemPoints, stampClaimId, onStampClaim, onVipApplied }) {
   const [info, setInfo] = useState(null);
   const [failed, setFailed] = useState('');
   const [verifying, setVerifying] = useState(false);
@@ -22,7 +22,7 @@ export default function CustomerRewards({ phone, billAmount, redeemPoints, onRed
 
   useEffect(() => {
     setInfo(null); setFailed(''); setNotice(''); setVerifying(false); setIdLast4('');
-    onRedeemPoints(0); onStampReward(false);
+    onRedeemPoints(0); onStampClaim('');
     if (digits.length !== 10) return undefined;
     let current = true;
     const timer = setTimeout(() => {
@@ -38,7 +38,7 @@ export default function CustomerRewards({ phone, billAmount, redeemPoints, onRed
   if (!info) return <p className="text-xs text-[#7D6252]">Checking rewards…</p>;
   if (!info.found) return <p className="rounded-xl bg-[#FAF3EB] p-3 text-xs text-[#6F5444]">No HeyLane account for this number yet. Points and stamps start once they sign up.</p>;
 
-  const { points, tier, stamps, vipPass } = info;
+  const { points, tier, stampCards = [], vipPass } = info;
   // The server checks this again; it only decides how many points the button offers.
   const usable = points && points.valuePerPoint > 0
     ? Math.min(points.balance, Math.floor(((billAmount || 0) * points.maxPercent) / 100 / points.valuePerPoint))
@@ -78,19 +78,23 @@ export default function CustomerRewards({ phone, billAmount, redeemPoints, onRed
         </div>
       )}
 
-      {stamps && (
-        <div className="flex items-center justify-between gap-2">
-          <span className="flex min-w-0 items-center gap-2 text-xs text-[#5A3419]">
-            <Coffee className="h-4 w-4 shrink-0 text-amber-800" />
-            <span><strong>{stamps.have}/{stamps.need}</strong> stamps · {stamps.reward}</span>
-          </span>
-          {stamps.ready && (
-            <button type="button" aria-pressed={useStampReward} onClick={() => onStampReward(!useStampReward)} className={`${action} ${useStampReward ? chosen : idle}`}>
-              {useStampReward ? 'Reward added · undo' : `Give reward (${rupees(stamps.rewardValue)})`}
-            </button>
-          )}
-        </div>
-      )}
+      {stampCards.map((card) => {
+        const chosenCard = stampClaimId === card.claimId;
+        return (
+          <div key={card.claimId} className="flex items-center justify-between gap-2">
+            <span className="flex min-w-0 items-center gap-2 text-xs text-[#5A3419]">
+              <Coffee className="h-4 w-4 shrink-0 text-amber-800" />
+              <span><strong>{card.have}/{card.need}</strong> stamps · {card.title} · {card.rewardType === 'ITEM' ? `free ${card.reward}` : card.reward}</span>
+            </span>
+            {card.ready && (
+              <button type="button" aria-pressed={chosenCard} onClick={() => onStampClaim(chosenCard ? '' : card.claimId)} className={`${action} ${chosenCard ? chosen : idle}`}>
+                {chosenCard ? 'Reward added · undo' : card.rewardType === 'ITEM' ? `Give free ${card.reward}` : `Give ${card.rewardType === 'PERCENT' ? `${card.rewardValue}%` : rupees(card.rewardValue)} off`}
+              </button>
+            )}
+          </div>
+        );
+      })}
+      {stampClaimId && stampCards.find((card) => card.claimId === stampClaimId)?.rewardType === 'ITEM' && <p className="text-xs font-bold text-emerald-800">Hand over the free item. The card is marked claimed when this bill is paid.</p>}
 
       {vipPass && (
         <div className="space-y-2">

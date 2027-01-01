@@ -188,6 +188,9 @@ export class CustomerController {
   ) {
     return this.customer.listOrders(p.userId, afterId);
   }
+  @Get('stamp-offers') stampOffers(@CurrentPrincipal() p: AuthPrincipal, @Query('businessId') businessId?: string) { return this.customer.stampOffers(p.userId, businessId); }
+  @Post('stamp-offers/:id/claim') claimStampOffer(@CurrentPrincipal() p: AuthPrincipal, @Param('id', new ParseUUIDPipe()) id: string) { return this.customer.claimStampOffer(p.userId, id); }
+  @Get('stamp-cards') stampCards(@CurrentPrincipal() p: AuthPrincipal) { return this.customer.stampCards(p.userId); }
   @Get('loyalty/terms') loyaltyTerms(@CurrentPrincipal() p: AuthPrincipal) { return this.customer.getLoyaltyTerms(p.userId); }
   @Get('orders/:id') order(@CurrentPrincipal() p: AuthPrincipal, @Param('id') id: string) { return this.customer.order(p.userId, id); }
   @Post('orders/:id/cancel') cancelOrder(@CurrentPrincipal() p: AuthPrincipal, @Param('id') id: string, @Body() body?: { reason?: string }) { return this.customer.cancelOrder(p.userId, id, body?.reason); }

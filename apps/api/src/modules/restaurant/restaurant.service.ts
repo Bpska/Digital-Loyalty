@@ -1,4 +1,5 @@
 import { dashboardDateRange, indiaDayKey, indiaHour } from './dashboard-date';
+import { cardsWaiting, closeOffer, createOffer, extendOffer, listOffers } from './stamp-offers';
 import { listBillDrafts, removeBillDraft, saveBillDraft } from './bill-drafts';
 import { financeAnalytics, financeRanges } from './finance-analytics';
 import { HttpStatus, Injectable, Optional } from '@nestjs/common';
@@ -13,7 +14,7 @@ import { calculateTax } from '../billing-core/tax-calculator';
 import { consumeForSale, returnConsumed } from '../inventory/cafe-stock';
 import { aggregateTableOpenOrders, allocatePaymentAcrossDocuments, billableLines, discountableAmounts, discountTableDocs, extractBranchUpiConfig, naturalTableOrder, notRefunded } from './restaurant-billing';
 import { refundBill } from './refund-bill';
-import { checkoutSummary, loyaltyRules, recordVisit, rewardsForBill, spendRewards, type Rewards } from './cafe-loyalty';
+import { checkoutSummary, recordVisit, rewardsForBill, spendRewards, type Rewards } from './cafe-loyalty';
 import { creditNotesByReceipt } from './credit-note';
 import { pendingVipDiscount, VIP_APPLIED_EVENT } from './vip-discount';
 import { publishBusinessNotification } from '../business-notifications/publish-business-notification';
@@ -22,7 +23,7 @@ import { awardSaleLoyalty } from './sale-loyalty';
 import { VipPassService } from '../vip-pass/vip-pass.service';
 import type { CreateRestaurantOrderDto, CreateTableDto, OpenTableDto, ProvisionRestaurantDto, UpdateKitchenStatusDto, UpdateTableDto } from './dto/restaurant.dto';
 import { canTransitionKitchenTicket } from './restaurant-rules';
-import type { AttachModifierGroupDto, CreateModifierGroupDto, MergeSessionDto, PreviewBillDto, BillDraftDto, SettleBillDto, TransferTableDto, UpsertRecipeDto } from './dto/restaurant-admin.dto';
+import type { AttachModifierGroupDto, CreateModifierGroupDto, MergeSessionDto, PreviewBillDto, BillDraftDto, SettleBillDto, StampOfferDto, TransferTableDto, UpsertRecipeDto } from './dto/restaurant-admin.dto';
 import type { CreateZReportDto } from './dto/restaurant-erp.dto';
 const zero = () => new Prisma.Decimal(0);
 const tableBillStatuses: SalesDocumentStatus[] = ['OPEN', 'DRAFT', 'PARTIALLY_PAID'];
@@ -513,6 +514,22 @@ export class RestaurantService {
     }
   }
 
+  stampOffers(businessId: string) {
+    return this.db.forTenant(businessId, (tx) => listOffers(tx, businessId));
+  }
+
+  createStampOffer(businessId: string, dto: StampOfferDto) {
+    return this.db.forTenant(businessId, (tx) => createOffer(tx, businessId, dto));
+  }
+
+  extendStampOffer(businessId: string, offerId: string, endsAt: string) {
+    return this.db.forTenant(businessId, (tx) => extendOffer(tx, businessId, offerId, endsAt));
+  }
+
+  closeStampOffer(businessId: string, offerId: string) {
+    return this.db.forTenant(businessId, (tx) => closeOffer(tx, businessId, offerId));
+  }
+
   billDrafts(businessId: string) {
     return this.db.forTenant(businessId, (tx) => listBillDrafts(tx, businessId));
   }
@@ -986,14 +1003,13 @@ export class RestaurantService {
   /** What the owner's rewards currently add up to. */
   loyaltySummary(businessId: string) {
     return this.db.forTenant(businessId, async (tx) => {
-      const [program, wallets, cards] = await Promise.all([
+      const [program, wallets, rewardsReady] = await Promise.all([
         tx.loyaltyProgram.findFirst({ where: { businessId } }),
         tx.loyaltyWallet.aggregate({ where: { businessId, pointsBalance: { gt: 0 } }, _sum: { pointsBalance: true }, _count: true }),
-        tx.$queryRaw<{ full: number }[]>`SELECT count(*)::int AS full FROM (SELECT customer_id FROM loyalty_stamps WHERE business_id = ${businessId}::uuid AND used_document_id IS NULL GROUP BY customer_id
-          HAVING count(*) >= ${loyaltyRules((await tx.loyaltyProgram.findFirst({ where: { businessId }, select: { config: true } }))?.config).stamp.required}) x`,
+        cardsWaiting(tx, businessId),
       ]);
       const points = wallets._sum.pointsBalance ?? 0;
-      return { customersWithPoints: wallets._count, pointsHeld: points, pointsWorth: Number(new Prisma.Decimal(points).mul(program?.redemptionValuePerPoint ?? 0).toDecimalPlaces(2)), rewardsReady: cards?.[0]?.full ?? 0 };
+      return { customersWithPoints: wallets._count, pointsHeld: points, pointsWorth: Number(new Prisma.Decimal(points).mul(program?.redemptionValuePerPoint ?? 0).toDecimalPlaces(2)), rewardsReady };
     });
   }
 

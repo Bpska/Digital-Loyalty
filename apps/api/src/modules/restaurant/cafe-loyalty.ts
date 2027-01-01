@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { v7 as uuidv7 } from 'uuid';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
+import { guestCards, redeemCard, rewardFromCard, rewardReady, stampVisit, undoStamps, type GuestCard } from './stamp-offers';
 
 // The owner's loyalty rules for cafe bills: stamp cards, tiers, visit bonus and spending points.
 // Everything is worked out here, so the counter, table billing and refunds cannot disagree.
@@ -19,21 +20,11 @@ export interface Tier { tier: string; threshold: number; multiplier: number; per
 
 export function loyaltyRules(config: unknown) {
   const raw = (config && typeof config === 'object' ? config : {}) as Record<string, any>;
-  const card = (raw.stampCard && typeof raw.stampCard === 'object' ? raw.stampCard : {}) as Record<string, any>;
   const tiers: Tier[] = (Array.isArray(raw.tiers) ? raw.tiers : [])
     .filter((entry) => entry && typeof entry.tier === 'string' && entry.tier.trim())
     .map((entry) => ({ tier: String(entry.tier), threshold: whole(entry.threshold, 0), multiplier: Number(entry.multiplier) > 0 ? Number(entry.multiplier) : 1, perks: String(entry.perks ?? '') }))
     .sort((a, b) => a.threshold - b.threshold);
   return {
-    stamp: {
-      enabled: card.enabled === true && Boolean(String(card.reward ?? '').trim()),
-      required: whole(card.stampsRequired, 6, 2),
-      reward: String(card.reward ?? '').trim(),
-      /** Most that the reward takes off a bill, in rupees. */
-      rewardValue: Number(card.rewardValue) > 0 ? Number(card.rewardValue) : 0,
-      oncePerDay: card.perBill !== true,
-      minBill: Number(card.minBill) > 0 ? Number(card.minBill) : 0,
-    },
     tiers,
     // Points earned in this many days decide the tier; 0 means a tier is never lost.
     tierPeriodDays: whole(raw.tierPeriodDays, 365),
@@ -64,14 +55,11 @@ export async function customerByPhone(tx: Prisma.TransactionClient, phone: strin
   return tx.user.findFirst({ where: { phone: { in: [digits, `+91${digits}`, `91${digits}`] }, deletedAt: null }, select: { id: true, name: true, phone: true } });
 }
 
-export async function openStamps(tx: Prisma.TransactionClient, businessId: string, customerId: string) {
-  const rows = await tx.$queryRaw<{ total: number }[]>`SELECT count(*)::int AS total FROM loyalty_stamps WHERE business_id = ${businessId}::uuid AND customer_id = ${customerId}::uuid AND used_document_id IS NULL`;
-  return rows?.[0]?.total ?? 0;
-}
-
-/** Once per paid bill: the visit bonus on the first bill of the day, and a stamp. */
+/** Once per paid bill: the visit bonus on the first bill of the day, and stamps on claimed offers. */
 export async function recordVisit(tx: Prisma.TransactionClient, businessId: string, customerId: string | null | undefined, documentId: string, total: Prisma.Decimal) {
   if (!customerId || total.lte(0)) return;
+  // Stamp offers run on their own, whether or not points are switched on.
+  await stampVisit(tx, businessId, customerId, documentId, total);
   const program = await activeProgram(tx, businessId);
   if (!program) return;
   const rules = loyaltyRules(program.config);
@@ -92,46 +80,34 @@ export async function recordVisit(tx: Prisma.TransactionClient, businessId: stri
     }
   }
 
-  if (rules.stamp.enabled && total.gte(rules.stamp.minBill)) {
-    const taken = rules.stamp.oncePerDay
-      ? await tx.$queryRaw<unknown[]>`SELECT 1 FROM loyalty_stamps WHERE business_id = ${businessId}::uuid AND customer_id = ${customerId}::uuid AND stamp_day = ${day}::date LIMIT 1`
-      : [];
-    if (!taken?.length) {
-      await tx.$executeRaw`INSERT INTO loyalty_stamps (id, business_id, customer_id, document_id, stamp_day)
-        VALUES (${uuidv7()}::uuid, ${businessId}::uuid, ${customerId}::uuid, ${documentId}::uuid, ${day}::date) ON CONFLICT (business_id, document_id) DO NOTHING`;
-    }
-  }
 }
 
-export interface RewardRequest { redeemPoints?: number | undefined; useStampReward?: boolean | undefined; customerPhone?: string | undefined }
+export interface RewardRequest { redeemPoints?: number | undefined; stampClaimId?: string | undefined; customerPhone?: string | undefined }
 export interface Rewards {
   total: Prisma.Decimal;
   points: { customerId: string; walletId: string; points: number; amount: Prisma.Decimal } | null;
-  stamp: { customerId: string; stamps: number; amount: Prisma.Decimal } | null;
+  stamp: { customerId: string; card: GuestCard; amount: Prisma.Decimal } | null;
 }
 
 /** What the customer chose to spend on this bill, checked against the owner's limits. */
 export async function rewardsForBill(tx: Prisma.TransactionClient, businessId: string, request: RewardRequest, base: Prisma.Decimal): Promise<Rewards> {
   const none: Rewards = { total: new Prisma.Decimal(0), points: null, stamp: null };
   const wantPoints = whole(request.redeemPoints, 0);
-  if (!wantPoints && !request.useStampReward) return none;
+  if (!wantPoints && !request.stampClaimId) return none;
   const customer = await customerByPhone(tx, request.customerPhone) ?? refuse('Enter the mobile number of a HeyLane account to use rewards');
-  const program = await activeProgram(tx, businessId) ?? refuse('Loyalty rewards are switched off');
   // Two counters must not spend the same points or stamps.
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`reward:${businessId}:${customer.id}`}, 0))`;
   const result: Rewards = { ...none };
   let left = base;
 
-  if (request.useStampReward) {
-    const rules = loyaltyRules(program.config);
-    if (!rules.stamp.enabled || rules.stamp.rewardValue <= 0) refuse('Set the stamp reward and its value in Loyalty Settings first');
-    if (await openStamps(tx, businessId, customer.id) < rules.stamp.required) refuse('The stamp card is not full yet');
-    const amount = Prisma.Decimal.min(money(rules.stamp.rewardValue), left);
-    result.stamp = { customerId: customer.id, stamps: rules.stamp.required, amount };
+  if (request.stampClaimId) {
+    const { card, amount } = await rewardFromCard(tx, businessId, customer.id, request.stampClaimId, left);
+    result.stamp = { customerId: customer.id, card, amount };
     left = left.minus(amount);
   }
 
   if (wantPoints) {
+    const program = await activeProgram(tx, businessId) ?? refuse('Loyalty rewards are switched off');
     const wallet = await tx.loyaltyWallet.findUnique({ where: { businessId_customerId: { businessId, customerId: customer.id } } });
     if (!wallet || wallet.pointsBalance < wantPoints) refuse('The customer does not have that many points');
     if (wantPoints < program.minRedeemPoints) refuse(`At least ${program.minRedeemPoints} points are needed to redeem`);
@@ -156,11 +132,7 @@ export async function spendRewards(tx: Prisma.TransactionClient, businessId: str
       data: { id: uuidv7(), businessId, walletId, type: 'REDEEM', points: -points, balanceAfter: wallet.pointsBalance, monetaryValue: amount, sourceType: 'SALES_DOCUMENT', sourceId: documentId, idempotencyKey: `redeem:${documentId}` },
     });
   }
-  if (rewards.stamp) {
-    const { customerId, stamps } = rewards.stamp;
-    await tx.$executeRaw`UPDATE loyalty_stamps SET used_document_id = ${documentId}::uuid WHERE id IN (
-      SELECT id FROM loyalty_stamps WHERE business_id = ${businessId}::uuid AND customer_id = ${customerId}::uuid AND used_document_id IS NULL ORDER BY created_at LIMIT ${stamps})`;
-  }
+  if (rewards.stamp) await redeemCard(tx, businessId, rewards.stamp.customerId, rewards.stamp.card, documentId);
 }
 
 /** A refunded bill gives back what was spent on it and takes back its stamp and visit bonus. */
@@ -184,8 +156,7 @@ export async function undoRewards(tx: Prisma.TransactionClient, businessId: stri
       });
     }
   }
-  await tx.$executeRaw`DELETE FROM loyalty_stamps WHERE business_id = ${businessId}::uuid AND document_id = ${documentId}::uuid AND used_document_id IS NULL`;
-  await tx.$executeRaw`UPDATE loyalty_stamps SET used_document_id = NULL WHERE business_id = ${businessId}::uuid AND used_document_id = ${documentId}::uuid`;
+  await undoStamps(tx, businessId, documentId);
 }
 
 /** What the cashier needs to see after typing a customer's mobile number. */
@@ -200,7 +171,7 @@ export async function checkoutSummary(tx: Prisma.TransactionClient, businessId: 
   ]);
   const rules = loyaltyRules(program?.config);
   const tier = await tierFor(tx, businessId, wallet?.id, rules);
-  const stamps = rules.stamp.enabled ? await openStamps(tx, businessId, customer.id) : 0;
+  const cards = await guestCards(tx, customer.id, businessId);
   const points = wallet?.pointsBalance ?? 0;
   return {
     found: true as const,
@@ -209,7 +180,10 @@ export async function checkoutSummary(tx: Prisma.TransactionClient, businessId: 
       ? { balance: points, worth: Number(money(new Prisma.Decimal(points).mul(program.redemptionValuePerPoint))), minRedeem: program.minRedeemPoints, maxPercent: Number(program.maxRedeemPercent), valuePerPoint: Number(program.redemptionValuePerPoint) }
       : null,
     tier: tier.current ? { name: tier.current.tier, perks: tier.current.perks, multiplier: tier.current.multiplier } : null,
-    stamps: rules.stamp.enabled ? { have: stamps, need: rules.stamp.required, reward: rules.stamp.reward, rewardValue: rules.stamp.rewardValue, ready: stamps >= rules.stamp.required && rules.stamp.rewardValue > 0 } : null,
+    stampCards: cards.map((card) => ({
+      claimId: card.claimId, title: card.title, have: card.have, need: card.need, reward: card.rewardText, rewardType: card.rewardType,
+      rewardValue: card.rewardValue, minBill: card.minBill, expiresAt: card.expiresAt.toISOString(), ready: rewardReady(card),
+    })),
     vipPass: pass
       ? {
         passNumber: pass.passNumber, passName: pass.passName, discountType: pass.discountType, discountValue: Number(pass.discountValue),

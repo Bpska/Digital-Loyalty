@@ -1,4 +1,5 @@
 import { useBusinessGst } from '../utils/useBusinessGst';
+import { money } from '../utils/money';
 import Toast from '@/shared/components/Toast';
 import { categoryIcon } from '@/modules/restaurant/utils/categoryIcon';
 import { Skeleton } from '@/shared/components/ui/LoadingSkeleton';
@@ -335,7 +336,7 @@ export default function ItemBillingPage() {
                         {dish.name}
                       </h4>
                       {(dish.soldOut || dish.servingSize) && <p className="truncate text-[11px] font-medium text-slate-500">{dish.soldOut ? 'Sold out today' : dish.servingSize}</p>}
-                      <p className="font-mono text-sm font-black text-slate-900">₹{dish.price}</p>
+                      <p className="font-mono text-sm font-black text-slate-900">{money(dish.price)}</p>
                     </div>
                     {inCart ? (
                       <div className="flex shrink-0 flex-col items-center rounded-xl bg-slate-900 text-white">
@@ -364,7 +365,7 @@ export default function ItemBillingPage() {
             <span className="ml-2 text-xs font-semibold text-slate-500">{cartItems.map((item) => `${item.qty}× ${item.name}`).join(', ')}</span>
           </p>
           <button type="button" onClick={handleClearCart} className="h-11 rounded-xl px-3 text-xs font-bold text-slate-500 hover:bg-slate-100">Clear</button>
-          <span className="font-mono text-xl font-black text-slate-900">₹{cartGrandTotal}</span>
+          <span className="font-mono text-xl font-black text-slate-900">{money(cartGrandTotal)}</span>
           <button type="button" onClick={handleConfirmBill} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-6 text-sm font-black uppercase tracking-wide text-white hover:bg-emerald-800 max-sm:w-full">
             <Receipt className="w-4 h-4 stroke-[2.5]" />Confirm Bill →
           </button>

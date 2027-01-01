@@ -58,6 +58,7 @@ export function staffCanCall(items: string[], method: string, url: string, body?
   }
   if (path === '/business/cafe-stock' || path.startsWith('/business/cafe-stock/')) return has('stock-manage');
   if (path.startsWith('/business/restaurant')) {
+    if (/^\/business\/restaurant\/stamp-offers(\/|$)/.test(path)) return has('loyalty-settings', 'loyalty-rewards') || (read && has('billing-tables', 'billing-items', 'billing-bill'));
     if (path === '/business/restaurant/finance') return read && has('cafe-finance-revenue', 'cafe-finance-aov');
     if (read && has('cafe-dashboard')) return true;
     const resource = path.slice('/business/restaurant'.length);

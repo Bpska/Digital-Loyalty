@@ -6,8 +6,9 @@ import { safeErrorMessage } from '@/core/api/httpClient';
 import { createSecureId } from '@/shared/utils/secureId';
 import { stockApi } from '../api/stockApi';
 import { formatQty } from '../utils/stockUnits';
-import { accent, card, Empty, field, Notice, primary, rupees, secondary } from './stockUi';
+import { accent, card, Empty, field, fill, heading, list, Notice, primary, row as rowCard, rupees, secondary, TopRow } from './stockUi';
 
+const vendorCols = 'sm:grid-cols-[minmax(0,2fr)_1fr_1fr_11rem]';
 const label = 'text-xs font-semibold text-slate-600';
 const METHODS = [['CASH', 'Cash'], ['UPI', 'UPI'], ['OTHER', 'Bank or other']];
 const methodName = (value) => METHODS.find(([key]) => key === value)?.[1] || value;
@@ -90,34 +91,39 @@ function VendorDetail({ vendor, onSaved }) {
   );
 }
 
-export default function VendorsTab({ businessId }) {
+export default function VendorsTab({ businessId, nav }) {
   const client = useQueryClient();
   const [openId, setOpenId] = useState(null);
   const [adding, setAdding] = useState(false);
   const query = useQuery({ queryKey: ['cafe-stock', 'vendors', businessId], queryFn: stockApi.vendors });
   const refresh = () => client.invalidateQueries({ queryKey: ['cafe-stock'] });
-  if (query.isError) return <Empty>{safeErrorMessage(query.error, 'Could not load vendors.')}</Empty>;
-  if (!query.data) return <Empty>Loading vendors…</Empty>;
+  if (query.isError) return <><TopRow nav={nav} /><Empty>{safeErrorMessage(query.error, 'Could not load vendors.')}</Empty></>;
+  if (!query.data) return <><TopRow nav={nav} /><Empty>Loading vendors…</Empty></>;
   const owed = query.data.reduce((sum, vendor) => sum + Math.max(vendor.due, 0), 0);
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-slate-500">{query.data.length} vendor{query.data.length === 1 ? '' : 's'} · you owe <strong className="text-slate-900">{rupees(owed)}</strong></p>
-        <button type="button" className={primary} style={accent} onClick={() => setAdding((value) => !value)}><Plus className="h-4 w-4" />Add vendor</button>
+    <div className={`space-y-2 ${fill}`}>
+      <TopRow nav={nav}>
+        <button type="button" className={primary} style={accent} onClick={() => setAdding((value) => !value)}><Plus className="h-3.5 w-3.5" />Add vendor</button>
+        <p className="text-xs text-slate-500">You owe <strong className="text-base text-slate-900">{rupees(owed)}</strong></p>
+      </TopRow>
+      {query.data.length > 0 && <div aria-hidden="true" className={`${heading} sm:grid ${vendorCols}`}><span>Vendor</span><span>Bought</span><span>Paid</span><span className="pr-6 text-right">Balance</span></div>}
+      <div className={list}>
+        {(adding || !query.data.length) && <VendorForm onSaved={() => { setAdding(false); refresh(); }} onCancel={query.data.length ? () => setAdding(false) : undefined} />}
+        {query.data.map((vendor) => (
+          <div key={vendor.id} className={`${rowCard} space-y-2 px-4 py-2 ${vendor.due > 0 ? '!border-rose-200' : ''}`}>
+            <button type="button" aria-expanded={openId === vendor.id} className={`grid w-full items-center gap-1 text-left sm:gap-3 ${vendorCols}`} onClick={() => setOpenId(openId === vendor.id ? null : vendor.id)}>
+              <span className="min-w-0"><span className="block truncate text-sm font-bold">{vendor.name}</span><span className="block truncate text-xs text-slate-500">{vendor.supplies || 'Supplies not noted'}</span></span>
+              <span className="text-sm text-slate-600"><span className="text-slate-500 sm:hidden">Bought: </span>{rupees(vendor.purchased)}</span>
+              <span className="text-sm text-slate-600"><span className="text-slate-500 sm:hidden">Paid: </span>{rupees(vendor.paid)}</span>
+              <span className="flex items-center gap-2 sm:justify-end">
+                <span className={`text-sm font-bold ${vendor.due > 0 ? 'text-rose-700' : 'text-emerald-700'}`}>{vendor.due > 0 ? `Due ${rupees(vendor.due)}` : vendor.due < 0 ? `Advance ${rupees(-vendor.due)}` : 'Settled'}</span>
+                <ChevronDown className={`h-4 w-4 transition-transform ${openId === vendor.id ? 'rotate-180' : ''}`} />
+              </span>
+            </button>
+            {openId === vendor.id && <VendorDetail vendor={vendor} onSaved={refresh} />}
+          </div>
+        ))}
       </div>
-      {(adding || !query.data.length) && <VendorForm onSaved={() => { setAdding(false); refresh(); }} onCancel={query.data.length ? () => setAdding(false) : undefined} />}
-      {query.data.map((vendor) => (
-        <div key={vendor.id} className={`${card} space-y-2`}>
-          <button type="button" aria-expanded={openId === vendor.id} className="flex w-full items-center justify-between gap-3 text-left" onClick={() => setOpenId(openId === vendor.id ? null : vendor.id)}>
-            <span className="min-w-0"><span className="block truncate font-semibold">{vendor.name}</span><span className="block truncate text-xs text-slate-500">{vendor.supplies || 'Supplies not noted'} · bought {rupees(vendor.purchased)} · paid {rupees(vendor.paid)}</span></span>
-            <span className="flex shrink-0 items-center gap-2">
-              <span className={`text-sm font-bold ${vendor.due > 0 ? 'text-rose-700' : 'text-emerald-700'}`}>{vendor.due > 0 ? `Due ${rupees(vendor.due)}` : vendor.due < 0 ? `Advance ${rupees(-vendor.due)}` : 'Settled'}</span>
-              <ChevronDown className={`h-4 w-4 transition-transform ${openId === vendor.id ? 'rotate-180' : ''}`} />
-            </span>
-          </button>
-          {openId === vendor.id && <VendorDetail vendor={vendor} onSaved={refresh} />}
-        </div>
-      ))}
     </div>
   );
 }

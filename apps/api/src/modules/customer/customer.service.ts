@@ -1,4 +1,5 @@
 import { map } from 'rxjs/operators';
+import { cardStatus, claimOffer, guestCards } from '../restaurant/stamp-offers';
 import { withSchemaLock } from '../../database/schema-lock';
 import { tenantScope } from '../../database/tenant-prisma.service';
 import { LaneStore, type ChatStatus } from './lane-store';
@@ -353,6 +354,38 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
     ];
   }
 
+  /** Open stamp offers, each with this guest's card for it if they have one. */
+  async stampOffers(userId: string, businessId?: string) {
+    if (businessId && !/^[0-9a-f-]{36}$/i.test(businessId)) return [];
+    const forBusiness = businessId ? Prisma.sql`AND o.business_id = ${businessId}::uuid` : Prisma.empty;
+    const [offers, cards] = await Promise.all([
+      this.prisma.$queryRaw<any[]>`
+        SELECT o.id, o.business_id AS "businessId", b.name AS "businessName", o.title, o.stamps_required AS "stampsRequired",
+          o.reward_type AS "rewardType", o.reward_text AS "rewardText", o.reward_value::float8 AS "rewardValue", o.min_bill::float8 AS "minBill",
+          o.once_per_day AS "oncePerDay", o.ends_at AS "endsAt", o.days_to_complete AS "daysToComplete",
+          CASE WHEN o.claim_limit IS NULL THEN NULL ELSE greatest(0, o.claim_limit - (SELECT count(*)::int FROM stamp_claims c WHERE c.offer_id = o.id)) END AS "cardsLeft"
+        FROM stamp_offers o JOIN businesses b ON b.id = o.business_id
+        WHERE o.closed_at IS NULL AND o.ends_at > now() ${forBusiness}
+        ORDER BY o.ends_at LIMIT 200`,
+      guestCards(this.prisma, userId, businessId),
+    ]);
+    return offers.map((offer) => {
+      const mine = cards.find((card) => card.offerId === offer.id);
+      return { ...offer, claimed: Boolean(mine), card: mine ? { ...mine, status: cardStatus(mine) } : null, canClaim: !mine && offer.cardsLeft !== 0 };
+    });
+  }
+
+  async claimStampOffer(userId: string, offerId: string) {
+    return this.prisma.$transaction((tx) => claimOffer(tx, offerId, userId));
+  }
+
+  /** Every card this guest has claimed, finished ones included. */
+  async stampCards(userId: string) {
+    const cards = await guestCards(this.prisma, userId, undefined, true);
+    const names = new Map((await this.prisma.business.findMany({ where: { id: { in: cards.map((card) => card.businessId) } }, select: { id: true, name: true } })).map((b) => [b.id, b.name]));
+    return cards.reverse().map((card) => ({ ...card, businessName: names.get(card.businessId) ?? '', status: cardStatus(card) }));
+  }
+
   private parseLoyaltyConfig(raw: unknown) {
     const obj = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? (raw as Record<string, any>) : {};
     const rawStamp = (obj.stampCard && typeof obj.stampCard === 'object') ? (obj.stampCard as Record<string, any>) : null;
@@ -462,6 +495,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
         ...activeVipPasses.map((p) => p.businessId),
       ]);
 
+      const claimedCards = await guestCards(this.prisma, userId);
       const wallets = activePrograms
         .filter((prog) => engagedBizIds.has(prog.businessId))
         .flatMap((prog) => {
@@ -476,14 +510,15 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
             .filter((t: any) => Number(t.threshold ?? t.minPoints ?? 0) <= lifetimeEarned)
             .sort((a: any, b: any) => Number(b.threshold ?? b.minPoints ?? 0) - Number(a.threshold ?? a.minPoints ?? 0))[0];
           const tier = earnedTier?.tier || earnedTier?.name || 'Member';
-          const stampEnabled = Boolean(cfg.stampCard?.enabled);
-          const stampsRequired = cfg.stampCard?.stampsRequired ?? 6;
+          const stampCardClaim = claimedCards.filter((card) => card.businessId === prog.businessId).at(-1);
+          const stampEnabled = Boolean(stampCardClaim);
+          const stampsRequired = stampCardClaim?.need ?? 6;
           const target = stampEnabled
             ? stampsRequired
             : Math.max(1, prog.minRedeemPoints ?? 100);
           const rewardTitle =
-            (stampEnabled && cfg.stampCard?.reward)
-              ? cfg.stampCard.reward
+            stampCardClaim
+              ? stampCardClaim.rewardText
               : (cfg.rewards[0]?.title || prog.name || business.category || 'Registered partner');
           const earnRate = Number(prog.earnPointsPerRupee || 0.01);
           const pointsPer100 = Math.round(earnRate * 100 * 10) / 10;
@@ -502,7 +537,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
             lifetimeEarned,
             timesVisited,
             tier: activeVip ? activeVip.passName : tier,
-            stamps: timesVisited,
+            stamps: stampCardClaim?.have ?? 0,
             target,
             loyaltyType: stampEnabled ? 'STAMP' : 'POINTS',
             rewardTitle,
@@ -514,7 +549,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
               maxRedeemPercent: String(Number(prog.maxRedeemPercent || 50)),
               stampEnabled: stampEnabled ? 'true' : 'false',
               stampsRequired: String(stampsRequired),
-              stampReward: cfg.stampCard?.reward || '',
+              stampReward: stampCardClaim?.rewardText || '',
               timesVisited: String(timesVisited),
               vipThresholdPoints: String(cfg.vipThresholdPoints),
               lifetimeEarned: String(lifetimeEarned),
@@ -1217,15 +1252,7 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
       updatedAt: string;
     }> = [];
 
-    const stampBusinessIds = programs.filter((p) => this.parseLoyaltyConfig(p.config).stampCard?.enabled).map((p) => p.businessId);
-    const visitsByBusiness = new Map<string, number>();
-    if (stampBusinessIds.length) {
-      const [sales, checkins] = await Promise.all([
-        this.prisma.salesDocument.findMany({ where: { customerId: userId, businessId: { in: stampBusinessIds }, status: { in: ['FINALIZED', 'PARTIALLY_PAID', 'PAID'] } }, select: { businessId: true } }),
-        this.prisma.auditLog.findMany({ where: { actorId: userId, businessId: { in: stampBusinessIds }, action: 'customer.checkin' }, select: { businessId: true } }),
-      ]);
-      for (const visit of [...sales, ...checkins]) if (visit.businessId) visitsByBusiness.set(visit.businessId, (visitsByBusiness.get(visit.businessId) ?? 0) + 1);
-    }
+    const claimed = await guestCards(this.prisma, userId);
     const now = new Date();
     const expiry = new Date(now.getTime() + 30 * 86400000).toISOString();
 
@@ -1249,14 +1276,13 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
         }
       }
 
-      if (cfg.stampCard?.enabled && cfg.stampCard.reward) {
-        const stampsTarget = cfg.stampCard.stampsRequired;
+      for (const card of claimed.filter((entry) => entry.businessId === biz.id)) {
         rewards.push({
-          id: `${biz.id.slice(0, 8)}-stamp`,
+          id: card.claimId,
           businessName: biz.name,
-          title: `Stamp Reward (${stampsTarget} stamps): ${cfg.stampCard.reward}`,
-          status: (visitsByBusiness.get(biz.id) ?? 0) >= stampsTarget ? 'unlocked' : 'locked',
-          expiresAt: expiry,
+          title: `Stamp Reward (${card.have}/${card.need} stamps): ${card.rewardText}`,
+          status: card.have >= card.need ? 'unlocked' : 'locked',
+          expiresAt: card.expiresAt.toISOString(),
           updatedAt: now.toISOString(),
         });
       }
@@ -3358,16 +3384,15 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
           let userPoints = 0;
           let userStamps = 0;
           if (userId) {
-            const [wallet, salesCount, checkinCount] = await Promise.all([
+            const [wallet, cards] = await Promise.all([
               this.prisma.loyaltyWallet.findUnique({
                 where: { businessId_customerId: { businessId: targetBizId, customerId: userId } },
                 select: { pointsBalance: true },
               }),
-              this.prisma.salesDocument.count({ where: { businessId: targetBizId, customerId: userId, status: { in: ['FINALIZED', 'PARTIALLY_PAID', 'PAID'] } } }),
-              this.prisma.auditLog.count({ where: { businessId: targetBizId, actorId: userId, action: 'customer.checkin' } }),
+              guestCards(this.prisma, userId, targetBizId),
             ]);
             userPoints = wallet?.pointsBalance ?? 0;
-            userStamps = salesCount + checkinCount;
+            userStamps = cards.at(-1)?.have ?? 0;
           }
           const earnRate = Number(prog.earnPointsPerRupee ?? 0);
           loyalty = {
@@ -3379,7 +3404,11 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
             minRedeemPoints: prog.minRedeemPoints,
             maxRedeemPercent: Number(prog.maxRedeemPercent ?? 0),
             pointsValidityDays: prog.pointsValidityDays,
-            stampCard: cfg.stampCard,
+            // The running stamp offer, in the shape the app already reads.
+            stampCard: await this.prisma.$queryRaw<{ stampsRequired: number; reward: string }[]>`
+              SELECT stamps_required AS "stampsRequired", reward_text AS reward FROM stamp_offers
+               WHERE business_id = ${prog.businessId}::uuid AND closed_at IS NULL AND ends_at > now() LIMIT 1`
+              .then((rows) => (rows[0] ? { enabled: true, ...rows[0] } : null)),
             rewards: cfg.rewards,
             coupons: cfg.coupons,
             tiers: cfg.tiers,

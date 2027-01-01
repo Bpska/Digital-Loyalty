@@ -7,7 +7,7 @@ import type { AuthPrincipal } from '../../common/http/request-context';
 import { CreateRestaurantOrderDto, CreateTableDto, OpenTableDto, ProvisionRestaurantDto, UpdateKitchenStatusDto, UpdateTableDto, UpdateTableStatusDto } from './dto/restaurant.dto';
 import { RestaurantService } from './restaurant.service';
 import { BusinessWeeklyReportService } from '../reports/business-weekly-report.service';
-import { AttachModifierGroupDto, CreateModifierGroupDto, MergeSessionDto, PreviewBillDto, BillDraftDto, SettleBillDto, TransferTableDto, UpsertRecipeDto, SaveDiningAreasDto, ShareTableDto, RefundBillDto, SoldOutDto } from './dto/restaurant-admin.dto';
+import { AttachModifierGroupDto, CreateModifierGroupDto, MergeSessionDto, PreviewBillDto, BillDraftDto, SettleBillDto, TransferTableDto, UpsertRecipeDto, SaveDiningAreasDto, ShareTableDto, RefundBillDto, SoldOutDto, StampOfferDto, ExtendStampOfferDto } from './dto/restaurant-admin.dto';
 import { CreateZReportDto } from './dto/restaurant-erp.dto';
 
 /** Kitchen-only logins never receive prices or phone numbers. */
@@ -151,6 +151,30 @@ export class RestaurantController {
   @RequirePermission('reports:view')
   loyaltySummary(@CurrentPrincipal() p: AuthPrincipal) {
     return this.service.loyaltySummary(p.businessId!);
+  }
+
+  @Get('stamp-offers')
+  @RequirePermission('billing:read')
+  stampOffers(@CurrentPrincipal() p: AuthPrincipal) {
+    return this.service.stampOffers(p.businessId!);
+  }
+
+  @Post('stamp-offers')
+  @RequirePermission('catalogue:manage')
+  createStampOffer(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: StampOfferDto) {
+    return this.service.createStampOffer(p.businessId!, dto);
+  }
+
+  @Put('stamp-offers/:id/extend')
+  @RequirePermission('catalogue:manage')
+  extendStampOffer(@CurrentPrincipal() p: AuthPrincipal, @Param('id', new ParseUUIDPipe()) id: string, @Body() dto: ExtendStampOfferDto) {
+    return this.service.extendStampOffer(p.businessId!, id, dto.endsAt);
+  }
+
+  @Post('stamp-offers/:id/close')
+  @RequirePermission('catalogue:manage')
+  closeStampOffer(@CurrentPrincipal() p: AuthPrincipal, @Param('id', new ParseUUIDPipe()) id: string) {
+    return this.service.closeStampOffer(p.businessId!, id);
   }
 
   @Post('bills/preview')

@@ -6,7 +6,7 @@ import { ArrowLeft, Check, Plus, Search, Trash2 } from 'lucide-react';
 import { safeErrorMessage } from '@/core/api/httpClient';
 import { stockApi } from '../api/stockApi';
 import { toBase, UNIT_LABELS, UNIT_OPTIONS } from '../utils/stockUnits';
-import { accent, card, Empty, field, Notice, primary, rupees, secondary } from './stockUi';
+import { accent, bare, card, Empty, field, fieldGroup, fill, list, Notice, primary, row as rowCard, rupees, secondary, TopRow } from './stockUi';
 
 const toLines = (item, materials) => item.lines.map((line) => ({ materialId: line.materialId, quantity: String(line.quantity), unit: materials.find((material) => material.id === line.materialId)?.unit || 'G' }));
 
@@ -55,7 +55,7 @@ function RecipeEditor({ item, items, materials, branchId, onSaved, onNext, onBac
   const others = items.filter((other) => other.itemId !== item.itemId && other.lines.length);
 
   return (
-    <form className={`${card} space-y-4`} onSubmit={(event) => { event.preventDefault(); save.mutate(false); }}>
+    <form className={`${card} space-y-4 lg:min-h-0 lg:overflow-y-auto`} onSubmit={(event) => { event.preventDefault(); save.mutate(false); }}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <button type="button" className="mb-1 inline-flex items-center gap-1 text-sm font-semibold text-slate-500 lg:hidden" onClick={onBack}><ArrowLeft className="h-4 w-4" />All items</button>
@@ -88,10 +88,12 @@ function RecipeEditor({ item, items, materials, branchId, onSaved, onNext, onBac
           return (
             <div key={line.materialId} className="flex items-center gap-2 rounded-xl border border-slate-200 p-2">
               <span className="min-w-0 flex-1 truncate text-sm font-semibold">{material?.name || 'Removed material'}</span>
-              <input aria-label={`Quantity of ${material?.name}`} className={`${field} !w-24`} type="number" inputMode="decimal" min="0.001" step="any" required placeholder="Qty" value={line.quantity} onChange={(event) => change(lines.map((entry, position) => (position === index ? { ...entry, quantity: event.target.value } : entry)))} />
-              <select aria-label={`Unit of ${material?.name}`} className={`${field} !w-20 shrink-0`} value={line.unit} onChange={(event) => change(lines.map((entry, position) => (position === index ? { ...entry, unit: event.target.value } : entry)))}>
-                {(UNIT_OPTIONS[material?.unit] || [line.unit]).map((unit) => <option key={unit} value={unit}>{UNIT_LABELS[unit]}</option>)}
-              </select>
+              <div className={`${fieldGroup} !w-40 shrink-0`}>
+                <input aria-label={`Quantity of ${material?.name}`} className={`${bare} w-full flex-1`} type="number" inputMode="decimal" min="0.001" step="any" required placeholder="Qty" value={line.quantity} onChange={(event) => change(lines.map((entry, position) => (position === index ? { ...entry, quantity: event.target.value } : entry)))} />
+                <select aria-label={`Unit of ${material?.name}`} className={`${bare} w-16 shrink-0 cursor-pointer !border-l !border-slate-200 !px-1.5 font-semibold`} value={line.unit} onChange={(event) => change(lines.map((entry, position) => (position === index ? { ...entry, unit: event.target.value } : entry)))}>
+                  {(UNIT_OPTIONS[material?.unit] || [line.unit]).map((unit) => <option key={unit} value={unit}>{UNIT_LABELS[unit]}</option>)}
+                </select>
+              </div>
               <button type="button" className={secondary} aria-label={`Remove ${material?.name}`} onClick={() => change(lines.filter((_, position) => position !== index))}><Trash2 className="h-4 w-4" /></button>
             </div>
           );
@@ -108,15 +110,15 @@ function RecipeEditor({ item, items, materials, branchId, onSaved, onNext, onBac
   );
 }
 
-export default function RecipesTab({ materials, businessId, branchId }) {
+export default function RecipesTab({ materials, businessId, branchId, nav }) {
   const client = useQueryClient();
   const [openId, setOpenId] = useState(null);
   const [search, setSearch] = useState('');
   const [missingOnly, setMissingOnly] = useState(false);
   const query = useQuery({ queryKey: ['cafe-stock', 'recipes', businessId], queryFn: stockApi.recipes });
-  if (query.isError) return <Empty>{safeErrorMessage(query.error, 'Could not load recipes.')}</Empty>;
-  if (!query.data) return <Empty>Loading menu…</Empty>;
-  if (!query.data.length) return <Empty to="/inventory/items/new" action="Add menu item">Add menu items first, then give each one its recipe here.</Empty>;
+  if (query.isError) return <><TopRow nav={nav} /><Empty>{safeErrorMessage(query.error, 'Could not load recipes.')}</Empty></>;
+  if (!query.data) return <><TopRow nav={nav} /><Empty>Loading menu…</Empty></>;
+  if (!query.data.length) return <><TopRow nav={nav} /><Empty to="/inventory/items/new" action="Add menu item">Add menu items first, then give each one its recipe here.</Empty></>;
 
   const items = query.data;
   const done = items.filter((item) => item.lines.length).length;
@@ -128,33 +130,34 @@ export default function RecipesTab({ materials, businessId, branchId }) {
   };
 
   return (
-    <div className="grid items-start gap-3 lg:grid-cols-[20rem_1fr]">
-      <div className={`${card} space-y-3 ${selected ? 'hidden lg:block' : ''}`}>
-        <div>
-          <p className="text-sm font-semibold">{done} of {items.length} items have a recipe</p>
-          <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-emerald-600" style={{ width: `${(done / items.length) * 100}%` }} /></div>
-        </div>
-        <div className="relative">
-          <Search className="absolute left-2.5 top-3 h-4 w-4 text-slate-400" />
+    <div className={`space-y-2 ${fill}`}>
+      <TopRow nav={nav}>
+        <Link to="/inventory/items/new" className={primary} style={accent}><Plus className="h-3.5 w-3.5" />Add menu item</Link>
+        <p className="text-xs text-slate-500"><strong className="text-base text-slate-900">{done} of {items.length}</strong> have a recipe</p>
+      </TopRow>
+      <div className="grid items-start gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-[20rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
+      <div className={`space-y-2 lg:h-full lg:min-h-0 ${selected ? 'hidden lg:flex' : 'flex'} flex-col`}>
+        <div className="relative shrink-0">
+          <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input aria-label="Search menu items" className={`${field} !pl-8`} placeholder="Search menu items" value={search} onChange={(event) => setSearch(event.target.value)} />
         </div>
-        <label className="flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" checked={missingOnly} onChange={(event) => setMissingOnly(event.target.checked)} />Only items without a recipe</label>
-        <ul className="divide-y divide-slate-100">
+        <label className="flex shrink-0 items-center gap-2 px-1 text-xs text-slate-600"><input type="checkbox" checked={missingOnly} onChange={(event) => setMissingOnly(event.target.checked)} />Only items without a recipe</label>
+        <ul className={list}>
           {shown.map((item) => (
-            <li key={item.itemId}>
-              <button type="button" aria-pressed={openId === item.itemId} onClick={() => setOpenId(item.itemId)} className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-2.5 text-left ${openId === item.itemId ? 'bg-slate-100' : 'hover:bg-slate-50'}`}>
-                <span className="min-w-0"><span className="block truncate text-sm font-semibold">{item.name}</span><span className="block truncate text-xs text-slate-500">{item.category || 'No category'}</span></span>
+            <li key={item.itemId} className={`${rowCard} ${openId === item.itemId ? '!border-slate-900' : ''}`}>
+              <button type="button" aria-pressed={openId === item.itemId} onClick={() => setOpenId(item.itemId)} className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left">
+                <span className="min-w-0"><span className="block truncate text-sm font-bold">{item.name}</span><span className="block truncate text-xs text-slate-500">{item.category || 'No category'}</span></span>
                 <span className={`shrink-0 text-xs font-semibold ${item.lines.length ? 'text-emerald-700' : 'text-amber-800'}`}>{item.lines.length ? `${item.lines.length} ingredient${item.lines.length > 1 ? 's' : ''}` : 'Add recipe'}</span>
               </button>
             </li>
           ))}
           {!shown.length && <li className="py-3 text-sm text-slate-500">Nothing to show.</li>}
         </ul>
-        <Link to="/inventory/items/new" className={secondary}><Plus className="h-4 w-4" />Add menu item</Link>
       </div>
       {selected
         ? <RecipeEditor key={selected.itemId} item={selected} items={items} materials={materials} branchId={branchId} onSaved={() => client.invalidateQueries({ queryKey: ['cafe-stock'] })} onNext={next} onBack={() => setOpenId(null)} />
         : <div className={`${card} hidden py-12 text-center text-sm text-slate-500 lg:block`}>Pick an item on the left to write its recipe.</div>}
+      </div>
     </div>
   );
 }

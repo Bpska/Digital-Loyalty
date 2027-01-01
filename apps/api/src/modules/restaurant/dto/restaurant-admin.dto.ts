@@ -1,6 +1,6 @@
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Length, Max, Min, Matches, ValidateNested, MaxLength, ArrayMaxSize, IsObject } from 'class-validator';
+import { ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Length, Max, Min, Matches, ValidateNested, MaxLength, ArrayMaxSize, IsObject, IsISO8601 } from 'class-validator';
 class ModifierDto { @ApiProperty() @IsString() @Length(1,120) name!: string; @ApiProperty() @Matches(/^-?\d+(\.\d{1,2})?$/) priceDelta!: string; @ApiPropertyOptional() @IsOptional() @IsUUID() ingredientVariantId?: string; @ApiPropertyOptional() @IsOptional() @Matches(/^\d+(\.\d{1,4})?$/) ingredientQty?: string; }
 export class CreateModifierGroupDto { @ApiProperty() @IsString() @Length(1,120) name!: string; @ApiProperty() @IsIn(['SINGLE','MULTIPLE']) selectionMode!: 'SINGLE'|'MULTIPLE'; @ApiProperty() @IsInt() @Min(0) minSelections!: number; @ApiProperty() @IsInt() @Min(1) maxSelections!: number; @ApiProperty() @IsBoolean() isRequired!: boolean; @ApiProperty({type:[ModifierDto]}) @IsArray() @ArrayMinSize(1) @ValidateNested({each:true}) @Type(()=>ModifierDto) modifiers!: ModifierDto[]; }
 class RecipeLineDto { @ApiProperty() @IsUUID() ingredientVariantId!: string; @ApiProperty() @IsUUID() unitId!: string; @ApiProperty() @Matches(/^\d+(\.\d{1,4})?$/) quantity!: string; @ApiPropertyOptional() @IsOptional() @Matches(/^\d+(\.\d{1,4})?$/) wastagePct?: string; }
@@ -27,7 +27,7 @@ export class PreviewBillDto {
   @ApiPropertyOptional({ type: [SettleBillItemDto] }) @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => SettleBillItemDto) items?: SettleBillItemDto[];
   @ApiPropertyOptional() @IsOptional() @IsString() couponCode?: string;
   @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsInt() @Min(0) redeemPoints?: number;
-  @ApiPropertyOptional() @IsOptional() @IsBoolean() useStampReward?: boolean;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() stampClaimId?: string;
 }
 
 export class SettleBillDto extends PreviewBillDto {
@@ -51,6 +51,23 @@ export class BillDraftDto {
   @IsUUID() branchId!: string;
   @IsString() @Length(1, 64) tableId!: string;
   @IsObject() payload!: Record<string, unknown>;
+}
+
+export class StampOfferDto {
+  @IsString() @Length(2, 120) title!: string;
+  @Type(() => Number) @IsInt() @Min(2) @Max(20) stampsRequired!: number;
+  @IsIn(['AMOUNT', 'PERCENT', 'ITEM']) rewardType!: 'AMOUNT' | 'PERCENT' | 'ITEM';
+  @IsString() @Length(2, 120) rewardText!: string;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) @Max(100000) rewardValue?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) @Max(100000) minBill?: number;
+  @IsOptional() @IsBoolean() oncePerDay?: boolean;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(1000000) claimLimit?: number;
+  @IsISO8601() endsAt!: string;
+  @Type(() => Number) @IsInt() @Min(1) @Max(730) daysToComplete!: number;
+}
+
+export class ExtendStampOfferDto {
+  @IsISO8601() endsAt!: string;
 }
 
 export class SoldOutDto {

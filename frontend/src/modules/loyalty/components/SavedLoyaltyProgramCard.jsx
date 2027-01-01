@@ -1,6 +1,7 @@
 import React from 'react';
-import { Award, Coins, Stamp } from 'lucide-react';
+import { Award, Coins } from 'lucide-react';
 import { Card, Tile } from './Grouped';
+import StampOffers from './StampOffers';
 
 const number = (value) => new Intl.NumberFormat('en-IN', { maximumFractionDigits: 4 }).format(Number(value ?? 0));
 
@@ -8,7 +9,6 @@ const number = (value) => new Intl.NumberFormat('en-IN', { maximumFractionDigits
 export default function SavedLoyaltyProgramCard({ program }) {
   const config = program.config ?? {};
   const tiers = Array.isArray(config.tiers) ? config.tiers : [];
-  const stamp = config.stampCard;
   const period = Number(config.tierPeriodDays ?? 365);
 
   return (
@@ -25,16 +25,7 @@ export default function SavedLoyaltyProgramCard({ program }) {
       </Card>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <Card icon={Stamp} tint="indigo" title="Stamp card" note={stamp?.enabled ? 'On' : 'Off'}>
-          {stamp?.enabled && (
-            <p className="mt-3 text-sm font-black text-slate-900">
-              {number(stamp.stampsRequired)} stamps → {stamp.reward || 'no reward set'}
-              <span className="mt-0.5 block text-[11px] font-semibold text-slate-500">
-                {Number(stamp.rewardValue) > 0 ? `Up to ₹${number(stamp.rewardValue)} · ` : ''}one stamp {stamp.perBill ? 'per bill' : 'per day'}{Number(stamp.minBill) > 0 ? ` · bills over ₹${number(stamp.minBill)}` : ''}
-              </span>
-            </p>
-          )}
-        </Card>
+        <StampOffers />
 
         <Card icon={Award} tint="teal" title="Tiers" note={tiers.length ? (period ? `Last ${number(period)} days` : 'Never drop') : 'None set'}>
           {tiers.length > 0 && (

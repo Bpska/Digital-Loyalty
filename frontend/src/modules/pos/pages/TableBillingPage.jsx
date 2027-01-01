@@ -1,4 +1,5 @@
 import { countSuffix } from '@/shared/utils/countDisplay';
+import { money } from '../utils/money';
 import Toast from '@/shared/components/Toast';
 import TableActions from '../components/TableActions';
 import { Skeleton } from '@/shared/components/ui/LoadingSkeleton';
@@ -469,8 +470,8 @@ export default function TableBillingPage() {
         <PosTopRow>
           <PosStats loading={!loaded} items={[
             ['To bill', `${occupiedList.length} table${occupiedList.length === 1 ? '' : 's'}`, occupiedList.length > 0 ? 'bg-[#FFF1D6] border-[#F5D6A7]' : undefined],
-            ['Unbilled', `₹${totalPendingBillAmount}`],
-            [`Today · ${recentInvoices.length} bill${recentInvoices.length === 1 ? '' : 's'}`, `₹${totalCollectedToday}`, 'bg-[#ECFBF1] border-[#D1EEDB]'],
+            ['Unbilled', money(totalPendingBillAmount)],
+            [`Today · ${recentInvoices.length} bill${recentInvoices.length === 1 ? '' : 's'}`, money(totalCollectedToday), 'bg-[#ECFBF1] border-[#D1EEDB]'],
           ]} />
         </PosTopRow>
       </div>
@@ -536,14 +537,6 @@ export default function TableBillingPage() {
           </div>
 
           {/* Table Cards Grid or List View */}
-          {tables.some((table) => table.billRequestedAt) && (
-            <div role="status" className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 p-2.5 text-xs font-bold text-rose-800">
-              Bill requested:
-              {tables.filter((table) => table.billRequestedAt).map((table) => (
-                <button key={table.id} type="button" className="rounded-full bg-rose-600 px-3 py-1.5 text-white" onClick={() => setSelectedTable(table)}>{table.name}</button>
-              ))}
-            </div>
-          )}
           {tables.length === 0 ? (
             <div className="bg-[#FAF4EC]/55 border border-dashed border-[#E5D3C1] rounded-2xl p-10 text-center flex flex-col items-center justify-center space-y-3">
               <div className="w-12 h-12 rounded-2xl bg-[#F7E6D5] text-[#8B3E12] flex items-center justify-center">
@@ -644,13 +637,13 @@ export default function TableBillingPage() {
                   >
                     <div className="flex items-center justify-between gap-1">
                       <span
-                        className={`inline-flex items-center gap-1.5 whitespace-nowrap px-2 py-0.5 rounded-full text-[10.5px] font-extrabold border ${isOccupied
+                        className={`inline-flex items-center gap-1.5 whitespace-nowrap px-2 py-0.5 rounded-full text-[10.5px] font-extrabold border ${table.billRequestedAt ? 'bg-rose-600 border-rose-600 text-white' : isOccupied
                             ? 'bg-[#FFF1D6] border-[#F6D69C] text-[#B45309]'
                             : 'bg-[#E5F7EC] border-[#BBE8CC] text-[#15803D]'
                           }`}
                       >
-                        <span className={`w-1.5 h-1.5 rounded-full ${isOccupied ? 'bg-[#EA580C]' : 'bg-[#16A34A]'}`} />
-                        <span>{isOccupied ? 'Needs Bill' : 'Available'}</span>
+                        <span className={`w-1.5 h-1.5 rounded-full ${table.billRequestedAt ? 'bg-white' : isOccupied ? 'bg-[#EA580C]' : 'bg-[#16A34A]'}`} />
+                        <span>{table.billRequestedAt ? 'Bill asked' : isOccupied ? 'Needs Bill' : 'Available'}</span>
                       </span>
                       <span className="ml-auto inline-flex items-center gap-1 text-[10.5px] font-extrabold text-slate-700">
                         <Users className="w-3 h-3" />
@@ -672,7 +665,7 @@ export default function TableBillingPage() {
                     <div className="pt-2 flex min-h-10 items-center lg:min-h-8 lg:pt-0 justify-between text-[11px] font-extrabold">
                       {hasOrder ? (
                         <>
-                          <span className="text-[#2B1409] font-mono font-black text-xs">₹{billTotal}</span>
+                          <span className="text-[#2B1409] font-mono font-black text-xs">{money(billTotal)}</span>
                           <ChevronRight className="w-3.5 h-3.5 text-[#8B3E12]" />
                         </>
                       ) : canTakeOrder ? (
@@ -705,7 +698,7 @@ export default function TableBillingPage() {
               {selectedTable.name}
               <span className="ml-2 text-xs font-semibold text-slate-500">{count} item{count === 1 ? '' : 's'}</span>
             </p>
-            <span className="font-mono text-xl font-black text-slate-900">₹{total.toFixed(2)}</span>
+            <span className="font-mono text-xl font-black text-slate-900">{money(total)}</span>
             {canShareTable(selectedTable) && (
               <button type="button" onClick={() => setShareTarget(selectedTable)} className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800">
                 <Users className="w-4 h-4" />Seat group
@@ -744,7 +737,7 @@ export default function TableBillingPage() {
                 </div>
 
                 <div className="my-1.5 flex items-baseline justify-between">
-                  <span className="font-mono font-black text-slate-900 text-sm">₹{inv.grandTotal}</span>
+                  <span className="font-mono font-black text-slate-900 text-sm">{money(inv.grandTotal)}</span>
                   <span className="text-[10px] font-extrabold px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 border border-emerald-200 uppercase">
                     {inv.paymentMode || 'PAID'}
                   </span>
@@ -796,7 +789,7 @@ export default function TableBillingPage() {
               {viewInvoice.items?.map((it, i) => (
                 <div key={i} className="flex justify-between text-[11px] text-slate-600">
                   <span>{it.qty}× {it.name}</span>
-                  <span>₹{it.price * it.qty}</span>
+                  <span>{money(it.price * it.qty)}</span>
                 </div>
               ))}
             </div>
@@ -804,7 +797,7 @@ export default function TableBillingPage() {
             <div className="py-2 font-mono text-xs space-y-1">
               <div className="flex justify-between font-black text-sm text-slate-900">
                 <span>Total:</span>
-                <span>₹{viewInvoice.grandTotal}</span>
+                <span>{money(viewInvoice.grandTotal)}</span>
               </div>
               <div className="flex justify-between text-[11px] text-emerald-700 font-bold">
                 <span>Status:</span>

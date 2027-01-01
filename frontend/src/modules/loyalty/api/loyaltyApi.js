@@ -13,6 +13,12 @@ export const loyaltyApi = {
   getSummary: () => apiClient.get('/business/restaurant/loyalty/summary'),
   getCouponActivity: () => apiClient.get('/business/phase7/loyalty/coupons/activity'),
 
+  // ── Stamp offers ──────────────────────────────────────────────────
+  listStampOffers: () => apiClient.get('/business/restaurant/stamp-offers'),
+  createStampOffer: (offer) => apiClient.post('/business/restaurant/stamp-offers', offer),
+  extendStampOffer: (id, endsAt) => apiClient.put(`/business/restaurant/stamp-offers/${id}/extend`, { endsAt }),
+  closeStampOffer: (id) => apiClient.post(`/business/restaurant/stamp-offers/${id}/close`, {}),
+
   // ── Wallets & Points ──────────────────────────────────────────────
   getLoyaltyWallets: () => apiClient.get('/business/phase7/loyalty/wallets'),
   getFrequencyAnalytics: (params) => apiClient.get('/business/phase7/loyalty/analytics', { params }),

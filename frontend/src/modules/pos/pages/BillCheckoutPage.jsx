@@ -1,4 +1,5 @@
 import { safeErrorMessage } from '@/core/api/apiError';
+import { money } from '../utils/money';
 import Toast from '@/shared/components/Toast';
 import { createSecureId } from '@/shared/utils/secureId';
 import PageBreadcrumbTrail from '@/shared/components/layout/PageBreadcrumbTrail';
@@ -75,7 +76,7 @@ function ConfirmedBillCheckoutPage({ draft }) {
   const [customPercent, setCustomPercent] = useState('');
   // Points and stamp reward the guest chose to spend on this bill.
   const [redeemPoints, setRedeemPoints] = useState(0);
-  const [useStampReward, setUseStampReward] = useState(false);
+  const [stampClaimId, setStampClaimId] = useState('');
   const isExistingTableOrder = Boolean(selectedTableId && selectedTableId !== 'COUNTER');
   // Payment method
   const [paymentMode, setPaymentMode] = useState('CASH'); // 'CASH' | 'UPI' | 'CARD'
@@ -161,8 +162,8 @@ function ConfirmedBillCheckoutPage({ draft }) {
     // A full mobile number lets a verified VIP pass come off the bill.
     ...(customerPhone.replace(/\D/g, '').length >= 10 ? { customerPhone } : {}),
     ...(redeemPoints > 0 ? { redeemPoints } : {}),
-    ...(useStampReward ? { useStampReward } : {}),
-  }), [activeBranch?.id, isExistingTableOrder, selectedTableId, billItems, discountType, discountValue, customerPhone, redeemPoints, useStampReward]);
+    ...(stampClaimId ? { stampClaimId } : {}),
+  }), [activeBranch?.id, isExistingTableOrder, selectedTableId, billItems, discountType, discountValue, customerPhone, redeemPoints, stampClaimId]);
 
   useEffect(() => {
     if (!isExistingTableOrder && !billItems.length) return;
@@ -599,8 +600,8 @@ function ConfirmedBillCheckoutPage({ draft }) {
               billAmount={subtotalForRewards}
               redeemPoints={redeemPoints}
               onRedeemPoints={setRedeemPoints}
-              useStampReward={useStampReward}
-              onStampReward={setUseStampReward}
+              stampClaimId={stampClaimId}
+              onStampClaim={setStampClaimId}
               onVipApplied={() => setQuoteRevision((value) => value + 1)}
             />
           </div>
@@ -657,14 +658,14 @@ function ConfirmedBillCheckoutPage({ draft }) {
                           {item.name}
                         </span>
                         <span className="text-[11px] text-[#7D6252] font-mono">
-                          ₹{item.price} each
+                          {money(item.price)} each
                         </span>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-3 shrink-0">
                       <span className="font-mono font-black text-[#4A1D0A] text-sm">
-                        ₹{item.price * item.qty}
+                        {money(item.price * item.qty)}
                       </span>
                       {!isExistingTableOrder && <button
                         type="button"

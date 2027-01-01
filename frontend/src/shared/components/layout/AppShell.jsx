@@ -290,7 +290,7 @@ export default function AppShell() {
   if (isCafeTopNavLayout && navbarPosition === 'top') {
     const isFixedPosViewport = pathname === '/pos/terminal' || pathname === '/pos/counter';
     // Table and takeaway billing fill a laptop screen exactly; their columns scroll on their own.
-    const fitsScreen = pathname === '/pos/tables' || pathname === '/pos/items' || pathname === '/pos/bill' || pathname === '/restaurant/tables' || pathname === '/cafe/tables' || pathname === '/restaurant/live-orders' || pathname === '/cafe/live-orders';
+    const fitsScreen = pathname === '/pos/tables' || pathname === '/pos/items' || pathname === '/pos/bill' || pathname === '/restaurant/tables' || pathname === '/cafe/tables' || pathname === '/restaurant/live-orders' || pathname === '/cafe/live-orders' || /^\/(restaurant|cafe)\/stock(\/|$)/.test(pathname);
     return (
       <div
         ref={shellRef}

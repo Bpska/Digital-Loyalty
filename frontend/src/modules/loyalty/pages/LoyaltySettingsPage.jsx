@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import StampOffers from '../components/StampOffers';
+import LoyaltyHelp from '../components/LoyaltyHelp';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { StaffLink as Link } from '@/shared/components/navigation/StaffLink';
 import { createSecureId } from '@/shared/utils/secureId';
@@ -108,7 +110,6 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
   const [couponActivityError, setCouponActivityError] = useState('');
   const [couponActivityReload, setCouponActivityReload] = useState(0);
   const [tiersList, setTiersList] = useState([]);
-  const [stampConfig, setStampConfig] = useState({ enabled: false, stampsRequired: 6, reward: '', rewardValue: 0, perBill: false, minBill: 0 });
   const [held, setHeld] = useState(null);
   useEffect(() => {
     loyaltyApi.getSummary().then((response) => setHeld(response?.data ?? response)).catch(() => setHeld(null));
@@ -161,7 +162,6 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
     setRewardsList(Array.isArray(cfg.rewards) ? cfg.rewards : []);
     setCouponsList(Array.isArray(cfg.coupons) ? cfg.coupons : []);
     setTiersList(Array.isArray(cfg.tiers) ? cfg.tiers : []);
-    setStampConfig({ enabled: cfg.stampCard?.enabled === true, stampsRequired: cfg.stampCard?.stampsRequired ?? 6, reward: cfg.stampCard?.reward ?? '', rewardValue: cfg.stampCard?.rewardValue ?? 0, perBill: cfg.stampCard?.perBill === true, minBill: cfg.stampCard?.minBill ?? 0 });
   };
 
   useEffect(() => {
@@ -252,7 +252,6 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
         rewards: configOverrides.rewards ?? rewardsList,
         coupons: configOverrides.coupons ?? couponsList,
         tierPeriodDays: Math.max(0, Math.floor(Number(form.tierPeriodDays ?? 365))),
-        stampCard: configOverrides.stampCard ?? { ...stampConfig, rewardValue: Number(stampConfig.rewardValue) || 0, minBill: Number(stampConfig.minBill) || 0 },
         tiers: configOverrides.tiers ?? tiersList,
       },
     };
@@ -423,6 +422,7 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
               </div>
             </div>
             <div className="flex gap-2">
+              <LoyaltyHelp />
               {isEditingProgram ? (
                 <>
                   {savedProgram && <button type="button" onClick={handleCancelEdit} disabled={saving} className="min-h-10 rounded-xl border border-slate-300 bg-white px-4 text-sm font-bold text-slate-700">Cancel</button>}
@@ -509,25 +509,7 @@ export default function LoyaltySettingsPage({ basePath = '/loyalty', memberPath 
                     </Card>
 
                     <div className="grid items-start gap-3 lg:grid-cols-2">
-                      <Card
-                        icon={Stamp}
-                        tint="indigo"
-                        title="Stamp card"
-                        note={stampConfig.enabled ? `${stampConfig.stampsRequired} stamps → ${stampConfig.reward || 'your reward'}` : 'Off'}
-                        action={<Switch label="Stamp card" checked={stampConfig.enabled} onChange={(enabled) => setStampConfig({ ...stampConfig, enabled })} />}
-                      >
-                        {stampConfig.enabled && (
-                          <div className="mt-3 grid grid-cols-2 gap-3">
-                            <Input label="Stamps needed" type="number" min="2" max="20" value={stampConfig.stampsRequired} onChange={(e) => setStampConfig({ ...stampConfig, stampsRequired: Number(e.target.value) })} />
-                            <Input label="Reward" type="text" value={stampConfig.reward} onChange={(e) => setStampConfig({ ...stampConfig, reward: e.target.value })} placeholder={isCafeMode ? 'Free coffee' : 'Free night stay'} />
-                            <Input label="Reward value (₹)" type="number" min="0" value={stampConfig.rewardValue} onChange={(e) => setStampConfig({ ...stampConfig, rewardValue: e.target.value })} hint={Number(stampConfig.rewardValue) > 0 ? 'Taken off at checkout' : 'Needed to give it'} />
-                            <Input label="Smallest bill (₹)" type="number" min="0" value={stampConfig.minBill} onChange={(e) => setStampConfig({ ...stampConfig, minBill: e.target.value })} />
-                            <div className="col-span-2 text-[11px] font-bold text-slate-600"><span className="mb-1 block">Give a stamp</span>
-                              <Segmented label="Give a stamp" value={stampConfig.perBill ? 'bill' : 'day'} onChange={(value) => setStampConfig({ ...stampConfig, perBill: value === 'bill' })} options={[['day', 'Once a day'], ['bill', 'Every bill']]} />
-                            </div>
-                          </div>
-                        )}
-                      </Card>
+                      <StampOffers />
 
                       <Card
                         icon={Award}
