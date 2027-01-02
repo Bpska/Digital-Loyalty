@@ -125,8 +125,8 @@ export class SearchService {
            ORDER BY d.created_at DESC LIMIT ${limit * 2}`);
         const seen = new Set<string>();
         for (const row of rows) {
-          // A table settled in several parts is numbered INV-…-1, -2; history shows it as one bill.
-          const receipt = String(row.docNo ?? '').replace(/^(INV-\d{4}-[0-9A-F]{8})-\d+$/, '$1');
+          // A table's separate orders are numbered …-1, -2; history shows them as one bill.
+          const receipt = String(row.docNo ?? '').replace(/^(INV-\d{4}-[0-9A-F]{8}|\d{2}-\d{2}\/\d{6,})-\d+$/, '$1');
           if (!receipt || seen.has(receipt) || seen.size >= limit) continue;
           seen.add(receipt);
           const date = row.createdAt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });

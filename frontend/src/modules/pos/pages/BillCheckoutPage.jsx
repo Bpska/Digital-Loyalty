@@ -18,8 +18,6 @@ import {
   CreditCard,
   IndianRupee as DollarSign,
   QrCode,
-  Printer,
-  Download,
   Share2,
   CheckCircle2,
   CircleAlert,
@@ -38,10 +36,10 @@ import {
   ChevronDown,
   Building2,
   Sparkles,
-  ShoppingBag
+  ShoppingBag,
+  Bike
 } from 'lucide-react';
 import QRCode from 'qrcode';
-import { jsPDF } from 'jspdf';
 import { restaurantApi } from '@/modules/restaurant/api/restaurantApi';
 import CustomerRewards from '../components/CustomerRewards';
 
@@ -67,7 +65,8 @@ function ConfirmedBillCheckoutPage({ draft }) {
   const sourcePath = draft.tableId === 'COUNTER' ? '/pos/items' : '/pos/tables';
   const [billItems, setBillItems] = useState(() => draft.items.map(item => ({ ...item })));
   const [customerPhone, setCustomerPhone] = useState(draft.customerPhone || '');
-  const [customerName, setCustomerName] = useState(draft.customerName || '');
+  // Stand-in names are not the customer's name: the cashier types the real one.
+  const [customerName, setCustomerName] = useState(['Walk-in Guest', 'Dine-in Guest', 'App Customer', 'Valued Customer'].includes(draft.customerName) ? '' : draft.customerName || '');
 
   // Discount & Tax settings
   const [discountType, setDiscountType] = useState(draft.discountType || 'PERCENT'); // 'PERCENT' | 'FLAT'
@@ -83,9 +82,20 @@ function ConfirmedBillCheckoutPage({ draft }) {
   const [cashTendered, setCashTendered] = useState('');
   const [upiQrDataUrl, setUpiQrDataUrl] = useState('');
   const [upiMeta, setUpiMeta] = useState(null);
-  const [upiQrError, setUpiQrError] = useState('');
-  const [upiReference, setUpiReference] = useState('');
-  const [upiConfirmed, setUpiConfirmed] = useState(false);
+  // The cashier ticks this once the money is in hand or on the account.
+  const [received, setReceived] = useState(false);
+  // Counter bills are collected by the guest or sent out with a delivery app.
+  const [orderType, setOrderType] = useState(draft.orderType || 'TAKEAWAY');
+  const [deliveryApp, setDeliveryApp] = useState(draft.deliveryApp || '');
+  const [deliveryApps, setDeliveryApps] = useState([]);
+  const isDelivery = !isExistingTableOrder && orderType === 'DELIVERY';
+  useEffect(() => {
+    if (isExistingTableOrder) return;
+    restaurantApi.getDeliveryApps()
+      .then((result) => setDeliveryApps((result?.data ?? result ?? []).map((app) => app.name)))
+      .catch(() => showPaymentNotice('Could not load the delivery apps. Reload the page to bill a delivery.'));
+  }, [isExistingTableOrder]);
+  const chooseType = (type) => { setOrderType(type); setRedeemPoints(0); setStampClaimId(''); };
 
   // Generated receipt modal
   const [finalReceipt, setFinalReceipt] = useState(null);
@@ -130,10 +140,10 @@ function ConfirmedBillCheckoutPage({ draft }) {
   };
   useEffect(() => {
     if (!activeBranch?.id || finalReceipt || isProcessingPayment) return undefined;
-    unsaved.current = { ...draft, checkoutId, items: billItems, customerPhone, customerName, discountType, discountValue };
+    unsaved.current = { ...draft, checkoutId, items: billItems, customerPhone, customerName, discountType, discountValue, orderType, deliveryApp };
     const timer = setTimeout(() => saveDraft.current(), 500);
     return () => clearTimeout(timer);
-  }, [activeBranch?.id, billItems, customerPhone, customerName, discountType, discountValue, finalReceipt, isProcessingPayment]);
+  }, [activeBranch?.id, billItems, customerPhone, customerName, discountType, discountValue, orderType, deliveryApp, finalReceipt, isProcessingPayment]);
   useEffect(() => () => saveDraft.current(), []);
 
   // Modify item quantity
@@ -160,10 +170,10 @@ function ConfirmedBillCheckoutPage({ draft }) {
       ? { discountPercent: Number(discountValue) || 0 }
       : { discountAmount: Math.max(0, Number(discountValue) || 0) }),
     // A full mobile number lets a verified VIP pass come off the bill.
-    ...(customerPhone.replace(/\D/g, '').length >= 10 ? { customerPhone } : {}),
+    ...(!isDelivery && customerPhone.replace(/\D/g, '').length >= 10 ? { customerPhone } : {}),
     ...(redeemPoints > 0 ? { redeemPoints } : {}),
     ...(stampClaimId ? { stampClaimId } : {}),
-  }), [activeBranch?.id, isExistingTableOrder, selectedTableId, billItems, discountType, discountValue, customerPhone, redeemPoints, stampClaimId]);
+  }), [activeBranch?.id, isExistingTableOrder, selectedTableId, billItems, discountType, discountValue, isDelivery, customerPhone, redeemPoints, stampClaimId]);
 
   useEffect(() => {
     if (!isExistingTableOrder && !billItems.length) return;
@@ -191,10 +201,10 @@ function ConfirmedBillCheckoutPage({ draft }) {
   const taxRows = [['CGST', cgst], ['SGST', sgst], ['IGST', igst], ['Cess', cess]].filter(([, amount]) => amount > 0);
 
   const parsedCashTendered = cashTendered === '' ? NaN : Number(cashTendered);
-  const isCashInsufficient =
-    paymentMode === 'CASH' &&
-    grandTotal > 0 &&
-    (!Number.isFinite(parsedCashTendered) || parsedCashTendered < grandTotal);
+  // Left empty, the cash received is the bill total.
+  const isCashInsufficient = paymentMode === 'CASH' && cashTendered !== '' && !(parsedCashTendered >= grandTotal);
+  // A new total or method needs a fresh tick.
+  useEffect(() => { setReceived(false); }, [paymentMode, grandTotal]);
   const changeDue = Number.isFinite(parsedCashTendered) ? Math.max(0, Number((parsedCashTendered - grandTotal).toFixed(2))) : 0;
 
   // Fetch branch-configured UPI QR from backend whenever Grand Total or branch updates
@@ -203,14 +213,10 @@ function ConfirmedBillCheckoutPage({ draft }) {
     if (paymentMode !== 'UPI' || !quote || grandTotal <= 0) {
       setUpiQrDataUrl('');
       setUpiMeta(null);
-      setUpiQrError('');
       return;
     }
-    setUpiQrError('');
     setUpiMeta(null);
     setUpiQrDataUrl('');
-    setUpiConfirmed(false);
-    setUpiReference('');
     (async () => {
       try {
         const res = await restaurantApi.getUpiQr({
@@ -232,17 +238,8 @@ function ConfirmedBillCheckoutPage({ draft }) {
           setUpiMeta(data);
           setUpiQrDataUrl(url);
         }
-      } catch (err) {
-        if (!cancelled) {
-          setUpiMeta(null);
-          setUpiQrDataUrl('');
-          setUpiQrError(
-            err?.error?.message ||
-            err?.response?.data?.message ||
-            err?.message ||
-            'Branch UPI ID (VPA) is not configured.',
-          );
-        }
+      } catch {
+        // No UPI ID saved: the guest pays on the cafe's own QR and the cashier ticks it.
       }
     })();
     return () => {
@@ -257,34 +254,22 @@ function ConfirmedBillCheckoutPage({ draft }) {
       showPaymentNotice('Add an item before confirming payment.');
       return;
     }
-    if (!phoneOk || !nameOk) {
+    if (isDelivery && !deliveryApps.includes(deliveryApp)) {
+      showPaymentNotice('Choose the delivery app.');
+      return;
+    }
+    if (!isDelivery && (!phoneOk || !nameOk)) {
       setCustomerMissed(true);
       showPaymentNotice("Enter the customer's 10-digit mobile number and name.");
       return;
     }
-    if (paymentMode === 'CASH') {
-      if (cashTendered === '' || !Number.isFinite(parsedCashTendered)) {
-        showPaymentNotice('Enter the actual cash amount received from the customer.');
-        return;
-      }
-      if (parsedCashTendered < grandTotal) {
-        showPaymentNotice(`Insufficient cash received: ₹${parsedCashTendered.toFixed(2)} is less than bill total ₹${grandTotal.toFixed(2)}.`);
-        return;
-      }
+    if (isCashInsufficient) {
+      showPaymentNotice(`Cash received is less than the bill total ₹${grandTotal.toFixed(2)}.`);
+      return;
     }
-    if (paymentMode === 'UPI' && grandTotal > 0) {
-      if (upiQrError || !upiMeta?.payeeVpa || Number(upiMeta.amount) !== grandTotal) {
-        showPaymentNotice(upiQrError || 'Wait for the UPI QR for this bill total.');
-        return;
-      }
-      if (!upiReference.trim() || upiReference.trim().length < 4) {
-        showPaymentNotice('Enter the customer UPI transaction reference / UTR before confirming.');
-        return;
-      }
-      if (!upiConfirmed) {
-        showPaymentNotice('Confirm that UPI payment is verified before issuing the receipt.');
-        return;
-      }
+    if (!received) {
+      showPaymentNotice('Tick that the payment was received.');
+      return;
     }
 
     paymentInFlight.current = true;
@@ -295,6 +280,7 @@ function ConfirmedBillCheckoutPage({ draft }) {
     const now = new Date();
 
     let settleData = null;
+    const cashPaid = cashTendered === '' ? grandTotal : parsedCashTendered;
     // Save payment before clearing the confirmed bill or releasing its table.
     try {
       const res = await restaurantApi.settleBill(
@@ -302,13 +288,12 @@ function ConfirmedBillCheckoutPage({ draft }) {
           ...pricingRequest,
           expectedTotal: grandTotal,
           paymentMode,
-          upiConfirmed: paymentMode === 'UPI' ? upiConfirmed : undefined,
-          paymentReference: paymentMode === 'UPI' ? upiReference.trim() : undefined,
-          cashTendered: paymentMode === 'CASH' ? parsedCashTendered : undefined,
-          amountPaid: paymentMode === 'CASH' ? parsedCashTendered : grandTotal,
+          paymentReceived: true,
+          upiConfirmed: paymentMode === 'UPI' ? true : undefined,
+          cashTendered: paymentMode === 'CASH' ? cashPaid : undefined,
+          amountPaid: paymentMode === 'CASH' ? cashPaid : grandTotal,
           couponCode: couponCode || undefined,
-          customerPhone,
-          customerName,
+          ...(isDelivery ? { orderType: 'DELIVERY', deliveryApp } : { customerPhone, customerName }),
           checkoutId,
         },
         checkoutId,
@@ -332,13 +317,16 @@ function ConfirmedBillCheckoutPage({ draft }) {
       date: now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
       time: now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }),
       branchName: settleData?.branchName || activeBranch?.name || foodBrand.defaultBusinessName,
+      businessName: settleData?.businessName || user?.business?.name,
+      orderType: isExistingTableOrder ? 'TABLE' : orderType,
+      deliveryApp: isDelivery ? deliveryApp : null,
       gstin: settleData.gstin,
       address: settleData?.address || branchAddress,
       phone: settleData?.phone || activeBranch?.phone || '',
-      tableName: currentTable?.name || 'Counter Sale',
-      area: currentTable?.area || (isExistingTableOrder ? 'Dine-In' : 'Counter Takeaway'),
-      customerPhone: customerPhone || 'Walk-in Guest',
-      customerName: customerName || 'Valued Customer',
+      tableName: isDelivery ? `Delivery · ${deliveryApp}` : currentTable?.name || 'Counter Sale',
+      area: isDelivery ? 'Delivery' : currentTable?.area || (isExistingTableOrder ? 'Dine-In' : 'Counter Takeaway'),
+      customerPhone: isDelivery ? '' : customerPhone,
+      customerName: isDelivery ? '' : customerName,
       cashier: settleData?.cashier || cashierName,
       items: displayItems,
       subtotal,
@@ -354,8 +342,8 @@ function ConfirmedBillCheckoutPage({ draft }) {
       paidTotal,
       grandTotal: settleData?.grandTotal !== undefined ? Number(settleData.grandTotal) : grandTotal,
       paymentMode,
-      paymentReference: settleData?.paymentReference || (paymentMode === 'UPI' ? upiReference.trim() : undefined),
-      cashTendered: paymentMode === 'CASH' ? parsedCashTendered : null,
+      paymentReference: settleData?.paymentReference,
+      cashTendered: paymentMode === 'CASH' ? cashPaid : null,
       changeDue: paymentMode === 'CASH' ? Number(settleData.changeDue ?? changeDue) : null
     };
 
@@ -413,149 +401,6 @@ function ConfirmedBillCheckoutPage({ draft }) {
     navigate(sourcePath);
   };
 
-  // Print Receipt Action
-  const handlePrintReceipt = () => {
-    window.print();
-  };
-
-  // Download Receipt PDF Action
-  const handleDownloadReceiptPdf = (receipt = finalReceipt) => {
-    if (!receipt) return;
-    try {
-      const doc = new jsPDF({
-        orientation: 'portrait',
-        unit: 'mm',
-        format: [80, 200]
-      });
-      const pageWidth = 80;
-      let y = 10;
-
-      // Header: Store Name
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(13);
-      doc.text((receipt.branchName || 'CAFE & LOUNGE').toUpperCase(), pageWidth / 2, y, { align: 'center' });
-      y += 5;
-
-      doc.setFontSize(8);
-      doc.setFont('helvetica', 'normal');
-      doc.text('OFFICIAL GST / TAX INVOICE', pageWidth / 2, y, { align: 'center' });
-      y += 4;
-      if (receipt.address) {
-        const addrLines = doc.splitTextToSize(String(receipt.address), pageWidth - 10);
-        doc.text(addrLines, pageWidth / 2, y, { align: 'center' });
-        y += addrLines.length * 3.8;
-      }
-      if (receipt.gstin) {
-        doc.setFont('helvetica', 'bold');
-        doc.text(`GSTIN: ${receipt.gstin}`, pageWidth / 2, y, { align: 'center' });
-        y += 5;
-      }
-
-      // Divider
-      doc.setDrawColor(180, 180, 180);
-      doc.setLineDashPattern([1, 1], 0);
-      doc.line(5, y, pageWidth - 5, y);
-      y += 5;
-
-      // Invoice info
-      doc.setFontSize(8);
-      doc.setFont('helvetica', 'bold');
-      doc.text(`Invoice No: ${receipt.invoiceNo}`, 5, y);
-      y += 4;
-      doc.text(`Table: ${receipt.tableName || 'Counter'} (${receipt.area || 'Dine-In'})`, 5, y);
-      y += 4;
-
-      doc.setFont('helvetica', 'normal');
-      doc.text(`Date & Time: ${receipt.date} • ${receipt.time}`, 5, y);
-      y += 4;
-
-      if (receipt.customerName && receipt.customerName !== 'Valued Customer' && receipt.customerName !== 'Walk-in Guest') {
-        doc.text(`Customer: ${receipt.customerName}`, 5, y);
-        y += 4;
-      }
-      if (receipt.customerPhone && receipt.customerPhone !== 'Walk-in Guest') {
-        doc.text(`Customer Phone: ${receipt.customerPhone}`, 5, y);
-        y += 4;
-      }
-      doc.text(`Payment Mode: ${receipt.paymentMode} (PAID)`, 5, y);
-      y += 5;
-
-      // Items Table Header
-      doc.line(5, y, pageWidth - 5, y);
-      y += 4;
-      doc.setFont('helvetica', 'bold');
-      doc.text('ITEM', 5, y);
-      doc.text('QTY', 42, y, { align: 'right' });
-      doc.text('RATE', 58, y, { align: 'right' });
-      doc.text('TOTAL', pageWidth - 5, y, { align: 'right' });
-      y += 2;
-      doc.line(5, y, pageWidth - 5, y);
-      y += 4;
-
-      // Items Rows
-      doc.setFont('helvetica', 'normal');
-      const itemsList = receipt.items || [];
-      itemsList.forEach((it) => {
-        const qty = Number(it.quantity || it.qty || 1);
-        const price = Number(it.price || 0);
-        const itemLinePrice = price * qty;
-        const itemName = doc.splitTextToSize(String(it.name || it.title || 'Item'), 28)[0];
-        doc.text(itemName, 5, y);
-        doc.text(`${qty}`, 42, y, { align: 'right' });
-        doc.text(`${price.toFixed(2)}`, 58, y, { align: 'right' });
-        doc.text(`${itemLinePrice.toFixed(2)}`, pageWidth - 5, y, { align: 'right' });
-        y += 4.5;
-      });
-
-      // Divider
-      doc.line(5, y, pageWidth - 5, y);
-      y += 5;
-
-      // Financials
-      doc.setFont('helvetica', 'normal');
-      doc.text('Subtotal:', 5, y);
-      doc.text(`Rs. ${Number(receipt.subtotal || 0).toFixed(2)}`, pageWidth - 5, y, { align: 'right' });
-      y += 4;
-
-      if (receipt.discountAmount > 0) {
-        doc.text(`Discount:`, 5, y);
-        doc.text(`-Rs. ${Number(receipt.discountAmount || 0).toFixed(2)}`, pageWidth - 5, y, { align: 'right' });
-        y += 4;
-      }
-
-      if (receipt.gstAmount > 0) {
-        doc.text(`CGST (${Number(((receipt.gstRate || 0) / 2).toFixed(3))}%):`, 5, y);
-        doc.text(`Rs. ${receipt.cgstAmount || (receipt.gstAmount / 2).toFixed(2)}`, pageWidth - 5, y, { align: 'right' });
-        y += 4;
-        doc.text(`SGST (${Number(((receipt.gstRate || 0) / 2).toFixed(3))}%):`, 5, y);
-        doc.text(`Rs. ${receipt.sgstAmount || (receipt.gstAmount / 2).toFixed(2)}`, pageWidth - 5, y, { align: 'right' });
-        y += 4;
-      }
-
-      // Grand Total
-      doc.line(5, y, pageWidth - 5, y);
-      y += 5;
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(10);
-      doc.text('GRAND TOTAL:', 5, y);
-      doc.text(`Rs. ${Number(receipt.grandTotal || 0).toFixed(2)}`, pageWidth - 5, y, { align: 'right' });
-      y += 7;
-
-      // Footer
-      doc.setFontSize(7.5);
-      doc.setFont('helvetica', 'normal');
-      doc.text('Thank you for dining with us!', pageWidth / 2, y, { align: 'center' });
-      y += 3.5;
-      doc.text('Please visit again • Have a great day!', pageWidth / 2, y, { align: 'center' });
-
-      doc.save(`Bill_${receipt.invoiceNo}.pdf`);
-    } catch (e) {
-      console.error('Failed to generate PDF:', e);
-      window.print();
-    }
-  };
-
-
   return (
     <div className="owner-page-container w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-12 text-[#2B1409] font-sans select-none space-y-3 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:pt-3 lg:pb-3">
       <div className="flex flex-wrap items-center gap-2.5">
@@ -571,7 +416,7 @@ function ConfirmedBillCheckoutPage({ draft }) {
           <ArrowLeft className="h-4 w-4" />Back
         </button>
         <p className="min-w-0 truncate text-base font-extrabold text-slate-900">
-          {draft.tableId === 'COUNTER' ? 'Takeaway' : currentTable?.name}
+          {draft.tableId === 'COUNTER' ? (isDelivery ? 'Delivery' : 'Takeaway') : currentTable?.name}
           {draft.tableId !== 'COUNTER' && currentTable?.area && <span className="ml-2 text-xs font-semibold text-slate-500">{currentTable.area}</span>}
         </p>
         <div className="ml-auto"><PosSwitch current={sourcePath} /></div>
@@ -585,6 +430,22 @@ function ConfirmedBillCheckoutPage({ draft }) {
         <div className="space-y-3 lg:col-span-7 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
           {/* 1. Customer Information Card */}
           <div className="bg-white border border-slate-200 rounded-2xl p-3 space-y-2">
+            {!isExistingTableOrder && (
+              <div role="group" aria-label="Sale type" className="flex gap-1 rounded-full bg-slate-200/70 p-0.5">
+                {[['TAKEAWAY', 'Customer takeaway', ShoppingBag], ['DELIVERY', 'Delivery', Bike]].map(([type, name, Icon]) => (
+                  <button key={type} type="button" aria-pressed={orderType === type} disabled={isProcessingPayment} onClick={() => chooseType(type)} className={`inline-flex h-9 !min-h-0 flex-1 items-center justify-center gap-1.5 rounded-full text-xs font-bold ${orderType === type ? 'text-slate-900 shadow-sm' : 'text-slate-500'}`} style={orderType === type ? { backgroundColor: '#fff' } : undefined}>
+                    <Icon aria-hidden="true" className="h-3.5 w-3.5" />{name}
+                  </button>
+                ))}
+              </div>
+            )}
+            {isDelivery ? (
+              <div role="radiogroup" aria-label="Delivery app" className="flex flex-wrap gap-2">
+                {deliveryApps.map((app) => (
+                  <button key={app} type="button" role="radio" aria-checked={deliveryApp === app} onClick={() => setDeliveryApp(app)} className={`h-10 !min-h-0 flex-1 rounded-xl border px-3 text-xs font-extrabold ${deliveryApp === app ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-slate-50 text-slate-700'}`}>{app}</button>
+                ))}
+              </div>
+            ) : (<>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div className="relative">
                 <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -604,6 +465,7 @@ function ConfirmedBillCheckoutPage({ draft }) {
               onStampClaim={setStampClaimId}
               onVipApplied={() => setQuoteRevision((value) => value + 1)}
             />
+            </>)}
           </div>
 
           {/* 2. Order Items Table Card */}
@@ -802,6 +664,7 @@ function ConfirmedBillCheckoutPage({ draft }) {
                       min="0"
                       step="0.01"
                       placeholder={grandTotal.toFixed(2)}
+                      aria-label="Cash received"
                       value={cashTendered}
                       onChange={(e) => setCashTendered(e.target.value)}
                       className="w-28 px-2.5 py-1 bg-white border border-[#DFC8B0] rounded-lg text-right font-mono font-extrabold text-sm text-[#2B1409] focus:outline-none focus:border-[#B85219]"
@@ -823,73 +686,25 @@ function ConfirmedBillCheckoutPage({ draft }) {
                 </div>
               )}
 
-              {/* UPI DYNAMIC QR SCAN */}
-              {paymentMode === 'UPI' && (
-                <div className="p-4 bg-[#FAF6F0] border border-[#E6D5C4] rounded-2xl text-center space-y-2.5 animate-in fade-in">
-                  {upiQrError ? (
-                    <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-left space-y-2">
-                      <p className="text-xs font-bold text-amber-900">{upiQrError}</p>
-                      <button
-                        type="button"
-                        onClick={() => navigate('/settings/business')}
-                        className="text-xs font-extrabold text-amber-800 underline cursor-pointer"
-                      >
-                        Go to Business Profile to configure UPI ID →
-                      </button>
-                    </div>
-                  ) : (
-                    <>
-                      <span className="text-[11px] font-bold text-[#6F5444] uppercase tracking-wider block">
-                        Customer Can Scan at Counter:
-                      </span>
-                      {upiQrDataUrl ? (
-                        <img
-                          src={upiQrDataUrl}
-                          alt="UPI QR Code"
-                          className="w-36 h-36 mx-auto bg-white p-2 rounded-xl border border-[#EAD7C4] shadow-2xs"
-                        />
-                      ) : (
-                        <div className="w-36 h-36 mx-auto bg-white rounded-xl flex items-center justify-center text-[#8C6D5B] text-xs">
-                          Generating...
-                        </div>
-                      )}
-                      {upiMeta?.payeeVpa && (
-                        <div className="text-[11px] text-[#5A3419] font-semibold">
-                          Paying <span className="font-bold">{upiMeta.payeeName}</span> ({upiMeta.payeeVpa})
-                        </div>
-                      )}
-                      <div className="text-left space-y-2 pt-1">
-                        <label className="block text-[11px] font-bold text-[#5A3419]">
-                          UPI Transaction Ref / UTR *
-                          <input
-                            type="text"
-                            placeholder="Enter 12-digit UTR / Ref ID"
-                            value={upiReference}
-                            onChange={(e) => setUpiReference(e.target.value)}
-                            className="mt-1 w-full px-2.5 py-1.5 bg-white border border-[#DFC8B0] rounded-lg text-xs font-mono text-[#2B1409] focus:outline-none focus:border-[#B85219]"
-                          />
-                        </label>
-                        <label className="flex items-center gap-2 text-[11px] font-semibold text-[#5A3419] cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={upiConfirmed}
-                            onChange={(e) => setUpiConfirmed(e.target.checked)}
-                            className="rounded border-[#DFC8B0]"
-                          />
-                          I verified payment credit in our UPI app
-                        </label>
-                      </div>
-                    </>
-                  )}
+              {/* UPI QR, when the branch has saved its UPI ID */}
+              {paymentMode === 'UPI' && upiQrDataUrl && (
+                <div className="flex items-center gap-3 rounded-xl border border-slate-200 p-2">
+                  <img src={upiQrDataUrl} alt="UPI QR code" className="h-28 w-28 rounded-lg border border-slate-200" />
+                  <p className="min-w-0 text-[11px] font-semibold text-slate-600">Scan to pay <strong className="text-slate-900">{upiMeta?.payeeName}</strong><br />{upiMeta?.payeeVpa}</p>
                 </div>
               )}
+
+              <label className="flex h-11 cursor-pointer items-center gap-2.5 rounded-xl border border-slate-300 px-3 text-xs font-bold text-slate-800">
+                <input type="checkbox" className="h-5 w-5 accent-slate-900" checked={received} disabled={!quote} onChange={(event) => setReceived(event.target.checked)} />
+                {paymentMode === 'CASH' ? 'Cash received' : paymentMode === 'UPI' ? 'UPI payment received' : 'Card payment received'}{quote ? ` · ₹${grandTotal.toFixed(2)}` : ''}
+              </label>
             </div>
 
             {/* ── THE PROMINENT "PAYMENT SUCCESS" BUTTON ── */}
             <button
               type="button"
               onClick={handlePaymentSuccess}
-              disabled={!quote || isProcessingPayment || Boolean(finalReceipt)}
+              disabled={!quote || !received || isProcessingPayment || Boolean(finalReceipt)}
               className="w-full h-11 bg-gradient-to-r from-[#8B3E12] to-[#6E2E0B] hover:from-[#7A350E] hover:to-[#592306] disabled:opacity-50 text-white text-sm font-black rounded-2xl shadow-md flex items-center justify-center gap-2 transition-all transform active:scale-98 tracking-wide uppercase cursor-pointer"
             >
               <CheckCircle2 className="w-5 h-5 stroke-[2.5]" />
@@ -907,7 +722,7 @@ function ConfirmedBillCheckoutPage({ draft }) {
           receipt={finalReceipt}
           onClose={handleStartNewBill}
           onNextTable={handleStartNewBill}
-          nextTableLabel="Next Table"
+          nextTableLabel={isExistingTableOrder ? 'Next table' : 'New bill'}
         />
       )}
     </div>

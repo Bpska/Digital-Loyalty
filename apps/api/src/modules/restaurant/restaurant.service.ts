@@ -17,6 +17,7 @@ import { refundBill } from './refund-bill';
 import { checkoutSummary, recordVisit, rewardsForBill, spendRewards, type Rewards } from './cafe-loyalty';
 import { creditNotesByReceipt } from './credit-note';
 import { pendingVipDiscount, VIP_APPLIED_EVENT } from './vip-discount';
+import { listDeliveryApps } from './delivery-apps';
 import { publishBusinessNotification } from '../business-notifications/publish-business-notification';
 import { assertNotSoldOut, isSoldOutToday } from './sold-out';
 import { awardSaleLoyalty } from './sale-loyalty';
@@ -298,19 +299,26 @@ export class RestaurantService {
     throw new DomainException(ErrorCode.VALIDATION_FAILED, `Unsupported payment mode: ${raw || 'empty'}`, HttpStatus.BAD_REQUEST);
   }
 
-  private async allocateInvoiceNumber(tx: Prisma.TransactionClient, businessId: string, requested?: string): Promise<string> {
-    const cleaned = String(requested || '').trim().slice(0, 60);
-    if (cleaned) {
-      const taken = await tx.salesDocument.findFirst({ where: { businessId, docNo: cleaned }, select: { id: true } });
-      if (!taken) return cleaned;
-    }
-    const year = new Date().getFullYear();
-    for (let attempt = 0; attempt < 6; attempt++) {
-      const candidate = `INV-${year}-${uuidv7().replace(/-/g, '').slice(-8).toUpperCase()}`;
-      const taken = await tx.salesDocument.findFirst({ where: { businessId, docNo: candidate }, select: { id: true } });
+  /**
+   * The next invoice serial, e.g. 26-27/000001. GST needs one unbroken series per
+   * financial year (April to March) of at most 16 characters, which leaves room for the
+   * -1, -2 of a table's separate orders. The number is taken inside
+   * the bill's own transaction, so a failed payment does not leave a gap.
+   */
+  private async allocateInvoiceNumber(tx: Prisma.TransactionClient, businessId: string, branchId: string): Promise<string> {
+    const [year, month] = indiaDayKey(new Date()).split('-').map(Number);
+    const start = month! >= 4 ? year! : year! - 1;
+    const financialYear = `${start}-${String(start + 1).slice(-2)}`;
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${'invoice-series:' + businessId}, 0))`;
+    const where = { businessId, terminalId: null, docType: SalesDocumentType.INVOICE, financialYear };
+    const series = (await tx.numberSeries.findFirst({ where }))
+      ?? (await tx.numberSeries.create({ data: { id: uuidv7(), businessId, branchId, docType: SalesDocumentType.INVOICE, financialYear, prefix: '' } }));
+    for (;;) {
+      const updated = await tx.numberSeries.update({ where: { id: series.id }, data: { nextNumber: { increment: 1 }, version: { increment: 1 } } });
+      const candidate = `${financialYear.slice(2)}/${String(updated.nextNumber - BigInt(1)).padStart(6, '0')}`;
+      const taken = await tx.salesDocument.findFirst({ where: { businessId, docNo: { in: [candidate, `${candidate}-1`] } }, select: { id: true } });
       if (!taken) return candidate;
     }
-    return `INV-${year}-${Date.now().toString(36).toUpperCase()}`;
   }
 
 
@@ -589,7 +597,7 @@ export class RestaurantService {
     const storageKey = idemKey ? `restaurant:settle:${idemKey}` : '';
     const requestHash = storageKey ? createHash('sha256').update(JSON.stringify(dto || {})).digest('hex') : '';
     return this.db.forTenant(businessId, async (tx) => {
-      const { invoiceNo: requestedInvoiceNo, paymentMode, customerPhone, customerName, paymentReference } = dto;
+      const { paymentMode, customerPhone, customerName, paymentReference } = dto;
       const tableId = this.billTableId(dto);
       const bId = await this.resolveBillingBranch(tx, businessId, dto.branchId, tableId);
       const method = this.normalizePaymentMethod(paymentMode);
@@ -630,17 +638,8 @@ export class RestaurantService {
       const cleanPaymentRef = paymentReference ? String(paymentReference).trim().slice(0, 160) : (dto?.reference ? String(dto.reference).trim().slice(0, 160) : '');
 
       const assertValidPayment = (totalDue: Prisma.Decimal) => {
-        if (method === PaymentMethod.UPI && totalDue.gt(0)) {
-          const upiConfig = extractBranchUpiConfig(branch);
-          if (!upiConfig.isConfigured) {
-            throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Branch UPI ID (VPA) is not configured. Add your UPI ID in Business Profile before accepting UPI payments.', HttpStatus.CONFLICT);
-          }
-          if (!cleanPaymentRef) {
-            throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Enter the UPI transaction reference / UTR before confirming UPI payment.', HttpStatus.BAD_REQUEST);
-          }
-          if (dto.upiConfirmed === false) {
-            throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Verify the UPI payment before issuing the receipt.', HttpStatus.BAD_REQUEST);
-          }
+        if (method === PaymentMethod.UPI && totalDue.gt(0) && dto.upiConfirmed === false) {
+          throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Confirm that the UPI payment was received.', HttpStatus.BAD_REQUEST);
         }
         if (method === PaymentMethod.CASH) {
           if (rawTendered === undefined || rawTendered === null || String(rawTendered).trim() === '') {
@@ -663,7 +662,13 @@ export class RestaurantService {
       };
 
       const branchAddress = [branch.addressLine1, branch.addressLine2, branch.city, branch.state, branch.postalCode].filter(Boolean).join(', ');
-      const receiptNo = await this.allocateInvoiceNumber(tx, businessId, requestedInvoiceNo);
+      const deliveryApp = dto.orderType === 'DELIVERY' ? String(dto.deliveryApp ?? '').trim() : '';
+      if (dto.orderType === 'DELIVERY') {
+        if (tableId) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'A table bill cannot be a delivery.', HttpStatus.BAD_REQUEST);
+        if (!listDeliveryApps().includes(deliveryApp)) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Choose the delivery app.', HttpStatus.BAD_REQUEST);
+      }
+      if (dto.paymentReceived === false) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Confirm that the payment was received.', HttpStatus.BAD_REQUEST);
+      const receiptNo = await this.allocateInvoiceNumber(tx, businessId, bId);
       const settledDocIds: string[] = [];
       let totalDue = zero();
       let tenderedAmount = zero();
@@ -698,9 +703,8 @@ export class RestaurantService {
         for (let i = 0; i < payableDocs.length; i++) {
           const doc = payableDocs[i]!;
           const alloc = allocationResult.allocations[i]!;
-          const perDocNo = payableDocs.length === 1
-            ? receiptNo
-            : await this.allocateInvoiceNumber(tx, businessId, `${receiptNo}-${i + 1}`);
+          // One receipt for the table; each of its orders needs its own document number.
+          const perDocNo = payableDocs.length === 1 ? receiptNo : `${receiptNo}-${i + 1}`;
 
           if (alloc.applied.gt(0)) {
             await tx.billingPayment.create({
@@ -884,6 +888,9 @@ export class RestaurantService {
         tableId,
         branchId: bId,
         branchName: branch.name,
+        businessName: branch.business?.name || branch.name,
+        orderType: tableId ? 'TABLE' : deliveryApp ? 'DELIVERY' : 'TAKEAWAY',
+        deliveryApp: deliveryApp || null,
         address: branchAddress,
         phone: branch.phone || '',
         gstin: branch.business?.gstin || '',
@@ -922,6 +929,7 @@ export class RestaurantService {
         cashTendered: method === PaymentMethod.CASH ? Number(tenderedAmount) : null,
         changeDue: method === PaymentMethod.CASH ? Number(changeDue) : null,
         branchName: branch.name,
+        businessName: branch.business?.name || branch.name,
         address: branchAddress,
         phone: branch.phone || '',
         gstin: branch.business?.gstin || '',
@@ -1126,11 +1134,14 @@ export class RestaurantService {
           time: d.createdAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' }),
           createdAt: d.createdAt.toISOString(),
           branchName: settleMeta?.branchName || branch?.name || branch?.business?.name || '',
+          businessName: settleMeta?.businessName || branch?.business?.name || branch?.name || '',
+          orderType: d.diningTableId ? 'TABLE' : settleMeta?.orderType || 'TAKEAWAY',
+          deliveryApp: settleMeta?.deliveryApp || null,
           address: settleMeta?.address || branchAddress,
           phone: settleMeta?.phone || branch?.phone || '',
           gstin: settleMeta?.gstin || branch?.business?.gstin || '',
           cashier: settleMeta?.cashierName || cashierUser?.name || 'Staff',
-          tableName: d.diningTableId ? (table?.name || 'Dining Table') : (d.channel === 'TAKEAWAY' ? 'Takeaway / Counter Sale' : 'Counter Sale'),
+          tableName: d.diningTableId ? (table?.name || 'Dining Table') : settleMeta?.deliveryApp ? `Delivery · ${settleMeta.deliveryApp}` : (d.channel === 'TAKEAWAY' ? 'Takeaway / Counter Sale' : 'Counter Sale'),
           area: d.diningTableId ? (table?.area || 'Dine-In') : 'Counter Takeaway',
           customerId: d.customerId || null,
           customerPhone: settleMeta?.customerPhone || matchedUser?.phone || (d.customerId ? 'App Customer' : 'Walk-in Guest'),

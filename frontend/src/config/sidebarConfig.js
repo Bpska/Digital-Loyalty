@@ -1143,14 +1143,6 @@ export const ALL_CUSTOM_FEATURES = [
     description: 'Visual dining room layout, table occupancy status, section plans, and guest covers.'
   },
   {
-    id: 'rest-pos',
-    name: 'Table Order Taking POS',
-    category: 'Restaurant & Dining',
-    path: '/restaurant/pos',
-    icon: UtensilsCrossed,
-    description: 'Rapid dine-in KOT ordering, table transfers, course-wise billing, and seat split.'
-  },
-  {
     id: 'rest-kds',
     name: 'Kitchen Display System (KDS)',
     category: 'Restaurant & Dining',

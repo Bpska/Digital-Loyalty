@@ -14,6 +14,10 @@ describe('RestaurantService HL-16 running-order table aggregation', () => {
       user: { findUnique: jest.fn().mockResolvedValue(null) },
       diningTable: { findFirst: jest.fn().mockResolvedValue({ id: tableId }) },
       tableSession: { findMany: jest.fn().mockResolvedValue([]) },
+      numberSeries: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'series-1', prefix: 'INV' }),
+        update: jest.fn().mockResolvedValue({ nextNumber: BigInt(2) }),
+      },
       salesDocument: {
         findFirst: jest.fn().mockResolvedValue(null),
         findMany: jest.fn(async () => [{ id: 'order', customerId: null, grandTotal: new Prisma.Decimal(300), paidTotal: new Prisma.Decimal(0) }]),
@@ -131,6 +135,10 @@ describe('RestaurantService HL-16 running-order table aggregation', () => {
       tableSession: { findMany: jest.fn().mockResolvedValue([]) },
       billingPayment: { create: jest.fn() },
       outboxEvent: { create: jest.fn() },
+      numberSeries: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'series-1', prefix: 'INV' }),
+        update: jest.fn().mockResolvedValue({ nextNumber: BigInt(2) }),
+      },
       salesDocument: {
         findFirst: jest.fn().mockResolvedValue(null),
         findMany: jest.fn().mockResolvedValue([

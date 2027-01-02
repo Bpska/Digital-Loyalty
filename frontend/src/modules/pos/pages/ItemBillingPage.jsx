@@ -238,6 +238,8 @@ export default function ItemBillingPage() {
       total: cartGrandTotal,
       customerPhone: pending?.customerPhone || '',
       customerName: pending?.customerName || '',
+      orderType: pending?.orderType || 'TAKEAWAY',
+      deliveryApp: pending?.deliveryApp || '',
       source: 'ITEMS',
       checkoutId: pending?.checkoutId || createSecureId()
     };

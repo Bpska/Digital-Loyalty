@@ -1,5 +1,8 @@
 import React from 'react';
-import { Route } from 'react-router-dom';
+import { Navigate, Route } from 'react-router-dom';
+import { useAuthStore } from '@/shared/store/authStore';
+import { useMockSessionStore } from '@/shared/store/mockSessionStore';
+import { isFoodDiningCategory } from '@/shared/utils/businessPanel';
 
 import { TableBillingPage, ItemBillingPage, PosBillHistoryPage } from './billingPages';
 
@@ -11,17 +14,12 @@ const OfflineBillingPage = React.lazy(() => import('./pages/OfflineBillingPage.j
 const TaxInvoicesPage = React.lazy(() => import('./pages/TaxInvoicesPage.jsx'));
 const BillCheckoutPage = React.lazy(() => import('./pages/BillCheckoutPage.jsx'));
 
-export function getPosStandaloneRoutes() {
-  return (
-    <>
-      <Route path="/pos/standalone/counter" element={<CounterBillingPage />} />
-      <Route path="/pos/standalone/terminal" element={<FastBillingTerminal />} />
-      <Route path="/pos/standalone/tables" element={<TableBillingPage />} />
-      <Route path="/pos/standalone/items" element={<ItemBillingPage />} />
-      <Route path="/pos/standalone/bill" element={<BillCheckoutPage />} />
-      <Route path="/pos/standalone/history" element={<PosBillHistoryPage />} />
-    </>
-  );
+// Cafes and restaurants bill from Table billing and Takeaway only. The older counter
+// screens stay for the other business types.
+function OtherBusinessesOnly({ children }) {
+  const stored = useMockSessionStore((state) => state.businessCategory);
+  const own = useAuthStore((state) => state.user?.businessCategory || state.user?.business?.category);
+  return isFoodDiningCategory(own || stored || '') ? <Navigate to="/pos/items" replace /> : children;
 }
 
 export function getPosRoutes() {
@@ -36,8 +34,8 @@ export function getPosRoutes() {
       <Route path="/billing/items" element={<ItemBillingPage />} />
       <Route path="/billing/bill" element={<BillCheckoutPage />} />
       <Route path="/billing/history" element={<PosBillHistoryPage />} />
-      <Route path="/pos/counter" element={<CounterBillingPage />} />
-      <Route path="/pos/terminal" element={<FastBillingTerminal />} />
+      <Route path="/pos/counter" element={<OtherBusinessesOnly><CounterBillingPage /></OtherBusinessesOnly>} />
+      <Route path="/pos/terminal" element={<OtherBusinessesOnly><FastBillingTerminal /></OtherBusinessesOnly>} />
       <Route path="/pos/pharmacy" element={<PharmacyBillingPage />} />
       <Route path="/pos/clinic" element={<ClinicBillingPage />} />
       <Route path="/pos/offline-banner" element={<OfflineBillingPage />} />

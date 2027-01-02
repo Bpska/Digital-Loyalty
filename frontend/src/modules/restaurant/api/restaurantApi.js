@@ -78,5 +78,6 @@ export const restaurantApi = {
   retryErpOutbox: (id) => apiClient.post(`/business/restaurant/erp/outbox/${id}/retry`),
   getGlSummary: (params = {}) => safeApiCall(() => apiClient.get('/business/restaurant/erp/gl-summary', { params }), null),
   submitZReport: (data) => apiClient.post('/business/restaurant/erp/z-report', data),
+  getDeliveryApps: () => apiClient.get('/business/restaurant/delivery-apps'),
   getUpiQr: (params) => apiClient.get('/business/restaurant/upi-qr', { params }),
 };

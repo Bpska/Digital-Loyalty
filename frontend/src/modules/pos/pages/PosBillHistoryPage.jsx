@@ -31,13 +31,12 @@ import {
   Sparkles,
   ChevronRight
 } from 'lucide-react';
-import { jsPDF } from 'jspdf';
 import { tenantStorageKey } from '@/shared/api/tenantStorage';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 import { useAuthStore } from '@/shared/store/authStore';
 import { brandFoodPanelText } from '@/shared/utils/businessPanel';
 import PosTopRow, { PosStats } from '../components/PosTopRow';
-import CafeTaxInvoiceReceipt from '../components/CafeTaxInvoiceReceipt';
+import CafeTaxInvoiceReceipt, { downloadBillPdf } from '../components/CafeTaxInvoiceReceipt';
 import { restaurantApi } from '@/modules/restaurant/api/restaurantApi';
 import RefundBillDialog from '../components/RefundBillDialog';
 import { printCreditNote } from '../utils/printCreditNote';
@@ -216,144 +215,6 @@ export default function PosBillHistoryPage() {
       .reduce((sum, b) => sum + (Number(b.grandTotal) || 0), 0);
   }, [kept]);
 
-  // Download Bill PDF
-  const handleDownloadPdf = (bill) => {
-    if (!bill) return;
-    try {
-      const doc = new jsPDF({
-        orientation: 'portrait',
-        unit: 'mm',
-        format: [80, 200]
-      });
-      const pageWidth = 80;
-      let y = 10;
-
-      // Header: Store Name
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(13);
-      doc.text((bill.branchName || activeBranch?.name || 'CAFE & LOUNGE').toUpperCase(), pageWidth / 2, y, { align: 'center' });
-      y += 5;
-
-      doc.setFontSize(8);
-      doc.setFont('helvetica', 'normal');
-      doc.text('OFFICIAL GST / TAX INVOICE', pageWidth / 2, y, { align: 'center' });
-      y += 4;
-      if (bill.address || activeBranch?.addressLine1 || activeBranch?.address) {
-        const addr = bill.address || [activeBranch?.addressLine1, activeBranch?.addressLine2, activeBranch?.city, activeBranch?.state, activeBranch?.postalCode].filter(Boolean).join(', ') || activeBranch?.address;
-        const addrLines = doc.splitTextToSize(String(addr), pageWidth - 10);
-        doc.text(addrLines, pageWidth / 2, y, { align: 'center' });
-        y += addrLines.length * 3.8;
-      }
-      if (bill.gstin) {
-        doc.setFont('helvetica', 'bold');
-        doc.text(`GSTIN: ${bill.gstin}`, pageWidth / 2, y, { align: 'center' });
-        y += 5;
-      }
-
-      // Divider
-      doc.setDrawColor(180, 180, 180);
-      doc.setLineDashPattern([1, 1], 0);
-      doc.line(5, y, pageWidth - 5, y);
-      y += 5;
-
-      // Invoice info
-      doc.setFontSize(8);
-      doc.setFont('helvetica', 'bold');
-      doc.text(`Invoice No: ${bill.invoiceNo}`, 5, y);
-      y += 4;
-      doc.text(`Table: ${bill.tableName || 'Counter'} (${bill.area || 'Dine-In'})`, 5, y);
-      y += 4;
-
-      doc.setFont('helvetica', 'normal');
-      doc.text(`Date & Time: ${bill.date || ''} • ${bill.time || ''}`, 5, y);
-      y += 4;
-
-      if (bill.customerName && bill.customerName !== 'Valued Guest' && bill.customerName !== 'Walk-in') {
-        doc.text(`Customer Name: ${bill.customerName}`, 5, y);
-        y += 4;
-      }
-      if (bill.customerPhone && bill.customerPhone !== 'Walk-in Guest') {
-        doc.text(`Customer Phone: ${bill.customerPhone}`, 5, y);
-        y += 4;
-      }
-      doc.text(`Payment Mode: ${bill.paymentMode || 'PAID'} (PAID)`, 5, y);
-      y += 5;
-
-      // Items Table Header
-      doc.line(5, y, pageWidth - 5, y);
-      y += 4;
-      doc.setFont('helvetica', 'bold');
-      doc.text('ITEM', 5, y);
-      doc.text('QTY', 42, y, { align: 'right' });
-      doc.text('RATE', 58, y, { align: 'right' });
-      doc.text('TOTAL', pageWidth - 5, y, { align: 'right' });
-      y += 2;
-      doc.line(5, y, pageWidth - 5, y);
-      y += 4;
-
-      // Items Rows
-      doc.setFont('helvetica', 'normal');
-      const itemsList = bill.items || [];
-      itemsList.forEach((it) => {
-        const qty = Number(it.quantity || it.qty || 1);
-        const price = Number(it.price || 0);
-        const itemLinePrice = price * qty;
-        const itemName = doc.splitTextToSize(String(it.name || it.title || 'Item'), 28)[0];
-        doc.text(itemName, 5, y);
-        doc.text(`${qty}`, 42, y, { align: 'right' });
-        doc.text(`${price.toFixed(2)}`, 58, y, { align: 'right' });
-        doc.text(`${itemLinePrice.toFixed(2)}`, pageWidth - 5, y, { align: 'right' });
-        y += 4.5;
-      });
-
-      // Divider
-      doc.line(5, y, pageWidth - 5, y);
-      y += 5;
-
-      // Financials
-      doc.setFont('helvetica', 'normal');
-      doc.text('Subtotal:', 5, y);
-      doc.text(`Rs. ${Number(bill.subtotal || 0).toFixed(2)}`, pageWidth - 5, y, { align: 'right' });
-      y += 4;
-
-      if (bill.discountAmount > 0) {
-        doc.text(`Discount:`, 5, y);
-        doc.text(`-Rs. ${Number(bill.discountAmount || 0).toFixed(2)}`, pageWidth - 5, y, { align: 'right' });
-        y += 4;
-      }
-
-      if (bill.gstAmount > 0) {
-        doc.text(`CGST (${((bill.gstRate || 0) / 2).toFixed(1)}%):`, 5, y);
-        doc.text(`Rs. ${bill.cgstAmount || (bill.gstAmount / 2).toFixed(2)}`, pageWidth - 5, y, { align: 'right' });
-        y += 4;
-        doc.text(`SGST (${((bill.gstRate || 0) / 2).toFixed(1)}%):`, 5, y);
-        doc.text(`Rs. ${bill.sgstAmount || (bill.gstAmount / 2).toFixed(2)}`, pageWidth - 5, y, { align: 'right' });
-        y += 4;
-      }
-
-      // Grand Total
-      doc.line(5, y, pageWidth - 5, y);
-      y += 5;
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(10);
-      doc.text('GRAND TOTAL:', 5, y);
-      doc.text(`Rs. ${Number(bill.grandTotal || 0).toFixed(2)}`, pageWidth - 5, y, { align: 'right' });
-      y += 7;
-
-      // Footer
-      doc.setFontSize(7.5);
-      doc.setFont('helvetica', 'normal');
-      doc.text('Thank you for dining with us!', pageWidth / 2, y, { align: 'center' });
-      y += 3.5;
-      doc.text('Please visit again • Have a great day!', pageWidth / 2, y, { align: 'center' });
-
-      doc.save(`Bill_${bill.invoiceNo || 'Receipt'}.pdf`);
-    } catch (e) {
-      console.error('Failed to generate PDF:', e);
-      window.print();
-    }
-  };
-
   return (
     <div className="owner-page-container w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-12 text-[#2B1409] font-sans select-none space-y-3 lg:pt-3">
       <div>
@@ -471,7 +332,7 @@ export default function PosBillHistoryPage() {
               </button>
               <div className="mt-2 flex gap-2 border-t border-slate-100 pt-2">
                 <button type="button" onClick={() => setSelectedBill(bill)} className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700"><Eye className="h-4 w-4" />Receipt</button>
-                <button type="button" onClick={() => handleDownloadPdf(bill)} className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700"><Download className="h-4 w-4" />PDF</button>
+                <button type="button" onClick={() => downloadBillPdf(bill)} className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700"><Download className="h-4 w-4" />PDF</button>
                 {bill.creditNote && <button type="button" onClick={() => printCreditNote(bill.creditNote, bill)} className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700">Credit note</button>}
                 {bill.canRefund && <button type="button" onClick={() => setRefundBill(bill)} aria-label={`Cancel and refund ${bill.invoiceNo}`} className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-rose-200 text-xs font-bold text-rose-700"><RotateCcw className="h-4 w-4" />Refund</button>}
               </div>
@@ -588,7 +449,7 @@ export default function PosBillHistoryPage() {
 
                           <button
                             type="button"
-                            onClick={() => handleDownloadPdf(bill)}
+                            onClick={() => downloadBillPdf(bill)}
                             className="p-1.5 bg-purple-50 hover:bg-purple-100 text-purple-700 rounded-lg transition-colors"
                             title="Download PDF"
                           >

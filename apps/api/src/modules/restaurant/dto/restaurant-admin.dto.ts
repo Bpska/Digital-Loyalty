@@ -45,6 +45,11 @@ export class SettleBillDto extends PreviewBillDto {
   // Cached POS clients send this separately alongside the complete discountAmount.
   @ApiPropertyOptional({ deprecated: true }) @IsOptional() @Type(() => Number) @IsNumber() @Min(0) extraDiscountAmount?: number;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() upiConfirmed?: boolean;
+  // The cashier's tick that the money arrived.
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() paymentReceived?: boolean;
+  // Counter bills only: collected by the guest, or sent with a delivery app.
+  @ApiPropertyOptional({ enum: ['TAKEAWAY', 'DELIVERY'] }) @IsOptional() @IsIn(['TAKEAWAY', 'DELIVERY']) orderType?: 'TAKEAWAY' | 'DELIVERY';
+  @ApiPropertyOptional() @IsOptional() @IsString() @Length(1, 60) deliveryApp?: string;
 }
 
 export class BillDraftDto {

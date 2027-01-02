@@ -149,9 +149,6 @@ export function getOwnerBreadcrumbs(pathname, category, menus) {
     '/customers': ['VIP Loyalty & Offers', '/customers/loyalty', 'Guests Directory'],
     '/loyalty/approvals': ['VIP Loyalty & Offers', '/customers/loyalty', 'Loyalty Approvals'],
   } : {
-    '/restaurant/pos': ['POS & Billing System', '/pos/tables', 'Restaurant POS'],
-    '/restaurant/customer-display': ['POS & Billing System', '/pos/tables', 'Customer Display'],
-    '/restaurant/recipes': ['Inventory System', '/inventory/categories', 'Recipes'],
     '/restaurant/erp-sync': ['Inventory System', '/inventory/categories', 'ERP Sync'],
     '/pos/counter': ['POS & Billing System', '/pos/tables', 'Counter Checkout'],
     '/pos/terminal': ['POS & Billing System', '/pos/tables', 'Billing Terminal'],

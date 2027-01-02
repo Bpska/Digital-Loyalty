@@ -5,6 +5,7 @@ import { RequirePermission } from '../../common/auth/require-permission.decorato
 import { RequirePack } from '../../common/auth/require-pack.decorator';
 import type { AuthPrincipal } from '../../common/http/request-context';
 import { CreateRestaurantOrderDto, CreateTableDto, OpenTableDto, ProvisionRestaurantDto, UpdateKitchenStatusDto, UpdateTableDto, UpdateTableStatusDto } from './dto/restaurant.dto';
+import { listDeliveryApps } from './delivery-apps';
 import { RestaurantService } from './restaurant.service';
 import { BusinessWeeklyReportService } from '../reports/business-weekly-report.service';
 import { AttachModifierGroupDto, CreateModifierGroupDto, MergeSessionDto, PreviewBillDto, BillDraftDto, SettleBillDto, TransferTableDto, UpsertRecipeDto, SaveDiningAreasDto, ShareTableDto, RefundBillDto, SoldOutDto, StampOfferDto, ExtendStampOfferDto } from './dto/restaurant-admin.dto';
@@ -175,6 +176,12 @@ export class RestaurantController {
   @RequirePermission('catalogue:manage')
   closeStampOffer(@CurrentPrincipal() p: AuthPrincipal, @Param('id', new ParseUUIDPipe()) id: string) {
     return this.service.closeStampOffer(p.businessId!, id);
+  }
+
+  @Get('delivery-apps')
+  @RequirePermission('billing:create')
+  deliveryApps() {
+    return listDeliveryApps().map((name) => ({ name }));
   }
 
   @Post('bills/preview')

@@ -31,7 +31,7 @@ Do these in order. Each step feeds the next.
 | 1. Business profile | Profile picture → Business Profile (phone: More → Business Profile) | Café name, logo, address, 10-digit phone, 6-digit PIN code, opening hours, photos (up to 20; mark your best with Highlight) |
 | 2. Map location | Same page, under the address | Place your pin, so customers can find you |
 | 3. Tax | Business Profile → Tax | GST registered or not, GSTIN, state, whether prices include GST. **Check this before your first bill** |
-| 4. UPI ID | Business Profile | Needed before you can accept UPI at the counter |
+| 4. UPI ID | Business Profile | Optional: shows a payment QR with the amount at checkout |
 | 5. Categories | Inventory → Add Category | For example Hot Coffee, Snacks, Meals |
 | 6. Menu items | Inventory → Add & View Menu → Add item | Name, category, price, veg or non-veg, serving size, up to 6 photos |
 | 7. Tables | Tables → Table Management → Create Table | Table name, seats, dining area (Ground Floor, Terrace and so on) |
@@ -103,12 +103,15 @@ The right side lists every table waiting for a bill.
 1. Press **Bill** (or pick a table and **Confirm Bill**).
 2. Add the customer's mobile number. Their points, stamps, tier and VIP pass appear, ready to use.
 3. Apply a discount if needed. Cashiers can give up to 10%; more needs a manager.
-4. Choose Cash, UPI or Card, then **Confirm Payment**.
+4. Choose Cash, UPI or Card, tick that the payment was received, then **Confirm Payment**.
 
 A free table has a **Take order** button.
 
 ### Quick Item POS
-For counter and takeaway sales. Tap items, then Confirm Bill. The paid order goes to the kitchen by itself.
+For counter, takeaway and delivery sales. Tap items, then Confirm Bill. At checkout pick **Customer takeaway** (mobile and name) or **Delivery** (only the app, such as Swiggy or Zomato). The paid order goes to the kitchen by itself.
+
+### The bill
+Black and white, with your cafe name, address, GSTIN, phone, invoice and bill number, date, cashier and sale type. Invoice numbers run one after another through the financial year (April to March).
 
 ### Bill History
 Every bill with filters by date and payment type. View, print or download the receipt.

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import Toast from '@/shared/components/Toast';
 import { categoryIcon } from '../utils/categoryIcon';
 import { ArrowLeft, BellRing, ChefHat, CheckCircle2, Minus, Plus, ReceiptIndianRupee as Receipt, Search, Users } from 'lucide-react';
@@ -188,7 +189,10 @@ export default function WaiterPage() {
   const { items: menu } = useMenuItems(ctx.branchId);
   const board = useKitchenBoard(ctx.branchId);
   const states = useTableStates(ctx.branchId);
-  const [tableId, setTableId] = useState(null);
+  const navigate = useNavigate();
+  // Opened from Table billing or Table management for one table: Back returns there.
+  const { id: linkedId } = useParams();
+  const [tableId, setTableId] = useState(linkedId || null);
   const [filter, setFilter] = useState('all');
 
   const sessions = useMemo(() => new Map(states.rows.map((row) => [row.id, row.activeSession])), [states.rows]);
@@ -212,7 +216,7 @@ export default function WaiterPage() {
     <div className="owner-page-container space-y-3 pb-6 text-slate-900">
       {(floor.error || board.error) && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{floor.error || board.error}</p>}
       {table ? (
-        <OrderScreen key={table.id} table={table} state={table} ctx={ctx} menu={menu} tickets={board.tickets} session={sessionFor(table.id)} onBack={() => setTableId(null)} onSaved={saved} setStatus={board.setStatus} onShared={async (share) => { await saved(); setTableId(share.id); }} />
+        <OrderScreen key={table.id} table={table} state={table} ctx={ctx} menu={menu} tickets={board.tickets} session={sessionFor(table.id)} onBack={() => (linkedId ? navigate(-1) : setTableId(null))} onSaved={saved} setStatus={board.setStatus} onShared={async (share) => { await saved(); setTableId(share.id); }} />
       ) : (
         <>
           <div className="flex items-center gap-1.5 overflow-x-auto" role="group" aria-label="Show tables">
